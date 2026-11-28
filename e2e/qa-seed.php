@@ -1,5 +1,5 @@
 <?php
-// QA-only seeding into the TEMP database (process env points DB_DATABASE at it). Run: php artisan tinker ../e2e/qa-seed.php
+// QA-only seeding into the QA database (ielts_qa_s6) (process env points DB_DATABASE at it). Run: php artisan tinker ../e2e/qa-seed.php
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
@@ -9,7 +9,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Models\UserEntitlement;
 
-if (! str_contains((string) config('database.connections.sqlite.database'), 'qa_s6')) {
+if (! str_contains((string) config('database.connections.mysql.database'), 'qa_s6')) {
     throw new RuntimeException('Refusing to seed: not the QA temp database');
 }
 

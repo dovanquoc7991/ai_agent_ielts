@@ -9,6 +9,7 @@ use App\Models\CouponCode;
 use App\Models\CouponRedemption;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
 use App\Support\AuditLogger;
 use Illuminate\Support\Facades\DB;
@@ -224,6 +225,10 @@ class PaymentConfirmationService
             throw PaymentConflictException::because('order_not_refundable', "The order is {$order->status->value} and cannot be refunded.");
         }
 
+        // Lock order order -> payment -> user -> entitlements, the same as a grant, so a refund and a concurrent
+        // confirmation for the same user cannot deadlock (hasConsumption below already locks entitlement rows).
+        User::withTrashed()->whereKey($order->user_id)->lockForUpdate()->first();
+
         // Decision #7: only a FULL refund of untouched entitlements is automatic. Anything else needs an admin.
         $partial = $ctx->refundAmount !== null && $ctx->refundAmount < $payment->amount;
         $consumed = $this->entitlements->hasConsumption($order);
@@ -248,7 +253,7 @@ class PaymentConfirmationService
             'refunded_at' => $now,
         ])->save();
 
-        $revoked = $this->entitlements->revokeForOrder($order, 'refund');
+        $revoked = $this->entitlements->revokeForOrder($order, 'refund', $now);
         $this->releaseCouponRedemption($order);
 
         AuditLogger::recordFor('payment.refunded', $payment, $ctx->actor, [
@@ -321,9 +326,11 @@ class PaymentConfirmationService
         ]);
         CouponCode::withTrashed()->whereKey($coupon->id)->increment('times_redeemed');
 
+        // Locking reads: a plain count would use this transaction's older snapshot and miss a redemption that a
+        // concurrent confirmation of the same coupon has just committed.
         $applied = CouponRedemption::query()->where('coupon_code_id', $coupon->id)->where('status', CouponRedemptionStatus::APPLIED->value);
-        $overTotal = $coupon->usage_limit_total !== null && (clone $applied)->count() > $coupon->usage_limit_total;
-        $overUser = (clone $applied)->where('user_id', $order->user_id)->count() > ($coupon->usage_limit_per_user ?? 1);
+        $overTotal = $coupon->usage_limit_total !== null && (clone $applied)->lockForUpdate()->count() > $coupon->usage_limit_total;
+        $overUser = (clone $applied)->where('user_id', $order->user_id)->lockForUpdate()->count() > ($coupon->usage_limit_per_user ?? 1);
         if ($overTotal || $overUser) {
             AuditLogger::recordFor('coupon.limit_overshoot', $order, null, [
                 'coupon' => $coupon->code, 'total_limit_exceeded' => $overTotal, 'per_user_limit_exceeded' => $overUser,

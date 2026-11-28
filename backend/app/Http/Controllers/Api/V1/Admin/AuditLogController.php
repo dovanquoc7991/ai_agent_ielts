@@ -33,9 +33,10 @@ class AuditLogController extends Controller
         $query = AuditLog::query()->with('actor');
 
         if (isset($v['action'])) {
-            // `payment.*` (or a trailing `.`) matches a family; otherwise exact.
+            // `payment.*` matches a family; otherwise exact. LIKE wildcards in the input are escaped (not removed),
+            // so action names with underscores such as `auth.login_failed*` still match.
             str_contains($v['action'], '*')
-                ? $query->where('action', 'like', str_replace('*', '%', str_replace(['%', '_'], '', $v['action'])))
+                ? $query->where('action', 'like', str_replace('*', '%', addcslashes($v['action'], '%_\\')))
                 : $query->where('action', $v['action']);
         }
         foreach (['actor_id', 'subject_type', 'subject_id', 'request_id'] as $f) {

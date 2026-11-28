@@ -34,7 +34,6 @@ export function LogoUpload({ logoUrl }: { logoUrl: string | null }) {
     public: true,
     success: 'Logo removed.',
     onSuccess: () => setConfirmRemove(false),
-    onError: () => setConfirmRemove(false),
   })
 
   const onPick = (file: File | undefined) => {
@@ -47,6 +46,8 @@ export function LogoUpload({ logoUrl }: { logoUrl: string | null }) {
       return
     }
     upload.mutate(file)
+    // Clear so picking the same file again fires a new change event.
+    if (input.current) input.current.value = ''
   }
 
   return (
@@ -94,7 +95,7 @@ export function LogoUpload({ logoUrl }: { logoUrl: string | null }) {
         destructive
         loading={remove.isPending}
         onCancel={() => setConfirmRemove(false)}
-        onConfirm={() => remove.mutate()}
+        onConfirm={() => remove.mutate(undefined, { onError: () => setConfirmRemove(false) })}
       />
     </div>
   )

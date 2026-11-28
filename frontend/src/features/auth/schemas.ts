@@ -15,9 +15,13 @@ const newPassword = z
   .string()
   .min(1, 'Enter a password.')
   .min(PASSWORD_RULES.min, `Use at least ${PASSWORD_RULES.min} characters.`)
-  .max(PASSWORD_RULES.max, `Use ${PASSWORD_RULES.max} characters or fewer.`)
-  .refine((v) => /[a-z]/.test(v), 'Include a lowercase letter.')
-  .refine((v) => /[A-Z]/.test(v), 'Include an uppercase letter.')
+  // The server limit is in UTF-8 bytes (bcrypt), so accented letters count as 2 or more.
+  .refine(
+    (v) => new TextEncoder().encode(v).length <= PASSWORD_RULES.max,
+    `Use ${PASSWORD_RULES.max} bytes or fewer (accented characters count as more than one).`,
+  )
+  .refine((v) => /\p{Ll}/u.test(v), 'Include a lowercase letter.')
+  .refine((v) => /\p{Lu}/u.test(v), 'Include an uppercase letter.')
   .refine((v) => /\d/.test(v), 'Include a number.')
 
 const nameField = z

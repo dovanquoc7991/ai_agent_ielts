@@ -154,7 +154,7 @@ export default function AdminUserDetailPage() {
           </div>
           <div className="adm-actions">
             {u.status === 'ACTIVE' ? (
-              <Button variant="danger" disabled={isSelf} aria-disabled={isSelf} onClick={() => { setConflict(null); setDialog('suspend') }}>
+              <Button variant="danger" disabled={isSelf} aria-disabled={isSelf} onClick={() => { setConflict(null); setReasonError(undefined); setDialog('suspend') }}>
                 Suspend account
               </Button>
             ) : (
@@ -236,7 +236,10 @@ export default function AdminUserDetailPage() {
         error={reasonError}
         disabled={status.throttle.locked}
         onCancel={() => setDialog(null)}
-        onConfirm={(reason) => status.mutate({ status: 'SUSPENDED', reason })}
+        onConfirm={(reason) => {
+          setReasonError(undefined)
+          status.mutate({ status: 'SUSPENDED', reason })
+        }}
       />
       <ConfirmDialog
         open={dialog === 'activate'}

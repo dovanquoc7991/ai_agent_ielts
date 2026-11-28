@@ -2,6 +2,7 @@
 
 namespace App\Services\Entitlements;
 
+use App\Enums\EntitlementKind;
 use App\Enums\EntitlementSource;
 use App\Enums\EntitlementStatus;
 use App\Models\EntitlementFeature;
@@ -23,9 +24,11 @@ class EntitlementService
      * confirmation transaction, behind the orders.fulfilled_at guard. The unique (order_item_id, sequence)
      * constraint is the last line of defence: a duplicate grant throws and rolls the whole transaction back.
      *
-     * Stacking (decision #6): quantity credits simply add up (separate rows, remaining tests are summed);
-     * time-based entitlements queue: a new one starts when the user's current time-based one expires. All units
-     * of ONE order item share the same window (3 x "20 tests, 1 month" = 60 tests for the same month).
+     * Stacking (decision #6, clarified by the product owner 2026-11-29): quantity credits simply add up
+     * (separate rows, remaining tests are summed). Only subscriptions (kind TIME_ACCESS: MONTHLY, YEARLY,
+     * unlimited + duration) queue, and only behind other TIME_ACCESS entitlements; test packs and hybrids
+     * always start immediately. All units of ONE order item share the same window
+     * (3 x "20 tests, 1 month" = 60 tests for the same month).
      *
      * @return Collection<int, UserEntitlement>
      */
@@ -43,10 +46,9 @@ class EntitlementService
             $expires = (bool) $plan['expires_with_duration'] && ! empty($plan['duration']);
 
             $startsAt = $now->copy();
-            if ($expires) {
-                $tail = UserEntitlement::query()->where('user_id', $order->user_id)->held($now)
-                    ->whereNotNull('expires_at')->max('expires_at');
-                if ($tail !== null && ($tailAt = Carbon::parse($tail, 'UTC'))->gt($startsAt)) {
+            if ($expires && $plan['kind'] === EntitlementKind::TIME_ACCESS->value) {
+                $tailAt = $this->subscriptionTail($order->user_id, $now);
+                if ($tailAt !== null && $tailAt->gt($startsAt)) {
                     $startsAt = $tailAt;
                 }
             }
@@ -82,10 +84,17 @@ class EntitlementService
         return $granted;
     }
 
-    /** Revoke every entitlement of an order (full refund). Returns the number revoked. */
-    public function revokeForOrder(Order $order, string $reason): int
+    /**
+     * Revoke every entitlement of an order (full refund). Returns the number revoked. When a subscription is
+     * revoked, the user's later queued subscriptions move up so the customer has no gap without access.
+     */
+    public function revokeForOrder(Order $order, string $reason, ?Carbon $now = null): int
     {
+        $now = ($now ?? now())->copy();
         $count = 0;
+        $revokedSubscription = false;
+        // User lock before entitlement rows, as in grantForOrder (re-entrant when the refund path already holds it).
+        User::withTrashed()->whereKey($order->user_id)->lockForUpdate()->first();
         $ents = UserEntitlement::query()
             ->whereIn('order_item_id', $order->items()->select('id'))
             ->lockForUpdate()->get();
@@ -93,8 +102,13 @@ class EntitlementService
             if (! $e->status->canTransitionTo(EntitlementStatus::REVOKED)) {
                 continue;
             }
-            $e->forceFill(['status' => EntitlementStatus::REVOKED, 'revoked_at' => now(), 'revoke_reason' => $reason])->save();
+            $e->forceFill(['status' => EntitlementStatus::REVOKED, 'revoked_at' => $now, 'revoke_reason' => $reason])->save();
+            $revokedSubscription = $revokedSubscription || $e->kind === EntitlementKind::TIME_ACCESS;
             $count++;
+        }
+
+        if ($revokedSubscription) {
+            $this->rechainSubscriptions($order->user_id, $now);
         }
 
         return $count;
@@ -103,9 +117,63 @@ class EntitlementService
     /** True when any entitlement of the order already had tests consumed. */
     public function hasConsumption(Order $order): bool
     {
+        // Locking read: always sees the latest committed usage, not the transaction's older snapshot.
         return UserEntitlement::query()
             ->whereIn('order_item_id', $order->items()->select('id'))
-            ->where('tests_used', '>', 0)->exists();
+            ->where('tests_used', '>', 0)->lockForUpdate()->exists();
+    }
+
+    /**
+     * End of the user's held subscription queue, or null. A LOCKING read on purpose: under MySQL REPEATABLE READ
+     * a plain read would use the transaction's snapshot and miss a subscription granted by a concurrent
+     * confirmation that has just committed, so both would get the same window.
+     */
+    private function subscriptionTail(int $userId, Carbon $now): ?Carbon
+    {
+        $tail = UserEntitlement::query()->where('user_id', $userId)
+            ->where('kind', EntitlementKind::TIME_ACCESS->value)
+            ->held($now)->whereNotNull('expires_at')
+            ->lockForUpdate()->max('expires_at');
+
+        return $tail === null ? null : Carbon::parse($tail, 'UTC');
+    }
+
+    /**
+     * Move the user's scheduled (not yet started) subscriptions up to close gaps left by a revoked one. Each
+     * order item keeps its own duration from the snapshot; entitlements only ever move earlier, never later.
+     */
+    private function rechainSubscriptions(int $userId, Carbon $now): void
+    {
+        $base = fn () => UserEntitlement::query()->where('user_id', $userId)
+            ->where('kind', EntitlementKind::TIME_ACCESS->value)
+            ->held($now)->whereNotNull('expires_at');
+
+        $started = $base()->where(fn ($w) => $w->whereNull('starts_at')->orWhere('starts_at', '<=', $now))
+            ->lockForUpdate()->max('expires_at');
+        $tail = $started === null ? $now->copy() : Carbon::parse($started, 'UTC')->max($now);
+
+        $scheduled = $base()->where('starts_at', '>', $now)->with('orderItem')
+            ->orderBy('starts_at')->orderBy('id')->lockForUpdate()->get()
+            ->groupBy('order_item_id');
+
+        foreach ($scheduled as $units) {
+            $first = $units->first();
+            $plan = $first->orderItem ? EntitlementPlan::fromOrderItem($first->orderItem) : null;
+            if (! $plan || empty($plan['duration']) || ! $first->starts_at->gt($tail)) {
+                $tail = $first->expires_at->copy()->max($tail);
+
+                continue;
+            }
+            $startsAt = $tail->copy();
+            $expiresAt = EntitlementPlan::addDuration($startsAt, (int) $plan['duration']['value'], $plan['duration']['unit']);
+            foreach ($units as $e) {
+                $meta = (array) ($e->metadata ?? []);
+                $meta['queued'] = $startsAt->gt($now);
+                $meta['rechained_at'] = $now->toIso8601String();
+                $e->forceFill(['starts_at' => $startsAt, 'expires_at' => $expiresAt, 'metadata' => $meta])->save();
+            }
+            $tail = $expiresAt;
+        }
     }
 
     public function canAccess(User $user, string $feature = '*', int $cost = 1): bool

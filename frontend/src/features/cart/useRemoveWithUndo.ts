@@ -9,15 +9,18 @@ export function useRemoveWithUndo() {
   return useCallback(
     async (lineId: number, name: string) => {
       try {
-        await cart.remove(lineId)
+        const removed = await cart.remove(lineId)
         toast.info(`${name} removed from cart.`, {
           duration: 10_000,
-          action: {
-            label: 'Undo',
-            onClick: () => {
-              cart.undoRemove().catch(() => toast.error('Could not add to cart. Try again.'))
-            },
-          },
+          // Each toast restores its own snapshot, so Undo on an older toast never restores a newer removal.
+          action: removed
+            ? {
+                label: 'Undo',
+                onClick: () => {
+                  cart.undoRemove(removed).catch(() => toast.error('Could not add to cart. Try again.'))
+                },
+              }
+            : undefined,
         })
         return true
       } catch {

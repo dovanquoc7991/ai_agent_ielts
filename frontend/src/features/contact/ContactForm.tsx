@@ -7,10 +7,16 @@ import { Button } from '../../components/ui/Button'
 import { Textarea, TextField } from '../../components/ui/fields'
 import { useToast } from '../../components/ui/toastContext'
 import { CONTACT_FIELDS, classifyContactError, postContact, type ContactField } from './api'
-import { CONTACT_LIMITS, EMPTY_CONTACT, contactResolver, type ContactValues } from './schema'
+import {
+  CONTACT_DRAFT_KEY as DRAFT_KEY,
+  CONTACT_LIMITS,
+  EMPTY_CONTACT,
+  clearContactDraft as clearDraft,
+  contactResolver,
+  type ContactValues,
+} from './schema'
 import './contact.css'
 
-const DRAFT_KEY = 'contact-draft'
 const DRAFT_FIELDS = ['name', 'email', 'subject', 'message'] as const
 
 const FIELD_IDS: Record<ContactField, string> = {
@@ -44,14 +50,6 @@ function saveDraft(values: Partial<ContactValues>) {
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(out))
   } catch {
     /* storage blocked: skip silently */
-  }
-}
-
-function clearDraft() {
-  try {
-    sessionStorage.removeItem(DRAFT_KEY)
-  } catch {
-    /* ignore */
   }
 }
 

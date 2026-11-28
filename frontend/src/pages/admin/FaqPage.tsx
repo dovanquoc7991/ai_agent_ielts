@@ -88,6 +88,8 @@ function FaqModal({ faq, onClose }: { faq: AdminFaq | null; onClose: () => void 
   )
 }
 
+const byPosition = (a: AdminFaq, b: AdminFaq) => a.scope.localeCompare(b.scope) || a.sort_order - b.sort_order || a.id - b.id
+
 export default function AdminFaqPage() {
   const qc = useQueryClient()
   const [scopeFilter, setScopeFilter] = useState('')
@@ -95,7 +97,7 @@ export default function AdminFaqPage() {
   const key = adminKeys.list('faqs', params)
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => listAdminFaqs(params, signal), staleTime: 15_000 })
   const faqs = useMemo(
-    () => [...(query.data?.data ?? [])].sort((a, b) => a.scope.localeCompare(b.scope) || a.sort_order - b.sort_order || a.id - b.id),
+    () => [...(query.data?.data ?? [])].sort(byPosition),
     [query.data],
   )
   const [editing, setEditing] = useState<AdminFaq | 'new' | null>(null)
@@ -110,18 +112,21 @@ export default function AdminFaqPage() {
     public: true,
     success: 'Question deleted.',
     onSuccess: () => setDeleting(null),
-    onError: () => setDeleting(null),
   })
   const reorder = useAdminMutation((v: { ids: number[]; scope: AdminFaqScope }) => reorderAdminFaqs(v.ids, v.scope), {
     public: true,
     onError: () => void qc.invalidateQueries({ queryKey: adminKeys.all }),
   })
 
-  const move = (faq: AdminFaq, dir: -1 | 1) => {
-    const group = faqs.filter((f) => f.scope === faq.scope)
+  const move = async (faq: AdminFaq, dir: -1 | 1) => {
+    // An in-flight refetch would overwrite the optimistic order below.
+    await qc.cancelQueries({ queryKey: key })
+    // Read the cache after cancelling so quick repeated moves build on the latest optimistic order.
+    const current = qc.getQueryData<typeof query.data>(key)?.data ?? []
+    const group = [...current].sort(byPosition).filter((f) => f.scope === faq.scope)
     const from = group.findIndex((f) => f.id === faq.id)
     const to = from + dir
-    if (to < 0 || to >= group.length) return
+    if (from < 0 || to < 0 || to >= group.length) return
     const next = moveItem(group, from, to)
     // Optimistic: show the new order immediately; the mutation reverts through a refetch on failure.
     qc.setQueryData<typeof query.data>(key, (old) =>
@@ -175,10 +180,10 @@ export default function AdminFaqPage() {
                     </div>
                   </div>
                   <Switch label={`Active: ${f.question}`} checked={f.is_active} onChange={() => toggle.mutate(f)} />
-                  <Button variant="ghost" size="sm" iconOnly aria-label={`Move up: ${f.question}`} disabled={idx === 0} onClick={() => move(f, -1)}>
+                  <Button variant="ghost" size="sm" iconOnly aria-label={`Move up: ${f.question}`} disabled={idx === 0} onClick={() => void move(f, -1)}>
                     <ArrowUp size={18} aria-hidden="true" />
                   </Button>
-                  <Button variant="ghost" size="sm" iconOnly aria-label={`Move down: ${f.question}`} disabled={idx === group.length - 1} onClick={() => move(f, 1)}>
+                  <Button variant="ghost" size="sm" iconOnly aria-label={`Move down: ${f.question}`} disabled={idx === group.length - 1} onClick={() => void move(f, 1)}>
                     <ArrowDown size={18} aria-hidden="true" />
                   </Button>
                   <Button variant="ghost" size="sm" iconOnly aria-label={`Edit: ${f.question}`} onClick={() => setEditing(f)}>
@@ -205,7 +210,7 @@ export default function AdminFaqPage() {
         destructive
         loading={remove.isPending}
         onCancel={() => setDeleting(null)}
-        onConfirm={() => deleting && remove.mutate(deleting)}
+        onConfirm={() => deleting && remove.mutate(deleting, { onError: () => setDeleting(null) })}
       />
     </div>
   )

@@ -69,6 +69,12 @@ class CheckoutService
             }
             throw $e;
         } catch (ApiProblemException $e) {
+            // A same-key request that ran while the first one committed finds the cart already emptied by it
+            // (in preflight or under the cart lock): replay the order that request created instead of a 409.
+            if ($e->apiReason() === 'empty_cart' && $idempotencyKey !== null
+                && ($existing = $this->existingFor($user, $idempotencyKey, $fingerprint))) {
+                return new CheckoutResult($existing, true);
+            }
             if (in_array($e->apiReason(), self::CART_REASONS, true)) {
                 $e->withExtra(['data' => $this->carts->view($user)]);
             }

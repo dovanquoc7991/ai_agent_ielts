@@ -89,6 +89,8 @@ export function Header() {
   }, [open])
 
   const toggle = () => setOpenOn(open ? null : pathname)
+  // Clicking a link closes the menu even when it points at the current page (no pathname change).
+  const closeMenu = () => setOpenOn(null)
 
   return (
     <header className={`hdr${scrolled ? ' is-scrolled' : ''}`}>
@@ -150,7 +152,7 @@ export function Header() {
             <ul className="mmenu__list">
               {MAIN_NAV.map((item) => (
                 <li key={item.to}>
-                  <NavLink to={item.to} end={item.end} className="mmenu__link">
+                  <NavLink to={item.to} end={item.end} className="mmenu__link" onClick={closeMenu}>
                     {item.label}
                   </NavLink>
                 </li>
@@ -164,10 +166,10 @@ export function Header() {
             )}
             {showGuest && (
               <div className="mmenu__auth">
-                <Button variant="secondary" fullWidth to="/login">
+                <Button variant="secondary" fullWidth to="/login" onClick={closeMenu}>
                   Log in
                 </Button>
-                <Button fullWidth to="/register">
+                <Button fullWidth to="/register" onClick={closeMenu}>
                   Register
                 </Button>
               </div>
@@ -183,23 +185,23 @@ export function Header() {
                 </div>
                 <ul className="mmenu__list">
                   <li>
-                    <NavLink to="/dashboard" end className="mmenu__link">
+                    <NavLink to="/dashboard" end className="mmenu__link" onClick={closeMenu}>
                       Dashboard
                     </NavLink>
                   </li>
                   <li>
-                    <NavLink to="/dashboard/orders" className="mmenu__link">
+                    <NavLink to="/dashboard/orders" className="mmenu__link" onClick={closeMenu}>
                       Orders
                     </NavLink>
                   </li>
                   <li>
-                    <NavLink to="/dashboard/profile" className="mmenu__link">
+                    <NavLink to="/dashboard/profile" className="mmenu__link" onClick={closeMenu}>
                       Profile
                     </NavLink>
                   </li>
                   {auth.user.role === 'ADMIN' && ADMIN_AREA_AVAILABLE && (
                     <li>
-                      <NavLink to="/admin" className="mmenu__link">
+                      <NavLink to="/admin" className="mmenu__link" onClick={closeMenu}>
                         Admin
                       </NavLink>
                     </li>

@@ -5,6 +5,7 @@ import { RequireAdmin, RequireAuth, RequireVerified } from '../../router/auth'
 import { emptyList, makeUser, mockServer, renderRoutes, setXsrfCookie } from '../../test/authHelpers'
 import { polyfillDialog, resetViewport, setViewport } from '../../test/helpers'
 import { renderApp } from '../../test/renderApp'
+import { resetSchema } from './schemas'
 import { resetThrottlesForTests } from './throttle'
 
 const unauthenticated = { status: 401, body: { message: 'Unauthenticated.', code: 'unauthenticated' } }
@@ -283,5 +284,32 @@ describe('session expiry', () => {
     await router.navigate('/packages')
     expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+})
+
+describe('new password rules (F10)', () => {
+  const check = (password: string) => {
+    const r = resetSchema.safeParse({ password, password_confirmation: password })
+    return r.success ? [] : r.error.issues.filter((i) => i.path[0] === 'password').map((i) => i.message)
+  }
+
+  it('rejects a 40-character password that is 114 UTF-8 bytes (server limit is 72 bytes)', () => {
+    const pw = 'Aa1' + 'ệ'.repeat(37)
+    expect(pw).toHaveLength(40)
+    expect(new TextEncoder().encode(pw).length).toBe(114)
+    expect(check(pw)).toContain('Use 72 bytes or fewer (accented characters count as more than one).')
+  })
+
+  it('counts bytes at the boundary: 72 ASCII bytes pass, 73 fail', () => {
+    expect(check('Aa1' + 'x'.repeat(69))).toEqual([])
+    expect(check('Aa1' + 'x'.repeat(70)).length).toBeGreaterThan(0)
+  })
+
+  it('accepts accented letters for the lowercase and uppercase rules', () => {
+    expect(check('ĐƯỜNGđườ1234')).toEqual([])
+    // Only accented letters in both cases.
+    expect(check('ĐƯỜđườ12345')).toEqual([])
+    expect(check('ĐƯỜ12345678')).toContain('Include a lowercase letter.')
+    expect(check('đườ12345678')).toContain('Include an uppercase letter.')
   })
 })

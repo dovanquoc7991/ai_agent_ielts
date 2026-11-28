@@ -34,7 +34,10 @@ class UserSessions
             return [];
         }
 
-        return self::table()->where('user_id', $user->id)
+        // Expired rows stay in the table until session garbage collection runs; never show them as signed in.
+        $activeSince = now()->subMinutes((int) config('session.lifetime'))->getTimestamp();
+
+        return self::table()->where('user_id', $user->id)->where('last_activity', '>=', $activeSince)
             ->orderByDesc('last_activity')->limit(50)
             ->get(['id', 'ip_address', 'user_agent', 'last_activity'])
             ->map(fn ($row) => [

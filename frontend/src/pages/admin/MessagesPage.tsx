@@ -27,6 +27,9 @@ const STATUS_LABEL: Record<MessageStatus, { label: string; tone: 'info' | 'neutr
   SPAM: { label: 'Spam', tone: 'warning' },
 }
 
+/** Encodes header-injection characters (? & # ...) but keeps '@' readable for mail clients. */
+const mailtoHref = (email: string) => `mailto:${encodeURIComponent(email).replace(/%40/gi, '@')}`
+
 export default function AdminMessagesPage() {
   const { page, get, set, setPage } = useListParams()
   const tab = TABS.some((t) => t.id === get('tab')) ? get('tab') : 'all'
@@ -111,7 +114,7 @@ export default function AdminMessagesPage() {
               <div className="adm-msg">
                 <h2>{selected.subject || '(no subject)'}</h2>
                 <p className="adm-note">
-                  From {selected.name} &lt;<a href={`mailto:${encodeURIComponent(selected.email)}`}>{selected.email}</a>&gt; on{' '}
+                  From {selected.name} &lt;<a href={mailtoHref(selected.email)}>{selected.email}</a>&gt; on{' '}
                   {formatDateTime(selected.created_at)}
                 </p>
                 {/* Plain text only: React escapes it and white-space keeps the line breaks. */}
@@ -120,7 +123,7 @@ export default function AdminMessagesPage() {
                   {act(selected, 'REPLIED', 'Mark as replied', 'Marked as replied.')}
                   {act(selected, 'SPAM', 'Mark as spam', 'Marked as spam.')}
                   {act(selected, 'NEW', 'Mark as unread', 'Marked as unread.')}
-                  <Button size="sm" href={`mailto:${selected.email}`}>
+                  <Button size="sm" href={mailtoHref(selected.email)}>
                     Reply by email
                   </Button>
                 </div>

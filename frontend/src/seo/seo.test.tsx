@@ -198,3 +198,17 @@ describe('Seo per route', () => {
     expect(head('link[rel="canonical"]')).toBeNull()
   })
 })
+
+describe('Organization logo (F1: public logo_url, never the relative logo_path)', () => {
+  it('uses the absolute logo_url and ignores a relative logo_path', () => {
+    const withUrl = organizationLd('Test Site', { logo_path: 'logos/abc.png', logo_url: 'https://cdn.example.com/storage/logos/abc.png' })
+    expect(withUrl.logo).toBe('https://cdn.example.com/storage/logos/abc.png')
+    const pathOnly = organizationLd('Test Site', { logo_path: 'logos/abc.png' })
+    expect(pathOnly).not.toHaveProperty('logo')
+  })
+
+  it('home JSON-LD Organization carries logo_url from public settings', async () => {
+    await visit('/', { settings: { logo_path: 'logos/abc.png', logo_url: 'https://cdn.example.com/storage/logos/abc.png' } })
+    await waitFor(() => expect(ld().find((d) => d['@type'] === 'Organization')?.logo).toBe('https://cdn.example.com/storage/logos/abc.png'))
+  })
+})

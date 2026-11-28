@@ -59,7 +59,7 @@ export function Counter({ value, format, duration = 900 }: CounterProps) {
     <span className="counter" ref={ref}>
       <span className="visually-hidden">{final}</span>
       <span aria-hidden="true" style={{ minWidth: `${final.length}ch` }}>
-        {fmt.format(shown)}
+        {reduced ? final : fmt.format(shown)}
       </span>
     </span>
   )

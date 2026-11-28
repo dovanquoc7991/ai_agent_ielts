@@ -6,7 +6,7 @@ import { absoluteUrl, minorToDecimal } from './utils'
 export type JsonLdObject = Record<string, unknown>
 
 export function organizationLd(siteName: string, settings: PublicSettings | undefined): JsonLdObject {
-  const logo = settingUrl(settings, 'logo_path')
+  const logo = settingUrl(settings, 'logo_url')
   const email = settingString(settings, 'contact_email')
   const sameAs = Object.keys(settings ?? {})
     .filter((k) => k.startsWith('social_'))

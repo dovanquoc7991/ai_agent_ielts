@@ -77,8 +77,11 @@ function PackageForm({ pkg, currency }: FormProps) {
       public: true,
       success: pkg ? 'Changes saved.' : 'Package created.',
       onSuccess: (saved) => {
-        guard.allowNext()
-        if (!pkg) navigate(`/admin/packages/${saved.id}`, { replace: true })
+        // Edits remount the form from the refetched package (key includes updated_at).
+        if (!pkg) {
+          guard.allowNext()
+          navigate(`/admin/packages/${saved.id}`, { replace: true })
+        }
       },
       onError: (err) => {
         const fields = fieldErrors(err)

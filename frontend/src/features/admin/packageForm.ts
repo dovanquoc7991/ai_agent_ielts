@@ -126,6 +126,8 @@ export const slugify = (s: string) =>
 
 const isInt = (s: string) => /^\d+$/.test(s.trim())
 
+const VALIDITY_CAP: Record<ValidityUnit, number> = { DAY: 3650, MONTH: 120, YEAR: 10 }
+
 export type PackageErrors = Partial<Record<string, string>>
 
 /** Client-side mirror of the type rules in the contract. The server stays authoritative. */
@@ -156,7 +158,9 @@ export function validatePackage(v: PackageFormValues, currency: string): Package
   if (needsValidity && !hasValidityInput) e.validity_value = 'Enter how long access lasts.'
   else if (hasValidityInput) {
     const n = Number(v.validity_value)
-    if (!isInt(v.validity_value) || n < 1 || n > 65535) e.validity_value = 'Enter a whole number from 1 to 65535.'
+    // Server caps per unit (entitlement dates must stay below the 2038 TIMESTAMP limit).
+    const cap = VALIDITY_CAP[v.validity_unit]
+    if (!isInt(v.validity_value) || n < 1 || n > cap) e.validity_value = `Enter a whole number from 1 to ${cap}.`
   }
 
   if (!sub) {

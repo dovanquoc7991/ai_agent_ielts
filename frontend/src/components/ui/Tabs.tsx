@@ -59,7 +59,8 @@ export function Tabs({ tabs, value, onChange, ariaLabel, idPrefix = 'tabs' }: Ta
             role="tab"
             id={tabId(idPrefix, t.id)}
             aria-selected={selected}
-            aria-controls={panelId(idPrefix, t.id)}
+            // Only the selected panel is rendered.
+            aria-controls={selected ? panelId(idPrefix, t.id) : undefined}
             tabIndex={selected ? 0 : -1}
             className={cx('tabs__tab', selected && 'is-active')}
             onClick={() => onChange(t.id)}

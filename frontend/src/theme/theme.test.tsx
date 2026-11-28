@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider, ThemeToggle, useTheme } from './index'
+import { useReducedMotion } from './useReducedMotion'
 
 type Listener = () => void
 const listeners = new Map<string, Set<Listener>>()
@@ -194,5 +195,64 @@ describe('ThemeToggle', () => {
   it('useTheme outside the provider throws a clear error', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() => render(<Probe />)).toThrow(/ThemeProvider/)
+  })
+})
+
+describe('useReducedMotion shared subscription (F15)', () => {
+  function MotionProbe({ id }: { id: number }) {
+    const reduced = useReducedMotion()
+    return <span data-testid={`m${id}`}>{reduced ? 'reduced' : 'motion'}</span>
+  }
+
+  it('creates one MutationObserver for many hook instances and still reacts to the class toggle', async () => {
+    const Native = window.MutationObserver
+    let constructed = 0
+    class CountingObserver extends Native {
+      constructor(cb: MutationCallback) {
+        super(cb)
+        constructed += 1
+      }
+    }
+    vi.stubGlobal('MutationObserver', CountingObserver)
+    try {
+      const ids = [1, 2, 3, 4, 5, 6]
+      const { unmount } = render(
+        <>
+          {ids.map((id) => (
+            <MotionProbe key={id} id={id} />
+          ))}
+        </>,
+      )
+      expect(constructed).toBe(1)
+      ids.forEach((id) => expect(screen.getByTestId(`m${id}`)).toHaveTextContent('motion'))
+
+      await act(async () => {
+        root.classList.add('force-reduced-motion')
+      })
+      ids.forEach((id) => expect(screen.getByTestId(`m${id}`)).toHaveTextContent('reduced'))
+
+      await act(async () => {
+        root.classList.remove('force-reduced-motion')
+      })
+      ids.forEach((id) => expect(screen.getByTestId(`m${id}`)).toHaveTextContent('motion'))
+      expect(constructed).toBe(1)
+      unmount()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('reacts to the override class on a descendant of <body>', async () => {
+    render(<MotionProbe id={9} />)
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    try {
+      await act(async () => {
+        host.classList.add('force-reduced-motion')
+      })
+      expect(screen.getByTestId('m9')).toHaveTextContent('reduced')
+    } finally {
+      host.remove()
+    }
   })
 })

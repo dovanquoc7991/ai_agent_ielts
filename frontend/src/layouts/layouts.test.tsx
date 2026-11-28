@@ -114,3 +114,38 @@ describe('Header mobile menu', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
+
+describe('Brand logo (F1)', () => {
+  const brandImg = () => document.querySelector('header img.brand__logo')
+
+  it('renders the absolute logo_url as the header image', async () => {
+    mockApi({
+      '/api/v1/settings/public': {
+        body: { data: { site_name: 'Logo Site', logo_path: 'logos/abc.png', logo_url: 'https://cdn.example.com/storage/logos/abc.png' } },
+      },
+    })
+    renderApp('/about')
+    await waitFor(() => expect(brandImg()).not.toBeNull())
+    expect(brandImg()).toHaveAttribute('src', 'https://cdn.example.com/storage/logos/abc.png')
+  })
+
+  it('a relative logo_path alone renders no <img> (falls back to the glyph)', async () => {
+    mockApi({ '/api/v1/settings/public': { body: { data: { site_name: 'Path Only', logo_path: 'logos/abc.png' } } } })
+    renderApp('/about')
+    await screen.findByText('Path Only', { selector: 'header .brand__name' })
+    expect(brandImg()).toBeNull()
+  })
+})
+
+describe('Header mobile menu: current-page link (F18)', () => {
+  it('closes when the link of the current page is clicked (no route change)', async () => {
+    mockApi({ '/api/v1/settings/public': { body: { data: { site_name: 'Test Site' } } } })
+    const { router } = renderApp('/about')
+    await screen.findByRole('heading', { level: 1, name: /^About/ })
+    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'About' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull())
+    expect(router.state.location.pathname).toBe('/about')
+    expect(screen.getByRole('main')).not.toHaveAttribute('inert')
+  })
+})

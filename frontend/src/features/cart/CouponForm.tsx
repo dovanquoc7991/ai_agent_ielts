@@ -117,7 +117,7 @@ export function CouponForm({ coupon, discount, onApply, onRemove, disabled, gues
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            maxLength={32}
+            maxLength={64}
             value={code}
             readOnly={applying}
             aria-busy={applying || undefined}

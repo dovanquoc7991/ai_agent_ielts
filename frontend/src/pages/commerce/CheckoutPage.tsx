@@ -16,6 +16,7 @@ import { useResendVerification } from '../../features/auth/useResendVerification
 import { CartLine } from '../../features/cart/CartLine'
 import { useCart } from '../../features/cart/cartContext'
 import { CouponForm } from '../../features/cart/CouponForm'
+import { MergeFailedAlert } from '../../features/cart/MergeFailedAlert'
 import { TotalsAnnouncer } from '../../features/cart/TotalsAnnouncer'
 import { mapCheckoutError, type CheckoutAlert } from '../../features/checkout/checkoutErrors'
 import { clearIdempotencyKey, fingerprintOf, getIdempotencyKey } from '../../features/checkout/idempotency'
@@ -63,7 +64,7 @@ export default function CheckoutPage() {
   const empty = cart.status === 'ready' && cart.lines.length === 0
   const noMethods = cart.requiresPayment && methodsQuery.isSuccess && methods.length === 0
   const locked = lockedUntil > now
-  const gated = unverified || cart.hasUnavailable || noMethods || cart.lines.some((l) => l.quantityExceeded)
+  const gated = unverified || cart.mergePending || cart.hasUnavailable || noMethods || cart.lines.some((l) => l.quantityExceeded)
   const total = cart.total
 
   // Focus the form-level alert when it appears.
@@ -146,21 +147,19 @@ export default function CheckoutPage() {
       void qc.invalidateQueries({ queryKey: ['account'] })
       void navigate(`/orders/${encodeURIComponent(order.id)}/confirmation`, { replace: true, state: { placed: true } })
     } catch (err) {
-      const failure = mapCheckoutError(err, { prevCouponCode, formatMoney: fmt })
+      const failure = mapCheckoutError(err, { prevCouponCode, formatMoney: fmt, emailVerified: user?.email_verified })
       if (failure.cart) cart.replaceServerCart(failure.cart)
       if (failure.resetKey) clearIdempotencyKey()
       if (failure.fieldErrors) {
         setFieldErrors({ method: failure.fieldErrors.payment_method, terms: failure.fieldErrors.accept_terms })
       }
-      if (failure.needsVerification) void auth.refresh()
+      // Any 403 may mean the account changed (verification, suspension): re-sync it.
+      if (isApiError(err) && err.status === 403) void auth.refresh()
       if (failure.alert?.lockSeconds) {
         setLockedUntil(Date.now() + failure.alert.lockSeconds * 1000)
         setNow(Date.now())
       }
       setAlert(failure.alert)
-      if (isApiError(err) && err.status === 403 && !failure.alert) {
-        setAlert({ tone: 'warning', text: 'Verify your email to place your order.' })
-      }
     } finally {
       lock.current = false
       setSubmitting(false)
@@ -171,7 +170,8 @@ export default function CheckoutPage() {
   const selectedIsTest = methods.find((m) => m.id === selected)?.is_test ?? false
 
   let body
-  if (cart.status === 'loading') {
+  // While the guest cart is merging the server cart is incomplete: never show it (or "empty").
+  if (cart.status === 'loading' || (cart.mergePending && !cart.mergeFailed)) {
     body = (
       <SkeletonRegion
         loading
@@ -348,18 +348,7 @@ export default function CheckoutPage() {
             action={
               <div className="oactions">
                 <ResendButton resend={resend} label="Resend email" variant="secondary" size="sm" />
-                <Button
-                  variant="link"
-                  size="sm"
-                  to="/verify-email"
-                  onClick={() => {
-                    try {
-                      sessionStorage.setItem('post-verify-next', '/checkout')
-                    } catch {
-                      /* ignore */
-                    }
-                  }}
-                >
+                <Button variant="link" size="sm" to="/verify-email">
                   Open verification page
                 </Button>
               </div>
@@ -372,6 +361,9 @@ export default function CheckoutPage() {
           {verifiedNote}
         </p>
         {hasTest && <TestModeNotice />}
+        {cart.mergeFailed && (
+          <MergeFailedAlert>Your order can be placed once your cart is saved to your account.</MergeFailedAlert>
+        )}
         {body}
         <TotalsAnnouncer count={cart.count} total={cart.total} ready={cart.status === 'ready'} />
       </div>

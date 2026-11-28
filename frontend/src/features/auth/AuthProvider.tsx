@@ -8,12 +8,15 @@ import {
   isApiError,
   login as apiLogin,
   logout as apiLogout,
+  queryKeys,
   register as apiRegister,
   setUnauthorizedHandler,
   type LoginPayload,
   type RegisterPayload,
   type User,
 } from '../../api'
+import { clearIdempotencyKey } from '../checkout/idempotency'
+import { clearContactDraft } from '../contact/schema'
 import { AuthContext, type AuthContextValue, type AuthStatus, type SessionProblem } from './authContext'
 import { SessionCheckBanner } from './SessionCheckBanner'
 import { isProtectedPath, SessionExpiredDialog } from './SessionExpiredDialog'
@@ -105,14 +108,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Only an explicit 401 on an authenticated request means the session is gone. A 429 or 5xx
   // never reaches this handler.
-  useEffect(() => {
-    return setUnauthorizedHandler(() => {
-      if (statusRef.current !== 'authenticated') return
-      apply({ status: 'guest', user: null })
-      queryClient.clear()
-      setSessionExpired(true)
-    })
+  const expireSession = useCallback(() => {
+    if (statusRef.current !== 'authenticated') return
+    apply({ status: 'guest', user: null })
+    queryClient.clear()
+    // Same shared-device hygiene as logout.
+    clearContactDraft()
+    clearIdempotencyKey()
+    setSessionExpired(true)
   }, [apply, queryClient])
+  useEffect(() => setUnauthorizedHandler(expireSession), [expireSession])
 
   // The "just logged out" flag only matters while the protected page is still mounted.
   const clearSignedOut = useCallback(() => setSignedOut(false), [])
@@ -123,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearAccountCache = useCallback(() => {
     queryClient.removeQueries({ queryKey: ['account'] })
     queryClient.removeQueries({ queryKey: ['me'] })
+    queryClient.removeQueries({ queryKey: queryKeys.cart.server })
   }, [queryClient])
 
   const login = useCallback(
@@ -159,6 +165,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!(isApiError(err) && (err.status === 401 || err.status === 419))) throw err
     }
     queryClient.clear()
+    // Per-session drafts must not survive into the next user's session on a shared device.
+    clearContactDraft()
+    clearIdempotencyKey()
     setSessionExpired(false)
     setFailure(null)
     // Guards must not bounce a deliberate logout to /login?next=...; the caller navigates home.
@@ -173,13 +182,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return res.data
     } catch (err) {
       if (isApiError(err) && err.status === 401) {
-        apply({ status: 'guest', user: null })
+        // getMe skips the global handler, so expire the session the same way here.
+        expireSession()
+        if (statusRef.current !== 'guest') apply({ status: 'guest', user: null })
         return null
       }
       // 429, 5xx, network: the session is still valid as far as we know.
       return userRef.current
     }
-  }, [apply])
+  }, [apply, expireSession])
 
   const dismissSessionExpired = useCallback(() => setSessionExpired(false), [])
   const setUser = useCallback((user: User) => apply({ status: 'authenticated', user }), [apply])

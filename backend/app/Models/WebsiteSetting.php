@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class WebsiteSetting extends Model
 {
@@ -22,7 +23,9 @@ class WebsiteSetting extends Model
 
     protected static function booted(): void
     {
-        $bust = fn () => Cache::forget(self::PUBLIC_CACHE_KEY);
+        // Clear AFTER commit: clearing inside the save transaction lets a concurrent reader re-cache the old
+        // committed rows, and publicMap() caches forever. Outside a transaction afterCommit runs immediately.
+        $bust = fn () => DB::afterCommit(fn () => Cache::forget(self::PUBLIC_CACHE_KEY));
         static::saved($bust);
         static::deleted($bust);
     }

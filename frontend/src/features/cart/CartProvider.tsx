@@ -26,6 +26,7 @@ import {
   type CartApi,
   type CartLineView,
   type PurchasablePackage,
+  type RemovedLine,
 } from './cartContext'
 import { clearGuestCart, GUEST_CART_KEY, GUEST_MAX_LINES, readGuestCart, writeGuestCart, type GuestItem } from './guestCart'
 
@@ -134,7 +135,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const runMerge = useCallback(async () => {
     if (mergingRef.current) return
     const items = readGuestCart()
-    if (items.length === 0) return
+    if (items.length === 0) {
+      // Nothing left to merge (e.g. another tab merged or cleared cart.v1): lift the checkout gate.
+      setMergeFailed(false)
+      mergeToastedRef.current = false
+      return
+    }
     mergingRef.current = true
     setMerging(true)
     try {
@@ -175,9 +181,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [qc, toast])
 
+  // A failure belongs to the session it happened in; never carry it into the next login.
+  const [prevAuthed, setPrevAuthed] = useState(authed)
+  if (prevAuthed !== authed) {
+    setPrevAuthed(authed)
+    if (!authed) setMergeFailed(false)
+  }
+
   useEffect(() => {
-    if (authed) void runMerge()
+    if (!authed) return
+    mergeToastedRef.current = false
+    void runMerge()
   }, [authed, runMerge])
+
+  /** Gives up on a guest cart that cannot be merged, so the user can continue with the server cart. */
+  const discardGuestCart = useCallback(() => {
+    clearGuestCart()
+    guestRef.current = []
+    setGuestItems([])
+    setMergeFailed(false)
+    mergeToastedRef.current = false
+  }, [])
 
   useEffect(() => {
     if (!authed || !mergeFailed) return
@@ -253,8 +277,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
       : guestItems.reduce((n, i) => n + i.quantity, 0)
 
   /* ---------- actions ---------- */
-  const lastRemoved = useRef<{ pkg: PurchasablePackage; quantity: number } | null>(null)
-
   const add = useCallback(
     async (pkg: PurchasablePackage, quantity = 1): Promise<AddResult> => {
       if (authed) {
@@ -309,35 +331,38 @@ export function CartProvider({ children }: { children: ReactNode }) {
   )
 
   const remove = useCallback(
-    async (lineId: number) => {
+    async (lineId: number): Promise<RemovedLine | null> => {
       const line = lines.find((l) => l.id === lineId)
-      if (line) {
-        lastRemoved.current = {
-          pkg: {
-            id: line.package.id,
-            slug: line.package.slug,
-            name: line.package.name,
-            type: line.package.type,
-            max_quantity_per_order: line.maxQuantity,
-          },
-          quantity: line.quantity,
-        }
-      }
+      const removed: RemovedLine | null = line
+        ? {
+            pkg: {
+              id: line.package.id,
+              slug: line.package.slug,
+              name: line.package.name,
+              type: line.package.type,
+              max_quantity_per_order: line.maxQuantity,
+            },
+            quantity: line.quantity,
+          }
+        : null
       if (authed) {
         await withPending(lineId, async () => storeServer(await removeCartItem(lineId)))
-        return
+        return removed
       }
       commitGuest(guestRef.current.filter((i) => i.package_id !== lineId))
+      return removed
     },
     [authed, commitGuest, lines, storeServer, withPending],
   )
 
-  const undoRemove = useCallback(async () => {
-    const last = lastRemoved.current
-    if (!last) return
-    lastRemoved.current = null
-    await add(last.pkg, last.quantity)
-  }, [add])
+  const undoRemove = useCallback(
+    async (removed: RemovedLine) => {
+      await add(removed.pkg, removed.quantity)
+    },
+    [add],
+  )
+
+  const retryMerge = useCallback(() => void runMerge(), [runMerge])
 
   const applyCoupon = useCallback(
     async (code: string) => {
@@ -383,6 +408,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       requiresPayment: serverCart ? serverCart.requires_payment : true,
       hasUnavailable: serverCart ? serverCart.has_unavailable_items || serverCart.items.some((i) => !i.available) : guestLines.some((l) => !l.available),
       mergePending: authed && (merging || mergeFailed),
+      mergeFailed: authed && mergeFailed && !merging,
+      retryMerge,
+      discardGuestCart,
       pendingLines: pending,
       hasPackage,
       add,
@@ -404,6 +432,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       guestLines,
       merging,
       mergeFailed,
+      retryMerge,
+      discardGuestCart,
       pending,
       hasPackage,
       add,

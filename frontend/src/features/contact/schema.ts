@@ -37,6 +37,17 @@ export const contactSchema = z.object({
 
 export type ContactValues = z.infer<typeof contactSchema>
 
+/** sessionStorage key of the unsent contact form draft (cleared on submit and on logout). */
+export const CONTACT_DRAFT_KEY = 'contact-draft'
+
+export function clearContactDraft(): void {
+  try {
+    sessionStorage.removeItem(CONTACT_DRAFT_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
 export const EMPTY_CONTACT: ContactValues = { name: '', email: '', subject: '', message: '', website: '' }
 
 /** react-hook-form resolver backed by zod (no extra dependency). First message per field wins. */

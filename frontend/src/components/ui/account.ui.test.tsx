@@ -77,6 +77,20 @@ describe('Tabs', () => {
     expect(screen.getByRole('tab', { name: 'First (2)' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', first.id)
   })
+
+  it('only the selected tab has aria-controls, pointing at the rendered panel (F17)', async () => {
+    render(<Harness />)
+    const check = () => {
+      const tabs = screen.getAllByRole('tab')
+      const withControls = tabs.filter((t) => t.hasAttribute('aria-controls'))
+      expect(withControls).toHaveLength(1)
+      expect(withControls[0]).toHaveAttribute('aria-selected', 'true')
+      expect(withControls[0].getAttribute('aria-controls')).toBe(screen.getByRole('tabpanel').id)
+    }
+    check()
+    await userEvent.click(screen.getByRole('tab', { name: 'Third' }))
+    check()
+  })
 })
 
 describe('FormErrorSummary', () => {

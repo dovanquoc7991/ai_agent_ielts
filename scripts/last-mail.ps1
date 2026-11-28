@@ -29,8 +29,9 @@ if (-not $LogFile) { $LogFile = Join-Path $BackendDir 'storage\logs\laravel.log'
 
 function ConvertFrom-QuotedPrintable([string]$text) {
     $text = $text -replace "=\r?\n", ''                       # soft line breaks
-    $evaluator = { param($m) [char][Convert]::ToInt32($m.Groups[1].Value, 16) }
-    return [regex]::Replace($text, '=([0-9A-Fa-f]{2})', $evaluator)
+    # Only "=3D" is decoded (case-sensitive): newer Laravel versions log the body already decoded, and a
+    # full decode would corrupt plain links (hash=c0d0... would become a stray byte).
+    return $text.Replace('=3D', '=')
 }
 
 try {

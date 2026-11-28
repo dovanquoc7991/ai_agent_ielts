@@ -1,12 +1,14 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getSession } from '../../api'
+import { getSession, queryKeys } from '../../api'
 import { makeUser, mockServer, renderRoutes, setXsrfCookie } from '../../test/authHelpers'
 import { polyfillDialog } from '../../test/helpers'
 import { renderApp } from '../../test/renderApp'
 import { RequireAuth } from '../../router/auth'
+import { CONTACT_DRAFT_KEY } from '../contact/schema'
 import { useAuth } from './authContext'
+import { isProtectedPath } from './SessionExpiredDialog'
 import { resetThrottlesForTests } from './throttle'
 
 const overview = {
@@ -249,5 +251,108 @@ describe('account menu trigger name (WCAG 2.5.3 Label in Name)', () => {
     renderApp('/about')
     const trigger = await screen.findByRole('button', { name: 'Ann, account menu' })
     expect(trigger.querySelector('.avatar')).toHaveAttribute('aria-hidden', 'true')
+  })
+})
+
+describe('isProtectedPath (F9)', () => {
+  it('covers the RequireAuth commerce routes', () => {
+    expect(isProtectedPath('/checkout')).toBe(true)
+    expect(isProtectedPath('/orders/abc/confirmation')).toBe(true)
+    expect(isProtectedPath('/dashboard')).toBe(true)
+    expect(isProtectedPath('/cart')).toBe(false)
+    expect(isProtectedPath('/checkout-help')).toBe(false)
+  })
+})
+
+describe('account cache and session expiry (F3)', () => {
+  it('login clears the previous cart query (["cart","server"]) along with account data', async () => {
+    mockServer({
+      [SESSION]: { body: { data: null } },
+      'POST /api/v1/auth/login': { body: { data: makeUser() } },
+      'GET /api/v1/cart': { body: { data: { items: [] } } },
+    })
+    const sentinel = { items: [], marker: 'previous-user-cart' }
+    let afterLogin: unknown = 'unset'
+    let qc: ReturnType<typeof renderRoutes>['queryClient'] | null = null
+    function Probe() {
+      const { status, login } = useAuth()
+      return (
+        <>
+          <p>{status}</p>
+          <button
+            type="button"
+            onClick={() =>
+              void login({ email: 'ann@example.test', password: 'secret-pass-1' }).then(() => {
+                afterLogin = qc?.getQueryData(queryKeys.cart.server)
+              })
+            }
+          >
+            login
+          </button>
+        </>
+      )
+    }
+    const utils = renderRoutes([{ path: 'probe', element: <Probe /> }], '/probe')
+    qc = utils.queryClient
+    expect(await screen.findByText('guest')).toBeInTheDocument()
+    qc.setQueryData(queryKeys.cart.server, sentinel)
+    qc.setQueryData(['account', 'overview'], { marker: 'previous-user' })
+    await userEvent.click(screen.getByRole('button', { name: 'login' }))
+    await waitFor(() => expect(afterLogin).not.toBe('unset'))
+    expect(afterLogin).not.toBe(sentinel)
+    expect(afterLogin).toBeUndefined()
+    expect(qc.getQueryData(['account', 'overview'])).toBeUndefined()
+  })
+
+  it('a 401 from refresh() clears the query cache and shows the session-expired dialog', async () => {
+    mockServer({ [SESSION]: { body: { data: makeUser() } }, 'GET /api/v1/me': unauthenticated })
+    function Probe() {
+      const { status, refresh } = useAuth()
+      return (
+        <>
+          <p>{status}</p>
+          <button type="button" onClick={() => void refresh()}>
+            refresh
+          </button>
+        </>
+      )
+    }
+    const { queryClient } = renderRoutes([{ path: 'dashboard', element: <Probe /> }], '/dashboard')
+    expect(await screen.findByText('authenticated')).toBeInTheDocument()
+    queryClient.setQueryData(['packages', 'list', {}], { marker: 'cached' })
+    queryClient.setQueryData(['account', 'overview'], { marker: 'cached' })
+    await userEvent.click(screen.getByRole('button', { name: 'refresh' }))
+    expect(await screen.findByRole('alertdialog', { name: 'Your session expired' })).toBeInTheDocument()
+    expect(screen.getByText('guest')).toBeInTheDocument()
+    expect(queryClient.getQueryData(['packages', 'list', {}])).toBeUndefined()
+    expect(queryClient.getQueryData(['account', 'overview'])).toBeUndefined()
+  })
+})
+
+describe('logout clears per-session drafts (S2)', () => {
+  it('removes the contact draft and the checkout idempotency key from sessionStorage', async () => {
+    mockServer({ [SESSION]: { body: { data: makeUser() } }, 'POST /api/v1/auth/logout': { status: 204 } })
+    window.sessionStorage.setItem(CONTACT_DRAFT_KEY, JSON.stringify({ name: 'Ann', message: 'private draft' }))
+    window.sessionStorage.setItem('checkout-key', JSON.stringify({ fingerprint: '12:2||manual', key: 'k-123456789' }))
+    window.sessionStorage.setItem('unrelated', 'keep')
+    renderApp('/about')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ann, account menu' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }))
+    expect(await screen.findByText('You have been logged out.')).toBeInTheDocument()
+    expect(window.sessionStorage.getItem(CONTACT_DRAFT_KEY)).toBeNull()
+    expect(window.sessionStorage.getItem('checkout-key')).toBeNull()
+    expect(window.sessionStorage.getItem('unrelated')).toBe('keep')
+  })
+
+  it('session expiry (401) also removes the contact draft and the checkout idempotency key', async () => {
+    mockServer({ [SESSION]: { body: { data: makeUser() } }, 'GET /api/v1/account/overview': unauthenticated })
+    window.sessionStorage.setItem(CONTACT_DRAFT_KEY, JSON.stringify({ name: 'Ann', message: 'private draft' }))
+    window.sessionStorage.setItem('checkout-key', JSON.stringify({ fingerprint: '12:2||manual', key: 'k-123456789' }))
+    window.sessionStorage.setItem('unrelated', 'keep')
+    renderApp('/dashboard')
+    expect(await screen.findByRole('alertdialog', { name: 'Your session expired' })).toBeInTheDocument()
+    expect(window.sessionStorage.getItem(CONTACT_DRAFT_KEY)).toBeNull()
+    expect(window.sessionStorage.getItem('checkout-key')).toBeNull()
+    expect(window.sessionStorage.getItem('unrelated')).toBe('keep')
   })
 })

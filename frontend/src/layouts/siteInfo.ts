@@ -11,7 +11,8 @@ export function useSiteInfo() {
     settings,
     siteName: settingString(settings, 'site_name') ?? DEFAULT_SITE_NAME,
     tagline: settingString(settings, 'site_tagline'),
-    // The contract exposes `logo_path`; only an absolute http(s) URL is rendered as an image.
-    logoUrl: settingUrl(settings, 'logo_path'),
+    // `logo_path` is a relative storage path; the API adds the absolute `logo_url`.
+    // Only an absolute http(s) URL is rendered as an image.
+    logoUrl: settingUrl(settings, 'logo_url'),
   }
 }

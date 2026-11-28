@@ -110,8 +110,17 @@ class LogoService
             $fail('The logo must be between '.self::MIN_DIMENSION.' and '.self::MAX_DIMENSION.' pixels on each side.');
         }
 
-        $data = extension_loaded('gd') ? $this->reencode($raw, $mime) : null;
-        $data ??= match ($mime) {
+        // With GD available, re-encoding is mandatory: if GD cannot decode the file, reject it rather than fall back
+        // to the byte-level strippers, which keep data appended after the image (polyglot files).
+        if (extension_loaded('gd')) {
+            $data = $this->reencode($raw, $mime);
+            if ($data === null) {
+                $fail('The image could not be processed safely.');
+            }
+
+            return ['data' => $data, 'ext' => self::TYPES[$mime]];
+        }
+        $data = match ($mime) {
             'image/png' => $this->stripPng($raw),
             'image/jpeg' => $this->stripJpeg($raw),
             default => $this->validWebp($raw) ? $raw : null,
