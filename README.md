@@ -50,6 +50,27 @@ git archive --format=zip -o ielts-source.zip HEAD
 
 Never send `backend/.env` (it holds your private `APP_KEY` and any credentials). The recipient creates their own from `.env.example`. The zip also contains `e2e/node_modules` while that folder is still tracked by git; it is harmless and can be deleted.
 
+### Fastest way on Windows: the scripts
+
+After installing the tools in step 1, the scripts in `scripts/` do steps 2 to 4 for you. Double-click the `.cmd` files, or run them from PowerShell at the repository root.
+
+| Script | What it does |
+|---|---|
+| `scripts\setup.cmd` | First-time setup: checks PHP, Composer and Node, runs `composer install`, creates `backend/.env`, `APP_KEY` and the SQLite file, runs `migrate` and `db:seed`, links storage, runs `npm install`. Safe to re-run: it keeps your existing `.env` and data. |
+| `scripts\start.cmd` | Starts the API and the web app in two windows, waits until both answer, then opens the browser at http://127.0.0.1:5173. |
+| `scripts\stop.cmd` | Stops the servers started by `start.cmd`. It only touches this project's processes and leaves other programs alone. |
+| `scripts\last-mail.cmd` | Shows the latest verification or password-reset link. In development the app does not deliver real email (`MAIL_MAILER=log`): it writes the message to `backend\storage\logs\laravel.log`. This script reads the end of that file and decodes the link (`-Open` opens it in the browser). |
+
+```powershell
+scripts\setup.cmd -AdminEmail admin@example.test     # also creates the admin account (asks for a password)
+scripts\start.cmd                                    # default ports: API 8000, web 5173
+scripts\start.cmd -ApiPort 8010 -WebPort 5180        # use other ports if the defaults are busy
+scripts\start.cmd -Queue                             # run a real queue worker instead of sending mail immediately
+scripts\stop.cmd                                     # use the same -ApiPort / -WebPort you started with
+```
+
+Notes: `start` never edits `backend/.env` or `frontend/.env`; it sets CORS, cookie and queue settings only for the processes it starts, and sends mail immediately (log mailer) unless you pass `-Queue`. Open the site on `127.0.0.1`, not `localhost`. On macOS or Linux use the manual steps below.
+
 ### 1. Install the tools
 
 - PHP 8.3 or newer with these extensions enabled: `mbstring`, `openssl`, `fileinfo`, `curl`, `zip`, `pdo_sqlite`, `sqlite3`. On Windows, if PHP has no `php.ini`, copy `php.ini-development` to `php.ini` and remove the leading `;` from the matching `extension=` lines.

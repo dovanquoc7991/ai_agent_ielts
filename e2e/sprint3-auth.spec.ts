@@ -182,7 +182,7 @@ test('customer cannot reach admin routes (UI + API)', async ({ page }) => {
   await uiLogin(page, DEMO.email, DEMO.password);
   await loggedIn(page);
   await page.goto('/admin');
-  await expect(page.getByText(/404|not found/i).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /don.t have access/i })).toBeVisible(); // Sprint 5: admin routes exist; customers get the access-denied page
   await expect(page.getByRole('link', { name: /^Admin$/ })).toHaveCount(0);
   const r = await page.evaluate(async () => {
     const x = await fetch('http://localhost:8000/api/v1/admin/ping', { credentials: 'include', headers: { Accept: 'application/json' } });
