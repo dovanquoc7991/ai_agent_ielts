@@ -82,8 +82,10 @@ try {
                 finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
             }
             if ($AdminPassword.Length -lt 10) { throw 'Admin password must be at least 10 characters.' }
+            # Single quotes keep characters such as $ literal in .env (double quotes would expand them).
+            if ($AdminPassword.Contains("'")) { throw "Admin password must not contain a single quote (')." }
             Set-EnvFileValue $envFile 'ADMIN_EMAIL' $AdminEmail
-            Set-EnvFileValue $envFile 'ADMIN_PASSWORD' ('"' + ($AdminPassword -replace '"', '\"') + '"')
+            Set-EnvFileValue $envFile 'ADMIN_PASSWORD' ("'" + $AdminPassword + "'")
             Write-Ok "Admin credentials written to backend/.env ($AdminEmail)"
         }
 

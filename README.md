@@ -36,6 +36,70 @@ Key documents: `docs/REQUIREMENTS.md`, `docs/DECISIONS_RECORD.md`, `docs/TECHNIC
 - Node.js and npm (the versions required by Vite 8 and TypeScript 7; use a current LTS) for `frontend/` and `e2e/`
 - Optional for e2e: Microsoft Edge (the Playwright config uses `channel: 'msedge'`)
 
+## Run the website with the scripts (recommended)
+
+The `scripts/` folder installs and starts everything for you. Four steps, the same on every system. The commands differ only by operating system.
+
+**Step 1. Install the tools once**: PHP 8.3+, Composer 2, Node.js LTS.
+
+| System | How |
+|---|---|
+| Windows | PHP: `winget install PHP.PHP.8.3`. Node.js: `winget install OpenJS.NodeJS.LTS`. Composer is not in winget: download and run `Composer-Setup.exe` from https://getcomposer.org/download/ (it finds your PHP). Then open a NEW terminal. If PHP has no `php.ini`, copy `php.ini-development` to `php.ini` and enable `pdo_sqlite`, `sqlite3`, `fileinfo`, `zip`, `mbstring`, `openssl`, `curl`. |
+| macOS | `brew install php composer node` (needs [Homebrew](https://brew.sh)) |
+
+**Step 2. First-time setup (once).** Run from the repository root.
+
+| System | Command |
+|---|---|
+| Windows | double-click `scripts\setup.cmd`, or `scripts\setup.cmd -AdminEmail admin@example.test` |
+| macOS / Linux | `bash scripts/setup.sh --admin-email admin@example.test` |
+
+It checks the tools, installs dependencies, creates `backend/.env` and the SQLite database, loads demo data (7 sample packages, FAQs, settings, coupon `SAMPLE10`) and installs the frontend. The admin email is optional but needed to open `/admin`; the script asks for the password (min 10 characters). Safe to run again.
+
+**Step 3. Start the website.**
+
+| System | Command |
+|---|---|
+| Windows | double-click `scripts\start.cmd` |
+| macOS / Linux | `bash scripts/start.sh` |
+
+Wait until it prints `Web app is up` and `API is up`; the browser opens at **http://127.0.0.1:5173** (API on http://127.0.0.1:8000). On Windows the servers run in two windows named "IELTS API" and "IELTS Web"; on macOS they run in the background. Open the site on `127.0.0.1`, not `localhost`.
+
+**Step 4. Stop the website when you are done.**
+
+| System | Command |
+|---|---|
+| Windows | `scripts\stop.cmd` (or close the two server windows) |
+| macOS / Linux | `bash scripts/stop.sh` |
+
+Useful extras:
+
+| Need | Windows | macOS / Linux |
+|---|---|---|
+| Get the email link after registering (verification or password reset; development does not send real email) | `scripts\last-mail.cmd` (`-Open` opens it) | `bash scripts/last-mail.sh` (`--open` opens it) |
+| Use other ports because 8000 or 5173 is busy | `scripts\start.cmd -ApiPort 8010 -WebPort 5180` | `bash scripts/start.sh --api-port 8010 --web-port 5180` |
+| Stop servers that use other ports | `scripts\stop.cmd -ApiPort 8010 -WebPort 5180` | `bash scripts/stop.sh --api-port 8010 --web-port 5180` |
+| Run a real queue worker | `scripts\start.cmd -Queue` | `bash scripts/start.sh --queue` |
+| Show all options | `powershell Get-Help .\scripts\start.ps1 -Detailed` | `bash scripts/start.sh --help` |
+
+What to do first in the site: register an account, run `last-mail` and open the verification link, add a package to the cart and check out with bank transfer. The order stays Pending until an admin confirms the payment in `/admin` (Payments); log in with the admin email from step 2.
+
+Script problems and fixes:
+
+| Message or symptom | Fix |
+|---|---|
+| `... not found` for php, composer, node or npm | Install it (step 1), then open a NEW terminal |
+| `Missing PHP extensions: ...` | Enable them in `php.ini` (Windows) or check `which php` and `php -v` (macOS) |
+| `backend\vendor is missing` / `frontend\node_modules is missing` / `backend\.env is missing` | Run the setup script first (step 2) |
+| `Port 8000 is already in use by ...` | Run the stop script, or start with other ports (table above). It names the program that holds the port |
+| Windows says scripts are disabled | Use the `.cmd` files; they bypass the policy for that run only |
+| Login or CSRF errors | You opened `localhost` instead of `127.0.0.1`, or you changed ports without the start script |
+| `bad interpreter ... ^M` (macOS) | Windows line endings in the `.sh` files: `perl -pi -e 's/\r$//' scripts/*.sh` |
+| `last-mail` finds no link | Register on the server started by the start script, then run it again |
+| Uploaded logo shows 404 (Windows) | `storage:link` needs Developer Mode or an Administrator terminal; run `php artisan storage:link` in `backend\` |
+
+The scripts never edit `backend/.env` or `frontend/.env` after setup. The start script sets CORS, cookie and queue options only for the processes it launches. The sections below explain every step by hand if you prefer not to use the scripts.
+
 ## Quick start (new machine, step by step)
 
 Use this when you receive the source from someone else. Details and explanations are in the sections below.
@@ -52,7 +116,7 @@ Never send `backend/.env` (it holds your private `APP_KEY` and any credentials).
 
 ### Fastest way on Windows: the scripts
 
-After installing the tools in step 1, the scripts in `scripts/` do steps 2 to 4 for you. Double-click the `.cmd` files, or run them from PowerShell at the repository root.
+After installing the tools (step 1 below), the scripts in `scripts/` do steps 2 to 4 for you. Double-click the `.cmd` files, or run them from PowerShell at the repository root.
 
 | Script | What it does |
 |---|---|
@@ -69,7 +133,41 @@ scripts\start.cmd -Queue                             # run a real queue worker i
 scripts\stop.cmd                                     # use the same -ApiPort / -WebPort you started with
 ```
 
-Notes: `start` never edits `backend/.env` or `frontend/.env`; it sets CORS, cookie and queue settings only for the processes it starts, and sends mail immediately (log mailer) unless you pass `-Queue`. Open the site on `127.0.0.1`, not `localhost`. On macOS or Linux use the manual steps below.
+Notes: `start` never edits `backend/.env` or `frontend/.env`; it sets CORS, cookie and queue settings only for the processes it starts, and sends mail immediately (log mailer) unless you pass `-Queue`. Open the site on `127.0.0.1`, not `localhost`.
+
+### macOS / Linux: the shell scripts
+
+Same three scripts plus the mail helper, written for the default macOS bash (3.2) and zsh. Run them with `bash`, so no `chmod` is needed.
+
+1. Install the tools once with [Homebrew](https://brew.sh) (it installs PHP with the SQLite, mbstring, zip and other extensions Laravel needs):
+   ```bash
+   brew install php composer node
+   php -v && composer -V && node -v     # PHP must be 8.3 or newer
+   ```
+2. From the repository root:
+   ```bash
+   bash scripts/setup.sh --admin-email admin@example.test   # first time only; asks for the admin password
+   bash scripts/start.sh                                    # starts API (8000) and web (5173), opens the browser
+   bash scripts/last-mail.sh                                # shows the latest verification / reset link
+   bash scripts/stop.sh                                     # stops everything started by start.sh
+   ```
+   Options: `start.sh --api-port 8010 --web-port 5180`, `start.sh --queue`, `start.sh --no-browser`, `last-mail.sh --open`, `stop.sh --api-port 8010 --web-port 5180` (use the same ports you started with). Every script accepts `--help`.
+
+| Script | Same as Windows |
+|---|---|
+| `scripts/setup.sh` | `setup.cmd` |
+| `scripts/start.sh` (runs in the background; logs in `$TMPDIR/ielts-dev/api.log` and `web.log`) | `start.cmd` |
+| `scripts/stop.sh` | `stop.cmd` |
+| `scripts/last-mail.sh` | `last-mail.cmd` |
+
+Troubleshooting on macOS:
+
+- `bad interpreter: /usr/bin/env bash^M`: the file got Windows line endings (for example from a zip made on Windows). Fix with `perl -pi -e 's/\r$//' scripts/*.sh`. The repository's `.gitattributes` already forces LF for `*.sh` when you use `git clone`.
+- `php: command not found` right after installing: open a new terminal, or run `eval "$(/opt/homebrew/bin/brew shellenv)"` (Apple Silicon) or `eval "$(/usr/local/bin/brew shellenv)"` (Intel).
+- Port already in use: `lsof -nP -iTCP:5173 -sTCP:LISTEN` shows the program holding it; stop it or pass other ports.
+- Mail: the app does not send real email in development; use `bash scripts/last-mail.sh` to get the link.
+
+These macOS scripts were syntax-checked and their helpers (the `.env` editing and the mail-link decoder) were tested on another system, but the full `setup`/`start`/`stop` run was not executed on a Mac. Report any problem and it will be fixed.
 
 ### 1. Install the tools
 

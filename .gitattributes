@@ -1,0 +1,5 @@
+# Shell scripts must keep LF line endings or they fail on macOS/Linux ("bad interpreter: ^M").
+*.sh text eol=lf
+# Windows batch files need CRLF.
+*.cmd text eol=crlf
+*.bat text eol=crlf
