@@ -36,6 +36,93 @@ Key documents: `docs/REQUIREMENTS.md`, `docs/DECISIONS_RECORD.md`, `docs/TECHNIC
 - Node.js and npm (the versions required by Vite 8 and TypeScript 7; use a current LTS) for `frontend/` and `e2e/`
 - Optional for e2e: Microsoft Edge (the Playwright config uses `channel: 'msedge'`)
 
+## Quick start (new machine, step by step)
+
+Use this when you receive the source from someone else. Details and explanations are in the sections below.
+
+### Sharing the source
+
+Prefer `git clone`. To send a zip instead, commit your changes and run this at the repository root. It only includes committed files, so it never contains `.env`, `vendor`, `node_modules` or the SQLite database:
+
+```
+git archive --format=zip -o ielts-source.zip HEAD
+```
+
+Never send `backend/.env` (it holds your private `APP_KEY` and any credentials). The recipient creates their own from `.env.example`. The zip also contains `e2e/node_modules` while that folder is still tracked by git; it is harmless and can be deleted.
+
+### 1. Install the tools
+
+- PHP 8.3 or newer with these extensions enabled: `mbstring`, `openssl`, `fileinfo`, `curl`, `zip`, `pdo_sqlite`, `sqlite3`. On Windows, if PHP has no `php.ini`, copy `php.ini-development` to `php.ini` and remove the leading `;` from the matching `extension=` lines.
+- Composer 2
+- Node.js (current LTS) and npm
+
+Check with `php -v`, `composer -V` and `node -v`.
+
+### 2. Install and prepare (once)
+
+```powershell
+# Backend
+cd backend
+composer install
+copy .env.example .env                              # Unix: cp .env.example .env
+php artisan key:generate
+New-Item database\database.sqlite -ItemType File   # Unix: touch database/database.sqlite
+php artisan migrate
+php artisan db:seed
+php artisan storage:link
+
+# Frontend
+cd ..\frontend
+npm install
+```
+
+### 3. Edit `backend/.env` for development
+
+Make sure these lines exist (add any that are missing, because `.env.example` may not list every variable):
+
+```
+MAIL_MAILER=log
+QUEUE_CONNECTION=sync
+SESSION_DRIVER=database
+FRONTEND_URL=http://localhost:5173
+ADMIN_EMAIL=admin@example.test
+ADMIN_PASSWORD=<a strong password, at least 10 characters>
+```
+
+`QUEUE_CONNECTION=sync` sends mail immediately without a queue worker. After setting `ADMIN_EMAIL` and `ADMIN_PASSWORD`, run `php artisan db:seed` again in `backend/` to create the admin user (used for `/admin`).
+
+### 4. Start the website (two terminals)
+
+```powershell
+# Terminal 1: API
+cd backend
+php artisan serve --port=8000
+
+# Terminal 2: SPA
+cd frontend
+npm run dev
+```
+
+Open http://localhost:5173.
+
+### 5. Things to know
+
+- **One host everywhere.** If you open the SPA on `localhost`, the API must also be `localhost`. Do not mix `localhost` and `127.0.0.1`, or login and CSRF will fail.
+- **Keep the default ports** 5173 (SPA) and 8000 (API); CORS and the cookie domain are configured for them. If you change a port, update `CORS_ALLOWED_ORIGINS` and `SANCTUM_STATEFUL_DOMAINS` in `backend/.env`.
+- **Emails** (verification, password reset) are not sent anywhere with `MAIL_MAILER=log`. Open `backend/storage/logs/laravel.log` and copy the link.
+- **Payments** are manual bank transfer only. An order stays Pending until an admin confirms the payment in `/admin` (Payments); only then does the customer get access.
+
+### 6. Common problems
+
+| Problem | Fix |
+|---|---|
+| `could not find driver` | The `pdo_sqlite` extension is not enabled in `php.ini` |
+| Port 5173 or 8000 already in use | Stop the other process that uses it |
+| Login fails or returns 419 | Mixed `localhost` and `127.0.0.1`, or a non-default port |
+| Uploaded logo returns 404 | Run `php artisan storage:link` |
+| No email received | Check `backend/storage/logs/laravel.log` |
+| Another Vite process is running for this project | Stop it, or start with `npm run dev -- --bypass-lock` and a different `--port` |
+
 ## First-time setup
 
 Backend (from `backend/`). Windows PowerShell and Unix are the same except the copy command.

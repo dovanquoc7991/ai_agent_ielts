@@ -158,18 +158,17 @@ test.describe('packages list', () => {
 });
 
 test.describe('detail', () => {
-  test('add to cart disabled, related', async ({ page }) => {
+  test('add to cart is live since Sprint 4 (enabled, adds to the cart), related', async ({ page }) => {
     await cachedApi(page);
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/packages/sample-20-tests');
     await page.waitForLoadState('networkidle');
     const add = page.getByRole('button', { name: 'Add to cart' }).first();
-    await expect(add).toHaveAttribute('aria-disabled', 'true');
+    await expect(add).not.toHaveAttribute('aria-disabled', 'true');
     const before = page.url();
-    await add.click({ force: true });
-    await page.waitForTimeout(500);
+    await add.click();
+    await expect(page.locator('[role=status],[role=alert]').filter({ hasText: /cart|added/i }).first()).toBeVisible();
     expect(page.url()).toBe(before);
-    await expect(page.locator('[role=status],[role=alert]').filter({ hasText: /cart|added/i })).toHaveCount(0);
     await expect(page.locator('main')).toContainText(/related|other packages|you may also|similar/i);
     await page.screenshot({ path: path.join(shots, 'detail-375-viewport.png') });
   });
