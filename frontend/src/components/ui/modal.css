@@ -65,6 +65,30 @@
   border-top: 1px solid var(--border);
 }
 
+@media (min-width: 640px) {
+  .modal--end {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    width: var(--cart-drawer-w, 400px);
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border-width: 0 0 0 1px;
+    animation: modal-drawer var(--dur-slow) var(--ease-out);
+  }
+  .modal--end .modal__panel {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+}
+@keyframes modal-drawer {
+  from {
+    transform: translateX(100%);
+  }
+}
+
 @media (max-width: 639px) {
   .modal {
     width: 100%;

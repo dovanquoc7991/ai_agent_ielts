@@ -46,6 +46,17 @@ export function mockServer(table: Record<string, ServerReply>) {
     calls.push({ method, path: url.pathname + url.search, body, headers: (init?.headers ?? {}) as Record<string, string> })
     const hit = table[`${method} ${url.pathname}`] ?? (method === 'GET' ? table[url.pathname] : undefined)
     if (hit) return typeof hit === 'function' ? hit(url, init) : hit
+    // The startup probe. Unless a test defines it, derive it from the /me entry the way the real
+    // endpoint behaves: 200 {data: user|null} (never 401), other statuses pass through.
+    if (method === 'GET' && url.pathname === '/api/v1/auth/session') {
+      const me = table['GET /api/v1/me'] ?? table['/api/v1/me']
+      if (me) {
+        const r = typeof me === 'function' ? me(url, init) : me
+        const status = r.status ?? 200
+        if (status === 401) return { body: { data: null } }
+        return { ...r }
+      }
+    }
     if (url.pathname === '/sanctum/csrf-cookie') return { status: 204 }
     if (url.pathname === '/api/v1/settings/public') return { body: { data: { site_name: 'Test Site' } } }
     return undefined

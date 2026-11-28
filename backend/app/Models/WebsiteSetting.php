@@ -32,6 +32,7 @@ class WebsiteSetting extends Model
     {
         return Cache::rememberForever(self::PUBLIC_CACHE_KEY, fn () => static::query()
             ->where('is_public', true)
+            ->whereNotIn('key', \App\Services\Admin\SettingDefinitions::privateKeys())
             ->orderBy('key')
             ->get(['key', 'value'])
             ->mapWithKeys(fn (self $s) => [$s->key => $s->value])

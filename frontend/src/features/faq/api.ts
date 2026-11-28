@@ -20,7 +20,7 @@ export function useFaqs(scope: FaqScope) {
   return useQuery({
     queryKey: ['faqs', scope] as const,
     queryFn: ({ signal }) => getFaqs(scope, signal),
-    staleTime: 5 * 60_000,
+    staleTime: 2 * 60_000,
   })
 }
 

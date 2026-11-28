@@ -56,8 +56,7 @@ describe('getSafeNext', () => {
 describe('landing helpers', () => {
   it('falls back to the role default', () => {
     expect(defaultLanding({ role: 'CUSTOMER' })).toBe('/dashboard')
-    // /admin ships in Sprint 5; admins land on /dashboard until then.
-    expect(defaultLanding({ role: 'ADMIN' })).toBe('/dashboard')
+    expect(defaultLanding({ role: 'ADMIN' })).toBe('/admin')
     expect(resolveLanding('//evil.com', { role: 'CUSTOMER' })).toBe('/dashboard')
     expect(resolveLanding('/dashboard/payments', { role: 'CUSTOMER' })).toBe('/dashboard/payments')
   })

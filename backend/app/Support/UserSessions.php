@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -41,7 +42,7 @@ class UserSessions
                 'current' => $currentId !== null && hash_equals($row->id, $currentId),
                 'ip_address' => $row->ip_address,
                 'user_agent' => $row->user_agent ? mb_substr($row->user_agent, 0, 255) : null,
-                'last_active_at' => \Illuminate\Support\Carbon::createFromTimestamp($row->last_activity)->toIso8601String(),
+                'last_active_at' => Carbon::createFromTimestamp($row->last_activity)->toIso8601String(),
             ])->all();
     }
 

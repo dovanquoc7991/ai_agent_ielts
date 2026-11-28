@@ -5,6 +5,7 @@ import { ErrorState } from '../components/ui/ErrorState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useAuth } from '../features/auth/authContext'
 import { resolveLanding, withNext } from '../features/auth/redirect'
+import { sessionProblemText } from '../features/auth/sessionProblem'
 import { Seo } from '../seo'
 
 /** Shell-shaped placeholder: never a flash of the login page while /me loads. */
@@ -21,12 +22,33 @@ function GuardSkeleton() {
   )
 }
 
+/**
+ * The startup session check failed transiently (429, 5xx, network): we do not know whether the
+ * visitor is signed in, so never redirect to /login. Offer a retry instead.
+ */
+function SessionUnavailable() {
+  const { sessionProblem, sessionRetrying, retrySession } = useAuth()
+  return (
+    <main id="main" tabIndex={-1} className="page-main">
+      <ErrorState
+        variant="inline"
+        title="We couldn't check your session"
+        message={sessionProblem ? sessionProblemText(sessionProblem) : undefined}
+        onRetry={retrySession}
+        retrying={sessionRetrying}
+      />
+    </main>
+  )
+}
+
 /** Customer routes: guests go to /login?next=<current path>. */
 export function RequireAuth() {
-  const { status, sessionExpired } = useAuth()
+  const { status, sessionExpired, signedOut, sessionProblem } = useAuth()
   const location = useLocation()
-  // While a session-expired dialog is up, stay on a skeleton instead of redirecting under it.
-  if (status === 'loading' || (status === 'guest' && sessionExpired)) return <GuardSkeleton />
+  if (status === 'loading' && sessionProblem) return <SessionUnavailable />
+  // While a session-expired dialog is up (or a deliberate logout is navigating home), stay on a
+  // skeleton instead of redirecting to /login under it.
+  if (status === 'loading' || (status === 'guest' && (sessionExpired || signedOut))) return <GuardSkeleton />
   if (status === 'guest') {
     return (
       <Navigate
@@ -41,9 +63,10 @@ export function RequireAuth() {
 
 /** Admin routes: guests go to login, signed-in customers get the 403 page. */
 export function RequireAdmin() {
-  const { status, user, sessionExpired } = useAuth()
+  const { status, user, sessionExpired, signedOut, sessionProblem } = useAuth()
   const location = useLocation()
-  if (status === 'loading' || (status === 'guest' && sessionExpired)) return <GuardSkeleton />
+  if (status === 'loading' && sessionProblem) return <SessionUnavailable />
+  if (status === 'loading' || (status === 'guest' && (sessionExpired || signedOut))) return <GuardSkeleton />
   if (status === 'guest') {
     return (
       <Navigate
@@ -76,9 +99,10 @@ export function RequireAdmin() {
  * setting email_verification_required_for_checkout is false; the server stays authoritative.
  */
 export function RequireVerified() {
-  const { status, user } = useAuth()
+  const { status, user, sessionProblem } = useAuth()
   const location = useLocation()
   const settings = usePublicSettings()
+  if (status === 'loading' && sessionProblem) return <SessionUnavailable />
   if (status === 'loading' || settings.isPending) return <GuardSkeleton />
   if (status === 'guest') {
     return (
@@ -100,9 +124,10 @@ export function RequireVerified() {
  * next stop is the verification notice (carrying `next` in router state).
  */
 export function GuestOnly({ after = 'landing' }: { after?: 'landing' | 'verify' }) {
-  const { status, user } = useAuth()
+  const { status, user, sessionProblem } = useAuth()
   const [params] = useSearchParams()
-  if (status === 'loading') return <GuardSkeleton />
+  // Session check failed transiently: show the form (the banner offers a retry) rather than hang.
+  if (status === 'loading' && !sessionProblem) return <GuardSkeleton />
   if (status === 'authenticated' && user) {
     const next = params.get('next')
     if (after === 'verify' && !user.email_verified) {

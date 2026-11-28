@@ -55,7 +55,9 @@ export function Menu({ trigger, placement = 'bottom-start', loading, className, 
 
   const items = () => Array.from(panelRef.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? [])
 
-  // Position, then focus the requested item.
+  // Position first. The panel is rendered with visibility:hidden until it is placed, and browsers
+  // ignore focus() on hidden elements, so the focus move happens in the effect below, after the
+  // placed (visible) render.
   useLayoutEffect(() => {
     if (!open || !panelRef.current || !triggerRef.current) return
     const t = triggerRef.current.getBoundingClientRect()
@@ -69,9 +71,16 @@ export function Menu({ trigger, placement = 'bottom-start', loading, className, 
       { width: window.innerWidth, height: window.innerHeight },
     )
     setPos({ top: p.top, left: p.left })
-    const list = items()
-    ;(focusTarget.current === 'last' ? list[list.length - 1] : list[0])?.focus()
   }, [open, placement])
+
+  const positioned = pos !== null
+  useEffect(() => {
+    if (!open || !positioned) return
+    const list = items()
+    const target = focusTarget.current === 'last' ? list[list.length - 1] : list[0]
+    // Nothing selectable (loading / empty): keep keyboard focus inside the menu on the panel itself.
+    ;(target ?? panelRef.current)?.focus()
+  }, [open, positioned])
 
   useEffect(() => {
     if (!open) return
@@ -95,12 +104,20 @@ export function Menu({ trigger, placement = 'bottom-start', loading, className, 
   }
 
   const onTriggerKeyDown = (e: KeyboardEvent<HTMLElement>) => {
-    if (e.key === 'ArrowDown') {
+    if (e.key === 'Escape' && open) {
       e.preventDefault()
-      openWith('first')
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      openWith('last')
+      e.stopPropagation()
+      close(true)
+      return
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    e.preventDefault()
+    const which = e.key === 'ArrowDown' ? 'first' : 'last'
+    if (open) {
+      const list = items()
+      ;(which === 'first' ? list[0] : list[list.length - 1])?.focus()
+    } else {
+      openWith(which)
     }
   }
 
@@ -180,6 +197,7 @@ export function Menu({ trigger, placement = 'bottom-start', loading, className, 
             ref={panelRef}
             id={panelId}
             role="menu"
+            tabIndex={-1}
             aria-labelledby={triggerId}
             aria-busy={loading || undefined}
             className={cx('menu__panel', className)}

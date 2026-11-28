@@ -80,7 +80,8 @@ describe('HomePage', () => {
     const section = (await screen.findByRole('heading', { name: 'Featured packages' })).closest('section')!
     const card = await within(section).findByRole('article', { name: 'API Pack' })
     expect(within(card).getByRole('link', { name: 'View details' })).toBeInTheDocument()
-    expect(within(card).queryByRole('button')).toBeNull()
+    expect(within(card).getByRole('button', { name: 'Buy now' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Add to cart' })).toBeInTheDocument()
     expect(within(section).getByRole('link', { name: 'View all packages' })).toHaveAttribute('href', '/packages')
     expect(requested(fn)).toContain('/api/v1/packages?featured=1&per_page=3&sort=display_order')
   })

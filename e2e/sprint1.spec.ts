@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import path from 'path';
+import { DEMO, resetThrottle, uiLogin, loggedIn } from './s3-helpers';
 
 const shots = path.resolve(__dirname, '../docs/qa/sprint-1');
 const cache: Record<string, { status: number; body: string }> = {};
@@ -212,8 +213,10 @@ test('route error boundary on malformed payload', async ({ page }) => {
 test.describe('dashboard shell', () => {
   for (const [w, kind] of [[375, 'bottom tab bar'], [768, 'icon rail'], [1280, 'sidebar']] as const) {
     test(`dashboard @${w} ${kind}`, async ({ page }) => {
-      await cachedApi(page);
+      resetThrottle();
       await page.setViewportSize({ width: w, height: 800 });
+      await uiLogin(page, DEMO.email, DEMO.password); // guard redirects guests since Sprint 3
+      await loggedIn(page);
       await page.goto('/dashboard');
       await page.waitForLoadState('networkidle');
       const info = await page.evaluate(() =>

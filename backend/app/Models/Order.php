@@ -16,7 +16,10 @@ class Order extends Model
     protected $fillable = [
         'public_id', 'user_id', 'status', 'payment_status', 'currency', 'subtotal_amount', 'discount_amount',
         'total_amount', 'coupon_code_id', 'coupon_code_snapshot', 'billing_name', 'billing_email', 'ip_address',
+        'idempotency_key', 'idempotency_fingerprint',
     ];
+
+    protected $hidden = ['idempotency_key', 'idempotency_fingerprint'];
 
     protected function casts(): array
     {
@@ -28,7 +31,29 @@ class Order extends Model
             'total_amount' => 'integer',
             'fulfilled_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'refunded_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $order) {
+            $order->number ??= self::generateNumber();
+        });
+    }
+
+    /** "ORD-" + 8 uppercase alphanumerics (no 0/O/1/I), unique; the DB unique index is the backstop. */
+    public static function generateNumber(): string
+    {
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        do {
+            $n = 'ORD-';
+            for ($i = 0; $i < 8; $i++) {
+                $n .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+            }
+        } while (static::query()->where('number', $n)->exists());
+
+        return $n;
     }
 
     public function user(): BelongsTo

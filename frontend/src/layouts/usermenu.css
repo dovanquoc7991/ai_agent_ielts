@@ -2,12 +2,26 @@
   gap: var(--space-2);
   padding-inline: var(--space-2);
 }
-.usermenu__name,
 .usermenu__chev {
   display: none;
 }
+/* Visually hidden (not display:none) below 1024px so the first name stays in the accessible name. */
+.usermenu__name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 @media (min-width: 1024px) {
   .usermenu__name {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip-path: none;
     display: inline-block;
     max-width: 14ch;
     overflow: hidden;

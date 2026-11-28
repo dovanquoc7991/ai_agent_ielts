@@ -1,0 +1,15 @@
+.session-banner {
+  position: fixed;
+  inset-inline: var(--space-4);
+  bottom: var(--space-4);
+  z-index: var(--z-toast);
+  max-width: 480px;
+  margin-inline: auto;
+  box-shadow: var(--shadow-lg);
+}
+@media (min-width: 640px) {
+  .session-banner {
+    inset-inline: auto var(--space-4);
+    margin-inline: 0;
+  }
+}

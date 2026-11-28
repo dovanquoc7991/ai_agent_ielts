@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->throttleApi();
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,
+            'throttle.login' => \App\Http\Middleware\ThrottleLoginFailures::class,
             'ensure.verified' => \App\Http\Middleware\EnsureVerifiedEmail::class,
             'account.active' => \App\Http\Middleware\EnsureAccountActive::class,
         ]);

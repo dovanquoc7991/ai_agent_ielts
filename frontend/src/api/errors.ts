@@ -23,6 +23,10 @@ export interface ApiErrorInit {
   errors?: FieldErrors
   requestId?: string
   retryAfter?: number
+  /** Machine-readable top-level `reason` on commerce 409/422 responses. */
+  reason?: string
+  /** Top-level `data` of a 409 (the refreshed cart on checkout conflicts). */
+  data?: unknown
   cause?: unknown
 }
 
@@ -35,6 +39,8 @@ export class ApiError extends Error {
   readonly requestId?: string
   /** Seconds, from the Retry-After header on 429. */
   readonly retryAfter?: number
+  readonly reason?: string
+  readonly data?: unknown
 
   constructor(init: ApiErrorInit) {
     super(init.message, { cause: init.cause })
@@ -44,6 +50,8 @@ export class ApiError extends Error {
     this.errors = init.errors
     this.requestId = init.requestId
     this.retryAfter = init.retryAfter
+    this.reason = init.reason
+    this.data = init.data
   }
 
   get isNetworkError(): boolean {
@@ -98,6 +106,8 @@ export function parseErrorEnvelope(status: number, body: unknown, headers: Heade
       errors: parseFieldErrors(body.errors),
       requestId: typeof body.request_id === 'string' && body.request_id ? body.request_id : headerId,
       retryAfter,
+      reason: typeof body.reason === 'string' && body.reason ? body.reason : undefined,
+      data: body.data,
     })
   }
   return new ApiError({

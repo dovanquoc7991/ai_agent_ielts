@@ -25,3 +25,16 @@ export function useToast(): ToastApi {
   if (!ctx) throw new Error('useToast must be used inside <ToastProvider>')
   return ctx
 }
+
+const NOOP_TOAST: ToastApi = {
+  success: () => '',
+  error: () => '',
+  info: () => '',
+  warning: () => '',
+  dismiss: () => {},
+}
+
+/** For app-level providers that may render without a ToastProvider (tests): toasts become no-ops. */
+export function useToastOptional(): ToastApi {
+  return useContext(ToastContext) ?? NOOP_TOAST
+}

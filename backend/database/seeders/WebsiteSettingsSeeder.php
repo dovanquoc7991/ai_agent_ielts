@@ -22,6 +22,9 @@ class WebsiteSettingsSeeder extends Seeder
             ['commerce', 'tax_rate', null, true],
             ['commerce', 'email_verification_required_for_checkout', true, true],
             ['commerce', 'bank_transfer_instructions', '', false],
+            // Free text shown ONLY inside the authenticated order payload (never public). Empty = not configured.
+            ['commerce', 'payment_manual_instructions', '', false],
+            ['commerce', 'payment_manual_instruction_fields', [], false],
             ['contact', 'contact_email', '', true],
             ['contact', 'phone', '', true],
             ['contact', 'address', '', true],

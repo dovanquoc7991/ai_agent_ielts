@@ -22,6 +22,8 @@ export interface PackageCardProps {
   highlight?: boolean
   inCart?: boolean
   loading?: boolean
+  /** Which purchase request is in flight (the other button is aria-disabled). */
+  pending?: 'add' | 'buy' | null
   /** Only used when purchaseEnabled. */
   onAddToCart?: (pkg: ApiPackage) => void
   onBuyNow?: (pkg: ApiPackage) => void
@@ -40,6 +42,7 @@ export function PackageCard({
   highlight,
   inCart,
   loading,
+  pending = null,
   onAddToCart,
   onBuyNow,
   detailHref = (p) => `/packages/${p.slug}`,
@@ -115,10 +118,18 @@ export function PackageCard({
           )}
         </ul>
       )}
+      {purchaseEnabled && pkg.type === 'TEST_QUANTITY' && (pkg.max_quantity_per_order ?? 1) > 1 && (
+        <p className="pkg__limit">Up to {pkg.max_quantity_per_order} per order</p>
+      )}
       <div className="pkg__actions">
         {purchaseEnabled ? (
           <>
-            <Button fullWidth onClick={() => onBuyNow?.(pkg)}>
+            <Button
+              fullWidth
+              loading={pending === 'buy'}
+              aria-disabled={pending === 'add' || undefined}
+              onClick={() => (pending ? undefined : onBuyNow?.(pkg))}
+            >
               Buy now
             </Button>
             {inCart ? (
@@ -131,7 +142,13 @@ export function PackageCard({
                 </Link>
               </>
             ) : (
-              <Button variant="secondary" fullWidth onClick={() => onAddToCart?.(pkg)}>
+              <Button
+                variant="secondary"
+                fullWidth
+                loading={pending === 'add'}
+                aria-disabled={pending === 'buy' || undefined}
+                onClick={() => (pending ? undefined : onAddToCart?.(pkg))}
+              >
                 Add to cart
               </Button>
             )}

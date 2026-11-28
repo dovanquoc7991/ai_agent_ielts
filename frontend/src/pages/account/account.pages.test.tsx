@@ -215,18 +215,21 @@ describe('Orders', () => {
   it('renders a table with formatted data and URL-synced filters', async () => {
     mockServer({
       ...me,
-      'GET /api/v1/account/orders': {
-        body: list([
-          order(),
-          order({
-            id: '01JORDER0000000000000000B2',
-            status: 'FULFILLED',
-            payment_status: 'PAID',
-            total: money(12900),
-            items: [order().items[0], { ...order().items[0], package_name: 'Yearly Plan' }],
-          }),
-        ]),
-      },
+      'GET /api/v1/account/orders': (url) =>
+        url.searchParams.get('status') === 'CANCELLED'
+          ? { body: list([]) }
+          : {
+              body: list([
+                order(),
+                order({
+                  id: '01JORDER0000000000000000B2',
+                  status: 'FULFILLED',
+                  payment_status: 'PAID',
+                  total: money(12900),
+                  items: [order().items[0], { ...order().items[0], package_name: 'Yearly Plan' }],
+                }),
+              ]),
+            },
     })
     const { router } = renderApp('/dashboard/orders')
     await screen.findByText('01JORDER0000000000000000A1')
@@ -249,7 +252,9 @@ describe('Orders', () => {
     expect(within(table).getByText('01JORDER0000000000000000B2')).toBeInTheDocument()
     expect(screen.getByText('1 results')).toBeInTheDocument()
 
-    await userEvent.selectOptions(screen.getByLabelText('Order status'), 'PENDING')
+    // Order status is filtered by the API (?status=), not on the page.
+    await userEvent.selectOptions(screen.getByLabelText('Order status'), 'CANCELLED')
+    expect(router.state.location.search).toBe('?payment_status=PAID&status=CANCELLED')
     expect(await screen.findByText('No orders match your filters')).toBeInTheDocument()
     // One in the filter bar and one in the empty state.
     const clear = screen.getAllByRole('button', { name: 'Clear filters' })
@@ -404,7 +409,7 @@ describe('Profile', () => {
     expect(call?.body).toEqual({ name: 'Ann Marie Lee', phone: '+1 555 0100' })
     await waitFor(() => expect(save).toBeDisabled())
     // The header menu now carries the new name.
-    expect(screen.getByRole('button', { name: 'Account menu for Ann Marie Lee' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ann, account menu' })).toBeInTheDocument()
   })
 
   it('maps a 422 to the phone field', async () => {

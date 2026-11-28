@@ -86,6 +86,9 @@
   --container-narrow: 720px;
   --sidebar-w: 248px;
   --rail-w: 72px;
+  --admin-preview-w: 380px;
+  --admin-panel-w: 480px;
+  --logo-preview-h: 64px;
   --tabbar-h: 56px;
   --control-h-sm: 36px;
   --control-h-md: 44px;

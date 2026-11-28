@@ -4,7 +4,7 @@ import { DashboardLayout } from '../layouts/DashboardLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { PublicLayout } from '../layouts/PublicLayout'
 import { RootLayout } from '../layouts/RootLayout'
-import { GuestOnly, RequireAuth } from './auth'
+import { GuestOnly, RequireAdmin, RequireAuth } from './auth'
 import { RouteErrorBoundary } from './ErrorBoundaries'
 
 /** Route-level code splitting: `lazy: page(() => import('../pages/X'))` (default export). */
@@ -51,6 +51,17 @@ export const routes: RouteObject[] = [
               { index: true, lazy: page(() => import('../pages/HomePage')) },
               { path: 'packages', lazy: page(() => import('../pages/PackagesPage')) },
               { path: 'packages/:slug', lazy: page(() => import('../pages/PackageDetailPage')) },
+              { path: 'cart', lazy: page(() => import('../pages/commerce/CartPage')) },
+              {
+                element: <RequireAuth />,
+                children: [
+                  { path: 'checkout', lazy: page(() => import('../pages/commerce/CheckoutPage')) },
+                  {
+                    path: 'orders/:orderId/confirmation',
+                    lazy: page(() => import('../pages/commerce/OrderConfirmationPage')),
+                  },
+                ],
+              },
               { path: 'about', lazy: page(() => import('../pages/AboutPage')) },
               { path: 'contact', lazy: page(() => import('../pages/ContactPage')) },
               { path: 'terms', lazy: page(() => import('../pages/legal/TermsPage')) },
@@ -93,8 +104,38 @@ export const routes: RouteObject[] = [
               { index: true, lazy: page(() => import('../pages/account/OverviewPage')) },
               { path: 'packages', lazy: page(() => import('../pages/account/MyPackagesPage')) },
               { path: 'orders', lazy: page(() => import('../pages/account/OrdersPage')) },
+              { path: 'orders/:orderId', lazy: page(() => import('../pages/commerce/OrderDetailPage')) },
               { path: 'payments', lazy: page(() => import('../pages/account/PaymentsPage')) },
               { path: 'profile', lazy: page(() => import('../pages/account/ProfilePage')) },
+              { path: '*', lazy: notFound },
+            ],
+          },
+        ],
+      },
+      {
+        path: 'admin',
+        element: <RequireAdmin />,
+        children: [
+          {
+            element: <DashboardLayout variant="admin" />,
+            errorElement: <RouteErrorBoundary />,
+            children: [
+              { index: true, lazy: page(() => import('../pages/admin/OverviewPage')) },
+              { path: 'packages', lazy: page(() => import('../pages/admin/PackagesPage')) },
+              { path: 'packages/new', lazy: page(() => import('../pages/admin/PackageFormPage')) },
+              { path: 'packages/:id', lazy: page(() => import('../pages/admin/PackageFormPage')) },
+              { path: 'users', lazy: page(() => import('../pages/admin/UsersPage')) },
+              { path: 'users/:id', lazy: page(() => import('../pages/admin/UserDetailPage')) },
+              { path: 'orders', lazy: page(() => import('../pages/admin/OrdersPage')) },
+              { path: 'orders/:orderId', lazy: page(() => import('../pages/admin/OrderDetailPage')) },
+              { path: 'payments', lazy: page(() => import('../pages/admin/PaymentsPage')) },
+              { path: 'coupons', lazy: page(() => import('../pages/admin/CouponsPage')) },
+              { path: 'coupons/new', lazy: page(() => import('../pages/admin/CouponFormPage')) },
+              { path: 'coupons/:id', lazy: page(() => import('../pages/admin/CouponFormPage')) },
+              { path: 'messages', lazy: page(() => import('../pages/admin/MessagesPage')) },
+              { path: 'faq', lazy: page(() => import('../pages/admin/FaqPage')) },
+              { path: 'settings', lazy: page(() => import('../pages/admin/SettingsPage')) },
+              { path: 'audit', lazy: page(() => import('../pages/admin/AuditPage')) },
               { path: '*', lazy: notFound },
             ],
           },

@@ -16,6 +16,9 @@
   box-shadow: var(--shadow-lg);
   animation: menu-in var(--dur-fast) var(--ease-out);
 }
+.menu__panel:focus {
+  outline: none;
+}
 @media (forced-colors: active) {
   .menu__panel {
     background: Canvas;

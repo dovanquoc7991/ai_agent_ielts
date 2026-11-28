@@ -77,10 +77,17 @@ class ApiErrorResponder
         $headers['X-Request-Id'] = $requestId;
 
         $body = ['message' => $message, 'code' => $code];
+        if ($e instanceof HasApiReason) {
+            $body['reason'] = $e->apiReason();
+        }
         if ($errors !== null) {
             $body['errors'] = $errors;
         }
         $body['request_id'] = $requestId;
+        if ($e instanceof HasApiReason) {
+            // e.g. `data` (the refreshed cart) on 409 price_changed; can never override the standard keys.
+            $body += array_diff_key($e->apiExtra(), $body);
+        }
 
         return response()->json($body, $status, $headers);
     }

@@ -4,7 +4,7 @@ import { DataTable } from '../../components/ui/DataTable'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { orderColumns, orderPackageLabel, titleCase } from '../../features/account/columns'
 import { FilterBar, useListParams } from '../../features/account/FilterBar'
-import { useAccountOrders } from '../../features/account/hooks'
+import { ORDER_STATUSES, parseOrderStatus, useAccountOrders } from '../../features/account/hooks'
 import { Seo } from '../../seo'
 import '../pages.css'
 import '../../features/account/account.css'
@@ -13,28 +13,28 @@ const unique = (values: string[]) => Array.from(new Set(values)).sort()
 
 export default function OrdersPage() {
   const { page, get, set, setPage } = useListParams()
-  const query = useAccountOrders(page)
+  const status = get('status')
+  const statusFilter = parseOrderStatus(status)
+  const query = useAccountOrders(page, statusFilter)
   const rows = useMemo(() => query.data?.data ?? [], [query.data])
   const meta = query.data?.meta
 
-  const status = get('status')
   const paymentStatus = get('payment_status')
   const q = get('q').toLowerCase()
   const filtering = status !== '' || paymentStatus !== '' || q !== ''
 
-  // The API pages orders without filter parameters, so filters narrow the rows on this page.
+  // Order status is filtered by the API (?status=); payment status and search narrow the rows on this page.
   const visible = useMemo(
     () =>
       rows.filter(
         (o) =>
-          (status === '' || o.status.toLowerCase() === status.toLowerCase()) &&
           (paymentStatus === '' || o.payment_status.toLowerCase() === paymentStatus.toLowerCase()) &&
-          (q === '' || o.id.toLowerCase().includes(q) || orderPackageLabel(o).toLowerCase().includes(q)),
+          (q === '' || o.id.toLowerCase().includes(q) || (o.number ?? '').toLowerCase().includes(q) || orderPackageLabel(o).toLowerCase().includes(q)),
       ),
-    [rows, status, paymentStatus, q],
+    [rows, paymentStatus, q],
   )
 
-  const statusOptions = unique(rows.map((o) => o.status)).map((v) => ({ value: v, label: titleCase(v) }))
+  const statusOptions = ORDER_STATUSES.map((v) => ({ value: v, label: titleCase(v) }))
   const paymentOptions = unique(rows.map((o) => o.payment_status)).map((v) => ({ value: v, label: titleCase(v) }))
   const noOrdersAtAll = !query.isPending && !query.isError && (meta?.total ?? rows.length) === 0 && !filtering
   const lastPage = meta?.last_page ?? 1
@@ -60,7 +60,9 @@ export default function OrdersPage() {
           set={set}
         />
       )}
-      {filtering && lastPage > 1 && <p className="filters__note">Filters apply to the orders on this page.</p>}
+      {(paymentStatus !== '' || q !== '') && lastPage > 1 && (
+        <p className="filters__note">Payment and search filters apply to the orders on this page.</p>
+      )}
 
       <p className="visually-hidden" role="status" aria-live="polite">
         {!query.isPending && filtering ? (visible.length === 0 ? 'No results' : `${visible.length} results`) : ''}

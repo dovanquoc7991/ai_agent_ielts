@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
-use App\Support\AuditLogger;
+use App\Enums\UserStatus;
+use App\Models\User;
+use App\Services\Entitlements\EntitlementService;
+use App\Services\Payments\PaymentProviderRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Http\Exceptions\ThrottleRequestsException;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -15,7 +17,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Stateless; availability is evaluated from config at call time, so tests can flip config freely.
+        $this->app->singleton(PaymentProviderRegistry::class);
     }
 
     public function boot(): void
@@ -23,19 +26,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
         $emailKey = fn (Request $r) => Str::limit(Str::lower(trim((string) $r->input('email'))), 120, '');
 
-        RateLimiter::for('login', fn (Request $r) => [
-            Limit::perMinute(5)->by($r->ip().'|'.$emailKey($r))->response(function (Request $req, array $headers) use ($emailKey) {
-                // Audit a lockout once per window, not on every blocked attempt.
-                $key = 'audit:lockout:'.md5($req->ip().'|'.$emailKey($req));
-                if (Cache::add($key, 1, 60)) {
-                    AuditLogger::record('auth.login_locked_out', null, $req, ['email_ref' => AuditLogger::emailHash($emailKey($req))]);
-                }
+        // Login is limited by App\Http\Middleware\ThrottleLoginFailures (failed attempts only).
 
-                // Thrown (not returned) so the shared error envelope renders it with Retry-After.
-                throw new ThrottleRequestsException('', null, $headers);
-            }),
-            Limit::perMinute(30)->by('ip:'.$r->ip()),
-        ]);
+        // Session probe used by the SPA on every page load: generous, separate bucket from 'api'.
+        RateLimiter::for('session-probe', fn (Request $r) => Limit::perMinute(120)->by('session-probe:'.$r->ip()));
         RateLimiter::for('register', fn (Request $r) => [
             Limit::perMinute(5)->by($r->ip()),
             Limit::perHour(10)->by($r->ip()),
@@ -49,6 +43,27 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('resend', fn (Request $r) => Limit::perMinute(3)->by('u:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
         RateLimiter::for('password-change', fn (Request $r) => Limit::perMinute(5)->by('u:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
         RateLimiter::for('profile', fn (Request $r) => Limit::perMinute(20)->by('u:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
+
+        // Commerce (Sprint 4). Per user (they are all behind auth), in addition to the global 60/min.
+        $uid = fn (Request $r) => 'u:'.($r->user()?->getAuthIdentifier() ?? $r->ip());
+        RateLimiter::for('cart-write', fn (Request $r) => Limit::perMinute(40)->by($uid($r)));
+        RateLimiter::for('coupon', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
+        RateLimiter::for('checkout', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
+        RateLimiter::for('order-cancel', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
+        RateLimiter::for('test-payment', fn (Request $r) => Limit::perMinute(20)->by($uid($r)));
+        RateLimiter::for('admin-confirm', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
+        // Admin (Sprint 5). Per admin user, in addition to the global 60/min.
+        RateLimiter::for('admin-write', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
+        RateLimiter::for('admin-upload', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
+        RateLimiter::for('admin-sensitive', fn (Request $r) => Limit::perMinute(5)->by($uid($r)));
+        // Provider callbacks come from a few IPs; generous but bounded (signature checks cost CPU).
+        RateLimiter::for('webhooks', fn (Request $r) => Limit::perMinute(120)->by('wh:'.$r->ip().':'.$r->route('provider')));
+
+        // Second line of defence behind the `role:ADMIN` middleware (used by the admin Form Requests).
+        Gate::define('admin-access', fn (User $user) => $user->isAdmin() && $user->status === UserStatus::ACTIVE);
+
+        // Phase 2 entry point: Gate::allows('access-feature', 'listening').
+        Gate::define('access-feature', fn (User $user, string $feature = '*') => app(EntitlementService::class)->canAccess($user, $feature));
 
         RateLimiter::for('contact', fn (Request $request) => Limit::perHour(5)->by($request->ip().'|'.strtolower(trim((string) $request->input('email')))));
     }

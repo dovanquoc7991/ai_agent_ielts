@@ -8,7 +8,7 @@ export function usePublicSettings() {
   return useQuery({
     queryKey: queryKeys.settings.public,
     queryFn: ({ signal }) => getPublicSettings(signal),
-    staleTime: 5 * 60_000,
+    staleTime: 2 * 60_000,
   })
 }
 

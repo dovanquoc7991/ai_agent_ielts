@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Account;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\ListAccountRequest;
+use App\Http\Requests\Api\V1\ListOrdersRequest;
 use App\Http\Resources\Api\V1\EntitlementResource;
 use App\Http\Resources\Api\V1\OrderResource;
 use App\Http\Resources\Api\V1\PaymentResource;
@@ -13,6 +14,7 @@ use App\Models\UserEntitlement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 
 /** Every query is scoped to the authenticated user's id (no IDOR). */
@@ -40,7 +42,7 @@ class DashboardController extends Controller
                 'limited' => $remaining,
                 'has_unlimited' => $usable()->where('is_unlimited_tests', true)->exists(),
             ],
-            'nearest_expiry' => $nearest ? \Illuminate\Support\Carbon::parse($nearest)->toIso8601String() : null,
+            'nearest_expiry' => $nearest ? Carbon::parse($nearest)->toIso8601String() : null,
             'total_orders' => Order::query()->where('user_id', $uid)->count(),
             'recent_transactions' => PaymentResource::collection($recent)->resolve(),
         ]]);
@@ -59,10 +61,11 @@ class DashboardController extends Controller
         return EntitlementResource::collection($q->paginate($request->perPage())->withQueryString());
     }
 
-    public function orders(ListAccountRequest $request): AnonymousResourceCollection
+    public function orders(ListOrdersRequest $request): AnonymousResourceCollection
     {
         $orders = Order::query()->where('user_id', $request->user()->id)
-            ->with('items')->latest('created_at')->latest('id')
+            ->when($request->input('status'), fn ($q, $s) => $q->where('status', $s))
+            ->with(['items', 'payments'])->latest('created_at')->latest('id')
             ->paginate($request->perPage())->withQueryString();
 
         return OrderResource::collection($orders);
@@ -72,10 +75,10 @@ class DashboardController extends Controller
     {
         // Ownership is part of the lookup: another user's order is a plain 404.
         $order = Order::query()->where('user_id', $request->user()->id)
-            ->where('public_id', $publicId)->with('items')->firstOrFail();
+            ->where('public_id', $publicId)->with(['items', 'payments'])->firstOrFail();
         Gate::authorize('view', $order);
 
-        return new OrderResource($order);
+        return (new OrderResource($order))->detailed();
     }
 
     public function payments(ListAccountRequest $request): AnonymousResourceCollection

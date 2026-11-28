@@ -6,5 +6,7 @@ return [
     // Optional support inbox for contact-form notifications. Never defaulted.
     'support_address' => env('MAIL_SUPPORT_ADDRESS'),
     // Static public SPA routes included in the sitemap.
+    // Max logo upload size in KB (admin website settings).
+    'logo_max_kb' => (int) env('LOGO_MAX_KB', 2048),
     'static_routes' => ['/', '/packages', '/faq', '/contact'],
 ];

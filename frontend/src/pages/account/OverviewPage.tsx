@@ -160,6 +160,9 @@ export default function OverviewPage() {
                 </Button>
               )}
             </div>
+            {overview.recent_transactions.some((t) => t.status.toUpperCase() === 'PENDING' && t.provider === 'manual') && (
+              <p className="muted">Bank transfer payments stay pending until we confirm them.</p>
+            )}
             <DataTable
               caption="Recent transactions"
               columns={paymentColumns()}

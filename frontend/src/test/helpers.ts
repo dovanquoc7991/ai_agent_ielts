@@ -10,12 +10,15 @@ export type Handler = (url: URL, init: RequestInit | undefined) => MockReply | u
 
 /**
  * Stubs global fetch with a handler that sees the full URL (query string included).
- * Unhandled requests get the 404 error envelope.
+ * Unhandled requests get the 404 error envelope, except the startup probe GET /api/v1/auth/session,
+ * which answers like the real endpoint does for a guest (200 {data: null}).
  */
 export function mockFetch(handler: Handler) {
   const fn = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
-    const reply = handler(url, init)
+    const reply =
+      handler(url, init) ??
+      (url.pathname === '/api/v1/auth/session' ? { body: { data: null } } : undefined)
     if (!reply) {
       return Response.json(
         { message: 'Not found', code: 'not_found', request_id: 'req-test-0001' },

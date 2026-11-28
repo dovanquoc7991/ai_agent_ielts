@@ -6,6 +6,8 @@ import { useMediaQuery } from '../components/ui/useMediaQuery'
 import { Avatar } from '../components/ui/Avatar'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useAuth } from '../features/auth/authContext'
+import { CartButton } from '../features/cart/CartButton'
+import { FEATURES } from '../features/constants'
 import { ADMIN_AREA_AVAILABLE } from '../features/auth/redirect'
 import { useLogout } from '../features/auth/useLogout'
 import { ThemeToggle } from '../theme'
@@ -23,6 +25,10 @@ const INERT_SELECTORS = ['#main', 'footer']
 export function Header() {
   const { pathname } = useLocation()
   const auth = useAuth()
+  // A failed startup check leaves the state unknown: show the usual guest actions (the site banner
+  // offers a retry) instead of a placeholder that never resolves.
+  const checking = auth.status === 'loading' && auth.sessionProblem === null
+  const showGuest = auth.status === 'guest' || (auth.status === 'loading' && auth.sessionProblem !== null)
   const { logout, pending: logoutPending } = useLogout()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
   // Stores the pathname the menu was opened on: navigating (or going desktop) closes it
@@ -101,13 +107,14 @@ export function Header() {
         </nav>
         <div className="hdr__right">
           <ThemeToggle variant={isDesktop ? 'segmented' : 'cycle'} />
-          {auth.status === 'loading' && (
+          {FEATURES.cartEnabled && <CartButton />}
+          {checking && (
             <div className="hdr__auth-skel" aria-hidden="true">
               <Skeleton variant="rect" width={72} height={40} />
               <Skeleton variant="rect" width={84} height={40} />
             </div>
           )}
-          {auth.status === 'guest' && (
+          {showGuest && (
             <div className="hdr__auth">
               <Button variant="ghost" to="/login">
                 Log in
@@ -149,13 +156,13 @@ export function Header() {
                 </li>
               ))}
             </ul>
-            {auth.status === 'loading' && (
+            {checking && (
               <div className="mmenu__auth" aria-hidden="true">
                 <Skeleton variant="rect" height={44} />
                 <Skeleton variant="rect" height={44} />
               </div>
             )}
-            {auth.status === 'guest' && (
+            {showGuest && (
               <div className="mmenu__auth">
                 <Button variant="secondary" fullWidth to="/login">
                   Log in

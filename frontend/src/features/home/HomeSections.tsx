@@ -7,12 +7,12 @@ import { Counter } from '../../components/motion/Counter'
 import { Reveal } from '../../components/motion/Reveal'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { PackageCard } from '../../components/ui/PackageCard'
+import { PurchasePackageCard } from '../cart/usePurchase'
+import { FEATURES } from '../constants'
 import { Skeleton, SkeletonRegion } from '../../components/ui/Skeleton'
 import { useBreakpoint } from '../../components/ui/useMediaQuery'
 import { QueryError } from '../../pages/QueryError'
 import { useAuthState } from '../../router/authState'
-import { FEATURES } from '../constants'
 import './home.css'
 
 /* ---------- At a glance (real data only) ---------- */
@@ -114,11 +114,7 @@ export function FeaturedPackages() {
         <ul className="grid grid--3" aria-label="Featured packages">
           {items.map((pkg, i) => (
             <Reveal as="li" key={pkg.id} index={i}>
-              <PackageCard
-                pkg={pkg}
-                purchaseEnabled={FEATURES.cartEnabled}
-                density={bp === 'mobile' ? 'compact' : 'comfortable'}
-              />
+              <PurchasePackageCard pkg={pkg} density={bp === 'mobile' ? 'compact' : 'comfortable'} />
             </Reveal>
           ))}
         </ul>

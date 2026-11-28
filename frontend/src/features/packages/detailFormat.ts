@@ -1,7 +1,6 @@
 import type { ApiPackage } from '../../api'
 import { formatDuration } from '../../components/ui/packageFormat'
 
-export const PURCHASE_NOTE_ID = 'purchase-note'
 
 export function savingsAmount(pkg: Pick<ApiPackage, 'price' | 'original_price'>): number | null {
   const orig = pkg.original_price

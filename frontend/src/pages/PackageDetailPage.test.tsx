@@ -81,26 +81,25 @@ describe('PackageDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Frequently asked questions' })).toBeNull()
   })
 
-  it('gates purchase: Add to cart is aria-disabled but focusable, with the note and contact link, and no toast', async () => {
+  it('offers Buy now and Add to cart (no "not open yet" note); Add to cart adds to the guest cart', async () => {
     const user = userEvent.setup()
+    window.localStorage.clear()
     mockFetch(api())
     renderApp('/packages/api-pack')
     await screen.findByRole('heading', { level: 1, name: 'API Pack' })
     const card = screen.getByRole('complementary', { name: 'Price and purchase' })
-    const button = within(card).getByRole('button', { name: 'Add to cart' })
-    expect(button).toHaveAttribute('aria-disabled', 'true')
-    expect(button).not.toBeDisabled()
-    expect(button).toHaveAccessibleDescription(/Online purchase is not open yet\./)
-    expect(within(card).getByText(/Online purchase is not open yet\./)).toBeVisible()
-    expect(within(card).getByRole('link', { name: 'Contact us about this package' })).toHaveAttribute('href', '/contact')
-    expect(within(card).getByRole('link', { name: 'Back to all packages' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Buy now' })).toBeNull()
+    expect(within(card).getByRole('button', { name: 'Buy now' })).toBeInTheDocument()
+    expect(screen.queryByText(/not open yet/i)).toBeNull()
+    expect(within(card).getByText(/Access activates once your payment is confirmed/)).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'Refund policy' })).toHaveAttribute('href', '/refund-policy')
 
-    button.focus()
-    expect(button).toHaveFocus()
-    await user.click(button)
-    await user.keyboard('{Enter}')
-    expect(screen.queryByText(/not available yet/i)).toBeNull()
+    await user.click(within(card).getByRole('button', { name: 'Add to cart' }))
+    expect(await within(card).findByRole('button', { name: 'In cart' })).toBeDisabled()
+    expect(within(card).getByRole('link', { name: 'Go to cart' })).toHaveAttribute('href', '/cart')
+    expect(JSON.parse(window.localStorage.getItem('cart.v1') ?? '{}').items).toEqual([
+      { package_id: 1, slug: 'api-pack', quantity: 1 },
+    ])
+    window.localStorage.clear()
   })
 
   it('renders the sticky bar markup hidden until the price block scrolls away', async () => {
@@ -110,7 +109,7 @@ describe('PackageDetailPage', () => {
     const bar = document.querySelector('.sticky-bar') as HTMLElement
     expect(bar).toHaveAttribute('hidden')
     expect(bar).toHaveAttribute('aria-label', 'Purchase')
-    expect(bar).toHaveTextContent('Not open for purchase yet')
+    expect(bar).not.toHaveTextContent('Not open for purchase yet')
   })
 
   it('shows related packages from the response, as View details cards', async () => {

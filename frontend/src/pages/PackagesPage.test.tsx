@@ -54,8 +54,8 @@ describe('PackagesPage: URL query sync', () => {
     const card = await screen.findByRole('article', { name: 'API Pack' })
     expect(within(card).getByText('Recommended')).toBeInTheDocument()
     expect(within(card).getByRole('link', { name: 'View details' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Add to cart' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Buy now' })).toBeNull()
+    expect(within(card).getByRole('button', { name: 'Add to cart' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Buy now' })).toBeInTheDocument()
     expect(lastListCall(fn)).toBe('/api/v1/packages?per_page=12')
   })
 
@@ -256,7 +256,7 @@ describe('PackagesPage: responsive filters', () => {
     await user.click(apply)
     await waitFor(() => expect(search(router)).toBe('?type=MONTHLY'))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Filters, 1 active' })).toHaveTextContent('Filters (1)')
+    expect(screen.getByRole('button', { name: 'Filters (1)' })).toHaveTextContent('Filters (1)')
   })
 
   it('closing the sheet discards the draft', async () => {

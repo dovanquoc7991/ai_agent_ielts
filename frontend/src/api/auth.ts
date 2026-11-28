@@ -108,8 +108,26 @@ export interface OrderItem {
   validity: { value: number; unit: ValidityUnit } | null
 }
 
+export interface OrderPayment {
+  id: string
+  provider: string
+  method: string
+  status: string
+  is_test: boolean
+  reference: string | null
+  amount: Money
+  paid_at: string | null
+  refunded_at: string | null
+  created_at: string
+  /** Detailed payloads only. */
+  failure_reason?: string | null
+  /** Detailed payloads only; non-null while PENDING when configured. Plain text, never HTML. */
+  instructions?: { text?: string | null; fields?: { label: string; value: string }[] | null } | null
+}
+
 export interface Order {
   id: string
+  number: string
   status: string
   payment_status: string
   subtotal: Money
@@ -119,8 +137,17 @@ export interface Order {
   created_at: string
   fulfilled_at: string | null
   cancelled_at: string | null
+  refunded_at: string | null
   items: OrderItem[]
+  payment?: OrderPayment | null
 }
+
+export interface OrderDetail extends Order {
+  payments: OrderPayment[]
+  timeline: { event: string; at: string }[]
+}
+
+export type OrderStatusFilter = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'REFUNDED'
 
 export interface AccountOverview {
   active_packages_count: number
@@ -165,9 +192,18 @@ export const verifyEmail = (p: VerifyEmailParams, signal?: AbortSignal) =>
 export const resendVerification = (signal?: AbortSignal) =>
   api.post<MessageResponse>('/api/v1/auth/email/resend', undefined, { signal })
 
-/* ---------- me ---------- */
+/* ---------- session / me ---------- */
 
-/** Bootstrap call: a 401 here just means "guest", not an expired session. */
+/**
+ * Startup probe (GET /api/v1/auth/session): always 200 with `{ data: User | null }`. A guest gets
+ * `data: null` instead of a 401, so the browser logs no failing request for visitors. Kept
+ * isolated here so the bootstrap depends on no other endpoint. A failure (429, 5xx, network) is
+ * NOT "guest": callers must keep their previous state; only `data: null` means guest.
+ */
+export const getSession = (signal?: AbortSignal) =>
+  api.get<{ data: User | null }>('/api/v1/auth/session', { signal, skipAuthHandler: true })
+
+/** Authenticated refresh: a 401 here means the session ended. */
 export const getMe = (signal?: AbortSignal) =>
   api.get<{ data: User }>('/api/v1/me', { signal, skipAuthHandler: true })
 
@@ -194,8 +230,13 @@ export const getOverview = (signal?: AbortSignal) =>
 export const getAccountPackages = (status?: 'active' | 'expired', signal?: AbortSignal) =>
   api.get<Paginated<Entitlement>>('/api/v1/account/packages', { signal, query: { status, per_page: 50 } })
 
-export const getAccountOrders = (params: PageParams = {}, signal?: AbortSignal) =>
-  api.get<Paginated<Order>>('/api/v1/account/orders', { signal, query: { ...params } })
+export const getAccountOrders = (
+  params: PageParams & { status?: OrderStatusFilter } = {},
+  signal?: AbortSignal,
+) => api.get<Paginated<Order>>('/api/v1/account/orders', { signal, query: { ...params } })
+
+export const getAccountOrder = (id: string, signal?: AbortSignal) =>
+  api.get<{ data: OrderDetail }>(`/api/v1/account/orders/${encodeURIComponent(id)}`, { signal })
 
 export const getAccountPayments = (params: PageParams = {}, signal?: AbortSignal) =>
   api.get<Paginated<Payment>>('/api/v1/account/payments', { signal, query: { ...params } })

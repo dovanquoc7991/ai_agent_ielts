@@ -4,9 +4,8 @@ import type { ApiPackage, PackageSort } from '../../api'
 import { Button } from '../../components/ui/Button'
 import { cx } from '../../components/ui/cx'
 import { SearchField, Select } from '../../components/ui/fields'
-import { PackageCard } from '../../components/ui/PackageCard'
+import { PurchasePackageCard } from '../cart/usePurchase'
 import { Skeleton } from '../../components/ui/Skeleton'
-import { FEATURES } from '../constants'
 import { SORTS } from './filters'
 import { pageWindow, resultCountText } from './listText'
 
@@ -72,7 +71,6 @@ export function PackageToolbar({
             variant="secondary"
             leftIcon={<SlidersHorizontal size={18} />}
             aria-haspopup="dialog"
-            aria-label={activeCount > 0 ? `Filters, ${activeCount} active` : 'Filters'}
             onClick={onOpenFilters}
           >
             {activeCount > 0 ? `Filters (${activeCount})` : 'Filters'}
@@ -152,7 +150,7 @@ export function PackageGrid({
     <ul className={cx('pkgs', dimmed && 'is-dim')} aria-label="Packages" aria-busy={dimmed || undefined}>
       {items.map((pkg) => (
         <li key={pkg.id}>
-          <PackageCard pkg={pkg} purchaseEnabled={FEATURES.cartEnabled} density={density} />
+          <PurchasePackageCard pkg={pkg} density={density} />
         </li>
       ))}
     </ul>

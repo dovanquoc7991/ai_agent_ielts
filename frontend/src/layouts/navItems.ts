@@ -1,5 +1,8 @@
 import {
   CreditCard,
+  HelpCircle,
+  Inbox,
+  ScrollText,
   LayoutDashboard,
   Package,
   Receipt,
@@ -35,6 +38,9 @@ export function adminNav(base = '/admin'): DashboardNavItem[] {
     { to: `${base}/orders`, label: 'Orders', icon: Receipt },
     { to: `${base}/payments`, label: 'Payments', icon: CreditCard },
     { to: `${base}/coupons`, label: 'Coupons', icon: Ticket },
+    { to: `${base}/messages`, label: 'Messages', icon: Inbox },
+    { to: `${base}/faq`, label: 'FAQ', icon: HelpCircle },
     { to: `${base}/settings`, label: 'Website settings', icon: Settings },
+    { to: `${base}/audit`, label: 'Audit log', icon: ScrollText },
   ]
 }

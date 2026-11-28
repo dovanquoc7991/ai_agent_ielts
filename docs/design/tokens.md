@@ -238,6 +238,10 @@ Current file is the Vite template: `#root{width:1126px;border-inline;text-align:
 
 Scoped additions, see `docs/design/auth-account.md`. No new colors. Sizes only: `--auth-card-w: 420px` (AuthCard max width), `--auth-panel-w: 41.667%` (aurora side panel at >= 1024px, 5/12), `--meter-h-sm: 8px`, `--meter-h-md: 12px` (remaining-tests Meter), `--strength-seg-h: 4px` (password strength segments, gap `--space-1`). Meter and strength tones reuse `--error`, `--warning`, `--info`, `--success`, `--primary`; tracks use `--bg-subtle` (light) / `--surface-raised` (dark) plus a 1px `--border`.
 
+## 12. Commerce additions (S4-1)
+
+Scoped additions, see `docs/design/commerce.md` section 17. No new colors. Sizes only: `--cart-drawer-w: 400px` (mini cart drawer at >= 640px; below that it is a bottom sheet), `--summary-top: calc(var(--header-h) + 16px)` (sticky offset of the cart/checkout summary card at >= 1024px), `--timeline-dot: 24px` and `--timeline-line: 2px` (order timeline marker and connector), `--qty-input-w: 56px` (quantity stepper input). Reuses `--sticky-bar-h` (64px) for the mobile cart total bar. Solid `--surface` only for summary, instructions panel and drawer (no glass on checkout).
+
 ## 10. Public pages additions (S2-1)
 
 Scoped additions, see `docs/design/pages-public.md` section 11: `--section-pad-y` (48px; 64px at >=640; 96px at >=1024), `--reveal-distance: 12px`, `--reveal-stagger: 60ms`, `--hero-loop: 8s`, `--sticky-bar-h: 64px`; `.btn--on-aurora` (bg #FFFFFF, text #2B2F8F, hover bg #EFEAFE) used only on the always-dark aurora CTA band.

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Alert } from '../../components/ui/Alert'
 import { MSG, type FormFailure } from './formErrors'
@@ -32,12 +32,19 @@ function text(failure: FormFailure): string | null {
  * The single form-level alert (spec 3). It is replaced, never stacked, and receives focus when
  * it appears. The 429 countdown is aria-hidden so ticks are not announced.
  */
-export function FormFeedback({ failure, throttle }: FormFeedbackProps) {
+export function FormFeedback({ failure: ownFailure, throttle }: FormFeedbackProps) {
   const ref = useRef<HTMLDivElement>(null)
+  // The lock deadline outlives this component (module state), but the failure is local. Coming
+  // back to a locked form (e.g. login -> forgot password -> back) must still explain why submit is
+  // disabled. The wait is read once at mount so the message text itself does not tick.
+  const [waitOnMount] = useState(() => throttle?.secondsLeft ?? 0)
+  const restored: FormFailure | null =
+    !ownFailure && (throttle?.locked || throttle?.expired) && waitOnMount > 0 ? { kind: 'throttled', retryAfter: waitOnMount } : null
+  const failure = ownFailure ?? restored
 
   useEffect(() => {
-    if (failure) ref.current?.focus()
-  }, [failure])
+    if (ownFailure) ref.current?.focus()
+  }, [ownFailure])
 
   if (!failure) return null
   const throttleDone = failure.kind === 'throttled' && throttle?.expired && !throttle.locked

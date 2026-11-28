@@ -1,22 +1,54 @@
-import { useSearchParams } from 'react-router'
-import type { Entitlement } from '../../api'
+import { useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
+import { getPackage, type Entitlement } from '../../api'
+import { Alert } from '../../components/ui/Alert'
 import { StatusChip } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Meter } from '../../components/ui/Meter'
-import { RelativeTime } from '../../components/ui/RelativeTime'
+import { RelativeTime, formatDate } from '../../components/ui/RelativeTime'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { TabPanel, Tabs } from '../../components/ui/Tabs'
 import { chipStatus } from '../../features/account/entitlement'
-import { useAccountPackages } from '../../features/account/hooks'
+import { useAccountPackages, usePendingOrders } from '../../features/account/hooks'
+import { useCart } from '../../features/cart/cartContext'
+import { addErrorText } from '../../features/cart/usePurchase'
+import { useToast } from '../../components/ui/toastContext'
+import { FEATURES } from '../../features/constants'
 import { Seo } from '../../seo'
 import '../pages.css'
 import '../../features/account/account.css'
 
 type Tab = 'active' | 'expired'
 const PREFIX = 'pkgs'
+
+/** Adds the package to the cart (never straight to checkout) and opens the cart. */
+function BuyAgainButton({ slug }: { slug: string }) {
+  const cart = useCart()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      const { data: pkg } = await getPackage(slug)
+      await cart.add(pkg)
+      void navigate('/cart')
+    } catch (err) {
+      toast.error(addErrorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Button variant="secondary" size="sm" loading={busy} onClick={() => void run()}>
+      Buy again
+    </Button>
+  )
+}
 
 function EntitlementCard({ item, tab }: { item: Entitlement; tab: Tab }) {
   const headingId = `ent-${item.id}`
@@ -70,15 +102,25 @@ function EntitlementCard({ item, tab }: { item: Entitlement; tab: Tab }) {
             </>
           )}
         </dl>
+        {!queued && !item.unlimited_tests && item.tests_total != null && item.expires_at && tab === 'active' && (
+          <p className="muted">
+            Access ends when tests run out or on <time dateTime={item.expires_at}>{formatDate(item.expires_at)}</time>,
+            whichever comes first.
+          </p>
+        )}
         <div className="pkgcard__actions">
           {tab === 'active' ? (
             <Button variant="ghost" size="sm" to="/packages">
               Buy more
             </Button>
           ) : (
-            <Button variant="secondary" size="sm" to="/packages">
-              Browse packages
-            </Button>
+            item.package_slug && FEATURES.cartEnabled ? (
+              <BuyAgainButton slug={item.package_slug} />
+            ) : (
+              <Button variant="secondary" size="sm" to="/packages">
+                Browse packages
+              </Button>
+            )
           )}
         </div>
       </div>
@@ -128,6 +170,9 @@ export default function MyPackagesPage() {
   const active = useAccountPackages('active')
   const expired = useAccountPackages('expired')
 
+  const pendingOrders = usePendingOrders()
+  const waiting = (pendingOrders.data?.data ?? []).filter((o) => o.payment_status === 'PENDING')
+
   const setTab = (id: string) =>
     setParams(id === 'expired' ? { tab: 'expired' } : {}, { replace: true })
 
@@ -137,6 +182,24 @@ export default function MyPackagesPage() {
       <div className="acct-head">
         <h1>My packages</h1>
       </div>
+      {waiting.length > 0 && (
+        <Alert
+          tone="info"
+          role="status"
+          action={
+            <Button
+              variant="link"
+              size="sm"
+              to={waiting.length === 1 ? `/dashboard/orders/${encodeURIComponent(waiting[0].id)}` : '/dashboard/orders?status=PENDING'}
+            >
+              View order
+            </Button>
+          }
+        >
+          You have {waiting.length} {waiting.length === 1 ? 'order' : 'orders'} waiting for payment. Your access activates
+          after payment is confirmed.
+        </Alert>
+      )}
       <Tabs
         ariaLabel="Package status"
         idPrefix={PREFIX}

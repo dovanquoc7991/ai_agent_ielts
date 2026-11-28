@@ -203,6 +203,48 @@ describe('Login page', () => {
     expect(await screen.findByText('You can try again now.')).toBeInTheDocument()
     expect(submit).not.toHaveAttribute('aria-disabled')
   })
+
+  it('returning to /login while locked explains the lock (message with remaining time), keeping the lock', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const server = mockServer({
+      'GET /api/v1/me': guest,
+      'POST /api/v1/auth/login': {
+        status: 429,
+        headers: { 'Retry-After': '90' },
+        body: { message: 'Too many attempts', code: 'rate_limited' },
+      },
+    })
+    const { router } = renderApp('/login')
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    await user.type(await screen.findByLabelText('Email'), 'ann@example.test')
+    await user.type(screen.getByLabelText('Password'), 'Secret-pass-1')
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await screen.findByText(/Too many attempts/)
+
+    // Leave for the forgot-password screen and come back: the failure state is gone, the lock is not.
+    await user.click(screen.getByRole('link', { name: 'Forgot password?' }))
+    await screen.findByRole('heading', { level: 1, name: 'Reset your password' })
+    await router.navigate(-1)
+    await screen.findByRole('heading', { level: 1, name: 'Log in' })
+
+    await waitFor(() => expect(formAlert()).not.toBeNull())
+    const alert = formAlert() as HTMLElement
+    expect(alert.querySelector('[role="alert"]')).not.toBeNull()
+    expect(alert).toHaveTextContent(/Too many attempts. Try again in about 2 minutes./)
+    expect(alert.querySelector('.auth-alert__clock')).toHaveAttribute('aria-hidden', 'true')
+    const submit = screen.getByRole('button', { name: 'Log in' })
+    expect(submit).toHaveAttribute('aria-disabled', 'true')
+    await user.click(submit)
+    expect(server.count('POST', '/api/v1/auth/login')).toBe(1)
+  })
+
+  it('a fresh /login without a lock shows no throttle message', async () => {
+    mockServer({ 'GET /api/v1/me': guest })
+    renderApp('/login')
+    await screen.findByRole('heading', { level: 1, name: 'Log in' })
+    expect(formAlert()).toBeNull()
+    expect(screen.getByRole('button', { name: 'Log in' })).not.toHaveAttribute('aria-disabled')
+  })
 })
 
 describe('Register page', () => {
@@ -441,7 +483,9 @@ describe('Verify email page', () => {
     renderApp(link)
     expect(await screen.findByRole('heading', { level: 1, name: 'Email verified' })).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/dashboard')
-    await waitFor(() => expect(server.count('GET', '/api/v1/me')).toBeGreaterThanOrEqual(2))
+    // One startup probe, then an authenticated refresh through /me.
+    expect(server.count('GET', '/api/v1/auth/session')).toBe(1)
+    await waitFor(() => expect(server.count('GET', '/api/v1/me')).toBeGreaterThanOrEqual(1))
   })
 
   it.each([
@@ -572,7 +616,7 @@ describe('Unverified banner', () => {
       'GET /api/v1/settings/public': { body: { data: { email_verification_required_for_checkout: false } } },
     })
     renderApp('/about')
-    await screen.findByRole('button', { name: 'Account menu for Ann Lee' })
+    await screen.findByRole('button', { name: 'Ann, account menu' })
     await new Promise((r) => setTimeout(r, 30))
     expect(screen.queryByText('Verify your email to check out')).toBeNull()
   })

@@ -20,15 +20,18 @@ interface UserMenuProps {
 /** Account menu: avatar (and first name on wide screens) opening links and Log out. */
 export function UserMenu({ user, context }: UserMenuProps) {
   const { logout } = useLogout()
+  const first = firstName(user.name)
   return (
     <Menu
       placement="bottom-end"
       trigger={
-        <Button variant="ghost" className="usermenu__trigger" aria-label={`Account menu for ${user.name}`}>
+        <Button variant="ghost" className="usermenu__trigger">
           <Avatar name={user.name} size={32} />
-          <span className="usermenu__name" aria-hidden="true">
-            {firstName(user.name)}
-          </span>
+          {/* WCAG 2.5.3 Label in Name: no aria-label. The name is built from the content, so it
+              always starts with the visible first name ("Ann, account menu"). Below 1024px the
+              first name is only visually hidden, so the control still names the user. */}
+          <span className="usermenu__name">{first}</span>
+          <span className="visually-hidden">{first ? ', account menu' : 'Account menu'}</span>
           <ChevronDown size={16} aria-hidden="true" className="usermenu__chev" />
         </Button>
       }

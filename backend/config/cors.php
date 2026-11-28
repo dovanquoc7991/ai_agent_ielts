@@ -17,7 +17,7 @@ return [
         'Content-Type', 'Accept', 'Authorization', 'X-XSRF-TOKEN', 'X-Requested-With', 'Idempotency-Key', 'X-Request-Id',
     ],
 
-    'exposed_headers' => ['X-Request-Id', 'Retry-After'],
+    'exposed_headers' => ['X-Request-Id', 'Retry-After', 'Idempotent-Replayed'],
 
     'max_age' => 600,
 

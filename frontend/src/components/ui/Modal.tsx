@@ -10,6 +10,8 @@ export interface ModalProps {
   title: string
   description?: string
   size?: 'sm' | 'md' | 'lg'
+  /** 'end' is a right-hand drawer from 640px up (bottom sheet below). */
+  placement?: 'center' | 'end'
   /** Set false while submitting: disables Esc, backdrop click and the close button. */
   dismissible?: boolean
   footer?: ReactNode
@@ -43,6 +45,7 @@ export function Modal({
   title,
   description,
   size = 'md',
+  placement = 'center',
   dismissible = true,
   footer,
   initialFocusRef,
@@ -102,7 +105,7 @@ export function Modal({
     <dialog
       ref={ref}
       role={role === 'alertdialog' ? 'alertdialog' : undefined}
-      className={cx('modal', `modal--${size}`, className)}
+      className={cx('modal', `modal--${size}`, placement === 'end' && 'modal--end', className)}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
       onCancel={onCancel}

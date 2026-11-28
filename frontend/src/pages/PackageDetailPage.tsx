@@ -8,7 +8,7 @@ import { Breadcrumb } from '../components/ui/Breadcrumb'
 import { Button } from '../components/ui/Button'
 import { cx } from '../components/ui/cx'
 import { ErrorState } from '../components/ui/ErrorState'
-import { PackageCard } from '../components/ui/PackageCard'
+import { PurchasePackageCard } from '../features/cart/usePurchase'
 import { formatTests, formatValidity, typeLabel } from '../components/ui/packageFormat'
 import { Skeleton, SkeletonRegion } from '../components/ui/Skeleton'
 import { useBreakpoint } from '../components/ui/useMediaQuery'
@@ -119,11 +119,7 @@ function PackageDetail({ pkg, related }: { pkg: ApiPackageDetail; related: ApiPa
           <ul className="pkgs">
             {related.map((r, i) => (
               <Reveal as="li" key={r.id} index={i}>
-                <PackageCard
-                  pkg={r}
-                  purchaseEnabled={FEATURES.cartEnabled}
-                  density={bp === 'mobile' ? 'compact' : 'comfortable'}
-                />
+                <PurchasePackageCard pkg={r} density={bp === 'mobile' ? 'compact' : 'comfortable'} />
               </Reveal>
             ))}
           </ul>

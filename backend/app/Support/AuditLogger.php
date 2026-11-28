@@ -4,7 +4,9 @@ namespace App\Support;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -26,8 +28,8 @@ class AuditLogger
                 'action' => $action,
                 'subject_type' => $subject ? 'User' : null,
                 'subject_id' => $subject?->id,
-                'before' => $before ?: null,
-                'after' => $after ?: null,
+                'before' => $before ? self::redact($before) : null,
+                'after' => $after ? self::redact($after) : null,
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent() ? Str::limit($request->userAgent(), 250, '') : null,
                 'request_id' => $requestId ? Str::limit((string) $requestId, 36, '') : null,
@@ -35,6 +37,47 @@ class AuditLogger
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    /**
+     * Audit entry about any model (order, payment, entitlement...). Safe to call inside a transaction: the insert
+     * runs in a savepoint, so an audit failure cannot poison the surrounding transaction.
+     */
+    public static function recordFor(string $action, Model $subject, ?User $actor = null, array $after = [], array $before = [], ?Request $request = null): void
+    {
+        try {
+            $request ??= request();
+            $requestId = $request->attributes->get('request_id');
+
+            DB::transaction(fn () => AuditLog::create([
+                'actor_id' => $actor?->id,
+                'actor_role' => $actor?->role?->value,
+                'action' => $action,
+                'subject_type' => class_basename($subject),
+                'subject_id' => $subject->getKey(),
+                'before' => $before ? self::redact($before) : null,
+                'after' => $after ? self::redact($after) : null,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent() ? Str::limit($request->userAgent(), 250, '') : null,
+                'request_id' => $requestId ? Str::limit((string) $requestId, 36, '') : null,
+            ]));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** Values of keys that look like secrets are never written to the audit trail (recursive). */
+    public static function redact(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            if (is_string($key) && preg_match('/password|secret|token|authorization|api[_-]?key|remember|cookie/i', $key)) {
+                $data[$key] = '[redacted]';
+            } elseif (is_array($value)) {
+                $data[$key] = self::redact($value);
+            }
+        }
+
+        return $data;
     }
 
     /** Non-reversible reference to an email, so failed logins are correlatable without storing raw input. */

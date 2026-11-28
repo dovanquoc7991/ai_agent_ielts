@@ -86,7 +86,9 @@ async function execute<T>(path: string, options: RequestOptions): Promise<T> {
   if (external?.aborted) throw abortError()
 
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData
+  // FormData: the browser sets the multipart Content-Type (with boundary) itself.
+  if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   if (!SAFE_METHODS.has(method)) {
     const token = await ensureCsrf(external)
     if (token) headers['X-XSRF-TOKEN'] = token
@@ -109,7 +111,8 @@ async function execute<T>(path: string, options: RequestOptions): Promise<T> {
         method,
         headers,
         credentials: 'include',
-        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+        body:
+          options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
         signal: controller.signal,
       })
       text = await response.text()

@@ -168,6 +168,81 @@ class RegisterLoginTest extends AuthTestCase
         $this->postJson('/api/v1/auth/login', ['email' => 'other@example.test', 'password' => 'x'])->assertStatus(422);
     }
 
+    public function test_successful_logins_never_count_toward_the_limit(): void
+    {
+        $this->customer(['email' => 'bob@example.test']);
+        for ($i = 0; $i < 12; $i++) {
+            $this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => self::PASSWORD])->assertOk();
+            auth('web')->logout();
+        }
+        $this->assertSame(0, AuditLog::where('action', 'auth.login_locked_out')->count());
+    }
+
+    public function test_success_clears_the_failed_attempt_counter(): void
+    {
+        $this->customer(['email' => 'bob@example.test']);
+        for ($i = 0; $i < 4; $i++) {
+            $this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => 'WrongPassw0rd!'])->assertStatus(422);
+        }
+        $this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => self::PASSWORD])->assertOk();
+        auth('web')->logout();
+
+        // Counter was reset: 5 more failures are allowed before the lockout.
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => 'WrongPassw0rd!'])->assertStatus(422);
+        }
+        $this->assertEnvelope($this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => 'WrongPassw0rd!']), 429, 'rate_limited');
+    }
+
+    public function test_locked_out_login_is_rejected_even_with_correct_password_then_recovers_after_cooldown(): void
+    {
+        $this->customer(['email' => 'bob@example.test']);
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => 'WrongPassw0rd!'])->assertStatus(422);
+        }
+
+        $r = $this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => self::PASSWORD]);
+        $this->assertEnvelope($r, 429, 'rate_limited');
+        $this->assertGreaterThanOrEqual(1, (int) $r->headers->get('Retry-After'));
+        $this->assertLessThanOrEqual(60, (int) $r->headers->get('Retry-After'));
+        $this->assertGuest('web');
+        // Blocked attempts do not extend the lockout or write extra audit rows.
+        $this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => self::PASSWORD])->assertStatus(429);
+        $this->assertSame(1, AuditLog::where('action', 'auth.login_locked_out')->count());
+
+        $this->travel(61)->seconds();
+
+        $this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => self::PASSWORD])->assertOk();
+        $this->assertAuthenticatedAs(User::where('email', 'bob@example.test')->first(), 'web');
+    }
+
+    public function test_lockout_response_is_identical_for_unknown_email(): void
+    {
+        $this->customer(['email' => 'bob@example.test']);
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => 'WrongPassw0rd!'])->assertStatus(422);
+            $this->postJson('/api/v1/auth/login', ['email' => 'ghost@example.test', 'password' => 'WrongPassw0rd!'])->assertStatus(422);
+        }
+        $a = $this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => 'WrongPassw0rd!']);
+        $b = $this->postJson('/api/v1/auth/login', ['email' => 'ghost@example.test', 'password' => 'WrongPassw0rd!']);
+        $this->assertEnvelope($a, 429, 'rate_limited');
+        $this->assertEnvelope($b, 429, 'rate_limited');
+        $x = $a->json();
+        $y = $b->json();
+        unset($x['request_id'], $y['request_id']);
+        $this->assertSame($x, $y);
+    }
+
+    public function test_per_ip_cap_counts_failures_only(): void
+    {
+        $this->customer(['email' => 'bob@example.test']);
+        // 30 failures spread over distinct emails (never tripping the per-email bucket) exhaust the per-IP cap.
+        for ($i = 0; $i < 30; $i++) {
+            $this->postJson('/api/v1/auth/login', ['email' => "u$i@example.test", 'password' => 'x'])->assertStatus(422);
+        }
+        $this->assertEnvelope($this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => self::PASSWORD]), 429, 'rate_limited');
+    }
+
     public function test_login_requires_stateful_origin(): void
     {
         $this->customer(['email' => 'bob@example.test']);

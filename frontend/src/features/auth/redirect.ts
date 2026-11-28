@@ -1,7 +1,7 @@
 import type { User } from '../../api'
 
-/** The /admin area ships in Sprint 5. Until then admins land on /dashboard too. */
-export const ADMIN_AREA_AVAILABLE = false
+/** The /admin area ships in Sprint 5: admins land on /admin after login. */
+export const ADMIN_AREA_AVAILABLE = true
 
 const MAX_NEXT_LENGTH = 512
 

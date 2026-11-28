@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Info } from 'lucide-react'
+import { Check, Info } from 'lucide-react'
 import { Link } from 'react-router'
 import type { ApiPackage } from '../../api'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { formatMoney } from '../../components/ui/money'
-import { PURCHASE_NOTE_ID, savingsAmount, validityLines } from './detailFormat'
+import { usePurchase } from '../cart/usePurchase'
+import { savingsAmount, validityLines } from './detailFormat'
 
 /* ---------- Price ---------- */
 
@@ -43,59 +44,63 @@ export interface PurchasePanelProps {
   pkg: ApiPackage
   variant: 'card' | 'bar'
   cartEnabled: boolean
-  /** Only used when cartEnabled (Sprint 4). */
-  onBuyNow?: (pkg: ApiPackage) => void
-  onAddToCart?: (pkg: ApiPackage) => void
 }
 
-/**
- * While the cart is off, "Add to cart" is aria-disabled (still focusable, so its reason is
- * reachable) and has no handler: no toast, no navigation.
- */
-export function PurchasePanel({ pkg, variant, cartEnabled, onBuyNow, onAddToCart }: PurchasePanelProps) {
-  if (cartEnabled) {
+/** Buy now / Add to cart wired to the cart. The bar variant only shows Buy now. */
+export function PurchasePanel({ pkg, variant, cartEnabled }: PurchasePanelProps) {
+  const purchase = usePurchase(pkg)
+  if (!cartEnabled) {
     return (
       <div className="purchase">
-        <Button fullWidth onClick={() => onBuyNow?.(pkg)}>
-          Buy now
+        <Button variant="secondary" fullWidth={variant === 'card'} to="/contact">
+          Contact us about this package
         </Button>
-        {variant === 'card' && (
-          <Button variant="secondary" fullWidth onClick={() => onAddToCart?.(pkg)}>
-            Add to cart
-          </Button>
-        )}
       </div>
     )
   }
-  const button = (
-    <Button
-      fullWidth={variant === 'card'}
-      aria-disabled="true"
-      aria-describedby={PURCHASE_NOTE_ID}
-      className="btn--soft-disabled"
-    >
-      Add to cart
-    </Button>
-  )
-  if (variant === 'bar') {
-    return (
-      <div className="purchase">
-        {button}
-      </div>
-    )
-  }
+  const { pending, inCart } = purchase
   return (
     <div className="purchase">
-      {button}
-      <p className="purchase__note" id={PURCHASE_NOTE_ID}>
-        <Info size={16} aria-hidden="true" />
-        <span>
-          Online purchase is not open yet. <Link to="/contact">Contact us about this package</Link>
-        </span>
-      </p>
-      <Link className="purchase__back" to="/packages">
-        Back to all packages
-      </Link>
+      <Button
+        fullWidth
+        loading={pending === 'buy'}
+        aria-disabled={pending === 'add' || undefined}
+        onClick={() => void purchase.buyNow()}
+      >
+        Buy now
+      </Button>
+      {variant === 'card' &&
+        (inCart ? (
+          <>
+            <Button variant="secondary" fullWidth disabled leftIcon={<Check size={16} />}>
+              In cart
+            </Button>
+            <Link className="purchase__back" to="/cart">
+              Go to cart
+            </Link>
+          </>
+        ) : (
+          <Button
+            variant="secondary"
+            fullWidth
+            loading={pending === 'add'}
+            aria-disabled={pending === 'buy' || undefined}
+            onClick={() => void purchase.addToCart()}
+          >
+            Add to cart
+          </Button>
+        ))}
+      {variant === 'card' && (
+        <p className="purchase__note">
+          <Info size={16} aria-hidden="true" />
+          <span>
+            Access activates once your payment is confirmed. <Link to="/refund-policy">Refund policy</Link>
+          </span>
+        </p>
+      )}
+      {variant === 'card' && (pkg.max_quantity_per_order ?? 1) > 1 && pkg.type === 'TEST_QUANTITY' && (
+        <p className="purchase__note">Up to {pkg.max_quantity_per_order} per order</p>
+      )}
     </div>
   )
 }
@@ -137,7 +142,6 @@ export function StickyPurchaseBar({
     <div role="region" aria-label="Purchase" className="sticky-bar" hidden={!visible} inert={!visible}>
       <div className="sticky-bar__price">
         <PriceBlock pkg={pkg} variant="bar" />
-        {!cartEnabled && <span className="sticky-bar__hint">Not open for purchase yet</span>}
       </div>
       <PurchasePanel pkg={pkg} variant="bar" cartEnabled={cartEnabled} />
     </div>

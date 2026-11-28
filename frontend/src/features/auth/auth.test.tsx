@@ -38,7 +38,7 @@ describe('AuthProvider states', () => {
   it('loads the signed-in user and shows the user menu with a logout item', async () => {
     mockServer({ 'GET /api/v1/me': { body: { data: makeUser() } } })
     renderApp('/about')
-    const trigger = await screen.findByRole('button', { name: 'Account menu for Ann Lee' })
+    const trigger = await screen.findByRole('button', { name: 'Ann, account menu' })
     expect(screen.queryByRole('link', { name: 'Log in' })).toBeNull()
     await userEvent.click(trigger)
     const menu = await screen.findByRole('menu')
@@ -87,7 +87,7 @@ describe('logout', () => {
     })
     const app = renderApp('/about')
     app.queryClient.setQueryData(['account', 'overview'], { secret: 'previous user data' })
-    await userEvent.click(await screen.findByRole('button', { name: 'Account menu for Ann Lee' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ann, account menu' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }))
 
     await waitFor(() => expect(server.count('POST', '/api/v1/auth/logout')).toBe(1))
@@ -103,7 +103,7 @@ describe('logout', () => {
       'POST /api/v1/auth/logout': unauthenticated,
     })
     renderApp('/about')
-    await userEvent.click(await screen.findByRole('button', { name: 'Account menu for Ann Lee' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ann, account menu' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }))
     expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument()
   })
@@ -114,10 +114,10 @@ describe('logout', () => {
       'POST /api/v1/auth/logout': { status: 500, body: { message: 'x', code: 'server_error' } },
     })
     renderApp('/about')
-    await userEvent.click(await screen.findByRole('button', { name: 'Account menu for Ann Lee' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ann, account menu' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }))
     expect(await screen.findByText('Could not log out. Please try again.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Account menu for Ann Lee' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ann, account menu' })).toBeInTheDocument()
   })
 })
 
@@ -131,13 +131,13 @@ describe('route guards', () => {
     expect(screen.getByText('Log in to continue.')).toBeInTheDocument()
   })
 
-  it('does not flash the login page while /me is loading', async () => {
+  it('does not flash the login page while the session check is loading', async () => {
     let release: () => void = () => {}
     const gate = new Promise<void>((r) => (release = r))
     vi.stubGlobal('fetch', async (input: string | URL | Request) => {
       const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
-      if (url.pathname === '/api/v1/me') await gate
-      return Response.json({ message: 'Unauthenticated.', code: 'unauthenticated' }, { status: 401 })
+      if (url.pathname === '/api/v1/auth/session') await gate
+      return Response.json({ data: null })
     })
     const { router } = renderApp('/dashboard')
     await new Promise((r) => setTimeout(r, 30))
@@ -279,7 +279,7 @@ describe('session expiry', () => {
       'GET /api/v1/packages': unauthenticated,
     })
     const { router } = renderApp('/about')
-    await screen.findByRole('button', { name: 'Account menu for Ann Lee' })
+    await screen.findByRole('button', { name: 'Ann, account menu' })
     await router.navigate('/packages')
     expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).toBeNull()

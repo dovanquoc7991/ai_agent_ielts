@@ -1,58 +1,204 @@
-refer website https://ieltsx.uz/
+# IELTS Mock Test and Practice Platform
 
-chat gpt prompt
-https://chatgpt.com/share/6b0ab995-a8c0-83ec-aa6a-3d5a48397536
+An e-commerce web application that SELLS access to IELTS mock tests and practice. Customers compare packages, buy them, and manage orders, payments and access. Admins manage the catalogue, orders, payments, coupons and site settings.
 
-1. Chạy bản dev
-Mở 3 terminal riêng.
+It is NOT a teaching product: there are no courses, classes, teachers, videos or booking. The exam interface (Listening, Reading, Writing, Speaking, timers, scoring) is Phase 2 and is not built; Phase 1 only provides the entitlement checks Phase 2 will call.
 
-Terminal 1: Backend (cổng 8000)
+Status: Phase 1 feature complete, in Sprint 6 (QA and release). See `docs/RELEASE_NOTES.md`.
 
+## References
 
-$env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
-cd c:\Users\a5150405\Videos\2027\others\web\AI_agent\backend
-php artisan serve --host=127.0.0.1 --port=8000
-Terminal 2: Frontend (cổng 5173)
+- Reference website: https://ieltsx.uz/
+- ChatGPT prompt used for the project brief: https://chatgpt.com/share/6b0ab995-a8c0-83ec-aa6a-3d5a48397536
 
+## Architecture
 
-cd c:\Users\a5150405\Videos\2027\others\web\AI_agent\frontend
-npm run dev -- --host 127.0.0.1 --port 5173
-Terminal 3 (tùy chọn): hàng đợi email. Email xác thực và đặt lại mật khẩu gửi qua queue, nên cần khi muốn nhận mail:
+- Backend: Laravel 13 (PHP 8.3+), Sanctum SPA cookie authentication, JSON API under `/api/v1` (health probe at `/api/health`). SQLite for development.
+- Frontend: React 19 + TypeScript + Vite single-page app, react-router, TanStack Query, react-hook-form + zod, plain CSS with CSS variables (light and dark themes).
+- The SPA talks to the API only as described in `docs/api-contract.md`. Prices, totals and access rules are always computed on the server.
+- Payments: no real gateway in Phase 1. A `manual` provider (bank transfer, an admin confirms) and a clearly labelled `test` provider (never available in production).
+- Hosting model: SPA and API must be on the same site (same registrable domain) because auth uses cookies.
 
+```
+backend/    Laravel API (app/, routes/, database/, tests/, config/)
+frontend/   React + Vite SPA (src/, public/)
+e2e/        Playwright end-to-end tests (own package.json)
+docs/       Requirements, decisions, architecture, API contract, design specs, QA reports, plans
+.claude/agents/   The AI agent team definitions
+```
 
-cd c:\Users\a5150405\Videos\2027\others\web\AI_agent\backend
-php artisan queue:work
-Cách khác, đặt QUEUE_CONNECTION=sync trong backend/.env để mail gửi ngay, không cần terminal này. Với mailer log, nội dung mail nằm trong backend/storage/logs/.
+Key documents: `docs/REQUIREMENTS.md`, `docs/DECISIONS_RECORD.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/DATABASE_DESIGN.md`, `docs/api-contract.md`, `docs/RUNBOOK.md`, `docs/USER_GUIDE.md`, `docs/RELEASE_NOTES.md`, `docs/BACKLOG.md`.
 
-Mở trình duyệt tại http://127.0.0.1:5173. Hãy dùng 127.0.0.1, vì localhost:5173 đang bị dự án HuyNguyen chiếm.
+## Requirements
 
-2. Chạy lần đầu (nếu máy mới)
+- PHP 8.3 or newer with the extensions Laravel needs: ctype, curl, dom, fileinfo, mbstring, openssl, pdo and `pdo_sqlite` (dev), tokenizer, xml. Add `gd` (logo re-encoding, optional), and `pdo_mysql` or `pdo_pgsql` for production.
+- Composer 2
+- Node.js and npm (the versions required by Vite 8 and TypeScript 7; use a current LTS) for `frontend/` and `e2e/`
+- Optional for e2e: Microsoft Edge (the Playwright config uses `channel: 'msedge'`)
 
+## First-time setup
+
+Backend (from `backend/`). Windows PowerShell and Unix are the same except the copy command.
+
+```
 cd backend
 composer install
-copy .env.example .env      # nếu chưa có .env
+copy .env.example .env        # Unix: cp .env.example .env
 php artisan key:generate
+```
+
+Edit `backend/.env` before migrating (see `docs/RUNBOOK.md` for every variable). For local development set at least:
+
+```
+MAIL_MAILER=log
+SESSION_DRIVER=database
+QUEUE_CONNECTION=database     # or sync, to skip running a worker
+FRONTEND_URL=http://localhost:5173
+ADMIN_EMAIL=admin@example.test
+ADMIN_PASSWORD=<choose a strong password, at least 10 chars>
+```
+
+Note: `docs/BACKLOG.md` records that some of these variables may be missing from `.env.example`; add any that are absent. Use the SAME host everywhere (`localhost` or `127.0.0.1`, not a mix).
+
+Then:
+
+```
+New-Item backend\database\database.sqlite -ItemType File   # PowerShell, if the file does not exist
+# Unix: touch database/database.sqlite
 php artisan migrate
-php artisan db:seed         # dữ liệu mẫu: gói, FAQ, cài đặt, mã giảm giá
-php artisan storage:link    # để logo tải lên hiển thị được
-cd ..\frontend
+php artisan db:seed
+php artisan storage:link
+```
+
+`db:seed` always loads website settings and FAQs. In `local`/`testing` environments it also creates the admin user (from `ADMIN_EMAIL`/`ADMIN_PASSWORD`), an optional demo customer (`DEMO_CUSTOMER_EMAIL`/`DEMO_CUSTOMER_PASSWORD`), sample packages of every type and a sample coupon `SAMPLE10`. It is idempotent and never overwrites an existing account.
+
+Frontend (from `frontend/`):
+
+```
+cd frontend
 npm install
-Muốn có tài khoản admin, đặt ADMIN_EMAIL và ADMIN_PASSWORD trong backend/.env rồi chạy lại php artisan db:seed.
+```
 
-3. Build production
+Optional `frontend/.env` (all `VITE_*` values are public, never put secrets there):
 
-cd c:\Users\a5150405\Videos\2027\others\web\AI_agent\frontend
-npm run build         # chạy tsc kiểm tra kiểu rồi build, kết quả nằm trong frontend/dist
-npm run preview -- --host 127.0.0.1 --port 4173    # xem thử bản build tại http://127.0.0.1:4173
-Khi preview ở cổng 4173, cổng này phải nằm trong CORS_ALLOWED_ORIGINS của backend, nếu không trang gói sẽ báo lỗi API. Khi build thật, đặt VITE_API_URL (địa chỉ API) và VITE_SITE_URL (địa chỉ web công khai) trước khi build, vì chúng được nhúng vào bản build và dùng sinh robots.txt.
+```
+VITE_API_URL=http://localhost:8000
+VITE_SITE_URL=http://localhost:5173
+```
 
-Backend không cần build. Khi đưa lên production, chạy:
+Both have defaults for local development.
 
+## Running in development
 
+Run each command in its own terminal.
+
+| What | Command (directory) |
+|---|---|
+| API | `php artisan serve --host=127.0.0.1 --port=8000` (`backend/`) |
+| SPA | `npm run dev -- --host 127.0.0.1 --port 5173` (`frontend/`) |
+| Queue worker (mail) | `php artisan queue:work` (`backend/`); not needed with `QUEUE_CONNECTION=sync` |
+| Scheduler | `php artisan schedule:work` (`backend/`); runs `entitlements:expire` every 5 minutes |
+
+Then open http://127.0.0.1:5173.
+
+Quick start on Windows PowerShell (two terminals):
+
+```powershell
+# Terminal 1: API
+$env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")   # only if `php` is not found
+cd backend
+php artisan serve --host=127.0.0.1 --port=8000
+
+# Terminal 2: SPA
+cd frontend
+npm run dev -- --host 127.0.0.1 --port 5173
+```
+
+Things that commonly go wrong:
+
+- **Use one host everywhere.** Open the SPA on `127.0.0.1` if the API runs on `127.0.0.1`. Mixing `localhost` and `127.0.0.1` breaks the session cookie and CSRF. Both origins are allowed by CORS, but the browser treats them as different sites.
+- **Port already in use.** Another Vite or PHP server may hold 5173 or 8000 (another project, or a test run). Stop it or change the port. If you change the SPA port, add the new origin to `CORS_ALLOWED_ORIGINS` and `SANCTUM_STATEFUL_DOMAINS` in `backend/.env`.
+- **Emails never arrive.** Mail is queued. Run the queue worker, or set `QUEUE_CONNECTION=sync`.
+- **Logo shows a 404.** Run `php artisan storage:link` once.
+
+`composer dev` (in `backend/`) runs `php artisan dev`, a framework command that starts the dev processes together; check its output on your machine, it was not verified for this project.
+
+Mail uses the `log` mailer in development: verification and reset emails are written to `backend/storage/logs/laravel.log`. Open that file to copy the link.
+
+## Building for production
+
+### Frontend
+
+```
+cd frontend
+npm run build       # runs `tsc -b` (type check) then `vite build`; output goes to frontend/dist
+npm run preview -- --host 127.0.0.1 --port 4173    # optional: serve the built output locally
+```
+
+- Set `VITE_API_URL` (public API address) and `VITE_SITE_URL` (public web address) BEFORE building. They are baked into the bundle and used to generate `dist/robots.txt` and canonical URLs. Never put secrets in `VITE_*` variables.
+- To preview the build against a local API, add the preview origin (for example `http://127.0.0.1:4173`) to `CORS_ALLOWED_ORIGINS` in `backend/.env`, otherwise API calls are blocked by CORS.
+- `dist/` is static. Serve it from any static host or web server, with a fallback to `index.html` for client-side routes.
+
+### Backend
+
+There is no build step. Install without dev packages and cache the configuration:
+
+```
+cd backend
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
-4. Chạy test
+php artisan storage:link
+```
 
-cd backend;  php artisan test
-cd ..\frontend; npm test; npm run lint; npx tsc --noEmit -p tsconfig.app.json
+Before going live, also set `APP_ENV=production`, `APP_DEBUG=false`, a real `APP_KEY`, HTTPS-only cookies (`SESSION_SECURE_COOKIE=true`), the production origins, and keep `PAYMENTS_TEST_PROVIDER_ENABLED=false`. Run a queue worker under a process supervisor and a scheduler (`php artisan schedule:run` every minute) so mail and `entitlements:expire` work. The full checklist and every environment variable are in `docs/RUNBOOK.md`; the findings that affect deployment are in `docs/qa/security-review.md`.
+
+## Tests
+
+| Suite | Command |
+|---|---|
+| Backend (PHPUnit) | `php artisan test` in `backend/` |
+| Backend style | `vendor/bin/pint --test` in `backend/` |
+| Frontend unit and component | `npm test` (or `npx vitest run`) in `frontend/` |
+| Frontend types | `npx tsc --noEmit -p tsconfig.app.json` in `frontend/` |
+| Frontend lint | `npm run lint` in `frontend/` |
+| Frontend production build | `npm run build` in `frontend/` |
+| End to end (Playwright) | see below |
+
+Never point tests at a database you care about. The backend tests use their own test database configuration (`phpunit.xml`).
+
+### End-to-end tests
+
+The specs in `e2e/` expect the API on http://localhost:8000 and the SPA on http://localhost:5173, already running, with an admin and demo data seeded as above.
+
+```
+cd e2e
+npm install
+npx playwright test                       # all specs
+npx playwright test sprint3-auth.spec.ts  # one spec
+```
+
+The config runs one worker with Microsoft Edge (`channel: 'msedge'`). The Sprint 3 specs use `e2e/s3-helpers.ts`, which reads `QA_DIR` and `DB_DATABASE` from the environment (an isolated QA copy of the database); read that file before running them. The e2e specs only cover Sprints 1 to 3 and the health check; there are no Sprint 4 or 5 (commerce, admin) browser specs yet. Because the API throttles to 60 requests per minute per IP, long runs can see 429 responses.
+
+## Demo data and the admin account
+
+- Admin: set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env`, then `php artisan db:seed` (local) or `php artisan db:seed --class=AdminUserSeeder` (any environment; add `--force` in production). The seeder skips if either variable is empty and never changes an existing user.
+- Demo customer: `DEMO_CUSTOMER_EMAIL` and `DEMO_CUSTOMER_PASSWORD`, local only.
+- There is no `app:create-admin` command (the database design doc mentions one; it was not built).
+- Remove `ADMIN_PASSWORD` from the environment after seeding in any shared or production environment, and change the password from the profile page.
+
+## The agent team and workflow
+
+Defined in `.claude/agents/`:
+
+| Agent | Owns |
+|---|---|
+| project-manager | `docs/` plans, task files, the API contract draft |
+| ui-ux-designer | `docs/design/` |
+| backend-developer | `backend/` and `docs/api-contract.md` |
+| frontend-developer | `frontend/` |
+| qa-engineer | `e2e/`, test files, `docs/qa/` |
+
+Workflow per sprint: PM plan and contract, then UX and backend in parallel, then frontend, then QA on real servers, then a fix pass and QA re-verification, then a sprint report. Agents work in parallel only when their owned paths do not overlap. Migrations are additive only (no `migrate:fresh`, rollback or wipe). Agents never read `.env` files. Sprints 1 to 6 are described in `docs/DEVELOPMENT_ROADMAP.md`.

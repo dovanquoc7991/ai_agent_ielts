@@ -12,7 +12,7 @@ class PaymentEvent extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['provider', 'event_id', 'payment_id', 'type', 'payload', 'processed_at', 'signature_valid'];
+    protected $fillable = ['provider', 'event_id', 'payment_id', 'type', 'payload', 'processed_at', 'signature_valid', 'result'];
 
     protected $hidden = ['payload'];
 
