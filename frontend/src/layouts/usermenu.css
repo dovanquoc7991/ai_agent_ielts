@@ -1,0 +1,110 @@
+.usermenu__trigger {
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+}
+.usermenu__name,
+.usermenu__chev {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .usermenu__name {
+    display: inline-block;
+    max-width: 14ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .usermenu__chev {
+    display: inline-block;
+  }
+}
+.usermenu__head {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  max-width: 260px;
+}
+.usermenu__head-name {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.usermenu__head-mail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+/* Header placeholder while /me loads: reserves the width so nothing shifts. */
+.hdr__auth-skel {
+  display: none;
+  gap: var(--space-2);
+  width: 160px;
+}
+@media (min-width: 1024px) {
+  .hdr__auth-skel {
+    display: flex;
+  }
+}
+
+/* Mobile menu signed-in block */
+.mmenu__user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.mmenu__user-text {
+  display: grid;
+  min-width: 0;
+  font-size: var(--fs-sm);
+}
+.mmenu__user-text span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+/* Dashboard sidebar user card (>= 1280px) */
+.dash__usercard {
+  display: none;
+}
+@media (min-width: 1280px) {
+  .dash__usercard {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: auto;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--bg-subtle);
+  }
+  .dash__usercard-who {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  .dash__usercard-text {
+    display: grid;
+    min-width: 0;
+    font-size: var(--fs-sm);
+  }
+  .dash__usercard-text strong,
+  .dash__usercard-text span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dash__usercard-text span {
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+  }
+  .dash__nav {
+    display: flex;
+    flex-direction: column;
+  }
+}

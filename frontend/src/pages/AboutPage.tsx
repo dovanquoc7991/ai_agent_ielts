@@ -5,7 +5,7 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { SHOW_AFFILIATION_NOTE } from '../features/constants'
 import { useSiteInfo } from '../layouts/siteInfo'
-import { useDocumentTitle } from './useDocumentTitle'
+import { Seo, breadcrumbLd, webPageLd } from '../seo'
 import './pages.css'
 
 const VALUES = [
@@ -43,9 +43,19 @@ function RulerArt() {
 
 export default function AboutPage() {
   const { siteName } = useSiteInfo()
-  useDocumentTitle('About')
   return (
     <PageTransition>
+      <Seo
+        title="About"
+        description={`Learn what ${siteName} offers: access to IELTS-style mock tests and practice in packages.`}
+        jsonLd={[
+          webPageLd('AboutPage', `About ${siteName}`, '/about'),
+          breadcrumbLd([
+            { name: 'Home', path: '/' },
+            { name: 'About', path: '/about' },
+          ]),
+        ]}
+      />
       <div className="page about">
         <header className="about__head">
           <h1>About {siteName}</h1>

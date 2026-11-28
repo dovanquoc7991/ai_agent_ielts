@@ -87,6 +87,9 @@
   align-items: end;
   gap: var(--space-4);
 }
+.filters > * {
+  min-width: 0;
+}
 .filters .radio-group {
   display: grid;
   gap: var(--space-2);

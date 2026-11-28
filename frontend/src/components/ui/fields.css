@@ -255,6 +255,8 @@
   align-items: center;
   gap: 12px;
   min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
 }
 .switch__track {
   position: relative;
@@ -294,8 +296,15 @@
   display: flex;
   gap: 8px;
   cursor: pointer;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: stretch;
+  align-items: center;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 .switch__state {
+  flex: none;
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }

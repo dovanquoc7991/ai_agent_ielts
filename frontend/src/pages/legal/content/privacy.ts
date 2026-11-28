@@ -3,6 +3,7 @@ import type { LegalDocument } from './types'
 /** Neutral draft, to be reviewed by the business (docs/DECISIONS.md #18). */
 export const privacy: LegalDocument = {
   title: 'Privacy Policy',
+  seoDescription: 'How {site_name} collects and uses personal information.',
   sections: [
     {
       id: 'introduction',

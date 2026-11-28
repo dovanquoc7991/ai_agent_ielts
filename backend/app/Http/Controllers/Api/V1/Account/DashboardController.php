@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Account;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\ListAccountRequest;
+use App\Http\Resources\Api\V1\EntitlementResource;
+use App\Http\Resources\Api\V1\OrderResource;
+use App\Http\Resources\Api\V1\PaymentResource;
+use App\Models\Order;
+use App\Models\Payment;
+use App\Models\UserEntitlement;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
+
+/** Every query is scoped to the authenticated user's id (no IDOR). */
+class DashboardController extends Controller
+{
+    public function overview(Request $request): JsonResponse
+    {
+        $uid = $request->user()->id;
+        $usable = fn () => UserEntitlement::query()->where('user_id', $uid)->usable();
+
+        $primary = $usable()->with(['package', 'orderItem'])
+            ->orderByRaw('expires_at IS NULL')->orderBy('expires_at')->orderBy('id')->first();
+
+        $limited = $usable()->where('is_unlimited_tests', false);
+        $remaining = (int) $limited->clone()->selectRaw('COALESCE(SUM(tests_total - tests_used), 0) as r')->value('r');
+        $nearest = $usable()->whereNotNull('expires_at')->min('expires_at');
+
+        $recent = Payment::query()->where('user_id', $uid)->with('order:id,public_id')
+            ->latest('created_at')->latest('id')->limit(5)->get();
+
+        return response()->json(['data' => [
+            'active_packages_count' => $usable()->count(),
+            'active_package' => $primary ? (new EntitlementResource($primary))->resolve() : null,
+            'tests_remaining' => [
+                'limited' => $remaining,
+                'has_unlimited' => $usable()->where('is_unlimited_tests', true)->exists(),
+            ],
+            'nearest_expiry' => $nearest ? \Illuminate\Support\Carbon::parse($nearest)->toIso8601String() : null,
+            'total_orders' => Order::query()->where('user_id', $uid)->count(),
+            'recent_transactions' => PaymentResource::collection($recent)->resolve(),
+        ]]);
+    }
+
+    public function packages(ListAccountRequest $request): AnonymousResourceCollection
+    {
+        $q = UserEntitlement::query()->where('user_id', $request->user()->id)->with(['package', 'orderItem']);
+
+        match ($request->input('status')) {
+            'active' => $q->held()->orderByRaw('expires_at IS NULL')->orderBy('expires_at')->orderBy('id'),
+            'expired' => $q->lapsed()->orderByDesc('id'),
+            default => $q->orderByDesc('id'),
+        };
+
+        return EntitlementResource::collection($q->paginate($request->perPage())->withQueryString());
+    }
+
+    public function orders(ListAccountRequest $request): AnonymousResourceCollection
+    {
+        $orders = Order::query()->where('user_id', $request->user()->id)
+            ->with('items')->latest('created_at')->latest('id')
+            ->paginate($request->perPage())->withQueryString();
+
+        return OrderResource::collection($orders);
+    }
+
+    public function order(Request $request, string $publicId): OrderResource
+    {
+        // Ownership is part of the lookup: another user's order is a plain 404.
+        $order = Order::query()->where('user_id', $request->user()->id)
+            ->where('public_id', $publicId)->with('items')->firstOrFail();
+        Gate::authorize('view', $order);
+
+        return new OrderResource($order);
+    }
+
+    public function payments(ListAccountRequest $request): AnonymousResourceCollection
+    {
+        $payments = Payment::query()->where('user_id', $request->user()->id)
+            ->with('order:id,public_id')->latest('created_at')->latest('id')
+            ->paginate($request->perPage())->withQueryString();
+
+        return PaymentResource::collection($payments);
+    }
+}

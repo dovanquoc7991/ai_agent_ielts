@@ -37,6 +37,9 @@ class SitemapController extends Controller
                 .($p->updated_at ? '<lastmod>'.$p->updated_at->toIso8601String().'</lastmod>' : '').'</url>'."\n";
         }
 
-        return response($xml.'</urlset>'."\n", 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+        return response($xml.'</urlset>'."\n", 200, [
+            'Content-Type' => 'application/xml; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
     }
 }

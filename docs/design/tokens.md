@@ -234,6 +234,10 @@ Current file is the Vite template: `#root{width:1126px;border-inline;text-align:
 5. `HealthPage.css`: keep working; its `.health` rule is self-contained. Change its `max-width:32rem` only when moved to `/health` inside the layout (S1-5). Replace `outline: 3px solid currentColor` button focus with the global focus ring and switch its buttons to `<Button>`.
 6. Verify after replacement: no horizontal overflow at 320px; headings left aligned; both themes pass the contrast test.
 
+## 11. Auth and account additions (S3-1)
+
+Scoped additions, see `docs/design/auth-account.md`. No new colors. Sizes only: `--auth-card-w: 420px` (AuthCard max width), `--auth-panel-w: 41.667%` (aurora side panel at >= 1024px, 5/12), `--meter-h-sm: 8px`, `--meter-h-md: 12px` (remaining-tests Meter), `--strength-seg-h: 4px` (password strength segments, gap `--space-1`). Meter and strength tones reuse `--error`, `--warning`, `--info`, `--success`, `--primary`; tracks use `--bg-subtle` (light) / `--surface-raised` (dark) plus a 1px `--border`.
+
 ## 10. Public pages additions (S2-1)
 
 Scoped additions, see `docs/design/pages-public.md` section 11: `--section-pad-y` (48px; 64px at >=640; 96px at >=1024), `--reveal-distance: 12px`, `--reveal-stagger: 60ms`, `--hero-loop: 8s`, `--sticky-bar-h: 64px`; `.btn--on-aurora` (bg #FFFFFF, text #2B2F8F, hover bg #EFEAFE) used only on the always-dark aurora CTA band.

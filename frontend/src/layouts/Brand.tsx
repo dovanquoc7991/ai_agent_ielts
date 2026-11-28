@@ -8,7 +8,7 @@ export function Brand({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Link to="/" className="brand" onClick={onNavigate}>
       {logoUrl ? (
-        <img className="brand__logo" src={logoUrl} alt="" height={32} />
+        <img className="brand__logo" src={logoUrl} alt="" width={32} height={32} decoding="async" />
       ) : (
         <Ruler className="brand__glyph" size={24} aria-hidden="true" />
       )}

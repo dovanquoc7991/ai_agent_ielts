@@ -6,6 +6,7 @@ import type { LegalDocument } from './types'
  */
 export const refund: LegalDocument = {
   title: 'Refund Policy',
+  seoDescription: 'How cancellations and refunds work for {site_name} packages.',
   sections: [
     {
       id: 'overview',

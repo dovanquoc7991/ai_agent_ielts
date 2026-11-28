@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
         if (app()->environment(['local', 'testing'])) {
             $this->call([
                 AdminUserSeeder::class,
+                DemoCustomerSeeder::class,
                 PackageSeeder::class,
                 CouponSeeder::class,
             ]);

@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import { useParams } from 'react-router'
-import { isApiError, usePackage, type ApiPackage, type ApiPackageDetail } from '../api'
+import { isApiError, settingString, usePackage, type ApiPackage, type ApiPackageDetail } from '../api'
 import { PageTransition } from '../components/motion/PageTransition'
 import { Reveal } from '../components/motion/Reveal'
 import { Badge } from '../components/ui/Badge'
@@ -21,8 +21,8 @@ import {
   ValidityConditions,
 } from '../features/packages/DetailParts'
 import { QueryError } from './QueryError'
-import { useDocumentTitle } from './useDocumentTitle'
-import { useNoindex } from './useNoindex'
+import { useSiteInfo } from '../layouts/siteInfo'
+import { Seo, breadcrumbLd, productLd } from '../seo'
 import '../features/packages/packages.css'
 import './pages.css'
 
@@ -141,13 +141,30 @@ export default function PackageDetailPage() {
   const pkg = query.data?.data
   const notFound = isApiError(query.error) && query.error.isNotFound
 
-  useDocumentTitle(
-    notFound ? 'Package not found' : pkg ? pkg.meta_title || `${pkg.name} | IELTS Packages` : 'Package',
-  )
-  useNoindex(notFound || query.isError)
+  const { siteName, settings } = useSiteInfo()
+  const brandName = settingString(settings, 'site_name')
 
   return (
     <PageTransition>
+      {notFound ? (
+        <Seo title="Package not found" noindex canonicalPath={false} />
+      ) : query.isError || !pkg ? (
+        <Seo title="Package" noindex canonicalPath={false} />
+      ) : (
+        <Seo
+          absoluteTitle={pkg.meta_title?.trim() || `${pkg.name} | IELTS Packages | ${siteName}`}
+          description={pkg.meta_description?.trim() || pkg.short_description}
+          canonicalPath={`/packages/${pkg.slug}`}
+          jsonLd={[
+            productLd(pkg, brandName),
+            breadcrumbLd([
+              { name: 'Home', path: '/' },
+              { name: 'IELTS Packages', path: '/packages' },
+              { name: pkg.name, path: `/packages/${pkg.slug}` },
+            ]),
+          ]}
+        />
+      )}
       <div className={cx('page', 'detail2', pkg && 'detail2--has-bar')}>
         <SkeletonRegion loading={query.isPending} label="Loading package" skeleton={<DetailSkeleton />}>
           {notFound ? (

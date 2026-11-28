@@ -1,11 +1,10 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { PageTransition } from '../../components/motion/PageTransition'
 import { Alert } from '../../components/ui/Alert'
 import { useMediaQuery } from '../../components/ui/useMediaQuery'
 import { LEGAL_REVIEWED } from '../../features/constants'
 import { useSiteInfo } from '../../layouts/siteInfo'
-import { useDocumentTitle } from '../useDocumentTitle'
-import { useNoindex } from '../useNoindex'
+import { Seo, webPageLd } from '../../seo'
 import type { LegalDocument } from './content/types'
 import '../pages.css'
 import './legal.css'
@@ -13,9 +12,8 @@ import './legal.css'
 /** Static legal draft page. Noindex and a visible notice until LEGAL_REVIEWED is true. */
 export function LegalPage({ doc }: { doc: LegalDocument }) {
   const { siteName } = useSiteInfo()
+  const { pathname } = useLocation()
   const wide = useMediaQuery('(min-width: 1024px)')
-  useDocumentTitle(doc.title)
-  useNoindex(!LEGAL_REVIEWED)
   const fill = (t: string) => t.replaceAll('{site_name}', siteName)
 
   const toc = (
@@ -31,6 +29,12 @@ export function LegalPage({ doc }: { doc: LegalDocument }) {
   return (
     <PageTransition>
       <div className="page legal">
+        <Seo
+          title={doc.title}
+          description={doc.seoDescription?.replaceAll('{site_name}', siteName)}
+          noindex={!LEGAL_REVIEWED}
+          jsonLd={[webPageLd('WebPage', doc.title, pathname)]}
+        />
         <h1>{doc.title}</h1>
         {!LEGAL_REVIEWED && (
           <Alert tone="warning" role="none" title="Draft for review">

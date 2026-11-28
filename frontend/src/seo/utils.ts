@@ -54,10 +54,6 @@ export function minorToDecimal(amount: number, currency: string): string | undef
 
 /** JSON for a `<script type="application/ld+json">`: '<', '>', '&' and line separators escaped. */
 export function serializeJsonLd(data: unknown): string {
-  return JSON.stringify(data)
-    .replace(/</g, '\\u003c')
-    .replace(/>/g, '\\u003e')
-    .replace(/&/g, '\\u0026')
-    .replace(/ /g, '\\u2028')
-    .replace(/ /g, '\\u2029')
+  const esc = (c: string) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`
+  return JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, esc)
 }

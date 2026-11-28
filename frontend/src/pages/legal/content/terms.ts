@@ -3,6 +3,7 @@ import type { LegalDocument } from './types'
 /** Neutral draft, to be reviewed by the business (docs/DECISIONS.md #18). */
 export const terms: LegalDocument = {
   title: 'Terms of Service',
+  seoDescription: 'The terms for using {site_name} and buying packages.',
   sections: [
     {
       id: 'introduction',

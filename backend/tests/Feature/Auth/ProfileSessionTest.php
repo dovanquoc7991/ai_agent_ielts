@@ -1,0 +1,202 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Enums\Role;
+use App\Notifications\VerifyEmailNotification;
+use App\Support\UserSessions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+
+class ProfileSessionTest extends AuthTestCase
+{
+    public function test_me_requires_auth_and_hides_sensitive_fields(): void
+    {
+        $this->assertEnvelope($this->getJson('/api/v1/me'), 401, 'unauthenticated');
+
+        $user = $this->customer();
+        $r = $this->actingAs($user)->getJson('/api/v1/me')->assertOk();
+        $r->assertJsonPath('data.role', 'CUSTOMER')->assertJsonPath('data.email_verified', true);
+        $this->assertEqualsCanonicalizing(
+            ['id', 'name', 'email', 'phone', 'locale', 'role', 'email_verified', 'email_verified_at', 'created_at'],
+            array_keys($r->json('data'))
+        );
+        $this->assertStringNotContainsString('password', $r->getContent());
+        $this->assertStringNotContainsString('remember_token', $r->getContent());
+    }
+
+    public function test_profile_update_persists_and_ignores_role_status(): void
+    {
+        $user = $this->customer();
+        $this->actingAs($user)->patchJson('/api/v1/me', [
+            'name' => ' <b>New Name</b> ', 'phone' => '+1 (555) 123-4567', 'locale' => 'en-US', 'role' => 'ADMIN', 'status' => 'SUSPENDED',
+        ])->assertOk()->assertJsonPath('data.name', 'New Name')->assertJsonPath('data.phone', '+1 (555) 123-4567');
+
+        $fresh = $user->fresh();
+        $this->assertSame('New Name', $fresh->name);
+        $this->assertSame('en-US', $fresh->locale);
+        $this->assertSame(Role::CUSTOMER, $fresh->role);
+        $this->assertSame('ACTIVE', $fresh->status->value);
+    }
+
+    public function test_profile_validation(): void
+    {
+        $this->actingAs($this->customer());
+        $this->patchJson('/api/v1/me', ['phone' => 'abc'])->assertStatus(422)->assertJsonValidationErrors('phone');
+        $this->patchJson('/api/v1/me', ['locale' => 'english'])->assertStatus(422)->assertJsonValidationErrors('locale');
+        $this->patchJson('/api/v1/me', ['name' => ''])->assertStatus(422)->assertJsonValidationErrors('name');
+    }
+
+    public function test_email_change_requires_password_and_retriggers_verification(): void
+    {
+        Notification::fake();
+        $user = $this->customer(['email' => 'old@example.test']);
+        $this->actingAs($user);
+
+        $this->patchJson('/api/v1/me', ['email' => 'new@example.test'])->assertStatus(422)->assertJsonValidationErrors('current_password');
+        $this->patchJson('/api/v1/me', ['email' => 'new@example.test', 'current_password' => 'WrongPassw0rd!'])->assertStatus(422)->assertJsonValidationErrors('current_password');
+        $this->assertSame('old@example.test', $user->fresh()->email);
+
+        $this->patchJson('/api/v1/me', ['email' => 'New@Example.test', 'current_password' => self::PASSWORD])
+            ->assertOk()->assertJsonPath('data.email', 'new@example.test')->assertJsonPath('data.email_verified', false);
+
+        $this->assertNull($user->fresh()->email_verified_at);
+        Notification::assertSentTo($user->fresh(), VerifyEmailNotification::class);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'auth.email_changed']);
+    }
+
+    public function test_email_change_to_existing_email_is_rejected(): void
+    {
+        $this->customer(['email' => 'taken@example.test']);
+        $user = $this->customer();
+        $this->actingAs($user)->patchJson('/api/v1/me', ['email' => 'taken@example.test', 'current_password' => self::PASSWORD])
+            ->assertStatus(422)->assertJsonValidationErrors('email');
+    }
+
+    public function test_password_change(): void
+    {
+        $user = $this->customer();
+        $this->actingAs($user);
+
+        $this->putJson('/api/v1/me/password', ['current_password' => 'WrongPassw0rd!', 'password' => 'NewStr0ngPass!', 'password_confirmation' => 'NewStr0ngPass!'])
+            ->assertStatus(422)->assertJsonValidationErrors('current_password');
+        $this->putJson('/api/v1/me/password', ['current_password' => self::PASSWORD, 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD])
+            ->assertStatus(422)->assertJsonValidationErrors('password');
+        $this->putJson('/api/v1/me/password', ['current_password' => self::PASSWORD, 'password' => 'weak', 'password_confirmation' => 'weak'])
+            ->assertStatus(422)->assertJsonValidationErrors('password');
+
+        $this->patchJson('/api/v1/me/password', ['current_password' => self::PASSWORD, 'password' => 'NewStr0ngPass!', 'password_confirmation' => 'NewStr0ngPass!'])->assertOk();
+        $this->assertTrue(Hash::check('NewStr0ngPass!', $user->fresh()->password));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'auth.password_changed', 'actor_id' => $user->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'auth.password_change_failed', 'actor_id' => $user->id]);
+        $this->assertStringNotContainsString('NewStr0ng', json_encode(\App\Models\AuditLog::all()->toArray()));
+    }
+
+    public function test_password_change_is_throttled(): void
+    {
+        $this->actingAs($this->customer());
+        $body = ['current_password' => 'WrongPassw0rd!', 'password' => 'NewStr0ngPass!', 'password_confirmation' => 'NewStr0ngPass!'];
+        for ($i = 0; $i < 5; $i++) {
+            $this->putJson('/api/v1/me/password', $body)->assertStatus(422);
+        }
+        $this->assertEnvelope($this->putJson('/api/v1/me/password', $body), 429, 'rate_limited');
+    }
+
+    private function insertSession(string $id, int $userId, ?int $at = null): void
+    {
+        DB::table('sessions')->insert(['id' => $id, 'user_id' => $userId, 'ip_address' => '10.0.0.1', 'user_agent' => 'UA', 'payload' => '', 'last_activity' => $at ?? time()]);
+    }
+
+    public function test_password_change_revokes_other_sessions_only(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = $this->customer();
+        $other = $this->customer();
+        $current = Str::random(40);
+        $this->insertSession($current, $user->id);
+        $this->insertSession(Str::random(40), $user->id);
+        $this->insertSession($otherSid = Str::random(40), $other->id);
+
+        $this->actingAs($user)->withCredentials()->withCookie(config('session.cookie'), $current)
+            ->putJson('/api/v1/me/password', ['current_password' => self::PASSWORD, 'password' => 'NewStr0ngPass!', 'password_confirmation' => 'NewStr0ngPass!'])
+            ->assertOk();
+
+        $this->assertSame(1, DB::table('sessions')->where('user_id', $user->id)->count());
+        $this->assertDatabaseHas('sessions', ['id' => $otherSid]);
+    }
+
+    public function test_sessions_list_flags_current_and_never_exposes_raw_ids_or_other_users(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = $this->customer();
+        $other = $this->customer();
+        $current = Str::random(40);
+        $this->insertSession($current, $user->id, time());
+        $this->insertSession($second = Str::random(40), $user->id, time() - 100);
+        $this->insertSession($foreign = Str::random(40), $other->id);
+
+        $r = $this->actingAs($user)->withCredentials()->withCookie(config('session.cookie'), $current)->getJson('/api/v1/me/sessions')->assertOk();
+
+        $rows = $r->json('data');
+        $this->assertCount(2, $rows);
+        $this->assertCount(1, array_filter($rows, fn ($s) => $s['current']));
+        $this->assertEqualsCanonicalizing(['id', 'current', 'ip_address', 'user_agent', 'last_active_at'], array_keys($rows[0]));
+        foreach ([$current, $second, $foreign] as $raw) {
+            $this->assertStringNotContainsString($raw, $r->getContent());
+        }
+        $this->assertStringNotContainsString(UserSessions::opaque($foreign), $r->getContent());
+    }
+
+    public function test_revoke_one_session_and_idor_protection(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = $this->customer();
+        $other = $this->customer();
+        $current = Str::random(40);
+        $this->insertSession($current, $user->id);
+        $this->insertSession($second = Str::random(40), $user->id);
+        $this->insertSession($foreign = Str::random(40), $other->id);
+        $this->actingAs($user)->withCredentials()->withCookie(config('session.cookie'), $current);
+
+        // Another user's session cannot be revoked (404, row untouched).
+        $this->deleteJson('/api/v1/me/sessions/'.UserSessions::opaque($foreign))->assertNotFound();
+        $this->assertDatabaseHas('sessions', ['id' => $foreign]);
+        // Raw ids are not accepted.
+        $this->deleteJson('/api/v1/me/sessions/'.$second)->assertNotFound();
+        $this->assertDatabaseHas('sessions', ['id' => $second]);
+        // The current session cannot be revoked through this endpoint.
+        $this->deleteJson('/api/v1/me/sessions/'.UserSessions::opaque($current))->assertStatus(422);
+
+        $this->deleteJson('/api/v1/me/sessions/'.UserSessions::opaque($second))->assertNoContent();
+        $this->assertDatabaseMissing('sessions', ['id' => $second]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'auth.session_revoked']);
+    }
+
+    public function test_revoke_all_other_sessions(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = $this->customer();
+        $other = $this->customer();
+        $current = Str::random(40);
+        $this->insertSession($current, $user->id);
+        $this->insertSession(Str::random(40), $user->id);
+        $this->insertSession(Str::random(40), $user->id);
+        $this->insertSession($foreign = Str::random(40), $other->id);
+
+        $this->actingAs($user)->withCredentials()->withCookie(config('session.cookie'), $current)
+            ->deleteJson('/api/v1/me/sessions')->assertOk()->assertJsonPath('data.revoked', 2);
+
+        $this->assertDatabaseHas('sessions', ['id' => $current]);
+        $this->assertDatabaseHas('sessions', ['id' => $foreign]);
+        $this->assertSame(1, DB::table('sessions')->where('user_id', $user->id)->count());
+    }
+
+    public function test_sessions_endpoints_require_auth(): void
+    {
+        $this->getJson('/api/v1/me/sessions')->assertStatus(401);
+        $this->deleteJson('/api/v1/me/sessions')->assertStatus(401);
+        $this->deleteJson('/api/v1/me/sessions/'.str_repeat('a', 64))->assertStatus(401);
+    }
+}

@@ -1,4 +1,4 @@
-import type { JsonLdObject } from './jsonld'
+import type { JsonLdObject } from './structuredData'
 import { serializeJsonLd } from './utils'
 
 /** Renders structured data. The payload is escaped so it can never close the script tag. */

@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { Section, SectionHeading } from '../../components/layout/Section'
 import { Reveal } from '../../components/motion/Reveal'
 import { Accordion, type AccordionItem } from '../../components/ui/Accordion'
+import { JsonLd, faqLd } from '../../seo'
 import { useFaqs, usableFaqs, type Faq, type FaqScope } from './api'
 import './faq.css'
 
@@ -37,6 +38,7 @@ export function FaqSection({ scope, variant }: { scope: FaqScope; variant: 'home
   const headingId = `faq-heading-${scope}`
   const body = (
     <div className="faq">
+      <JsonLd data={faqLd(faqs)} />
       <div className="faq__head">
         <SectionHeading id={headingId} overline="FAQ" title="Frequently asked questions" />
         <p className="faq__more">

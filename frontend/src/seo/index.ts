@@ -1,5 +1,5 @@
 export { Seo } from './Seo'
 export type { SeoProps } from './Seo'
 export { JsonLd } from './JsonLd'
-export * from './jsonld'
+export * from './structuredData'
 export { absoluteUrl, minorToDecimal, serializeJsonLd, siteOrigin, truncate } from './utils'

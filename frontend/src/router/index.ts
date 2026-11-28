@@ -3,8 +3,8 @@ import { routes } from './routes'
 
 export { routes } from './routes'
 export { GlobalErrorBoundary, RouteErrorBoundary, NotFoundState } from './ErrorBoundaries'
-export { RequireAuth, RequireAdmin } from './auth'
-export { useAuthState, AUTH_ENFORCED } from './authState'
+export { RequireAuth, RequireAdmin, RequireVerified, GuestOnly } from './auth'
+export { useAuthState } from './authState'
 
 export const createAppRouter = () => createBrowserRouter(routes)
 

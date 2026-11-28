@@ -92,11 +92,32 @@ describe('router', () => {
     expect(screen.getByRole('link', { name: 'Browse packages' })).toBeInTheDocument()
   })
 
-  it('does not expose the dev gallery as a normal page route outside DEV flag logic', async () => {
-    // In test mode import.meta.env.DEV is true, so the route exists; this guards the shape only.
+  it('renders the dashboard shell for a signed-in user', async () => {
+    mockApi({
+      '/api/v1/settings/public': { body: settings },
+      '/api/v1/me': {
+        body: {
+          data: {
+            id: 1,
+            name: 'Ann Lee',
+            email: 'ann@example.test',
+            phone: null,
+            locale: null,
+            role: 'CUSTOMER',
+            email_verified: true,
+            email_verified_at: '2026-11-28T10:00:00+00:00',
+            created_at: '2026-11-28T10:00:00+00:00',
+          },
+        },
+      },
+      '/api/v1/account/orders': {
+        body: { data: [], links: {}, meta: { current_page: 1, per_page: 15, total: 0, last_page: 1 } },
+      },
+    })
     renderApp('/dashboard/orders')
     expect(await screen.findByRole('heading', { level: 1, name: 'Orders' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Dashboard' })).toBeInTheDocument()
+    expect(await screen.findByText('No orders yet')).toBeInTheDocument()
   })
 
   it('moves focus to main after client-side navigation', async () => {

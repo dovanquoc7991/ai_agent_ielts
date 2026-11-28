@@ -3,8 +3,14 @@ import { Menu as MenuIcon, X } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router'
 import { Button } from '../components/ui/Button'
 import { useMediaQuery } from '../components/ui/useMediaQuery'
+import { Avatar } from '../components/ui/Avatar'
+import { Skeleton } from '../components/ui/Skeleton'
+import { useAuth } from '../features/auth/authContext'
+import { ADMIN_AREA_AVAILABLE } from '../features/auth/redirect'
+import { useLogout } from '../features/auth/useLogout'
 import { ThemeToggle } from '../theme'
 import { Brand } from './Brand'
+import { UserMenu } from './UserMenu'
 import { MAIN_NAV } from './navItems'
 import './layout.css'
 
@@ -16,6 +22,8 @@ const INERT_SELECTORS = ['#main', 'footer']
 
 export function Header() {
   const { pathname } = useLocation()
+  const auth = useAuth()
+  const { logout, pending: logoutPending } = useLogout()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
   // Stores the pathname the menu was opened on: navigating (or going desktop) closes it
   // without effects.
@@ -93,12 +101,21 @@ export function Header() {
         </nav>
         <div className="hdr__right">
           <ThemeToggle variant={isDesktop ? 'segmented' : 'cycle'} />
-          <div className="hdr__auth">
-            <Button variant="ghost" to="/login">
-              Log in
-            </Button>
-            <Button to="/register">Register</Button>
-          </div>
+          {auth.status === 'loading' && (
+            <div className="hdr__auth-skel" aria-hidden="true">
+              <Skeleton variant="rect" width={72} height={40} />
+              <Skeleton variant="rect" width={84} height={40} />
+            </div>
+          )}
+          {auth.status === 'guest' && (
+            <div className="hdr__auth">
+              <Button variant="ghost" to="/login">
+                Log in
+              </Button>
+              <Button to="/register">Register</Button>
+            </div>
+          )}
+          {auth.status === 'authenticated' && auth.user && <UserMenu user={auth.user} context="site" />}
           <button
             ref={burgerRef}
             type="button"
@@ -132,14 +149,65 @@ export function Header() {
                 </li>
               ))}
             </ul>
-            <div className="mmenu__auth">
-              <Button variant="secondary" fullWidth to="/login">
-                Log in
-              </Button>
-              <Button fullWidth to="/register">
-                Register
-              </Button>
-            </div>
+            {auth.status === 'loading' && (
+              <div className="mmenu__auth" aria-hidden="true">
+                <Skeleton variant="rect" height={44} />
+                <Skeleton variant="rect" height={44} />
+              </div>
+            )}
+            {auth.status === 'guest' && (
+              <div className="mmenu__auth">
+                <Button variant="secondary" fullWidth to="/login">
+                  Log in
+                </Button>
+                <Button fullWidth to="/register">
+                  Register
+                </Button>
+              </div>
+            )}
+            {auth.status === 'authenticated' && auth.user && (
+              <div>
+                <div className="mmenu__user">
+                  <Avatar name={auth.user.name} size={40} />
+                  <div className="mmenu__user-text">
+                    <strong>{auth.user.name}</strong>
+                    <span>{auth.user.email}</span>
+                  </div>
+                </div>
+                <ul className="mmenu__list">
+                  <li>
+                    <NavLink to="/dashboard" end className="mmenu__link">
+                      Dashboard
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/dashboard/orders" className="mmenu__link">
+                      Orders
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/dashboard/profile" className="mmenu__link">
+                      Profile
+                    </NavLink>
+                  </li>
+                  {auth.user.role === 'ADMIN' && ADMIN_AREA_AVAILABLE && (
+                    <li>
+                      <NavLink to="/admin" className="mmenu__link">
+                        Admin
+                      </NavLink>
+                    </li>
+                  )}
+                </ul>
+                <div className="mmenu__auth">
+                  <Button variant="secondary" fullWidth loading={logoutPending} onClick={() => {
+                      setOpenOn(null)
+                      void logout()
+                    }}>
+                    Log out
+                  </Button>
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>

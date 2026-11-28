@@ -8,6 +8,8 @@ export interface LegalSection {
 
 export interface LegalDocument {
   title: string
+  /** Meta description; `{site_name}` is replaced at render time. */
+  seoDescription?: string
   intro?: string
   sections: LegalSection[]
 }

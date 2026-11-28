@@ -17,6 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
         $middleware->throttleApi();
+        $middleware->alias([
+            'role' => \App\Http\Middleware\EnsureRole::class,
+            'ensure.verified' => \App\Http\Middleware\EnsureVerifiedEmail::class,
+            'account.active' => \App\Http\Middleware\EnsureAccountActive::class,
+        ]);
         $middleware->prependToGroup('api', RequestId::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

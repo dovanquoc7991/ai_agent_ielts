@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -66,7 +67,11 @@ describe('HealthPage', () => {
   it('is wired into App at /status', async () => {
     window.history.pushState({}, '', '/status')
     vi.stubGlobal('fetch', vi.fn(async () => Response.json(ok)))
-    render(<App />)
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <App />
+      </QueryClientProvider>,
+    )
     expect(await screen.findByText(/Status: ok/)).toBeInTheDocument()
   })
 })

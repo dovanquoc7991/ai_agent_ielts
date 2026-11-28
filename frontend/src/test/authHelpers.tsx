@@ -1,0 +1,74 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router'
+import { ToastProvider } from '../components/ui'
+import { RootLayout } from '../layouts/RootLayout'
+import { ThemeProvider } from '../theme'
+import { mockFetch, type MockReply } from './helpers'
+
+export function makeUser(over: Record<string, unknown> = {}) {
+  return {
+    id: 1,
+    name: 'Ann Lee',
+    email: 'ann@example.test',
+    phone: null,
+    locale: null,
+    role: 'CUSTOMER',
+    email_verified: true,
+    email_verified_at: '2026-11-28T10:00:00+00:00',
+    created_at: '2026-11-01T10:00:00+00:00',
+    ...over,
+  }
+}
+
+export const emptyList = (perPage = 15) => ({
+  data: [],
+  links: {},
+  meta: { current_page: 1, per_page: perPage, total: 0, last_page: 1 },
+})
+
+export type ServerReply = MockReply | ((url: URL, init: RequestInit | undefined) => MockReply)
+
+/**
+ * Method-aware fetch mock: keys look like "POST /api/v1/auth/login" (or just a path for GET).
+ * The CSRF endpoint and public settings have defaults. Unknown routes answer 404.
+ */
+export function mockServer(table: Record<string, ServerReply>) {
+  const calls: { method: string; path: string; body: unknown; headers: Record<string, string> }[] = []
+  const fn = mockFetch((url, init) => {
+    const method = (init?.method ?? 'GET').toUpperCase()
+    let body: unknown
+    try {
+      body = init?.body ? JSON.parse(String(init.body)) : undefined
+    } catch {
+      body = init?.body
+    }
+    calls.push({ method, path: url.pathname + url.search, body, headers: (init?.headers ?? {}) as Record<string, string> })
+    const hit = table[`${method} ${url.pathname}`] ?? (method === 'GET' ? table[url.pathname] : undefined)
+    if (hit) return typeof hit === 'function' ? hit(url, init) : hit
+    if (url.pathname === '/sanctum/csrf-cookie') return { status: 204 }
+    if (url.pathname === '/api/v1/settings/public') return { body: { data: { site_name: 'Test Site' } } }
+    return undefined
+  })
+  return { fn, calls, count: (method: string, path: string) => calls.filter((c) => c.method === method && c.path.startsWith(path)).length }
+}
+
+export function renderRoutes(children: RouteObject[], path: string, client?: QueryClient) {
+  const queryClient = client ?? new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 } } })
+  const router = createMemoryRouter([{ element: <RootLayout />, children }], { initialEntries: [path] })
+  const utils = render(
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
+      </QueryClientProvider>
+    </ThemeProvider>,
+  )
+  return { ...utils, router, queryClient }
+}
+
+/** Skips the CSRF pre-flight by presenting a cookie. */
+export function setXsrfCookie(value = 'test-token') {
+  document.cookie = `XSRF-TOKEN=${value}; path=/`
+}

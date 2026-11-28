@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import {
   Archive,
+  CalendarClock,
   Ban,
   Check,
   Clock,
@@ -69,6 +70,8 @@ const STATUS_MAP: Record<StatusKind, Record<string, StatusDef>> = {
     pending: { tone: 'warning', icon: Clock, label: 'Pending' },
     processing: { tone: 'warning', icon: Clock, label: 'Processing' },
     completed: { tone: 'success', icon: Check, label: 'Completed' },
+    confirmed: { tone: 'success', icon: Check, label: 'Confirmed' },
+    fulfilled: { tone: 'success', icon: Check, label: 'Fulfilled' },
     cancelled: { tone: 'neutral', icon: Ban, label: 'Cancelled' },
     refunded: { tone: 'info', icon: Undo2, label: 'Refunded' },
   },
@@ -77,6 +80,10 @@ const STATUS_MAP: Record<StatusKind, Record<string, StatusDef>> = {
     expiring: { tone: 'warning', icon: Hourglass, label: 'Expiring soon' },
     expired: { tone: 'neutral', icon: Clock, label: 'Expired' },
     exhausted: { tone: 'neutral', icon: MinusCircle, label: 'No tests left' },
+    revoked: { tone: 'neutral', icon: Ban, label: 'Revoked' },
+    suspended: { tone: 'warning', icon: Pause, label: 'Suspended' },
+    scheduled: { tone: 'info', icon: CalendarClock, label: 'Queued' },
+    queued: { tone: 'info', icon: CalendarClock, label: 'Queued' },
   },
   package: {
     draft: { tone: 'neutral', icon: Pencil, label: 'Draft' },
@@ -93,7 +100,7 @@ const titleCase = (s: string) =>
     .replace(/\b\w/g, (c) => c.toUpperCase())
 
 export function StatusChip({ kind, status, className }: { kind: StatusKind; status: string; className?: string }) {
-  const def = STATUS_MAP[kind][status]
+  const def = STATUS_MAP[kind][status.toLowerCase()]
   const Icon = def?.icon ?? Clock
   return (
     <Badge
@@ -110,9 +117,10 @@ export function StatusChip({ kind, status, className }: { kind: StatusKind; stat
 export function ScoreChip({ value, label }: { value: number | 'unlimited'; label?: string }) {
   if (value === 'unlimited') {
     return (
-      <span className="score-chip" aria-label="Unlimited tests">
+      <span className="score-chip">
         <InfinityIcon size={16} aria-hidden="true" />
         <span aria-hidden="true">Unlimited</span>
+        <span className="visually-hidden">Unlimited tests</span>
       </span>
     )
   }

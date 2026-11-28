@@ -4,7 +4,7 @@ import { settingUrl } from '../api'
 import { useSiteInfo } from '../layouts/siteInfo'
 import { release, setCanonical, setMeta } from './head'
 import { JsonLd } from './JsonLd'
-import type { JsonLdObject } from './jsonld'
+import type { JsonLdObject } from './structuredData'
 import { MAX_DESCRIPTION, MAX_TITLE, absoluteUrl, truncate } from './utils'
 
 export interface SeoProps {

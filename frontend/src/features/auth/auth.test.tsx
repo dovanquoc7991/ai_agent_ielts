@@ -1,0 +1,287 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { RequireAdmin, RequireAuth, RequireVerified } from '../../router/auth'
+import { emptyList, makeUser, mockServer, renderRoutes, setXsrfCookie } from '../../test/authHelpers'
+import { polyfillDialog, resetViewport, setViewport } from '../../test/helpers'
+import { renderApp } from '../../test/renderApp'
+import { resetThrottlesForTests } from './throttle'
+
+const unauthenticated = { status: 401, body: { message: 'Unauthenticated.', code: 'unauthenticated' } }
+
+beforeEach(() => {
+  setXsrfCookie()
+  polyfillDialog()
+  resetThrottlesForTests()
+  window.sessionStorage.clear()
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('AuthProvider states', () => {
+  it('shows a placeholder while /me loads, then the guest header', async () => {
+    mockServer({ 'GET /api/v1/me': unauthenticated })
+    renderApp('/about')
+    expect(await screen.findByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: 'Register' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Account menu/ })).toBeNull()
+  })
+
+  it('treats a failing /me (server down) as guest without blocking public pages', async () => {
+    mockServer({ 'GET /api/v1/me': { status: 500, body: { message: 'x', code: 'server_error' } } })
+    renderApp('/about')
+    expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /^About/ })).toBeInTheDocument()
+  })
+
+  it('loads the signed-in user and shows the user menu with a logout item', async () => {
+    mockServer({ 'GET /api/v1/me': { body: { data: makeUser() } } })
+    renderApp('/about')
+    const trigger = await screen.findByRole('button', { name: 'Account menu for Ann Lee' })
+    expect(screen.queryByRole('link', { name: 'Log in' })).toBeNull()
+    await userEvent.click(trigger)
+    const menu = await screen.findByRole('menu')
+    expect(within(menu).getByText('ann@example.test')).toBeInTheDocument()
+    expect(within(menu).getByRole('menuitem', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard')
+    expect(within(menu).getByRole('menuitem', { name: 'Orders' })).toHaveAttribute('href', '/dashboard/orders')
+    expect(within(menu).getByRole('menuitem', { name: 'Profile' })).toHaveAttribute('href', '/dashboard/profile')
+    expect(within(menu).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
+    expect(within(menu).queryByRole('menuitem', { name: 'Admin' })).toBeNull()
+  })
+})
+
+describe('mobile menu', () => {
+  afterEach(() => resetViewport())
+
+  it('shows the guest buttons, or the user block with Log out when signed in', async () => {
+    setViewport(375)
+    mockServer({ 'GET /api/v1/me': unauthenticated })
+    const guest = renderApp('/about')
+    await userEvent.click(await screen.findByRole('button', { name: 'Open menu' }))
+    const menu = screen.getByRole('dialog', { name: 'Menu' })
+    expect(within(menu).getByRole('link', { name: 'Log in' })).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: 'Register' })).toBeInTheDocument()
+    guest.unmount()
+
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'POST /api/v1/auth/logout': { status: 204 },
+    })
+    renderApp('/about')
+    await userEvent.click(await screen.findByRole('button', { name: 'Open menu' }))
+    const signedIn = screen.getByRole('dialog', { name: 'Menu' })
+    expect(await within(signedIn).findByText('ann@example.test')).toBeInTheDocument()
+    expect(within(signedIn).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard')
+    expect(within(signedIn).queryByRole('link', { name: 'Log in' })).toBeNull()
+    await userEvent.click(within(signedIn).getByRole('button', { name: 'Log out' }))
+    expect(await screen.findByText('You have been logged out.')).toBeInTheDocument()
+  })
+})
+
+describe('logout', () => {
+  it('posts logout, clears the whole query cache, goes home and returns to guest', async () => {
+    const server = mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'POST /api/v1/auth/logout': { status: 204 },
+    })
+    const app = renderApp('/about')
+    app.queryClient.setQueryData(['account', 'overview'], { secret: 'previous user data' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Account menu for Ann Lee' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }))
+
+    await waitFor(() => expect(server.count('POST', '/api/v1/auth/logout')).toBe(1))
+    await waitFor(() => expect(app.queryClient.getQueryData(['account', 'overview'])).toBeUndefined())
+    expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument()
+    await waitFor(() => expect(app.router.state.location.pathname).toBe('/'))
+    expect(await screen.findByText('You have been logged out.')).toBeInTheDocument()
+  })
+
+  it('treats a 401 on logout as already logged out', async () => {
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'POST /api/v1/auth/logout': unauthenticated,
+    })
+    renderApp('/about')
+    await userEvent.click(await screen.findByRole('button', { name: 'Account menu for Ann Lee' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }))
+    expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument()
+  })
+
+  it('stays signed in and shows an error toast when logout fails with a server error', async () => {
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'POST /api/v1/auth/logout': { status: 500, body: { message: 'x', code: 'server_error' } },
+    })
+    renderApp('/about')
+    await userEvent.click(await screen.findByRole('button', { name: 'Account menu for Ann Lee' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }))
+    expect(await screen.findByText('Could not log out. Please try again.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Account menu for Ann Lee' })).toBeInTheDocument()
+  })
+})
+
+describe('route guards', () => {
+  it('sends a guest from /dashboard to /login?next= with a notice', async () => {
+    mockServer({ 'GET /api/v1/me': unauthenticated })
+    const { router } = renderApp('/dashboard/orders?page=2')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/login')
+    expect(router.state.location.search).toBe('?next=%2Fdashboard%2Forders%3Fpage%3D2')
+    expect(screen.getByText('Log in to continue.')).toBeInTheDocument()
+  })
+
+  it('does not flash the login page while /me is loading', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((r) => (release = r))
+    vi.stubGlobal('fetch', async (input: string | URL | Request) => {
+      const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
+      if (url.pathname === '/api/v1/me') await gate
+      return Response.json({ message: 'Unauthenticated.', code: 'unauthenticated' }, { status: 401 })
+    })
+    const { router } = renderApp('/dashboard')
+    await new Promise((r) => setTimeout(r, 30))
+    expect(router.state.location.pathname).toBe('/dashboard')
+    expect(screen.queryByRole('heading', { name: 'Log in' })).toBeNull()
+    release()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeInTheDocument()
+  })
+
+  it('lets a signed-in customer into the dashboard', async () => {
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'GET /api/v1/account/overview': {
+        body: {
+          data: {
+            active_packages_count: 0,
+            active_package: null,
+            tests_remaining: { limited: 0, has_unlimited: false },
+            nearest_expiry: null,
+            total_orders: 0,
+            recent_transactions: [],
+          },
+        },
+      },
+    })
+    renderApp('/dashboard')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })).toBeInTheDocument()
+  })
+
+  const adminRoutes = [
+    {
+      path: 'admin',
+      element: <RequireAdmin />,
+      children: [{ index: true, element: <h1>Admin home</h1> }],
+    },
+    { path: 'login', element: <h1>Login page</h1> },
+  ]
+
+  it('shows the 403 page to a customer on admin routes', async () => {
+    mockServer({ 'GET /api/v1/me': { body: { data: makeUser({ role: 'CUSTOMER' }) } } })
+    renderRoutes(adminRoutes, '/admin')
+    expect(await screen.findByRole('heading', { level: 1, name: "You don't have access to this page" })).toBeInTheDocument()
+    expect(screen.queryByText('Admin home')).toBeNull()
+  })
+
+  it('redirects a guest on admin routes to login', async () => {
+    mockServer({ 'GET /api/v1/me': unauthenticated })
+    const { router } = renderRoutes(adminRoutes, '/admin')
+    expect(await screen.findByText('Login page')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?next=%2Fadmin')
+  })
+
+  it('lets an admin through', async () => {
+    mockServer({ 'GET /api/v1/me': { body: { data: makeUser({ role: 'ADMIN' }) } } })
+    renderRoutes(adminRoutes, '/admin')
+    expect(await screen.findByText('Admin home')).toBeInTheDocument()
+  })
+
+  const verifiedRoutes = [
+    { path: 'checkout', element: <RequireVerified />, children: [{ index: true, element: <h1>Checkout</h1> }] },
+    { path: 'verify-email', element: <h1>Verify page</h1> },
+    { path: 'login', element: <h1>Login page</h1> },
+  ]
+
+  it('RequireVerified sends unverified users to /verify-email when the setting is on', async () => {
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser({ email_verified: false, email_verified_at: null }) } },
+      'GET /api/v1/settings/public': { body: { data: { email_verification_required_for_checkout: true } } },
+    })
+    const { router } = renderRoutes(verifiedRoutes, '/checkout')
+    expect(await screen.findByText('Verify page')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?next=%2Fcheckout')
+  })
+
+  it('RequireVerified passes through when the setting is off, or the user is verified', async () => {
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser({ email_verified: false, email_verified_at: null }) } },
+      'GET /api/v1/settings/public': { body: { data: { email_verification_required_for_checkout: false } } },
+    })
+    renderRoutes(verifiedRoutes, '/checkout')
+    expect(await screen.findByText('Checkout')).toBeInTheDocument()
+  })
+
+  it('RequireAuth is usable standalone', async () => {
+    mockServer({ 'GET /api/v1/me': unauthenticated })
+    renderRoutes(
+      [
+        { path: 'private', element: <RequireAuth />, children: [{ index: true, element: <h1>Private</h1> }] },
+        { path: 'login', element: <h1>Login page</h1> },
+      ],
+      '/private',
+    )
+    expect(await screen.findByText('Login page')).toBeInTheDocument()
+  })
+})
+
+describe('login redirects', () => {
+  it('sends a signed-in visitor of /login straight to a validated next', async () => {
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'GET /api/v1/account/orders': { body: emptyList() },
+    })
+    const { router } = renderApp('/login?next=%2Fdashboard%2Forders')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/orders'))
+    expect(screen.queryByRole('heading', { name: 'Log in', level: 1 })).toBeNull()
+  })
+
+  it('ignores an unsafe next and lands on the default page', async () => {
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'GET /api/v1/account/overview': { status: 500, body: { message: 'x', code: 'server_error' } },
+    })
+    const { router } = renderApp('/login?next=%2F%2Fevil.com')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'))
+  })
+})
+
+describe('session expiry', () => {
+  it('opens a non-dismissible alertdialog when a 401 arrives on a protected page', async () => {
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'GET /api/v1/account/overview': unauthenticated,
+    })
+    const { router } = renderApp('/dashboard')
+    const dialog = await screen.findByRole('alertdialog', { name: 'Your session expired' })
+    expect(within(dialog).getByRole('button', { name: 'Log in' })).toBeInTheDocument()
+    // Esc must not dismiss it.
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Log in' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    expect(router.state.location.search).toBe('?next=%2Fdashboard')
+    expect(await screen.findByText('Your session expired. Log in again to continue.')).toBeInTheDocument()
+  })
+
+  it('silently becomes guest on public pages (no dialog)', async () => {
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'GET /api/v1/packages': unauthenticated,
+    })
+    const { router } = renderApp('/about')
+    await screen.findByRole('button', { name: 'Account menu for Ann Lee' })
+    await router.navigate('/packages')
+    expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+})

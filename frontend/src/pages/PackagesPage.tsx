@@ -9,12 +9,12 @@ import { removalPatch, type ChipKey } from '../features/packages/chips'
 import { FilterChips, FilterPanel } from '../features/packages/FilterControls'
 import { FilterSheet } from '../features/packages/FilterSheet'
 import type { FilterFields } from '../features/packages/filters'
-import { MAX_QUERY_LENGTH, hasActiveFilters } from '../features/packages/filters'
+import { DEFAULT_SORT, MAX_QUERY_LENGTH, hasActiveFilters } from '../features/packages/filters'
 import { useFilterOptions, usePackageFilters, usePackageList } from '../features/packages/hooks'
 import { PackageGrid, PackageToolbar, Pagination, ResultCount } from '../features/packages/PackageList'
 import { useReducedMotion } from '../theme/useReducedMotion'
 import { QueryError } from './QueryError'
-import { useDocumentTitle } from './useDocumentTitle'
+import { Seo, breadcrumbLd, itemListLd } from '../seo'
 import '../features/packages/packages.css'
 import './pages.css'
 
@@ -22,7 +22,6 @@ export default function PackagesPage() {
   const bp = useBreakpoint()
   const reduced = useReducedMotion()
   const { filters, update, clear, replacePage, activeCount } = usePackageFilters()
-  useDocumentTitle(filters.page > 1 ? `IELTS Packages, page ${filters.page}` : 'IELTS Packages')
 
   const options = useFilterOptions()
   const query = usePackageList(filters)
@@ -146,6 +145,19 @@ export default function PackagesPage() {
 
   return (
     <PageTransition>
+      <Seo
+        title={filters.page > 1 ? `IELTS Packages, page ${filters.page}` : 'IELTS Packages'}
+        description="Compare IELTS mock test packages by number of tests, monthly or yearly access, and price."
+        canonicalPath="/packages"
+        noindex={hasActiveFilters(filters) || filters.sort !== DEFAULT_SORT || filters.page > 1}
+        jsonLd={[
+          itemListLd(items),
+          breadcrumbLd([
+            { name: 'Home', path: '/' },
+            { name: 'IELTS Packages', path: '/packages' },
+          ]),
+        ]}
+      />
       <div className="page pkgs-page">
         <header className="pkgs-page__head">
           <h1>IELTS Packages</h1>

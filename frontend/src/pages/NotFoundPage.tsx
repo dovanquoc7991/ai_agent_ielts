@@ -1,11 +1,11 @@
 import { NotFoundState } from '../router/ErrorBoundaries'
-import { useDocumentTitle } from './useDocumentTitle'
+import { Seo } from '../seo'
 import './pages.css'
 
 export default function NotFoundPage() {
-  useDocumentTitle('Page not found')
   return (
     <div className="page">
+      <Seo title="Page not found" noindex canonicalPath={false} />
       <NotFoundState />
     </div>
   )

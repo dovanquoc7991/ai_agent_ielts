@@ -13,6 +13,8 @@ export interface RequestOptions {
   signal?: AbortSignal
   /** Overrides DEFAULT_TIMEOUT_MS. */
   timeoutMs?: number
+  /** Do not notify the global 401 handler (bootstrap /me, login attempts). */
+  skipAuthHandler?: boolean
 }
 
 type VerbOptions = Omit<RequestOptions, 'method' | 'body'>
@@ -78,7 +80,7 @@ function timeoutError(cause?: unknown): ApiError {
  * Typed JSON fetch wrapper: credentials included, Accept JSON, error envelope
  * parsed into ApiError, network and timeout failures mapped to ApiError.
  */
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function execute<T>(path: string, options: RequestOptions): Promise<T> {
   const method = options.method ?? 'GET'
   const external = options.signal
   if (external?.aborted) throw abortError()
@@ -142,6 +144,42 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   } finally {
     clearTimeout(timer)
     external?.removeEventListener('abort', onExternalAbort)
+  }
+}
+
+type UnauthorizedHandler = (error: ApiError) => void
+let unauthorizedHandler: UnauthorizedHandler | null = null
+
+/** Registers the single global 401 listener (AuthProvider). Returns an unsubscribe function. */
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): () => void {
+  unauthorizedHandler = handler
+  return () => {
+    if (unauthorizedHandler === handler) unauthorizedHandler = null
+  }
+}
+
+/**
+ * Typed JSON request with Sanctum CSRF recovery: a 419 on a state-changing request refreshes
+ * the XSRF cookie once and retries once. A 401 is reported to the global handler so the app
+ * can move to the guest state (unless the caller opted out with skipAuthHandler).
+ */
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const method = options.method ?? 'GET'
+  try {
+    try {
+      return await execute<T>(path, options)
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 419 && !SAFE_METHODS.has(method) && path !== CSRF_PATH) {
+        await getCsrfCookie(options.signal)
+        return await execute<T>(path, options)
+      }
+      throw err
+    }
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401 && !options.skipAuthHandler && path !== CSRF_PATH) {
+      unauthorizedHandler?.(err)
+    }
+    throw err
   }
 }
 

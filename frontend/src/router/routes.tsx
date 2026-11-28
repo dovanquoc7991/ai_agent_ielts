@@ -1,9 +1,10 @@
 import type { ComponentType } from 'react'
 import type { RouteObject } from 'react-router'
 import { DashboardLayout } from '../layouts/DashboardLayout'
+import { AuthLayout } from '../layouts/AuthLayout'
 import { PublicLayout } from '../layouts/PublicLayout'
 import { RootLayout } from '../layouts/RootLayout'
-import { RequireAuth } from './auth'
+import { GuestOnly, RequireAuth } from './auth'
 import { RouteErrorBoundary } from './ErrorBoundaries'
 
 /** Route-level code splitting: `lazy: page(() => import('../pages/X'))` (default export). */
@@ -52,14 +53,33 @@ export const routes: RouteObject[] = [
               { path: 'packages/:slug', lazy: page(() => import('../pages/PackageDetailPage')) },
               { path: 'about', lazy: page(() => import('../pages/AboutPage')) },
               { path: 'contact', lazy: page(() => import('../pages/ContactPage')) },
-              { path: 'login', lazy: page(() => import('../pages/LoginPage')) },
-              { path: 'register', lazy: page(() => import('../pages/RegisterPage')) },
               { path: 'terms', lazy: page(() => import('../pages/legal/TermsPage')) },
               { path: 'privacy', lazy: page(() => import('../pages/legal/PrivacyPage')) },
               { path: 'refund-policy', lazy: page(() => import('../pages/legal/RefundPage')) },
               { path: '*', lazy: notFound },
             ],
           },
+        ],
+      },
+      {
+        element: <AuthLayout />,
+        errorElement: <RouteErrorBoundary />,
+        children: [
+          {
+            element: <GuestOnly />,
+            children: [
+              { path: 'login', lazy: page(() => import('../pages/LoginPage')) },
+              { path: 'forgot-password', lazy: page(() => import('../pages/ForgotPasswordPage')) },
+            ],
+          },
+          {
+            element: <GuestOnly after="verify" />,
+            children: [{ path: 'register', lazy: page(() => import('../pages/RegisterPage')) }],
+          },
+          { path: 'reset-password', lazy: page(() => import('../pages/ResetPasswordPage')) },
+          // The emailed link lands on /verify-email with id, hash, expires and signature.
+          { path: 'verify-email', lazy: page(() => import('../pages/VerifyEmailPage')) },
+          { path: 'verify-email/confirm', lazy: page(() => import('../pages/VerifyEmailPage')) },
         ],
       },
       {
@@ -70,11 +90,11 @@ export const routes: RouteObject[] = [
             element: <DashboardLayout variant="customer" />,
             errorElement: <RouteErrorBoundary />,
             children: [
-              { index: true, lazy: dashboardSection },
-              { path: 'packages', lazy: dashboardSection },
-              { path: 'orders', lazy: dashboardSection },
-              { path: 'payments', lazy: dashboardSection },
-              { path: 'profile', lazy: dashboardSection },
+              { index: true, lazy: page(() => import('../pages/account/OverviewPage')) },
+              { path: 'packages', lazy: page(() => import('../pages/account/MyPackagesPage')) },
+              { path: 'orders', lazy: page(() => import('../pages/account/OrdersPage')) },
+              { path: 'payments', lazy: page(() => import('../pages/account/PaymentsPage')) },
+              { path: 'profile', lazy: page(() => import('../pages/account/ProfilePage')) },
               { path: '*', lazy: notFound },
             ],
           },

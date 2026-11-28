@@ -123,6 +123,10 @@ class SprintTwoPublicTest extends TestCase
 
         $res = $this->get('/sitemap.xml')->assertOk();
         $this->assertStringContainsString('application/xml', $res->headers->get('Content-Type'));
+        $this->assertSame([], $res->headers->getCookies());
+        $this->assertNull($res->headers->get('Set-Cookie'));
+        $this->assertStringContainsString('public', $res->headers->get('Cache-Control'));
+        $this->assertStringContainsString('max-age=3600', $res->headers->get('Cache-Control'));
         $body = $res->getContent();
         $this->assertStringContainsString('<loc>https://app.example.test/packages/live-pack</loc>', $body);
         $this->assertStringContainsString('<loc>https://app.example.test/packages</loc>', $body);

@@ -9,16 +9,25 @@ import {
   HowItWorks,
   WhyChooseUs,
 } from '../features/home/HomeSections'
+import { settingString } from '../api'
 import { useSiteInfo } from '../layouts/siteInfo'
-import { useDocumentTitle } from './useDocumentTitle'
+import { Seo, organizationLd, websiteLd } from '../seo'
 import './pages.css'
 
 export default function HomePage() {
-  const { tagline } = useSiteInfo()
-  // S2-4 replaces this with the Seo component; for now: "{tagline} | {site}" or the site name.
-  useDocumentTitle(tagline)
+  const { siteName, tagline, settings } = useSiteInfo()
+  const title = settingString(settings, 'seo_title') ?? (tagline ? `${siteName}: ${tagline}` : siteName)
+  const description =
+    settingString(settings, 'seo_description') ??
+    tagline ??
+    'Compare IELTS mock test and practice packages by tests, time or both.'
   return (
     <PageTransition>
+      <Seo
+        absoluteTitle={title}
+        description={description}
+        jsonLd={[organizationLd(siteName, settings), websiteLd(siteName)]}
+      />
       <HomeHero />
       <GlanceStrip />
       <Benefits />

@@ -298,7 +298,7 @@ describe('PackageCard', () => {
     wrap(<PackageCard pkg={pkg} purchaseEnabled onBuyNow={onBuy} onAddToCart={onAdd} />)
     const card = screen.getByRole('article', { name: 'Name from props' })
     expect(within(card).getByRole('group', { name: 'Price: $49.00, was $59.00' })).toBeInTheDocument()
-    expect(within(card).getByLabelText('Unlimited tests')).toBeInTheDocument()
+    expect(within(card).getByText('Unlimited tests')).toBeInTheDocument()
     expect(within(card).getByText('Valid for 1 month')).toBeInTheDocument()
     expect(within(card).getByText('Recommended')).toBeInTheDocument()
     expect(within(card).getAllByRole('listitem')).toHaveLength(5)
