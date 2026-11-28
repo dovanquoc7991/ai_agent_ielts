@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#FFFFFF">
+    <script>
+(function () {
+  try {
+    var mode = 'system';
+    try { var s = localStorage.getItem('theme'); if (s === 'light' || s === 'dark' || s === 'system') mode = s; } catch (e) {}
+    var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var t = dark ? 'dark' : 'light';
+    var d = document.documentElement;
+    d.setAttribute('data-theme', t);
+    d.setAttribute('data-theme-mode', mode);
+    d.style.colorScheme = t;
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', dark ? '#0A0E24' : '#FFFFFF');
+  } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
+})();
+</script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IELTS Practice</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

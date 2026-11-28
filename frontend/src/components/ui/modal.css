@@ -1,0 +1,123 @@
+.modal {
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  width: calc(100% - 32px);
+  max-width: 640px;
+  max-height: 90dvh;
+  overflow: hidden;
+  z-index: var(--z-modal);
+  animation: modal-in var(--dur-base) var(--ease-out);
+}
+.modal--sm {
+  max-width: 480px;
+}
+.modal--lg {
+  max-width: 800px;
+}
+.modal::backdrop {
+  background: var(--scrim);
+  animation: modal-fade var(--dur-base) var(--ease-out);
+}
+.modal__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+}
+.modal__handle {
+  display: none;
+}
+.modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 8px 24px;
+}
+.modal__title {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  padding-top: 6px;
+}
+.modal__title:focus {
+  outline: none;
+}
+.modal__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.modal__desc {
+  margin: 0;
+  color: var(--text-muted);
+}
+.modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 639px) {
+  .modal {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    animation: modal-sheet var(--dur-slow) var(--ease-out);
+  }
+  .modal--sm,
+  .modal--lg {
+    max-width: 100%;
+  }
+  .modal__handle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: var(--r-full);
+    background: var(--border-strong);
+  }
+  .modal__header {
+    padding-top: 8px;
+  }
+  .modal__footer {
+    position: sticky;
+    bottom: 0;
+    flex-direction: column-reverse;
+    background: var(--surface);
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .modal__footer .btn {
+    width: 100%;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes modal-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal {
+    animation: modal-fade 100ms linear;
+  }
+}

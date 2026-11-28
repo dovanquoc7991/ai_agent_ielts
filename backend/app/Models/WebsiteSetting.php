@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Cache;
+
+class WebsiteSetting extends Model
+{
+    use HasFactory;
+
+    public const PUBLIC_CACHE_KEY = 'website_settings.public';
+
+    protected $fillable = ['group', 'key', 'value', 'is_public', 'updated_by'];
+
+    protected function casts(): array
+    {
+        return ['value' => 'json', 'is_public' => 'boolean'];
+    }
+
+    protected static function booted(): void
+    {
+        $bust = fn () => Cache::forget(self::PUBLIC_CACHE_KEY);
+        static::saved($bust);
+        static::deleted($bust);
+    }
+
+    /** @return array<string, mixed> key => value of public settings (cached). */
+    public static function publicMap(): array
+    {
+        return Cache::rememberForever(self::PUBLIC_CACHE_KEY, fn () => static::query()
+            ->where('is_public', true)
+            ->orderBy('key')
+            ->get(['key', 'value'])
+            ->mapWithKeys(fn (self $s) => [$s->key => $s->value])
+            ->all());
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by')->withTrashed();
+    }
+}

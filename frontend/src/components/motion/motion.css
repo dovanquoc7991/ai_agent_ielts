@@ -1,0 +1,24 @@
+/* Scroll reveal: visible by default, hidden only after JS opts in (see Reveal.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  .js-reveal .reveal:not(.is-in) {
+    opacity: 0;
+    transform: translateY(var(--reveal-distance, 12px));
+  }
+  .js-reveal .reveal {
+    transition:
+      opacity var(--dur-emph) var(--ease-out) var(--reveal-delay, 0ms),
+      transform var(--dur-emph) var(--ease-out) var(--reveal-delay, 0ms);
+  }
+  .page-enter {
+    animation: page-in var(--dur-slow) var(--ease-out) backwards;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+.counter {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}

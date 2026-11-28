@@ -1,0 +1,164 @@
+/* Design tokens (docs/design/tokens.md). Light on :root, dark on [data-theme="dark"]. */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-subtle: #f5f6fb;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --border: #e2e4f0;
+  --border-strong: #7f85a8;
+  --text: #0b1030;
+  --text-muted: #4a5072;
+  --text-faint: #5f6585;
+  --primary: #2b2f8f;
+  --primary-hover: #22267a;
+  --on-primary: #ffffff;
+  --accent: #6d3df2;
+  --accent-hover: #5b2fd9;
+  --on-accent: #ffffff;
+  --accent-soft: #efeafe;
+  --accent-text: #5b2fd9;
+  --success: #0b7a4b;
+  --success-soft: #e3f6ec;
+  --warning: #8a5a00;
+  --warning-soft: #fff3d6;
+  --error: #c0262d;
+  --error-soft: #fde8e9;
+  --info: #1f5fd6;
+  --info-soft: #e4eeff;
+  --neutral-soft: #eef0f7;
+  --on-error: #ffffff;
+  --focus-ring: #6d3df2;
+  --scrim: rgba(10, 14, 36, 0.55);
+  --danger-hover-filter: brightness(0.92);
+
+  --grad-aurora: linear-gradient(135deg, #1b1f6b 0%, #3a32c8 55%, #7c4dff 100%);
+
+  --font-body: 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'Plus Jakarta Sans Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, Consolas, monospace;
+  --fs-display: clamp(2.25rem, 1.4rem + 4vw, 4rem);
+  --lh-display: 1.05;
+  --fs-h1: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+  --lh-h1: 1.15;
+  --fs-h2: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  --lh-h2: 1.2;
+  --fs-h3: 1.25rem;
+  --lh-h3: 1.3;
+  --fs-h4: 1.0625rem;
+  --lh-h4: 1.4;
+  --fs-body: 1rem;
+  --lh-body: 1.6;
+  --fs-sm: 0.875rem;
+  --lh-sm: 1.5;
+  --fs-xs: 0.75rem;
+  --lh-xs: 1.4;
+  --fs-price: clamp(2rem, 1.6rem + 1.5vw, 2.75rem);
+
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --r-full: 999px;
+  --z-base: 0;
+  --z-sticky: 100;
+  --z-dropdown: 200;
+  --z-modal: 300;
+  --z-toast: 400;
+  --header-h: 56px;
+  --gutter: 16px;
+  --container: 1200px;
+  --container-wide: 1440px;
+  --container-narrow: 720px;
+  --sidebar-w: 248px;
+  --rail-w: 72px;
+  --tabbar-h: 56px;
+  --control-h-sm: 36px;
+  --control-h-md: 44px;
+  --control-h-lg: 52px;
+
+  --shadow-sm: 0 1px 2px rgba(11, 16, 48, 0.06);
+  --shadow-md: 0 6px 16px -4px rgba(11, 16, 48, 0.12), 0 2px 4px rgba(11, 16, 48, 0.06);
+  --shadow-lg: 0 20px 40px -12px rgba(43, 47, 143, 0.28);
+  --shadow-glow: 0 0 0 1px var(--accent), 0 12px 32px -8px rgba(109, 61, 242, 0.45);
+
+  --dur-micro: 100ms;
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 260ms;
+  --dur-emph: 400ms;
+  --dur-counter: 900ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.64, 0, 0.78, 0);
+  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --glass-bg: color-mix(in srgb, var(--surface) 80%, transparent);
+  --glass-border: color-mix(in srgb, var(--text) 10%, transparent);
+  --glass-blur: blur(14px) saturate(140%);
+  --shimmer: rgba(255, 255, 255, 0.4);
+}
+
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0a0e24;
+  --bg-subtle: #0f1430;
+  --surface: #131841;
+  --surface-raised: #1a2050;
+  --border: #2a3163;
+  --border-strong: #6c74a8;
+  --text: #e8eaf8;
+  --text-muted: #a3a9cc;
+  --text-faint: #8d94bd;
+  --primary: #8fa0ff;
+  --primary-hover: #a9b6ff;
+  --on-primary: #0a0e24;
+  --accent: #a58bff;
+  --accent-hover: #b9a5ff;
+  --on-accent: #0a0e24;
+  --accent-soft: #251d5c;
+  --accent-text: #c4b5ff;
+  --success: #3ddc97;
+  --warning: #f5b83d;
+  --error: #ff7a80;
+  --info: #6ea2ff;
+  --success-soft: color-mix(in srgb, var(--success) 16%, var(--surface));
+  --warning-soft: color-mix(in srgb, var(--warning) 16%, var(--surface));
+  --error-soft: color-mix(in srgb, var(--error) 16%, var(--surface));
+  --info-soft: color-mix(in srgb, var(--info) 16%, var(--surface));
+  --neutral-soft: color-mix(in srgb, #a3a9cc 16%, var(--surface));
+  --on-error: #0a0e24;
+  --focus-ring: #b9a5ff;
+  --scrim: rgba(2, 4, 14, 0.7);
+  --danger-hover-filter: brightness(1.08);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 16px -4px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border);
+  --shadow-lg: 0 20px 40px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border);
+  --shimmer: rgba(255, 255, 255, 0.08);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --gutter: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --header-h: 72px;
+    --gutter: 32px;
+  }
+}

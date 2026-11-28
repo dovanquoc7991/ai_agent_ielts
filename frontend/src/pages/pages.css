@@ -1,0 +1,237 @@
+.page {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: var(--space-8) var(--gutter) var(--space-16);
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+}
+.page--narrow {
+  max-width: var(--container-narrow);
+}
+.page-main {
+  flex: 1;
+}
+.page-main:focus,
+.dash__main:focus {
+  outline: none;
+}
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+.hero {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  padding-block: var(--space-12);
+}
+.hero__sub {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--text-muted);
+  font-size: var(--fs-h4);
+}
+.pkg-grid {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pkg-grid > li {
+  display: flex;
+}
+.pkg-grid > li > * {
+  flex: 1;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+}
+.detail {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+.detail__badges {
+  display: flex;
+  gap: var(--space-2);
+}
+.detail__lead {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-h4);
+}
+.detail__price {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0;
+}
+.detail__price strong {
+  font-size: var(--fs-price);
+  font-family: var(--font-heading);
+}
+.detail__price s {
+  color: var(--text-muted);
+}
+.detail section {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  width: 100%;
+}
+.detail__text {
+  margin: 0;
+  max-width: 68ch;
+  white-space: pre-line;
+}
+.detail__features {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.detail__features li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.contact {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+}
+.contact dt {
+  font-weight: 600;
+}
+.contact dd {
+  margin: 0;
+}
+.contact__address {
+  white-space: pre-line;
+}
+
+/* ---------- About ---------- */
+.about__head h1 {
+  margin: 0 0 var(--space-3);
+  overflow-wrap: anywhere;
+}
+.about__lead {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--text-muted);
+  font-size: var(--fs-h4);
+}
+.about h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+}
+.about h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-h3);
+}
+.about p {
+  margin: 0;
+}
+.about__mission {
+  display: grid;
+  gap: var(--space-6);
+  align-items: center;
+}
+.about__mission p {
+  max-width: 62ch;
+  color: var(--text-muted);
+}
+.about__art {
+  display: none;
+  width: 100%;
+  max-width: 320px;
+  justify-self: center;
+  fill: var(--bg-subtle);
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+.about__art path:last-child {
+  fill: var(--accent);
+  stroke: none;
+}
+@media (min-width: 768px) {
+  .about__mission {
+    grid-template-columns: 7fr 5fr;
+  }
+  .about__art {
+    display: block;
+  }
+}
+.about__values,
+.about__scope {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.about__values > li,
+.about__scope > * {
+  display: flex;
+}
+.about__values > li > *,
+.about__scope > * > * {
+  flex: 1;
+}
+.about__card p {
+  color: var(--text-muted);
+}
+@media (min-width: 768px) {
+  .about__values {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .about__scope {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.about__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.about__list li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.about__icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--text-muted);
+}
+.about__icon--yes {
+  color: var(--success);
+}
+.about__note {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.about__cta {
+  padding: var(--space-6);
+  border-radius: var(--r-lg);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+.about__cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

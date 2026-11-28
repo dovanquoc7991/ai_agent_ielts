@@ -1,0 +1,245 @@
+# Database Design (Sprint 0, design only)
+
+Status: proposal, no migrations written yet. All schema changes will be NEW additive migrations on top of the existing `0001_01_01_000000..02` (users, cache, jobs). Existing `users` table gets an additive migration (role, status, phone, soft deletes), never an edit.
+
+Baseline observed: Laravel ^13.17, PHP ^8.3, SQLite dev, no Sanctum/Pest yet in composer.json, only the health route.
+
+## 1. Conventions
+- Primary keys: `id` bigint unsigned (internal FKs). Public-facing identifiers (orders, payments, invoices) get a separate `public_id` ULID or human code (`ORD-2027-000123`) so sequential ids are never exposed (prevents enumeration).
+- Money: integer minor units (`*_amount` bigint, e.g. cents/VND has no minor unit but integer still fine) plus `currency` char(3). No floats/decimals in PHP math. ASSUMPTION: single currency per deployment (default configurable), column kept for the future.
+- Enums: stored as `string` (varchar 32) with PHP backed enums + validation. Avoid DB ENUM types (SQLite lacks them, altering is painful on MySQL).
+- Timestamps in UTC. `created_at/updated_at` on all tables. JSON columns use `json` (SQLite stores as text; fine).
+- FKs: `restrictOnDelete` for financial history (orders, payments, items, entitlements); `cascadeOnDelete` only for pure child rows (package_features); `nullOnDelete` for optional links (audit actor).
+- SQLite needs `PRAGMA foreign_keys=ON` (Laravel enables via `foreign_key_constraints` config; keep true).
+
+## 2. ER diagram
+
+```mermaid
+erDiagram
+    users ||--o{ orders : places
+    users ||--o{ user_entitlements : holds
+    users ||--o{ payments : pays
+    users ||--o{ coupon_redemptions : uses
+    users ||--o{ audit_logs : "acts (actor)"
+    users ||--o{ contact_messages : "optional author"
+    packages ||--o{ package_features : lists
+    packages ||--o{ order_items : "referenced by (snapshot)"
+    packages ||--o{ package_entitlement_rules : defines
+    orders ||--|{ order_items : contains
+    orders ||--o{ payments : "paid via"
+    orders ||--o{ coupon_redemptions : applies
+    coupon_codes ||--o{ coupon_redemptions : redeemed
+    order_items ||--o{ user_entitlements : "grants (source)"
+    user_entitlements ||--o{ entitlement_usages : consumed
+    user_entitlements ||--o{ entitlement_features : unlocks
+    payments ||--o{ payment_events : "callbacks log"
+    carts ||--o{ cart_items : has
+    users ||--o| carts : owns
+    packages ||--o{ cart_items : in
+```
+
+## 3. Tables
+
+### users (additive migration on existing table)
+Existing: id, name, email (unique), email_verified_at, password, remember_token, timestamps.
+Add: `role` string(16) default `CUSTOMER` (CUSTOMER|ADMIN), `status` string(16) default `ACTIVE` (ACTIVE|SUSPENDED), `phone` string(32) null, `locale` string(8) null, `last_login_at` timestamp null, `deleted_at` (soft delete). Index: `(role)`, `(status)`.
+Decision: a single `role` column rather than a roles/permissions table, since the spec has exactly two roles. If more roles appear, a `roles` table + pivot can replace it additively (keep access through `User::isAdmin()` only).
+Also uses Sanctum `personal_access_tokens` only if token mode is chosen (see architecture; SPA cookie mode does not need it).
+
+### packages
+| column | type | notes |
+|---|---|---|
+| id | bigint pk | |
+| slug | string(160) unique | public URLs and SEO |
+| name | string(160) | |
+| short_description | string(300) | |
+| description | text null | detailed |
+| type | string(24) | TEST_QUANTITY, MONTHLY, YEARLY, HYBRID (extensible, see rules) |
+| price_amount | bigint | current price, minor units |
+| original_price_amount | bigint null | for strike-through; discount % is DERIVED (`round(1 - price/original)`), not stored, to avoid drift. Admin form may accept % and compute price |
+| currency | char(3) | |
+| tests_total | unsigned int null | null when unlimited_tests or not test-based |
+| unlimited_tests | bool default false | |
+| validity_value | unsigned smallint null | |
+| validity_unit | string(8) null | DAY, MONTH, YEAR; null = no expiry (pure quantity, per ASSUMPTION A1) |
+| usage_restrictions | text null | shown on detail page |
+| status | string(16) | DRAFT, ACTIVE, INACTIVE |
+| is_featured | bool default false | |
+| display_order | int default 0 | |
+| max_quantity_per_order | unsigned tinyint default 1 | "update quantity where applicable" (A2) |
+| meta_title / meta_description | string null | per-package SEO |
+| created_at, updated_at, deleted_at | | soft delete = archive |
+Indexes: unique(slug); (status, deleted_at, display_order); (is_featured, status); (type, status); (price_amount). CHECK-style rules enforced in a Form Request/service (not DB CHECK, for SQLite/MySQL parity): at least one of tests_total, unlimited_tests, validity must be set; ACTIVE requires price > 0 (or explicit free flag, open question).
+Archive: soft delete hides from public and admin default list but order_items keep working via snapshot + `restrictOnDelete`-free reference (see order_items, FK uses `nullOnDelete`-safe design; soft delete never removes the row anyway).
+
+### package_features
+id, package_id FK cascade, `label` string(200), `sort_order` int, `is_highlight` bool. Index (package_id, sort_order). Display-only "included features" bullets.
+
+### package_entitlement_rules  (what a package GRANTS; drives the entitlement model)
+id, package_id FK cascade, `kind` string(24) (see section 4: TEST_CREDITS, TIME_ACCESS, FEATURE_ACCESS), `config` json null. Rationale: lets a future package type add rules without altering `packages`. Phase 1 may materialize rules from the flat columns of `packages` (tests_total, validity_*) in a `PackageEntitlementPlanner` service and defer this table; ADOPTION OPTION: ship the table empty in S1 only if needed. Recommended minimal path: use flat columns now, keep `entitlement_features` (below) for feature scope. Decision to confirm at S4 kickoff.
+
+### carts, cart_items
+Server-side cart so it survives devices and prices are re-validated on checkout.
+- carts: id, user_id FK unique (one open cart per user), `coupon_code_id` FK null, timestamps. Guests: cart kept client-side (localStorage) and merged on login (no guest table; less PII/abuse).
+- cart_items: id, cart_id FK cascade, package_id FK, `quantity` unsigned smallint default 1, unique(cart_id, package_id).
+Prices are NEVER stored in the cart; computed live.
+
+### orders
+| column | type | notes |
+|---|---|---|
+| id | pk | |
+| public_id | string(26) unique | ULID or order number |
+| user_id | FK restrict | |
+| status | string(24) | PENDING, CONFIRMED (paid and fulfilled), CANCELLED, REFUNDED, PARTIALLY_REFUNDED(optional) |
+| payment_status | string(24) | PENDING, PAID, FAILED, CANCELLED, REFUNDED (denormalized rollup of payments, updated in the same transaction) |
+| currency | char(3) | |
+| subtotal_amount | bigint | sum of item line totals before coupon |
+| discount_amount | bigint default 0 | coupon discount |
+| total_amount | bigint | payable |
+| coupon_code_id | FK null (nullOnDelete) | |
+| coupon_code_snapshot | string(64) null | code text at purchase time |
+| fulfilled_at | timestamp null | set once when entitlements are activated (activation guard) |
+| cancelled_at, cancel_reason | | |
+| billing_name/email snapshot | string null | for receipts |
+| ip_address | string(45) null | fraud review |
+| created_at, updated_at | | |
+Order status vs payment status are separate columns with separate enums and separate transition rules (service-enforced state machine). Example: order PENDING + payment FAILED allows retry; order CONFIRMED requires payment PAID.
+Indexes: unique(public_id); (user_id, created_at); (status, payment_status); (created_at).
+
+### order_items (price snapshots)
+id, order_id FK cascade-from-order? NO: restrict, `package_id` FK nullable restrict (package may be archived, never hard-deleted), `quantity`, SNAPSHOT columns: `package_name`, `package_type`, `unit_price_amount`, `original_unit_price_amount` null, `line_total_amount`, `tests_total` null, `unlimited_tests` bool, `validity_value` null, `validity_unit` null, `features_snapshot` json (labels), `entitlement_plan` json (the exact rules to grant, so later package edits never alter what was bought). Index (order_id), (package_id).
+Activation always reads the snapshot, never the live package.
+
+### payments
+| column | notes |
+|---|---|
+| id, public_id (ULID unique) | |
+| order_id FK restrict, user_id FK restrict | |
+| provider | string(32): `manual`, `test`, later `stripe`, `vnpay`, etc. |
+| method | string(32) null: card, bank_transfer, cash... |
+| status | PENDING, PAID, FAILED, CANCELLED, REFUNDED |
+| amount, currency | amount requested; must equal order total at creation |
+| provider_reference | string(128) null: provider transaction/intent id |
+| idempotency_key | string(100) null: client-supplied or generated per attempt |
+| paid_at, failed_at, refunded_at | |
+| failure_reason | string null |
+| confirmed_by | FK users null: admin who verified a manual payment |
+| is_test | bool default false: flags test/manual-sandbox payments, must be false in production unless admin-verified manual |
+| raw_payload | json null (sanitized, no card data) |
+Unique constraints: `unique(provider, provider_reference)` (a callback for the same provider transaction maps to one row; NULLs allowed multiple in SQLite/MySQL/PG); `unique(user_id, idempotency_key)` for checkout retries. Indexes (order_id), (status, created_at), (user_id, created_at).
+
+### payment_events (callback/webhook ledger, idempotency)
+id, `provider` string(32), `event_id` string(128) (provider's event id), `payment_id` FK null, `type` string(64), `payload` json, `processed_at` timestamp null, `signature_valid` bool, created_at. **unique(provider, event_id)**: inserting a duplicate throws, so a repeated callback is detected and ignored (return 200). Processing happens inside a transaction (section 6).
+
+### user_entitlements (flexible access model; see section 4)
+| column | type | notes |
+|---|---|---|
+| id | pk | |
+| user_id | FK restrict | |
+| order_item_id | FK restrict null | source; null for admin grants |
+| package_id | FK null | convenience, historical |
+| source | string(24) | PURCHASE, ADMIN_GRANT, PROMO, MIGRATION |
+| kind | string(24) | TEST_CREDITS, TIME_ACCESS, HYBRID (both limits) , extensible |
+| status | string(16) | PENDING (not used normally), ACTIVE, EXPIRED, EXHAUSTED, REVOKED, SUSPENDED |
+| tests_total | unsigned int null | null with unlimited_tests |
+| tests_used | unsigned int default 0 | remaining = total - used (derived, not stored, avoids drift) |
+| is_unlimited_tests | bool | |
+| starts_at | timestamp null | activation time (A3: starts at payment confirmation) |
+| expires_at | timestamp null | null = no time limit |
+| revoked_at, revoke_reason | | |
+| metadata | json null | future types |
+| created_at, updated_at | | |
+Unique: `unique(order_item_id, sequence)` where `sequence` smallint default 1 (one row per unit of quantity), the DB-level activation idempotency guard: a second activation attempt for the same order item violates the constraint. Indexes: (user_id, status, expires_at), (expires_at, status) for the expiry job, (order_item_id).
+Row-level lock: consumption uses `lockForUpdate()` inside a transaction, and `tests_used` is incremented with a guarded update (`WHERE tests_used < tests_total`).
+
+### entitlement_features (Phase 2 permission scope)
+id, `user_entitlement_id` FK cascade, `feature_key` string(48) (e.g. `listening`, `reading`, `writing`, `speaking`, `mock_test`, `practice`, `question_bank`, `analytics`, `*`), unique(user_entitlement_id, feature_key). Index (feature_key). Populated from the package at activation (default `*` = all modules, A4). Package side: `package_features.feature_key` string null links display bullets to keys (additive column, optional).
+
+### entitlement_usages (consumption ledger)
+id, user_entitlement_id FK restrict, user_id FK, `feature_key` string(48), `usage_type` string(24) (TEST_CONSUMED, TEST_REFUNDED), `quantity` default 1, `reference_type`/`reference_id` (polymorphic string+bigint, Phase 2 test attempt), `idempotency_key` string(100) null, created_at. unique(user_entitlement_id, idempotency_key): consuming the same attempt twice is a no-op. Gives auditable remaining-tests history and refunds of a consumed test.
+
+### subscriptions (OPTIONAL, defer)
+The spec lists `subscriptions` but time-limited access is fully covered by `user_entitlements.expires_at`. Recommendation: do NOT create a separate table in Phase 1. Add later (additive) only for recurring billing: `subscriptions(id, user_id, package_id, entitlement_id, status, auto_renew, current_period_end, canceled_at, provider_subscription_id)`. "Renewal" in Phase 1 = buying again; a new entitlement is stacked or extended per A5.
+
+### coupon_codes
+id, `code` string(64) unique (stored uppercase, case-insensitive match), `description`, `discount_type` (PERCENT|FIXED), `discount_value` unsigned int (percent 1-100 or minor units), `max_discount_amount` null, `min_order_amount` null, `starts_at`, `ends_at` null, `usage_limit_total` null, `usage_limit_per_user` null, `times_redeemed` unsigned int default 0 (counter, updated transactionally), `is_active` bool, `applies_to_package_ids` json null (A6), timestamps, soft deletes. Indexes: unique(code); (is_active, starts_at, ends_at).
+
+### coupon_redemptions
+id, coupon_code_id FK restrict, user_id FK, order_id FK restrict, `discount_amount`, `redeemed_at`, `status` (APPLIED, RELEASED when the order is cancelled/failed). unique(order_id, coupon_code_id). Index (coupon_code_id, user_id). Usage-limit check runs under `lockForUpdate` on the coupon row at order creation.
+
+### contact_messages
+id, user_id null FK nullOnDelete, name, email, subject, message text, `status` (NEW, READ, REPLIED, SPAM), `ip_address`, `user_agent` string(255) null, timestamps. Index (status, created_at). Rate limited; honeypot field not stored.
+
+### website_settings
+Key/value: id, `group` string(32), `key` string(100) unique, `value` json/text, `is_public` bool (only public keys are exposed by the public settings endpoint), `updated_by` FK null, timestamps. Keys: site_name, logo_path, contact_email, phone, address, social_*, homepage sections (hero text, FAQ as json), seo_title/description/og_image. Cached (`Cache::rememberForever`, bust on update). Logo uploaded to `storage` disk; store path only.
+
+### audit_logs
+id, `actor_id` FK users nullOnDelete (null for system), `actor_role` string(16), `action` string(64) (e.g. `package.updated`, `order.refunded`, `payment.manual_confirmed`, `user.suspended`, `coupon.created`, `settings.updated`, `entitlement.revoked`), `subject_type` string(64) + `subject_id` bigint (morph), `before` json null, `after` json null (redact secrets/passwords), `ip_address`, `user_agent`, `request_id` string(36) null, created_at only (append-only; no update/delete paths, no soft deletes). Indexes: (subject_type, subject_id), (actor_id, created_at), (action, created_at).
+
+### Laravel framework tables
+`sessions` (if cookie session driver on DB), `password_reset_tokens` (exists), `jobs`, `failed_jobs` (add if missing), `cache`, `personal_access_tokens` (only for token mode), `notifications` (optional).
+
+## 4. Entitlement model and feature permission check
+
+One row in `user_entitlements` = one grant with up to two independent limits:
+- quantity limit: `tests_total/tests_used` or `is_unlimited_tests`
+- time limit: `starts_at/expires_at` (null = none)
+Both apply when set (hybrid). Mapping from packages:
+| Package | tests_total | unlimited | expires_at |
+|---|---|---|---|
+| A 20 tests | 20 | false | null (or validity if configured) |
+| B 3 months | null | true | starts_at + 3 months |
+| C 1 year | null | true | starts_at + 1 year |
+| D 10 tests + 1 month | 10 | false | +1 month |
+| D unlimited + 1 year | null | true | +1 year |
+`kind` is informational/filtering; logic relies on the columns, so a future type (e.g. per-module credits, "speaking-only 5 reviews") adds feature rows + `metadata` without schema change.
+
+Effective status is computed, not trusted from the stored column alone: `isUsable(now) = status ACTIVE && starts_at <= now && (expires_at null || expires_at > now) && (unlimited || tests_used < tests_total)`. Scheduled job flips stored status to EXPIRED/EXHAUSTED for reporting; checks never depend on the job having run.
+
+Phase 2 check API (single entry point, in a service):
+`EntitlementService::can(User $u, string $featureKey, int $cost = 1): ?UserEntitlement` returns the best usable entitlement (selection policy A7: earliest `expires_at` first, then time-only before quantity, so quantity credits are preserved) and `consume(User, featureKey, idempotencyKey, reference)` which locks the row, increments `tests_used`, writes `entitlement_usages`. Exposed to Phase 2 via a Gate `access-feature` and middleware `entitled:listening`. Rule for stacking multiple active entitlements: user holds many; remaining tests = sum over usable quantity entitlements; "current active package" on dashboard = usable entitlement with nearest expiry.
+
+Activation (idempotent), executed inside the confirmation transaction:
+1. lock order row (`lockForUpdate`), if `fulfilled_at` not null: return (no-op).
+2. for each order_item, for sequence 1..quantity create entitlement from `entitlement_plan` snapshot (unique(order_item_id, sequence) is the backstop).
+3. set `orders.status=CONFIRMED`, `payment_status=PAID`, `fulfilled_at=now()`.
+Refund: entitlements REVOKED (or tests reduced) per policy A8, order REFUNDED, audited.
+
+## 5. Enumerations (PHP backed enums, string-stored)
+- Role: CUSTOMER, ADMIN. UserStatus: ACTIVE, SUSPENDED.
+- PackageType: TEST_QUANTITY, MONTHLY, YEARLY, HYBRID. PackageStatus: DRAFT, ACTIVE, INACTIVE. DurationUnit: DAY, MONTH, YEAR.
+- OrderStatus: PENDING, CONFIRMED, CANCELLED, REFUNDED. PaymentStatus: PENDING, PAID, FAILED, CANCELLED, REFUNDED.
+- EntitlementStatus: ACTIVE, EXPIRED, EXHAUSTED, REVOKED, SUSPENDED. EntitlementSource: PURCHASE, ADMIN_GRANT, PROMO.
+- DiscountType: PERCENT, FIXED. ContactStatus: NEW, READ, REPLIED, SPAM.
+Allowed transitions live in enum methods (`canTransitionTo`) and are unit tested.
+
+## 6. Integrity, idempotency, concurrency
+- Payment confirmation transaction (`DB::transaction`, retries 3 for deadlocks): insert `payment_events` row (unique violation = duplicate, stop) -> lock payment and order `FOR UPDATE` -> verify amount/currency equal order snapshot and status transition is legal -> mark payment PAID -> activate entitlements (guard above) -> record coupon redemption finalize -> write audit log -> after-commit dispatch events (email receipt). Any exception rolls back everything.
+- Triple duplicate protection: payment_events unique, order `fulfilled_at` guard, entitlement unique(order_item_id, sequence).
+- Checkout idempotency: `unique(user_id, idempotency_key)` on payments and an `Idempotency-Key` request header.
+- Coupon usage limit enforced under row lock, counter decrement on release.
+- Never trust client amounts; totals recalculated server-side from live package prices at order creation, then frozen in snapshots.
+- Preserving history: packages soft-deleted/archived, never hard-deleted; FKs from order_items restrict deletion; editing a package affects only future orders.
+- Users: soft delete + anonymization routine (GDPR-style) planned; financial rows kept with `restrictOnDelete`.
+
+## 7. Indexing summary
+Listing: packages(status, deleted_at, display_order), (type,status), (price_amount). Dashboard: orders(user_id, created_at), payments(user_id, created_at), user_entitlements(user_id,status,expires_at). Admin search: users(email unique, name index), orders(public_id), payments(provider_reference). Expiry job: user_entitlements(expires_at,status). MySQL/PG: fulltext search on package name/description deferred (use LIKE with indexes for Phase 1; small catalogue).
+
+## 8. Seeding strategy
+- `DatabaseSeeder` calls environment-aware seeders. ALWAYS (safe in prod, idempotent via `updateOrCreate`): `WebsiteSettingsSeeder` (defaults: site name, empty contact placeholders flagged for admin to fill, FAQ), no packages.
+- Local/testing only (guarded by `app()->environment(['local','testing'])`): `AdminUserSeeder` (credentials from env `SEED_ADMIN_EMAIL/PASSWORD`, never hard-coded; fail if missing in production), `PackageSeeder` (one example per type A-D, DRAFT/ACTIVE mix, clearly sample data), `CouponSeeder`, demo customer with orders via factories.
+- Production admin: created by artisan command `app:create-admin` (prompts), not seeders.
+- Factories for every model (needed by Pest tests); factory states `active()`, `expired()`, `exhausted()`, `paid()`.
+- No fake sample reviews/testimonials presented as real (spec: no placeholder content). Seeded demo data is flagged by `is_demo`-style naming only in dev.
+
+## 9. SQLite (dev) vs MySQL/PostgreSQL (production)
+- Recommend PostgreSQL or MySQL 8 in production (business decision; document). SQLite is dev/test only (single writer; `lockForUpdate` is a no-op in SQLite, so concurrency tests for double activation must rely on unique constraints and run against MySQL/PG in CI).
+- Avoid driver-specific SQL; JSON querying via Eloquent `->` only for reads, never filter on JSON in hot paths.
+- SQLite: ALTER constraints limited, so design columns up front, additive migrations only; Laravel handles column adds. FK enforcement must be ON.
+- Case sensitivity: coupon codes and emails normalized to lower/upper in app (collation differs between engines). Use `utf8mb4` + `utf8mb4_unicode_ci` on MySQL.
+- Money as bigint behaves identically across engines. Timestamps stored UTC (`config app.timezone=UTC`).
+- Queue/cache/session: dev can use `database` driver (already migrated); production should use Redis (optional) or keep database for small scale.
+- Backups and migrations: `php artisan migrate --force` in deploy, forward-only, take DB backup before; no rollback in prod (consistent with project rules).
+
+## 10. Assumptions and open decisions (need business confirmation)
+- A1 Pure test packages never expire unless admin sets validity. A2 Quantity >1 per package allowed only if `max_quantity_per_order>1`; each unit produces its own entitlement. A3 Validity starts at payment confirmation (not purchase and not first use). A4 Default feature scope is all modules. A5 Buying the same subscription again stacks a new entitlement (no extension of the old one); alternative is extending expiry. A6 Coupons apply to whole cart unless `applies_to_package_ids` set. A7 Consumption order: soonest-expiring first. A8 Refund revokes unused entitlement; consumed tests are not clawed back. A9 Single currency. A10 Free (0 price) packages: not allowed in Phase 1. A11 Unused tests expire with the package validity when hybrid; pure quantity packages keep them ("unused tests remain per package rules").

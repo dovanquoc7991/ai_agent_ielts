@@ -1,0 +1,40 @@
+.health {
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: var(--gutter);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.health p {
+  margin: 0;
+}
+
+.health-ok {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--success-soft);
+  color: var(--text);
+}
+
+.health-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--error);
+  border-radius: var(--r-md);
+  background: var(--error-soft);
+  color: var(--text);
+}
+
+@media (max-width: 479px) {
+  .health-error .btn {
+    width: 100%;
+  }
+}

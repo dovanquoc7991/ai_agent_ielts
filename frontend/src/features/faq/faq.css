@@ -1,0 +1,31 @@
+.faq {
+  display: grid;
+  gap: var(--space-6);
+}
+.faq__more {
+  margin: 0;
+  color: var(--text-muted);
+}
+.faq__p {
+  white-space: pre-line;
+}
+.faq-detail .section__title {
+  font-size: var(--fs-h3);
+}
+@media (min-width: 1024px) {
+  .faq {
+    grid-template-columns: 4fr 8fr;
+    gap: var(--space-12);
+    align-items: start;
+  }
+  .faq__head {
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+  }
+  .faq-detail .faq {
+    grid-template-columns: 1fr;
+  }
+  .faq-detail .faq__head {
+    position: static;
+  }
+}

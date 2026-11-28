@@ -1,0 +1,120 @@
+.dt-root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.dt-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow-x: auto;
+  background: var(--surface);
+}
+.dt {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+.dt thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-subtle);
+  text-align: left;
+  font-weight: 600;
+  padding: 12px 16px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.dt td {
+  height: 56px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.dt tbody tr:last-child td {
+  border-bottom: 0;
+}
+@media (hover: hover) {
+  .dt tbody tr:hover {
+    background: var(--bg-subtle);
+  }
+}
+.dt .is-end {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.dt .is-nowrap {
+  white-space: nowrap;
+}
+.dt__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dt__actions {
+  width: 1%;
+  text-align: right;
+}
+@media (max-width: 1023px) {
+  .dt-p3 {
+    display: none;
+  }
+}
+
+.dt-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dt-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dt-card__title {
+  font-weight: 600;
+  min-width: 0;
+}
+.dt-card__list {
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dt-card__pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--fs-sm);
+}
+.dt-card__pair dt {
+  color: var(--text-muted);
+}
+.dt-card__pair dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dt-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.dt-pager__text {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}

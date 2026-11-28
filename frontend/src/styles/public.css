@@ -1,0 +1,18 @@
+/* Public pages additions (docs/design/tokens.md section 10). */
+:root {
+  --section-pad-y: 48px;
+  --reveal-distance: 12px;
+  --reveal-stagger: 60ms;
+  --hero-loop: 8s;
+  --sticky-bar-h: 64px;
+}
+@media (min-width: 640px) {
+  :root {
+    --section-pad-y: 64px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --section-pad-y: 96px;
+  }
+}

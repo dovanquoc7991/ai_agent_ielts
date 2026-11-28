@@ -1,0 +1,307 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.field__label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+  padding: 0;
+}
+.field__req {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.field__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.field__input {
+  width: 100%;
+  min-height: var(--control-h-md);
+  padding: 0 12px;
+  font-size: 16px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.field__control.has-left .field__input {
+  padding-left: 40px;
+}
+.field__control.has-right .field__input {
+  padding-right: 44px;
+}
+@media (hover: hover) {
+  .field__input:hover:not(:disabled):not(:focus) {
+    border-color: var(--text-muted);
+  }
+}
+.field__input:focus,
+.field__input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 35%, transparent);
+}
+.field__input:disabled {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.field__input:read-only:not(select) {
+  background: var(--bg-subtle);
+}
+.field.has-error .field__input {
+  border-color: var(--error);
+  border-width: 1.5px;
+}
+.field__textarea {
+  padding-block: 10px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.field__select {
+  appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+}
+.field__chevron {
+  position: absolute;
+  right: 14px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: translateY(-2px) rotate(45deg);
+  pointer-events: none;
+}
+.field__icon,
+.field__valid {
+  position: absolute;
+  display: inline-flex;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.field__icon {
+  left: 12px;
+}
+.field__valid {
+  right: 12px;
+  color: var(--success);
+}
+.field__right {
+  position: absolute;
+  right: 4px;
+  display: inline-flex;
+}
+.field__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .field__icon-btn:hover {
+    background: var(--bg-subtle);
+    color: var(--text);
+  }
+}
+@media (pointer: coarse) {
+  .field__icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+.field__spinner {
+  margin: 10px;
+  color: var(--text-muted);
+}
+.field__hint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.field__error {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: var(--fs-sm);
+  color: var(--error);
+}
+.field__error svg {
+  flex: none;
+  margin-top: 2px;
+}
+.field__counter {
+  margin: 0;
+  align-self: flex-end;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Checkbox / radio */
+.check {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.check__row {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+.check__input {
+  position: absolute;
+  opacity: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  left: 0;
+  top: 12px;
+}
+.check__box {
+  flex: none;
+  position: relative;
+  width: 20px;
+  height: 20px;
+  margin-top: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.check__box--radio {
+  border-radius: 50%;
+}
+.check__input:checked + .check__box,
+.check__input:indeterminate + .check__box {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.check__input:checked + .check__box::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--on-primary);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.check__input:checked + .check__box--radio::after {
+  left: 4px;
+  top: 4px;
+  width: 8px;
+  height: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--on-primary);
+  transform: none;
+}
+.check__input:indeterminate + .check__box::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 8px;
+  width: 11px;
+  height: 2px;
+  background: var(--on-primary);
+}
+.check__input:focus-visible + .check__box {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.check__input:disabled + .check__box,
+.check__input:disabled ~ .check__text {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.check__text {
+  display: flex;
+  flex-direction: column;
+}
+.check__desc {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.radio-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+/* Switch */
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.switch__track {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-full);
+  background: var(--bg-subtle);
+  cursor: pointer;
+  transition: background-color var(--dur-base) var(--ease-out);
+}
+.switch__track[aria-checked='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.switch__thumb {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.switch__track[aria-checked='true'] .switch__thumb {
+  transform: translateX(20px);
+  background: var(--on-primary);
+}
+.switch__track:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.switch__label {
+  display: flex;
+  gap: 8px;
+  cursor: pointer;
+}
+.switch__state {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch__thumb,
+  .switch__track {
+    transition: none;
+  }
+}

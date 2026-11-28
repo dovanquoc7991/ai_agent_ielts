@@ -1,0 +1,83 @@
+.toasts {
+  position: fixed;
+  z-index: var(--z-toast);
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.toasts__region {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px 12px 16px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--glass-border);
+  border-left: 4px solid var(--t-c);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--fs-sm);
+  color: var(--text);
+  animation: toast-in var(--dur-base) var(--ease-out);
+}
+.toast--success {
+  --t-c: var(--success);
+}
+.toast--error {
+  --t-c: var(--error);
+}
+.toast--info {
+  --t-c: var(--info);
+}
+.toast--warning {
+  --t-c: var(--warning);
+}
+.toast__icon {
+  flex: none;
+  color: var(--t-c);
+}
+.toast__body {
+  flex: 1;
+  min-width: 0;
+}
+.toast__title {
+  margin: 0;
+  font-weight: 600;
+}
+.toast__msg {
+  margin: 0;
+}
+@media (min-width: 640px) {
+  .toasts {
+    left: auto;
+    right: 16px;
+    bottom: auto;
+    top: calc(var(--header-h) + 12px);
+    width: 360px;
+    flex-direction: column-reverse;
+  }
+  .toasts__region {
+    flex-direction: column-reverse;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

@@ -1,0 +1,110 @@
+/** Error codes from the unified envelope (docs/api-contract.md) plus client-side kinds. */
+export type ApiErrorCode =
+  | 'validation_failed'
+  | 'unauthenticated'
+  | 'forbidden'
+  | 'not_found'
+  | 'method_not_allowed'
+  | 'conflict'
+  | 'csrf_token_mismatch'
+  | 'rate_limited'
+  | 'server_error'
+  | 'http_error'
+  | 'network_error'
+  | 'timeout'
+  | 'invalid_response'
+
+export type FieldErrors = Record<string, string[]>
+
+export interface ApiErrorInit {
+  message: string
+  code: ApiErrorCode | (string & {})
+  status: number
+  errors?: FieldErrors
+  requestId?: string
+  retryAfter?: number
+  cause?: unknown
+}
+
+/** Typed error thrown by the API client for every failure except caller aborts. */
+export class ApiError extends Error {
+  readonly code: string
+  /** HTTP status, or 0 for network/timeout failures. */
+  readonly status: number
+  readonly errors?: FieldErrors
+  readonly requestId?: string
+  /** Seconds, from the Retry-After header on 429. */
+  readonly retryAfter?: number
+
+  constructor(init: ApiErrorInit) {
+    super(init.message, { cause: init.cause })
+    this.name = 'ApiError'
+    this.code = init.code
+    this.status = init.status
+    this.errors = init.errors
+    this.requestId = init.requestId
+    this.retryAfter = init.retryAfter
+  }
+
+  get isNetworkError(): boolean {
+    return this.code === 'network_error'
+  }
+  get isTimeout(): boolean {
+    return this.code === 'timeout'
+  }
+  get isNotFound(): boolean {
+    return this.status === 404
+  }
+}
+
+export function isApiError(value: unknown): value is ApiError {
+  return value instanceof ApiError
+}
+
+export function isAbortError(value: unknown): boolean {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as { name?: unknown }).name === 'AbortError'
+  )
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+}
+
+function parseFieldErrors(v: unknown): FieldErrors | undefined {
+  if (!isRecord(v)) return undefined
+  const out: FieldErrors = {}
+  for (const [k, val] of Object.entries(v)) {
+    if (Array.isArray(val)) out[k] = val.filter((x): x is string => typeof x === 'string')
+    else if (typeof val === 'string') out[k] = [val]
+  }
+  return out
+}
+
+/** Builds an ApiError from a non-2xx response body (already parsed, may be anything). */
+export function parseErrorEnvelope(status: number, body: unknown, headers: Headers): ApiError {
+  const headerId = headers.get('X-Request-Id') ?? undefined
+  const retry = Number(headers.get('Retry-After'))
+  const retryAfter = Number.isFinite(retry) && retry > 0 ? retry : undefined
+  const fallbackCode = status >= 500 ? 'server_error' : 'http_error'
+  if (isRecord(body)) {
+    return new ApiError({
+      message:
+        typeof body.message === 'string' && body.message ? body.message : `Request failed (${status})`,
+      code: typeof body.code === 'string' && body.code ? body.code : fallbackCode,
+      status,
+      errors: parseFieldErrors(body.errors),
+      requestId: typeof body.request_id === 'string' && body.request_id ? body.request_id : headerId,
+      retryAfter,
+    })
+  }
+  return new ApiError({
+    message: `Request failed (${status})`,
+    code: fallbackCode,
+    status,
+    requestId: headerId,
+    retryAfter,
+  })
+}

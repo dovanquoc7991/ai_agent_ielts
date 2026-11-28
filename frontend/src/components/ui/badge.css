@@ -1,0 +1,68 @@
+.badge {
+  --b-fg: var(--text-muted);
+  --b-bg: var(--neutral-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding-inline: 8px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--b-fg);
+  background: var(--b-bg);
+}
+.badge--md {
+  height: 26px;
+  padding-inline: 10px;
+}
+.badge--upper {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.badge__icon {
+  display: inline-flex;
+}
+.badge--accent {
+  --b-fg: var(--accent-text);
+  --b-bg: var(--accent-soft);
+}
+.badge--success {
+  --b-fg: var(--success);
+  --b-bg: var(--success-soft);
+}
+.badge--warning {
+  --b-fg: var(--warning);
+  --b-bg: var(--warning-soft);
+}
+.badge--error {
+  --b-fg: var(--error);
+  --b-bg: var(--error-soft);
+}
+.badge--info {
+  --b-fg: var(--info);
+  --b-bg: var(--info-soft);
+}
+.badge--outline {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--b-fg) 50%, transparent);
+}
+.score-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.score-chip__num {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,46 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render } from '@testing-library/react'
+import { RouterProvider } from 'react-router'
+import { vi } from 'vitest'
+import { ToastProvider } from '../components/ui'
+import { createTestRouter } from '../router'
+import { ThemeProvider } from '../theme'
+
+export type Routes = Record<string, { status?: number; body: unknown }>
+
+/**
+ * Stubs global fetch with a path-keyed table (query string ignored).
+ * Unknown paths respond 404 with the error envelope.
+ */
+export function mockApi(routes: Routes = {}) {
+  const fn = vi.fn(async (input: string | URL | Request) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
+    const hit = routes[url.pathname]
+    if (!hit) {
+      return Response.json(
+        { message: 'Not found', code: 'not_found', request_id: 'req-test-0001' },
+        { status: 404 },
+      )
+    }
+    return Response.json(hit.body, { status: hit.status ?? 200 })
+  })
+  vi.stubGlobal('fetch', fn)
+  return fn
+}
+
+export function renderApp(path = '/') {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 0 } },
+  })
+  const router = createTestRouter([path])
+  const utils = render(
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
+      </QueryClientProvider>
+    </ThemeProvider>,
+  )
+  return { ...utils, router, queryClient }
+}
