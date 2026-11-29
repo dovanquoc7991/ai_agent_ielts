@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +24,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Cookie-only SPA auth (ADR-002): never read bearer tokens. There is no personal_access_tokens table, so a
+        // lookup for an `Authorization: Bearer ...` header would fail with a 500 instead of a plain 401.
+        Sanctum::getAccessTokenFromRequestUsing(fn () => null);
+
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
         $emailKey = fn (Request $r) => Str::limit(Str::lower(trim((string) $r->input('email'))), 120, '');
 

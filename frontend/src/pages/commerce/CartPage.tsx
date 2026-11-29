@@ -10,6 +10,7 @@ import { withNext } from '../../features/auth/redirect'
 import { CartLine } from '../../features/cart/CartLine'
 import { useCart } from '../../features/cart/cartContext'
 import { CouponForm } from '../../features/cart/CouponForm'
+import { MergeFailedAlert } from '../../features/cart/MergeFailedAlert'
 import { TotalsAnnouncer } from '../../features/cart/TotalsAnnouncer'
 import { useRemoveWithUndo } from '../../features/cart/useRemoveWithUndo'
 import { OrderSummary } from '../../features/commerce/OrderSummary'
@@ -165,10 +166,14 @@ export default function CartPage() {
           Cart{count > 0 && <span className="muted"> ({count} {count === 1 ? 'item' : 'items'})</span>}
         </h1>
         {hasTest && <TestModeNotice />}
-        {cart.mergePending && (
-          <Alert tone="info" role="status">
-            Items from before you logged in are still being added.
-          </Alert>
+        {cart.mergeFailed ? (
+          <MergeFailedAlert>Try again to add them to your cart, or discard them and continue with your current cart.</MergeFailedAlert>
+        ) : (
+          cart.mergePending && (
+            <Alert tone="info" role="status">
+              Items from before you logged in are still being added.
+            </Alert>
+          )
         )}
         {body}
         <TotalsAnnouncer count={count} total={cart.total} ready={cart.status === 'ready'} />

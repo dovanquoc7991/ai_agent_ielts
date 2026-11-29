@@ -24,6 +24,12 @@ export interface AddResult {
   adjusted: CartAdjusted[]
 }
 
+/** What a removal took out of the cart, so its own Undo can restore it. */
+export interface RemovedLine {
+  pkg: PurchasablePackage
+  quantity: number
+}
+
 export interface CartApi {
   status: 'loading' | 'ready' | 'error'
   isGuest: boolean
@@ -39,13 +45,19 @@ export interface CartApi {
   hasUnavailable: boolean
   /** A guest cart is being merged into the account right now, or failed and will be retried. */
   mergePending: boolean
+  /** The last merge attempt failed (cart.v1 is kept); `retryMerge` tries again. */
+  mergeFailed: boolean
+  retryMerge: () => void
+  /** Drops the unmergeable guest cart (cart.v1) and clears the merge failure. */
+  discardGuestCart: () => void
   /** Line ids with a request in flight. */
   pendingLines: ReadonlySet<number>
   hasPackage: (packageId: number) => boolean
   add: (pkg: PurchasablePackage, quantity?: number) => Promise<AddResult>
   setQuantity: (lineId: number, quantity: number) => Promise<void>
-  remove: (lineId: number) => Promise<void>
-  undoRemove: () => Promise<void>
+  /** Resolves with a snapshot of the removed line (null if the line was not found). */
+  remove: (lineId: number) => Promise<RemovedLine | null>
+  undoRemove: (removed: RemovedLine) => Promise<void>
   applyCoupon: (code: string) => Promise<void>
   removeCoupon: () => Promise<void>
   refetch: () => void

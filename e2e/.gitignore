@@ -4,5 +4,8 @@ playwright-report/
 blob-report/
 .env
 .env.*
+!.env.example
 *.sqlite
 *.log
+playwright/.cache/
+.auth/

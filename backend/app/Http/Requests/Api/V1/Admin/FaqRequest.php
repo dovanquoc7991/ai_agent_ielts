@@ -18,7 +18,7 @@ class FaqRequest extends AdminRequest
         if ($this->route('faq_action') === 'reorder') {
             return [
                 'scope' => ['sometimes', Rule::in(Faq::SCOPES)],
-                'ids' => ['required', 'array', 'min:1', 'max:200'],
+                'ids' => ['required', 'list', 'min:1', 'max:200'],
                 'ids.*' => ['integer', 'distinct', Rule::exists('faqs', 'id')],
             ];
         }

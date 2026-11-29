@@ -17,7 +17,7 @@ export interface CheckoutFailure {
   /** Refreshed cart from a 409 (replace the cache). */
   cart?: Cart
   fieldErrors?: { payment_method?: string; accept_terms?: string }
-  /** The 403 unverified-email gate. */
+  /** The 403 unverified-email gate (only when the user is known to be unverified). */
   needsVerification?: boolean
   /** Drop the stored Idempotency-Key (it can no longer be reused). */
   resetKey?: boolean
@@ -37,7 +37,12 @@ function asCart(data: unknown): Cart | undefined {
  */
 export function mapCheckoutError(
   err: unknown,
-  ctx: { prevCouponCode?: string | null; formatMoney: (m: Money) => string },
+  ctx: {
+    prevCouponCode?: string | null
+    formatMoney: (m: Money) => string
+    /** The signed-in user's verification state, so a 403 is only read as the email gate when it is. */
+    emailVerified?: boolean
+  },
 ): CheckoutFailure {
   if (!isApiError(err) || err.status === 0) {
     return {
@@ -49,7 +54,9 @@ export function mapCheckoutError(
     }
   }
   if (err.status === 401) return { alert: null }
-  if (err.status === 403) return { alert: null, needsVerification: true }
+  if (err.status === 403 && ctx.emailVerified === false) {
+    return { alert: { tone: 'warning', text: 'Verify your email to place your order.' }, needsVerification: true }
+  }
   if (err.status === 409) {
     const cart = asCart(err.data)
     switch (err.reason) {

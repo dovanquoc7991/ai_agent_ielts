@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { createMemoryRouter, Outlet, RouterProvider, useNavigate } from 'react-router'
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../components/ui'
 import type { AdminOrderDetail } from '../../api'
@@ -14,7 +15,8 @@ import { DiffView } from './DiffView'
 import { diffEntries } from './diff'
 import { applyTypeRules, emptyValues, toBody, validatePackage } from './packageForm'
 import { RefundDialog } from './RefundDialog'
-import { validateLogoFile } from './LogoUpload'
+import { LogoUpload, validateLogoFile } from './LogoUpload'
+import { useUnsavedChangesGuard } from './ui'
 import { VerifyPaymentDialog } from './VerifyPaymentDialog'
 
 const money = (amount: number) => ({ amount, currency: 'USD' })
@@ -673,5 +675,379 @@ describe('users', () => {
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Make admin' }))
     expect(await screen.findByText('The password is incorrect.')).toBeInTheDocument()
     expect(server.calls.find((c) => c.path.endsWith('/role'))?.body).toEqual({ role: 'ADMIN', current_password: 'wrong-pass' })
+  })
+})
+
+/* ---------- Regression tests for the admin fixes ---------- */
+
+const adminPkg = (over: Record<string, unknown> = {}) => ({
+  id: 3,
+  slug: 'draft-pack',
+  name: 'Draft Pack',
+  short_description: 'Short',
+  type: 'TEST_QUANTITY',
+  price: money(4900),
+  original_price: null,
+  discount_percent: null,
+  tests_total: 5,
+  unlimited_tests: false,
+  validity: null,
+  expires_with_duration: false,
+  is_featured: false,
+  max_quantity_per_order: 5,
+  description: null,
+  usage_restrictions: null,
+  status: 'DRAFT',
+  display_order: 1,
+  meta_title: null,
+  meta_description: null,
+  features: [],
+  order_items_count: 0,
+  archived_at: null,
+  created_at: '2026-11-20T10:00:00Z',
+  updated_at: '2026-11-20T10:00:00Z',
+  ...over,
+})
+const invalid = (message: string) => ({ status: 422, body: { message, code: 'validation_failed', errors: { status: [message] } } })
+
+describe('F6: 422 on list actions shows an error toast and closes the dialog', () => {
+  it('Activate (no dialog) shows the server message as an error toast', async () => {
+    const user = userEvent.setup()
+    const server = mockServer({
+      ...admin,
+      'GET /api/v1/admin/packages': { body: listOf([adminPkg()]) },
+      'PATCH /api/v1/admin/packages/3': invalid('Add at least one feature before activating.'),
+    })
+    renderApp('/admin/packages')
+    await screen.findByText('Draft Pack', undefined, wait)
+    await user.click(screen.getByRole('button', { name: 'Row actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Activate' }))
+    await waitFor(() => expect(server.count('PATCH', '/api/v1/admin/packages/3')).toBe(1))
+    const alerts = await screen.findAllByRole('alert')
+    await waitFor(() => expect(alerts.some((a) => a.textContent?.includes('Add at least one feature before activating.'))).toBe(true))
+  })
+
+  it('Deactivate confirm: 422 shows the toast and closes the confirm dialog', async () => {
+    const user = userEvent.setup()
+    mockServer({
+      ...admin,
+      'GET /api/v1/admin/packages': { body: listOf([adminPkg({ status: 'ACTIVE', name: 'Live Pack' })]) },
+      'PATCH /api/v1/admin/packages/3': invalid('This package cannot be deactivated.'),
+    })
+    renderApp('/admin/packages')
+    await screen.findByText('Live Pack', undefined, wait)
+    await user.click(screen.getByRole('button', { name: 'Row actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Deactivate' }))
+    const dialog = await screen.findByRole('alertdialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Deactivate' }))
+    expect(await screen.findByText('This package cannot be deactivated.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  })
+
+  it('FAQ delete: 422 shows the toast and closes the confirm dialog', async () => {
+    const user = userEvent.setup()
+    const faq = { id: 1, question: 'Can I delete this?', answer: 'Maybe', scope: 'home', sort_order: 1, is_active: true, created_at: '', updated_at: '' }
+    mockServer({
+      ...admin,
+      'GET /api/v1/admin/faqs': { body: listOf([faq]) },
+      'DELETE /api/v1/admin/faqs/1': { status: 422, body: { message: 'This question cannot be deleted.', code: 'validation_failed' } },
+    })
+    renderApp('/admin/faq')
+    await user.click(await screen.findByRole('button', { name: 'Delete: Can I delete this?' }, wait))
+    const dialog = await screen.findByRole('alertdialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('This question cannot be deleted.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  })
+})
+
+describe('F7: useUnsavedChangesGuard re-arms after allowNext()', () => {
+  function GuardHarness() {
+    const [dirty] = useState(true)
+    const guard = useUnsavedChangesGuard(dirty)
+    const navigate = useNavigate()
+    return (
+      <>
+        {guard.node}
+        <button
+          type="button"
+          onClick={() => {
+            guard.allowNext()
+            void navigate('/a')
+          }}
+        >
+          save and go
+        </button>
+        <button type="button" onClick={() => void navigate('/b')}>
+          go b
+        </button>
+        <Outlet />
+      </>
+    )
+  }
+
+  it('lets exactly one navigation through, then blocks the next one while still dirty', async () => {
+    const user = userEvent.setup()
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/',
+          element: <GuardHarness />,
+          children: [
+            { index: true, element: <p>start</p> },
+            { path: 'a', element: <p>page a</p> },
+            { path: 'b', element: <p>page b</p> },
+          ],
+        },
+      ],
+      { initialEntries: ['/'] },
+    )
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
+      </QueryClientProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: 'save and go' }))
+    expect(await screen.findByText('page a')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'go b' }))
+    expect(await screen.findByRole('alertdialog', { name: 'Discard changes?' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/a')
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(router.state.location.pathname).toBe('/a')
+  })
+})
+
+describe('F11: server caps mirrored on the client', () => {
+  const base = () => ({ ...emptyValues(), name: 'Pro', short_description: 'Short text', price: '49.00', type: 'HYBRID' as const, tests_total: '5' })
+
+  it('package validity is capped per unit (YEAR 10, MONTH 120, DAY 3650)', () => {
+    const err = (unit: 'DAY' | 'MONTH' | 'YEAR', value: string) => validatePackage({ ...base(), validity_unit: unit, validity_value: value }, 'USD').validity_value
+    expect(err('YEAR', '11')).toBe('Enter a whole number from 1 to 10.')
+    expect(err('YEAR', '10')).toBeUndefined()
+    expect(err('MONTH', '121')).toBe('Enter a whole number from 1 to 120.')
+    expect(err('MONTH', '120')).toBeUndefined()
+    expect(err('DAY', '3651')).toBe('Enter a whole number from 1 to 3650.')
+    expect(err('DAY', '3650')).toBeUndefined()
+  })
+
+  const fillValid = async (user: ReturnType<typeof userEvent.setup>) => {
+    await screen.findByRole('heading', { level: 1, name: 'Create coupon' }, wait)
+    await user.type(screen.getByLabelText(/^Code/), 'CAPS')
+    await user.type(screen.getByLabelText(/^Percent off/), '10')
+  }
+
+  it('coupon dates outside 1970-01-02..2038-01-18 are rejected and nothing is posted', async () => {
+    const user = userEvent.setup()
+    const server = mockServer(admin)
+    renderApp('/admin/coupons/new')
+    await fillValid(user)
+    fireEvent.change(screen.getByLabelText('Valid from'), { target: { value: '1969-06-01T10:00' } })
+    fireEvent.change(screen.getByLabelText('Valid until'), { target: { value: '2038-02-01T00:00' } })
+    await user.click(screen.getByRole('button', { name: 'Create coupon' }))
+    expect((await screen.findAllByText('Enter a date between 2 Jan 1970 and 18 Jan 2038.')).length).toBeGreaterThanOrEqual(2)
+    expect(server.count('POST', '/api/v1/admin/coupons')).toBe(0)
+  })
+
+  it('coupon usage limit above 4294967295 is rejected; the maximum itself and in-range dates are accepted', async () => {
+    const user = userEvent.setup()
+    const server = mockServer({ ...admin, 'POST /api/v1/admin/coupons': { status: 201, body: { data: { id: 7 } } } })
+    renderApp('/admin/coupons/new')
+    await fillValid(user)
+    await user.type(screen.getByLabelText(/^Total usage limit/), '4294967296')
+    await user.click(screen.getByRole('button', { name: 'Create coupon' }))
+    expect((await screen.findAllByText('Enter a whole number from 1 to 4294967295.')).length).toBeGreaterThan(0)
+    expect(server.count('POST', '/api/v1/admin/coupons')).toBe(0)
+
+    const limit = screen.getByLabelText(/^Total usage limit/)
+    await user.clear(limit)
+    await user.type(limit, '4294967295')
+    fireEvent.change(screen.getByLabelText('Valid until'), { target: { value: '2038-01-18T00:00' } })
+    await user.click(screen.getByRole('button', { name: 'Create coupon' }))
+    await waitFor(() => expect(server.count('POST', '/api/v1/admin/coupons')).toBe(1))
+    expect(server.calls.find((c) => c.method === 'POST' && c.path === '/api/v1/admin/coupons')?.body).toMatchObject({
+      usage_limit_total: 4294967295,
+    })
+  })
+
+  it('switching a capped PERCENT coupon to FIXED shows the cap-removal hint', async () => {
+    const user = userEvent.setup()
+    const capped = {
+      id: 5,
+      code: 'CAPPED',
+      description: null,
+      discount_type: 'PERCENT',
+      discount_value: 20,
+      max_discount_amount: 1500,
+      min_order_amount: null,
+      starts_at: null,
+      ends_at: null,
+      usage_limit_total: null,
+      usage_limit_per_user: null,
+      is_active: true,
+      applies_to_package_ids: null,
+      state: 'active',
+      usage: { times_redeemed: 0, remaining: null, unique_users: 0, total_discount_amount: 0, redemptions_total: 0 },
+      created_at: '2026-11-01T00:00:00Z',
+      updated_at: '2026-11-01T00:00:00Z',
+    }
+    mockServer({ ...admin, 'GET /api/v1/admin/coupons/5': { body: { data: capped } } })
+    renderApp('/admin/coupons/5')
+    await screen.findByLabelText(/^Percent off/, undefined, wait)
+    const hint = 'Fixed amount coupons have no maximum discount, so the current cap will be removed.'
+    expect(screen.queryByText(hint)).toBeNull()
+    await user.click(screen.getByRole('radio', { name: 'Fixed amount' }))
+    expect(await screen.findByText(hint)).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Percent' }))
+    expect(screen.queryByText(hint)).toBeNull()
+  })
+})
+
+describe('F12: logo upload accepts the same file twice', () => {
+  it('clears the input after an upload so picking the same file again uploads again', async () => {
+    const user = userEvent.setup()
+    const server = mockServer({
+      'POST /api/v1/admin/settings/logo': { body: { data: { logo_path: 'logos/a.png', logo_url: 'https://cdn.example.com/logos/a.png' } } },
+    })
+    renderUi(<LogoUpload logoUrl={null} />)
+    const input = document.getElementById('logo-file') as HTMLInputElement
+    const file = new File(['png-bytes'], 'logo.png', { type: 'image/png' })
+    await user.upload(input, file)
+    await waitFor(() => expect(server.count('POST', '/api/v1/admin/settings/logo')).toBe(1))
+    expect(input.value).toBe('')
+    await user.upload(input, file)
+    await waitFor(() => expect(server.count('POST', '/api/v1/admin/settings/logo')).toBe(2))
+  })
+})
+
+describe('F13: FAQ list loads every page and reorders the full scope', () => {
+  const faq = (id: number, sort: number, scope = 'home') => ({
+    id,
+    question: `Question ${id}?`,
+    answer: 'A',
+    scope,
+    sort_order: sort,
+    is_active: true,
+    created_at: '',
+    updated_at: '',
+  })
+
+  it('fetches page=1..last_page and sends the full ordered id list for the scope', async () => {
+    const user = userEvent.setup()
+    const page1 = [faq(1, 1), faq(2, 2), faq(9, 1, 'packages')]
+    const page2 = [faq(3, 3), faq(4, 4)]
+    const server = mockServer({
+      ...admin,
+      'GET /api/v1/admin/faqs': (url) => {
+        const page = url.searchParams.get('page')
+        const data = page === '2' ? page2 : page1
+        return { body: listOf(data, { current_page: Number(page), per_page: 50, total: 5, last_page: 2 }) }
+      },
+      'POST /api/v1/admin/faqs/reorder': { body: { data: null } },
+    })
+    renderApp('/admin/faq')
+    expect(await screen.findByText('Question 4?', undefined, wait)).toBeInTheDocument()
+    const listCalls = server.calls.filter((c) => c.method === 'GET' && c.path.startsWith('/api/v1/admin/faqs'))
+    const pages = listCalls.map((c) => new URL(c.path, 'http://x').searchParams.get('page'))
+    expect(pages).toEqual(expect.arrayContaining(['1', '2']))
+    listCalls.forEach((c) => expect(new URL(c.path, 'http://x').searchParams.get('per_page')).toBe('50'))
+
+    await user.click(screen.getByRole('button', { name: 'Move up: Question 4?' }))
+    await waitFor(() => expect(server.count('POST', '/api/v1/admin/faqs/reorder')).toBe(1))
+    expect(server.calls.find((c) => c.method === 'POST' && c.path === '/api/v1/admin/faqs/reorder')?.body).toEqual({
+      ids: [1, 2, 4, 3],
+      scope: 'home',
+    })
+  })
+})
+
+describe('F16: suspend dialog does not keep a previous server error', () => {
+  it('reopening the suspend dialog shows no stale reason error', async () => {
+    const user = userEvent.setup()
+    mockServer({
+      ...admin,
+      'GET /api/v1/admin/users/5': {
+        body: {
+          data: {
+            id: 5,
+            name: 'Cat Lee',
+            email: 'cat@example.test',
+            phone: null,
+            role: 'CUSTOMER',
+            status: 'ACTIVE',
+            email_verified: true,
+            orders_count: 0,
+            last_login_at: null,
+            created_at: '2026-11-01T00:00:00Z',
+            locale: null,
+            orders_summary: { count: 0, by_status: {}, total_paid: money(0) },
+            entitlements: [],
+            recent_orders: [],
+          },
+        },
+      },
+      'PATCH /api/v1/admin/users/5/status': {
+        status: 422,
+        body: { message: 'x', code: 'validation_failed', errors: { reason: ['The reason contains blocked words.'] } },
+      },
+    })
+    renderApp('/admin/users/5')
+    await user.click(await screen.findByRole('button', { name: 'Suspend account' }, wait))
+    let dialog = screen.getByRole('alertdialog')
+    await user.type(within(dialog).getByLabelText(/^Reason/), 'blocked reason')
+    await user.click(within(dialog).getByRole('button', { name: 'Suspend account' }))
+    expect(await within(dialog).findByText('The reason contains blocked words.')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+
+    await user.click(screen.getByRole('button', { name: 'Suspend account' }))
+    dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).queryByText('The reason contains blocked words.')).toBeNull()
+  })
+})
+
+describe('S1: Reply by email encodes the address', () => {
+  it('builds a mailto: href that encodes ? & so ?cc= cannot inject headers, keeping @ readable', async () => {
+    const user = userEvent.setup()
+    const email = 'eve@example.test?cc=boss@example.test&subject=Hi'
+    mockServer({
+      ...admin,
+      'GET /api/v1/admin/contact-messages': {
+        body: listOf([
+          { id: 7, name: 'Eve', email, subject: 'Hi', message: 'Hello there', status: 'READ', handled: false, user: null, ip_address: null, created_at: '2026-11-28T10:00:00Z', updated_at: '2026-11-28T10:00:00Z' },
+        ]),
+      },
+    })
+    renderApp('/admin/messages')
+    await user.click(await screen.findByRole('button', { name: /Eve/ }, wait))
+    const panel = await screen.findByRole('region', { name: 'Message' })
+    const reply = within(panel).getByRole('link', { name: 'Reply by email' })
+    const href = reply.getAttribute('href')
+    // Header-injection characters stay encoded; '@' stays readable for mail clients.
+    expect(href).not.toMatch(/[?&#]/)
+    expect(href).toBe('mailto:eve@example.test%3Fcc%3Dboss@example.test%26subject%3DHi')
+    // The address link in the message header uses the same encoding.
+    expect(within(panel).getByRole('link', { name: email })).toHaveAttribute('href', href)
+  })
+
+  it('keeps # encoded and a plain address readable', async () => {
+    const user = userEvent.setup()
+    const email = 'zed@example.test#x'
+    mockServer({
+      ...admin,
+      'GET /api/v1/admin/contact-messages': {
+        body: listOf([
+          { id: 8, name: 'Zed', email, subject: 'Hi', message: 'Hello', status: 'READ', handled: false, user: null, ip_address: null, created_at: '2026-11-28T10:00:00Z', updated_at: '2026-11-28T10:00:00Z' },
+        ]),
+      },
+    })
+    renderApp('/admin/messages')
+    await user.click(await screen.findByRole('button', { name: /Zed/ }, wait))
+    const panel = await screen.findByRole('region', { name: 'Message' })
+    expect(within(panel).getByRole('link', { name: 'Reply by email' })).toHaveAttribute('href', 'mailto:zed@example.test%23x')
   })
 })

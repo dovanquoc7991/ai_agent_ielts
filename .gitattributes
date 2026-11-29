@@ -1,5 +1,25 @@
+# Normalize line endings for every developer (macOS, Linux, Windows) so diffs never show
+# whole-file changes caused by CRLF/LF conversion. Text files are stored and checked out as LF.
+* text=auto eol=lf
+
 # Shell scripts must keep LF line endings or they fail on macOS/Linux ("bad interpreter: ^M").
 *.sh text eol=lf
 # Windows batch files need CRLF.
 *.cmd text eol=crlf
 *.bat text eol=crlf
+
+# Binary files: never diff or convert.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.pdf binary
+
+# Lockfiles: generated; mark as generated so reviews and GitHub diffs collapse them.
+composer.lock linguist-generated=true -diff
+package-lock.json linguist-generated=true -diff

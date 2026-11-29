@@ -21,7 +21,7 @@ abstract class AdminRequest extends FormRequest
     /** Escape LIKE wildcards of a user search term. */
     public function like(string $key): ?string
     {
-        // Wildcards are removed (not escaped): LIKE escaping differs between SQLite and MySQL/PostgreSQL.
+        // Wildcards are removed (not escaped) so admin search never treats user input as a pattern.
         $q = trim(str_replace(['%', '_', '\\'], '', (string) $this->input($key, '')));
 
         return $q === '' ? null : '%'.$q.'%';

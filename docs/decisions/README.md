@@ -1,0 +1,50 @@
+# Architecture Decision Records
+
+Record significant technical and architectural decisions.
+
+## ADR Structure
+
+1. Title and Status.
+2. Context.
+3. Decision.
+4. Alternatives Considered.
+5. Consequences.
+
+## Naming
+
+ADR-NNN-short-description.md
+
+Examples:
+- ADR-001-technology-stack.md
+- ADR-002-frontend-architecture.md
+- ADR-003-database-strategy.md
+
+Do not silently overwrite accepted decisions. Supersede them with new ADRs.
+
+## Index
+
+| ADR | Title | Status |
+|---|---|---|
+| ADR-001 | Technology stack | Accepted (migrated) |
+| ADR-002 | Authentication: Sanctum SPA cookie mode | Accepted (migrated) |
+| ADR-003 | API versioning and response envelope | Accepted (migrated) |
+| ADR-004 | Money, currency and tax | Accepted (migrated) |
+| ADR-005 | Packages and entitlements access model | Accepted (migrated) |
+| ADR-006 | Payment providers (manual and test) | Accepted (migrated) |
+| ADR-007 | Database engine: MySQL everywhere | Accepted (user decision 2026-11-29) |
+| ADR-008 | Styling with plain CSS and design tokens | Accepted (migrated) |
+| ADR-009 | Dependency policy | Accepted (migrated) |
+
+"Accepted (migrated)" records decisions the user approved on 2026-11-28 (former `docs/DECISIONS.md` / `docs/DECISIONS_RECORD.md`, recoverable from git history at commit `53f32c0`).
+
+## Other Accepted Phase 1 Decisions (not separate ADRs)
+
+| # | Decision | Note |
+|---|---|---|
+| 1 | Neutral working brand name from website settings; no invented testimonials or statistics | Final brand is an open input |
+| 4 | English-only UI with an i18n-ready structure | Superseding proposal: English + Vietnamese (`docs/product/LOCALIZATION.md`, DRAFT). Until approved, #4 stands; the frontend has no i18n layer yet |
+| 16 | SEO Tier 1 only (meta, sitemap, JSON-LD); no prerender/SSR unless requested | |
+| 18 | Legal pages are neutral drafts marked for business review | `LEGAL_REVIEWED=false` in the frontend |
+| 19 | Contact info and social links come from settings; empty if unset | |
+
+Unconfirmed Phase 1 assumptions (A3, A4, A7, A10, B1–B15) and pre-launch business inputs are listed in the Open Questions sections of `docs/product/BILLING_AND_SUBSCRIPTIONS.md`, `docs/features/user-management.md` and `docs/product/CONSTRAINTS.md`.

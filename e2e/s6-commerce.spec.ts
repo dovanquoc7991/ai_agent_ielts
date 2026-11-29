@@ -127,7 +127,7 @@ test('C04 parallel confirm (admin API + webhook, multiple server processes): exa
   }
   const res = await Promise.all(reqs);
   console.log('parallel statuses', res.map((r) => r.status).join(','), 'servers', bases.length);
-  for (const r of res) expect([200, 409, 429, 500]).toContain(r.status); // 500 = SQLite 'database is locked' under multi-process contention (reported as a finding)
+  for (const r of res) expect([200, 409, 429]).toContain(r.status);
   expect(res.filter((r) => r.status === 200).length).toBeGreaterThan(0);
   expect(await entCount(o.id)).toBe(3);
   const n = tinker(`echo DB::table("entitlements")->count();`); console.log("total entitlements in db", n);

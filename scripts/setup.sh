@@ -4,30 +4,38 @@
 #   bash scripts/setup.sh --admin-email admin@example.test      (asks for the password)
 #   bash scripts/setup.sh --admin-email a@b.test --admin-password 'StrongPass123'
 #   bash scripts/setup.sh --skip-frontend
+#   bash scripts/setup.sh --db-user ielts_user --db-password 'secret' --db-name ielts
+# Needs a running MySQL 8.4 server (macOS: brew install mysql@8.4 && brew services start mysql@8.4).
 # Safe to re-run: keeps an existing backend/.env and your data (migrations only move forward).
 
 set -u
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 ADMIN_EMAIL=""; ADMIN_PASSWORD=""; SKIP_FRONTEND=0
+DB_HOST_ARG=""; DB_PORT_ARG=""; DB_NAME_ARG=""; DB_USER_ARG=""; DB_PASS_ARG=""; DB_PASS_SET=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --admin-email) ADMIN_EMAIL="${2:-}"; shift 2 ;;
     --admin-password) ADMIN_PASSWORD="${2:-}"; shift 2 ;;
     --skip-frontend) SKIP_FRONTEND=1; shift ;;
-    -h|--help) sed -n '2,8p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    --db-host) DB_HOST_ARG="${2:-}"; shift 2 ;;
+    --db-port) DB_PORT_ARG="${2:-}"; shift 2 ;;
+    --db-name) DB_NAME_ARG="${2:-}"; shift 2 ;;
+    --db-user) DB_USER_ARG="${2:-}"; shift 2 ;;
+    --db-password) DB_PASS_ARG="${2:-}"; DB_PASS_SET=1; shift 2 ;;
+    -h|--help) sed -n '2,10p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) die "Unknown option: $1 (try --help)" ;;
   esac
 done
 
 step "Checking required tools"
 missing=""
-for t in php composer node npm; do
+for t in php composer node npm mysql; do
   if have_cmd "$t"; then ok "$t"; else fail "$t not found"; missing="$missing $t"; fi
 done
 if [ -n "$missing" ]; then
   echo "Install the missing tools first:$missing" >&2
-  echo "On macOS with Homebrew:  brew install php composer node" >&2
+  echo "On macOS with Homebrew:  brew install php composer node mysql@8.4" >&2
   echo "(No Homebrew? Install it from https://brew.sh first.)" >&2
   exit 1
 fi
@@ -39,7 +47,7 @@ ok "PHP $(php -r 'echo PHP_VERSION;')"
 
 modules="$(php -m | tr 'A-Z' 'a-z')"
 absent=""
-for m in mbstring openssl fileinfo curl zip pdo_sqlite sqlite3 tokenizer xml ctype; do
+for m in mbstring openssl fileinfo curl zip pdo_mysql tokenizer xml ctype; do
   echo "$modules" | grep -qx "$m" || absent="$absent $m"
 done
 if [ -n "$absent" ]; then
@@ -80,8 +88,40 @@ if [ -n "$ADMIN_EMAIL" ]; then
   ok "Admin credentials written to backend/.env ($ADMIN_EMAIL)"
 fi
 
-DB_FILE="$BACKEND/database/database.sqlite"
-if [ ! -f "$DB_FILE" ]; then touch "$DB_FILE" && ok "Created database/database.sqlite"; fi
+step "Backend: MySQL database"
+# Existing installs that still point at SQLite are switched to MySQL; flags override the stored values.
+if [ "$(get_env_value "$ENV_FILE" DB_CONNECTION)" != "mysql" ] || [ -n "$DB_HOST_ARG$DB_PORT_ARG$DB_NAME_ARG$DB_USER_ARG" ] || [ "$DB_PASS_SET" -eq 1 ]; then
+  cur() { v="$(get_env_value "$ENV_FILE" "$1")"; [ "$(get_env_value "$ENV_FILE" DB_CONNECTION)" = "mysql" ] && [ -n "$v" ] && echo "$v" || echo "$2"; }
+  db_host="${DB_HOST_ARG:-$(cur DB_HOST 127.0.0.1)}"
+  db_port="${DB_PORT_ARG:-$(cur DB_PORT 3306)}"
+  db_name="${DB_NAME_ARG:-$(cur DB_DATABASE ielts)}"
+  db_user="${DB_USER_ARG:-$(cur DB_USERNAME root)}"
+  if [ "$DB_PASS_SET" -eq 1 ]; then db_pass="$DB_PASS_ARG"; else db_pass="$(get_env_value "$ENV_FILE" DB_PASSWORD | sed -e "s/^'//" -e "s/'$//")"; fi
+  case "$db_pass" in *"'"*) die "Database password must not contain a single quote (')." ;; esac
+  set_env_value "$ENV_FILE" DB_CONNECTION mysql
+  set_env_value "$ENV_FILE" DB_HOST "$db_host"
+  set_env_value "$ENV_FILE" DB_PORT "$db_port"
+  set_env_value "$ENV_FILE" DB_DATABASE "$db_name"
+  set_env_value "$ENV_FILE" DB_USERNAME "$db_user"
+  set_env_value "$ENV_FILE" DB_PASSWORD "'$db_pass'"
+  ok "backend/.env now uses MySQL ($db_user@$db_host:$db_port/$db_name)"
+fi
+db_host="$(get_env_value "$ENV_FILE" DB_HOST)"; db_host="${db_host:-127.0.0.1}"
+db_port="$(get_env_value "$ENV_FILE" DB_PORT)"; db_port="${db_port:-3306}"
+db_name="$(get_env_value "$ENV_FILE" DB_DATABASE)"; db_name="${db_name:-ielts}"
+db_user="$(get_env_value "$ENV_FILE" DB_USERNAME)"; db_user="${db_user:-root}"
+db_pass="$(get_env_value "$ENV_FILE" DB_PASSWORD | sed -e "s/^'//" -e "s/'$//")"
+# MYSQL_PWD keeps the password out of the process list.
+if ! MYSQL_PWD="$db_pass" mysqladmin --host="$db_host" --port="$db_port" --user="$db_user" ping >/dev/null 2>&1; then
+  die "Cannot reach MySQL at $db_host:$db_port as $db_user. Start it (macOS: brew services start mysql@8.4) or pass --db-user/--db-password."
+fi
+for d in "$db_name" ielts_testing; do
+  case "$d" in *[!A-Za-z0-9_]*|"") die "Invalid database name: $d" ;; esac
+  MYSQL_PWD="$db_pass" mysql --host="$db_host" --port="$db_port" --user="$db_user" \
+    -e "CREATE DATABASE IF NOT EXISTS \`$d\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci" \
+    || die "Could not create database $d (does $db_user have CREATE privileges?)"
+  ok "Database $d ready"
+done
 
 step "Backend: migrate and seed (forward only, existing data is kept)"
 php artisan migrate --no-interaction || die "migrate failed"
@@ -98,7 +138,7 @@ if [ "$SKIP_FRONTEND" -eq 0 ]; then
 fi
 
 printf '\n%sSetup finished.%s\n' "$C_GREEN" "$C_OFF"
-echo "Next: bash scripts/start.sh"
+echo "Next: bash scripts/dev.sh   (or start.sh to run in the background)"
 if [ -z "$(get_env_value "$ENV_FILE" ADMIN_EMAIL)" ]; then
   printf '%sNo admin account yet. Re-run with --admin-email you@example.com to create one (needed for /admin).%s\n' "$C_YELLOW" "$C_OFF"
 fi

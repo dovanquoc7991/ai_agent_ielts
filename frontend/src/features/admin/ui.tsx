@@ -191,14 +191,23 @@ function ReasonDialogInner({
 
 /**
  * Browser unload warning plus a router blocker dialog while `dirty`. Render `node`; call
- * `allowNext()` right before navigating away after a successful save.
+ * `allowNext()` right before navigating away after a successful save (it lets exactly the next
+ * navigation through).
  */
 export function useUnsavedChangesGuard(dirty: boolean): { node: ReactNode; allowNext: () => void } {
   const live = useRef(dirty)
+  // One-shot pass set by allowNext(): consumed by the next navigation, then the guard is armed again.
+  const skipOnce = useRef(false)
   useEffect(() => {
     live.current = dirty
   }, [dirty])
-  const blocker = useBlocker(() => live.current)
+  const blocker = useBlocker(() => {
+    if (skipOnce.current) {
+      skipOnce.current = false
+      return false
+    }
+    return live.current
+  })
   useEffect(() => {
     if (!dirty) return
     const handler = (e: BeforeUnloadEvent) => {
@@ -222,7 +231,7 @@ export function useUnsavedChangesGuard(dirty: boolean): { node: ReactNode; allow
   return {
     node,
     allowNext: () => {
-      live.current = false
+      skipOnce.current = true
     },
   }
 }

@@ -59,12 +59,13 @@ export default function AdminPackagesPage() {
   const query = useAdminList('packages', params, listAdminPackages)
   const rows = useMemo(() => query.data?.data ?? [], [query.data])
   const [confirm, setConfirm] = useState<Confirm>(null)
+  // Failures keep the shared error toast (no hook-level onError); the dialog just closes.
+  const closeOnError = { onError: () => setConfirm(null) }
 
   const restore = useAdminMutation((id: number) => restoreAdminPackage(id), {
     public: true,
     success: 'Package restored.',
     onSuccess: () => setConfirm(null),
-    onError: () => setConfirm(null),
   })
   const archive = useAdminMutation((p: AdminPackage) => archiveAdminPackage(p.id).then(() => p), {
     public: true,
@@ -74,13 +75,11 @@ export default function AdminPackagesPage() {
         action: { label: 'Undo', onClick: () => restore.mutate(p.id) },
       })
     },
-    onError: () => setConfirm(null),
   })
   const patch = useAdminMutation((v: { id: number; body: Parameters<typeof updateAdminPackage>[1]; msg: string }) => updateAdminPackage(v.id, v.body).then(() => v.msg), {
     public: true,
     success: (msg) => msg,
     onSuccess: () => setConfirm(null),
-    onError: () => setConfirm(null),
   })
 
   const columns: DataColumn<AdminPackage>[] = [
@@ -219,7 +218,7 @@ export default function AdminPackagesPage() {
         destructive
         loading={archive.isPending}
         onCancel={() => setConfirm(null)}
-        onConfirm={() => confirm && archive.mutate(confirm.pkg)}
+        onConfirm={() => confirm && archive.mutate(confirm.pkg, closeOnError)}
       />
       <ConfirmDialog
         open={confirm?.kind === 'restore'}
@@ -228,7 +227,7 @@ export default function AdminPackagesPage() {
         confirmLabel="Restore"
         loading={restore.isPending}
         onCancel={() => setConfirm(null)}
-        onConfirm={() => confirm && restore.mutate(confirm.pkg.id)}
+        onConfirm={() => confirm && restore.mutate(confirm.pkg.id, closeOnError)}
       />
       <ConfirmDialog
         open={confirm?.kind === 'deactivate'}
@@ -237,7 +236,7 @@ export default function AdminPackagesPage() {
         confirmLabel="Deactivate"
         loading={patch.isPending}
         onCancel={() => setConfirm(null)}
-        onConfirm={() => confirm && patch.mutate({ id: confirm.pkg.id, body: { status: 'INACTIVE' }, msg: 'Package deactivated.' })}
+        onConfirm={() => confirm && patch.mutate({ id: confirm.pkg.id, body: { status: 'INACTIVE' }, msg: 'Package deactivated.' }, closeOnError)}
       />
     </div>
   )

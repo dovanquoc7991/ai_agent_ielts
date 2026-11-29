@@ -101,6 +101,18 @@ describe('Counter', () => {
   })
 })
 
+describe('Counter under reduced motion (F14)', () => {
+  it('shows the new value after the value prop changes', () => {
+    setViewport(1280, true)
+    const { rerender } = render(<Counter value={42} />)
+    const visible = () => document.querySelector('.counter [aria-hidden="true"]')
+    expect(visible()).toHaveTextContent('42')
+    rerender(<Counter value={1234} />)
+    expect(visible()).toHaveTextContent('1,234')
+    expect(screen.getByText('1,234', { selector: '.visually-hidden' })).toBeInTheDocument()
+  })
+})
+
 describe('PageTransition', () => {
   it('renders children inside the transition wrapper', () => {
     render(<PageTransition>Page</PageTransition>)

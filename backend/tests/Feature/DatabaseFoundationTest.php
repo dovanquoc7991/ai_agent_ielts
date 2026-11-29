@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Models\WebsiteSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -15,29 +14,18 @@ class DatabaseFoundationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_migrations_run_on_a_clean_sqlite_file(): void
+    public function test_all_migrations_ran_and_core_tables_exist(): void
     {
-        $path = tempnam(sys_get_temp_dir(), 'ielts_mig_');
-        config(['database.connections.clean_file' => [
-            'driver' => 'sqlite', 'database' => $path, 'prefix' => '', 'foreign_key_constraints' => true,
-        ]]);
+        Artisan::call('migrate:status', ['--pending' => true]);
+        $this->assertStringNotContainsString('Pending', Artisan::output());
 
-        try {
-            $code = Artisan::call('migrate', ['--database' => 'clean_file', '--force' => true]);
-            $this->assertSame(0, $code);
-
-            $schema = Schema::connection('clean_file');
-            foreach (['users', 'packages', 'package_features', 'package_entitlement_rules', 'carts', 'cart_items',
-                'orders', 'order_items', 'payments', 'payment_events', 'user_entitlements', 'entitlement_features',
-                'entitlement_usages', 'coupon_codes', 'coupon_redemptions', 'contact_messages', 'website_settings',
-                'audit_logs'] as $table) {
-                $this->assertTrue($schema->hasTable($table), "missing table $table");
-            }
-            $this->assertTrue($schema->hasColumns('users', ['role', 'status', 'deleted_at']));
-        } finally {
-            DB::purge('clean_file');
-            @unlink($path);
+        foreach (['users', 'packages', 'package_features', 'package_entitlement_rules', 'carts', 'cart_items',
+            'orders', 'order_items', 'payments', 'payment_events', 'user_entitlements', 'entitlement_features',
+            'entitlement_usages', 'coupon_codes', 'coupon_redemptions', 'contact_messages', 'website_settings',
+            'audit_logs', 'faqs'] as $table) {
+            $this->assertTrue(Schema::hasTable($table), "missing table $table");
         }
+        $this->assertTrue(Schema::hasColumns('users', ['role', 'status', 'deleted_at']));
     }
 
     public function test_seeder_is_idempotent_and_creates_all_package_types(): void

@@ -1,7 +1,10 @@
 # QA-only process env overrides (sourced by the QA shell; no dotenv files are read or written by this)
 export PATH="$LOCALAPPDATA/Microsoft/WinGet/Packages/PHP.PHP.8.3_Microsoft.Winget.Source_8wekyb3d8bbwe:$PATH"
 export QA_DIR="$(cygpath -m /tmp/qa_s3)"
-export DB_CONNECTION=sqlite DB_DATABASE="$QA_DIR/qa.sqlite"
+# Isolated MySQL QA database (create once, then migrate and seed with this env loaded):
+#   mysql -uroot -e "CREATE DATABASE IF NOT EXISTS ielts_qa_s3 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+#   (cd ../backend && php artisan migrate --seed --no-interaction)
+export DB_CONNECTION=mysql DB_DATABASE=ielts_qa_s3
 export SESSION_DRIVER=database QUEUE_CONNECTION=sync MAIL_MAILER=log APP_ENV=local
 export CACHE_STORE=database
 export LOG_CHANNEL=stderr LOG_LEVEL=debug

@@ -2,9 +2,9 @@
 
 An e-commerce web application that SELLS access to IELTS mock tests and practice. Customers compare packages, buy them, and manage orders, payments and access. Admins manage the catalogue, orders, payments, coupons and site settings.
 
-It is NOT a teaching product: there are no courses, classes, teachers, videos or booking. The exam interface (Listening, Reading, Writing, Speaking, timers, scoring) is Phase 2 and is not built; Phase 1 only provides the entitlement checks Phase 2 will call.
+Phase 1 (implemented) is not a teaching product: there are no courses, classes, teachers, videos or booking. The exam interface (Listening, Reading, Writing, Speaking, timers, scoring) is Phase 2 and is not built; Phase 1 only provides the entitlement checks Phase 2 will call. A wider learning-platform scope for Phase 2+ (practice tests, mock exams, AI feedback, vocabulary, video courses, analytics, English and Vietnamese UI) is proposed in `docs/product/` as a DRAFT and is not approved yet.
 
-Status: Phase 1 feature complete, in Sprint 6 (QA and release). See `docs/RELEASE_NOTES.md`.
+Status: Phase 1 feature complete, in Sprint 6 (QA and release). Open items are in `.claude/context/knowledge/KNOWN_ISSUES.md`.
 
 ## References
 
@@ -13,9 +13,9 @@ Status: Phase 1 feature complete, in Sprint 6 (QA and release). See `docs/RELEAS
 
 ## Architecture
 
-- Backend: Laravel 13 (PHP 8.3+), Sanctum SPA cookie authentication, JSON API under `/api/v1` (health probe at `/api/health`). SQLite for development.
+- Backend: Laravel 13 (PHP 8.3+), Sanctum SPA cookie authentication, JSON API under `/api/v1` (health probe at `/api/health`). MySQL 8.4 in every environment (ADR-007).
 - Frontend: React 19 + TypeScript + Vite single-page app, react-router, TanStack Query, react-hook-form + zod, plain CSS with CSS variables (light and dark themes).
-- The SPA talks to the API only as described in `docs/api-contract.md`. Prices, totals and access rules are always computed on the server.
+- The SPA talks to the API only as described in `docs/api/API_CONTRACT.md`. Prices, totals and access rules are always computed on the server.
 - Payments: no real gateway in Phase 1. A `manual` provider (bank transfer, an admin confirms) and a clearly labelled `test` provider (never available in production).
 - Hosting model: SPA and API must be on the same site (same registrable domain) because auth uses cookies.
 
@@ -23,29 +23,32 @@ Status: Phase 1 feature complete, in Sprint 6 (QA and release). See `docs/RELEAS
 backend/    Laravel API (app/, routes/, database/, tests/, config/)
 frontend/   React + Vite SPA (src/, public/)
 e2e/        Playwright end-to-end tests (own package.json)
-docs/       Requirements, decisions, architecture, API contract, design specs, QA reports, plans
-.claude/agents/   The AI agent team definitions
+docs/       Product, features, architecture, decisions (ADRs), API contract, schema, design system, operations, QA reports
+.claude/    AI development setup: agents, rules, skills, context
 ```
 
-Key documents: `docs/REQUIREMENTS.md`, `docs/DECISIONS_RECORD.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/DATABASE_DESIGN.md`, `docs/api-contract.md`, `docs/RUNBOOK.md`, `docs/USER_GUIDE.md`, `docs/RELEASE_NOTES.md`, `docs/BACKLOG.md`.
+Key documents: `docs/README.md` (index), `docs/product/PRODUCT_REQUIREMENTS.md`, `docs/decisions/`, `docs/architecture/SYSTEM_ARCHITECTURE.md`, `docs/database/SCHEMA.md`, `docs/api/API_CONTRACT.md`, `docs/operations/RUNBOOK.md` (includes the user guide), `docs/qa/security-review.md`.
 
 ## Requirements
 
-- PHP 8.3 or newer with the extensions Laravel needs: ctype, curl, dom, fileinfo, mbstring, openssl, pdo and `pdo_sqlite` (dev), tokenizer, xml. Add `gd` (logo re-encoding, optional), and `pdo_mysql` or `pdo_pgsql` for production.
+- PHP 8.3 or newer with the extensions Laravel needs: ctype, curl, dom, fileinfo, mbstring, openssl, pdo, `pdo_mysql`, tokenizer, xml. Add `gd` (logo re-encoding, optional).
+- MySQL 8.4 server and client (`mysql`, `mysqladmin`), running locally for development and for the backend tests.
 - Composer 2
 - Node.js and npm (the versions required by Vite 8 and TypeScript 7; use a current LTS) for `frontend/` and `e2e/`
 - Optional for e2e: Microsoft Edge (the Playwright config uses `channel: 'msedge'`)
 
 ## Run the website with the scripts (recommended)
 
+Short version: see [`scripts/README.md`](scripts/README.md). Daily development is `bash scripts/dev.sh` (macOS/Linux) or `scripts\dev.cmd` (Windows).
+
 The `scripts/` folder installs and starts everything for you. Four steps, the same on every system. The commands differ only by operating system.
 
-**Step 1. Install the tools once**: PHP 8.3+, Composer 2, Node.js LTS.
+**Step 1. Install the tools once**: PHP 8.3+, Composer 2, Node.js LTS, MySQL 8.4.
 
 | System | How |
 |---|---|
-| Windows | PHP: `winget install PHP.PHP.8.3`. Node.js: `winget install OpenJS.NodeJS.LTS`. Composer is not in winget: download and run `Composer-Setup.exe` from https://getcomposer.org/download/ (it finds your PHP). Then open a NEW terminal. If PHP has no `php.ini`, copy `php.ini-development` to `php.ini` and enable `pdo_sqlite`, `sqlite3`, `fileinfo`, `zip`, `mbstring`, `openssl`, `curl`. |
-| macOS | `brew install php composer node` (needs [Homebrew](https://brew.sh)) |
+| Windows | PHP: `winget install PHP.PHP.8.3`. Node.js: `winget install OpenJS.NodeJS.LTS`. Composer is not in winget: download and run `Composer-Setup.exe` from https://getcomposer.org/download/ (it finds your PHP). MySQL: `winget install Oracle.MySQL` (then make sure the MySQL service is running and `mysql` is on PATH). Then open a NEW terminal. If PHP has no `php.ini`, copy `php.ini-development` to `php.ini` and enable `pdo_mysql`, `fileinfo`, `zip`, `mbstring`, `openssl`, `curl`. |
+| macOS | `brew install php composer node mysql@8.4 && brew services start mysql@8.4` (needs [Homebrew](https://brew.sh)) |
 
 **Step 2. First-time setup (once).** Run from the repository root.
 
@@ -54,16 +57,16 @@ The `scripts/` folder installs and starts everything for you. Four steps, the sa
 | Windows | double-click `scripts\setup.cmd`, or `scripts\setup.cmd -AdminEmail admin@example.test` |
 | macOS / Linux | `bash scripts/setup.sh --admin-email admin@example.test` |
 
-It checks the tools, installs dependencies, creates `backend/.env` and the SQLite database, loads demo data (7 sample packages, FAQs, settings, coupon `SAMPLE10`) and installs the frontend. The admin email is optional but needed to open `/admin`; the script asks for the password (min 10 characters). Safe to run again.
+It checks the tools, installs dependencies, creates `backend/.env`, creates the MySQL databases `ielts` and `ielts_testing` and writes the `DB_*` settings to `backend/.env` (default user `root` with no password; pass `--db-user`/`--db-password`, or `-DbUser`/`-DbPassword` on Windows, to use another account), loads demo data (7 sample packages, FAQs, settings, coupon `SAMPLE10`) and installs the frontend. The admin email is optional but needed to open `/admin`; the script asks for the password (min 10 characters). Safe to run again.
 
 **Step 3. Start the website.**
 
 | System | Command |
 |---|---|
-| Windows | double-click `scripts\start.cmd` |
-| macOS / Linux | `bash scripts/start.sh` |
+| Windows | double-click `scripts\dev.cmd` (same as `start.cmd`) |
+| macOS / Linux | `bash scripts/dev.sh` (both servers in this terminal, Ctrl+C stops them), or `bash scripts/start.sh` to run them in the background |
 
-Wait until it prints `Web app is up` and `API is up`; the browser opens at **http://127.0.0.1:5173** (API on http://127.0.0.1:8000). On Windows the servers run in two windows named "IELTS API" and "IELTS Web"; on macOS they run in the background. Open the site on `127.0.0.1`, not `localhost`.
+Wait until it prints `Web app is up` and `API is up`; the browser opens at **http://127.0.0.1:5173** (API on http://127.0.0.1:8000). On Windows the servers run in two windows named "IELTS API" and "IELTS Web"; on macOS `dev.sh` shows both outputs in the terminal (`start.sh` runs them in the background). Before starting, the scripts check MySQL, install changed dependencies and run new migrations. Open the site on `127.0.0.1`, not `localhost`.
 
 **Step 4. Stop the website when you are done.**
 
@@ -106,7 +109,7 @@ Use this when you receive the source from someone else. Details and explanations
 
 ### Sharing the source
 
-Prefer `git clone`. To send a zip instead, commit your changes and run this at the repository root. It only includes committed files, so it never contains `.env`, `vendor`, `node_modules` or the SQLite database:
+Prefer `git clone`. To send a zip instead, commit your changes and run this at the repository root. It only includes committed files, so it never contains `.env`, `vendor`, `node_modules` or your database:
 
 ```
 git archive --format=zip -o ielts-source.zip HEAD
@@ -120,7 +123,7 @@ After installing the tools (step 1 below), the scripts in `scripts/` do steps 2 
 
 | Script | What it does |
 |---|---|
-| `scripts\setup.cmd` | First-time setup: checks PHP, Composer and Node, runs `composer install`, creates `backend/.env`, `APP_KEY` and the SQLite file, runs `migrate` and `db:seed`, links storage, runs `npm install`. Safe to re-run: it keeps your existing `.env` and data. |
+| `scripts\setup.cmd` | First-time setup: checks PHP, Composer and Node, runs `composer install`, creates `backend/.env` and `APP_KEY`, creates the MySQL databases and sets `DB_*` in `.env`, runs `migrate` and `db:seed`, links storage, runs `npm install`. Safe to re-run: it keeps your existing `.env` and data. |
 | `scripts\start.cmd` | Starts the API and the web app in two windows, waits until both answer, then opens the browser at http://127.0.0.1:5173. |
 | `scripts\stop.cmd` | Stops the servers started by `start.cmd`. It only touches this project's processes and leaves other programs alone. |
 | `scripts\last-mail.cmd` | Shows the latest verification or password-reset link. In development the app does not deliver real email (`MAIL_MAILER=log`): it writes the message to `backend\storage\logs\laravel.log`. This script reads the end of that file and decodes the link (`-Open` opens it in the browser). |
@@ -139,15 +142,17 @@ Notes: `start` never edits `backend/.env` or `frontend/.env`; it sets CORS, cook
 
 Same three scripts plus the mail helper, written for the default macOS bash (3.2) and zsh. Run them with `bash`, so no `chmod` is needed.
 
-1. Install the tools once with [Homebrew](https://brew.sh) (it installs PHP with the SQLite, mbstring, zip and other extensions Laravel needs):
+1. Install the tools once with [Homebrew](https://brew.sh) (it installs PHP with `pdo_mysql`, mbstring, zip and the other extensions Laravel needs):
    ```bash
-   brew install php composer node
+   brew install php composer node mysql@8.4
+   brew services start mysql@8.4
    php -v && composer -V && node -v     # PHP must be 8.3 or newer
    ```
 2. From the repository root:
    ```bash
    bash scripts/setup.sh --admin-email admin@example.test   # first time only; asks for the admin password
-   bash scripts/start.sh                                    # starts API (8000) and web (5173), opens the browser
+   bash scripts/dev.sh                                      # API (8000) + web (5173) in this terminal; Ctrl+C stops both
+   bash scripts/start.sh                                    # same, but in the background
    bash scripts/last-mail.sh                                # shows the latest verification / reset link
    bash scripts/stop.sh                                     # stops everything started by start.sh
    ```
@@ -156,7 +161,8 @@ Same three scripts plus the mail helper, written for the default macOS bash (3.2
 | Script | Same as Windows |
 |---|---|
 | `scripts/setup.sh` | `setup.cmd` |
-| `scripts/start.sh` (runs in the background; logs in `$TMPDIR/ielts-dev/api.log` and `web.log`) | `start.cmd` |
+| `scripts/dev.sh` (foreground, Ctrl+C stops) | `dev.cmd` |
+| `scripts/start.sh` (background; `stop.sh --logs` prints the log folder) | `start.cmd` |
 | `scripts/stop.sh` | `stop.cmd` |
 | `scripts/last-mail.sh` | `last-mail.cmd` |
 
@@ -171,9 +177,10 @@ These macOS scripts were syntax-checked and their helpers (the `.env` editing an
 
 ### 1. Install the tools
 
-- PHP 8.3 or newer with these extensions enabled: `mbstring`, `openssl`, `fileinfo`, `curl`, `zip`, `pdo_sqlite`, `sqlite3`. On Windows, if PHP has no `php.ini`, copy `php.ini-development` to `php.ini` and remove the leading `;` from the matching `extension=` lines.
+- PHP 8.3 or newer with these extensions enabled: `mbstring`, `openssl`, `fileinfo`, `curl`, `zip`, `pdo_mysql`. On Windows, if PHP has no `php.ini`, copy `php.ini-development` to `php.ini` and remove the leading `;` from the matching `extension=` lines.
 - Composer 2
 - Node.js (current LTS) and npm
+- MySQL 8.4, running (macOS: `brew services start mysql@8.4`)
 
 Check with `php -v`, `composer -V` and `node -v`.
 
@@ -185,7 +192,8 @@ cd backend
 composer install
 copy .env.example .env                              # Unix: cp .env.example .env
 php artisan key:generate
-New-Item database\database.sqlite -ItemType File   # Unix: touch database/database.sqlite
+mysql -uroot -e "CREATE DATABASE IF NOT EXISTS ielts CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE IF NOT EXISTS ielts_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+# then set DB_CONNECTION=mysql, DB_HOST, DB_PORT, DB_DATABASE=ielts, DB_USERNAME, DB_PASSWORD in .env
 php artisan migrate
 php artisan db:seed
 php artisan storage:link
@@ -235,7 +243,8 @@ Open http://localhost:5173.
 
 | Problem | Fix |
 |---|---|
-| `could not find driver` | The `pdo_sqlite` extension is not enabled in `php.ini` |
+| `could not find driver` | The `pdo_mysql` extension is not enabled in `php.ini` |
+| `SQLSTATE[HY000] [2002] Connection refused` | MySQL is not running (macOS: `brew services start mysql@8.4`) or `DB_HOST`/`DB_PORT` are wrong |
 | Port 5173 or 8000 already in use | Stop the other process that uses it |
 | Login fails or returns 419 | Mixed `localhost` and `127.0.0.1`, or a non-default port |
 | Uploaded logo returns 404 | Run `php artisan storage:link` |
@@ -253,9 +262,15 @@ copy .env.example .env        # Unix: cp .env.example .env
 php artisan key:generate
 ```
 
-Edit `backend/.env` before migrating (see `docs/RUNBOOK.md` for every variable). For local development set at least:
+Edit `backend/.env` before migrating (see `docs/operations/RUNBOOK.md` for every variable). For local development set at least:
 
 ```
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=ielts
+DB_USERNAME=root
+DB_PASSWORD=
 MAIL_MAILER=log
 SESSION_DRIVER=database
 QUEUE_CONNECTION=database     # or sync, to skip running a worker
@@ -264,13 +279,12 @@ ADMIN_EMAIL=admin@example.test
 ADMIN_PASSWORD=<choose a strong password, at least 10 chars>
 ```
 
-Note: `docs/BACKLOG.md` records that some of these variables may be missing from `.env.example`; add any that are absent. Use the SAME host everywhere (`localhost` or `127.0.0.1`, not a mix).
+Note: `.claude/context/knowledge/KNOWN_ISSUES.md` records that some of these variables may be missing from `.env.example`; add any that are absent. Use the SAME host everywhere (`localhost` or `127.0.0.1`, not a mix).
 
 Then:
 
 ```
-New-Item backend\database\database.sqlite -ItemType File   # PowerShell, if the file does not exist
-# Unix: touch database/database.sqlite
+mysql -uroot -e "CREATE DATABASE IF NOT EXISTS ielts CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE IF NOT EXISTS ielts_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 php artisan migrate
 php artisan db:seed
 php artisan storage:link
@@ -359,7 +373,7 @@ php artisan view:cache
 php artisan storage:link
 ```
 
-Before going live, also set `APP_ENV=production`, `APP_DEBUG=false`, a real `APP_KEY`, HTTPS-only cookies (`SESSION_SECURE_COOKIE=true`), the production origins, and keep `PAYMENTS_TEST_PROVIDER_ENABLED=false`. Run a queue worker under a process supervisor and a scheduler (`php artisan schedule:run` every minute) so mail and `entitlements:expire` work. The full checklist and every environment variable are in `docs/RUNBOOK.md`; the findings that affect deployment are in `docs/qa/security-review.md`.
+Before going live, also set `APP_ENV=production`, `APP_DEBUG=false`, a real `APP_KEY`, HTTPS-only cookies (`SESSION_SECURE_COOKIE=true`), the production origins, and keep `PAYMENTS_TEST_PROVIDER_ENABLED=false`. Run a queue worker under a process supervisor and a scheduler (`php artisan schedule:run` every minute) so mail and `entitlements:expire` work. The full checklist and every environment variable are in `docs/operations/RUNBOOK.md`; the findings that affect deployment are in `docs/qa/security-review.md`.
 
 ## Tests
 
@@ -373,7 +387,7 @@ Before going live, also set `APP_ENV=production`, `APP_DEBUG=false`, a real `APP
 | Frontend production build | `npm run build` in `frontend/` |
 | End to end (Playwright) | see below |
 
-Never point tests at a database you care about. The backend tests use their own test database configuration (`phpunit.xml`).
+Never point tests at a database you care about. The backend tests use their own MySQL database `ielts_testing` (`phpunit.xml`, created by the setup script); MySQL must be running. Credentials come from `backend/.env`.
 
 ### End-to-end tests
 
@@ -386,7 +400,7 @@ npx playwright test                       # all specs
 npx playwright test sprint3-auth.spec.ts  # one spec
 ```
 
-The config runs one worker with Microsoft Edge (`channel: 'msedge'`). The Sprint 3 specs use `e2e/s3-helpers.ts`, which reads `QA_DIR` and `DB_DATABASE` from the environment (an isolated QA copy of the database); read that file before running them. The e2e specs only cover Sprints 1 to 3 and the health check; there are no Sprint 4 or 5 (commerce, admin) browser specs yet. Because the API throttles to 60 requests per minute per IP, long runs can see 429 responses.
+The config runs one worker with Microsoft Edge (`channel: 'msedge'`). The Sprint 6 specs (`s6-*.spec.ts`) use `e2e/s3-helpers.ts` and `e2e/s6-lib.ts`; the helpers read `QA_DIR` and `DB_DATABASE` from the environment (an isolated QA copy of the database, guarded to paths containing `qa_s6`); read them before running. The QA environment scripts (`qa-env*.sh`) currently assume Windows paths. The specs cover the health check, Sprints 1 to 3, and Sprint 6 commerce, admin, authorization matrix, production guard and visual checks. Because the API throttles to 60 requests per minute per IP, long runs can see 429 responses.
 
 ## Demo data and the admin account
 
@@ -397,14 +411,17 @@ The config runs one worker with Microsoft Edge (`channel: 'msedge'`). The Sprint
 
 ## The agent team and workflow
 
-Defined in `.claude/agents/`:
+The Claude Code Main Session coordinates the work (see `CLAUDE.md`); there is no separate orchestrator agent. Specialist agents are defined in `.claude/agents/`:
 
-| Agent | Owns |
+| Agent | Responsibility |
 |---|---|
-| project-manager | `docs/` plans, task files, the API contract draft |
-| ui-ux-designer | `docs/design/` |
-| backend-developer | `backend/` and `docs/api-contract.md` |
-| frontend-developer | `frontend/` |
-| qa-engineer | `e2e/`, test files, `docs/qa/` |
+| product-analyst | Product requirements and feature specs (`docs/product/`, `docs/features/`) |
+| architect | Architecture and ADRs (`docs/architecture/`, `docs/decisions/`) |
+| ui-ux-designer | UX and design system (`docs/design-system/`) |
+| frontend-engineer | React implementation (`frontend/`) |
+| backend-engineer | Laravel API (`backend/`, `docs/api/API_CONTRACT.md`) |
+| database-engineer | Schema and migrations (`docs/database/SCHEMA.md`) |
+| qa-engineer | Tests and QA reports (`backend/tests`, frontend tests, `e2e/`, `docs/qa/`) |
+| code-reviewer, security-reviewer, architecture-reviewer | Read-only independent reviews |
 
-Workflow per sprint: PM plan and contract, then UX and backend in parallel, then frontend, then QA on real servers, then a fix pass and QA re-verification, then a sprint report. Agents work in parallel only when their owned paths do not overlap. Migrations are additive only (no `migrate:fresh`, rollback or wipe). Agents never read `.env` files. Sprints 1 to 6 are described in `docs/DEVELOPMENT_ROADMAP.md`.
+Shared rules live in `.claude/rules/`, reusable workflows in `.claude/skills/`, and the session context in `.claude/context/`. Migrations are forward-only (no `migrate:fresh`, rollback or wipe). Agents never read `.env` files.

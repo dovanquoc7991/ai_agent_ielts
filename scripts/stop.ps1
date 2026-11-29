@@ -28,14 +28,15 @@ Write-Step 'Stopping the dev servers of this project'
 $stopped = 0
 
 # 1) Windows opened by start.ps1 (taskkill /T also closes the child servers).
-if (Test-Path $PidFile) {
+foreach ($file in $PidFile, $LegacyPidFile) {
+    if (-not (Test-Path $file)) { continue }
     try {
-        $ids = @(Get-Content $PidFile -Raw | ConvertFrom-Json)
+        $ids = @(Get-Content $file -Raw | ConvertFrom-Json)
         foreach ($id in $ids) {
-            if (Stop-Tree ([int]$id)) { $stopped++ }
+            if (Stop-Tree ([int]$id)) { $stopped++; Write-Ok "Stopped window (pid $id)" }
         }
     } catch { }
-    Remove-Item $PidFile -Force -ErrorAction SilentlyContinue
+    Remove-Item $file -Force -ErrorAction SilentlyContinue
 }
 
 # 2) Leftover listeners on the ports, but ONLY if the command line points into this project.

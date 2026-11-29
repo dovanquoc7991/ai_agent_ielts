@@ -268,7 +268,11 @@ describe('mapCheckoutError (branches on top-level reason, never on message)', ()
   it('network and timeout mean unknown outcome; 403 means the verification gate; 422 maps fields', () => {
     expect(mapCheckoutError(new ApiError({ message: 'x', code: 'network_error', status: 0 }), ctx).alert?.viewOrders).toBe(true)
     expect(mapCheckoutError(new ApiError({ message: 'x', code: 'timeout', status: 0 }), ctx).alert?.tone).toBe('warning')
-    expect(mapCheckoutError(new ApiError({ message: 'x', code: 'forbidden', status: 403 }), ctx).needsVerification).toBe(true)
+    const forbidden = new ApiError({ message: 'x', code: 'forbidden', status: 403, requestId: 'req-1' })
+    expect(mapCheckoutError(forbidden, { ...ctx, emailVerified: false }).needsVerification).toBe(true)
+    const other = mapCheckoutError(forbidden, { ...ctx, emailVerified: true })
+    expect(other.needsVerification).toBeUndefined()
+    expect(other.alert).toMatchObject({ tone: 'error', text: 'x', requestId: 'req-1' })
     const r = mapCheckoutError(
       new ApiError({ message: 'x', code: 'validation_failed', status: 422, errors: { payment_method: ['Pick one'] } }),
       ctx,
@@ -290,5 +294,118 @@ describe('idempotency key storage', () => {
     clearIdempotencyKey()
     expect(window.sessionStorage.getItem('checkout-key')).toBeNull()
     expect(getIdempotencyKey(fp)).not.toBe(k3)
+  })
+})
+
+describe('checkout while a guest-cart merge is pending (F2)', () => {
+  /** Holds POST /cart/merge until the returned release() is called with a reply. */
+  function holdMerge(server: ReturnType<typeof base>) {
+    const inner = server.fn
+    const releases: ((r: Response) => void)[] = []
+    vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+      const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
+      if (url.pathname === '/api/v1/cart/merge' && init?.method === 'POST') {
+        server.calls.push({ method: 'POST', path: url.pathname, body: JSON.parse(String(init.body)), headers: {} })
+        return new Promise<Response>((resolve) => releases.push(resolve))
+      }
+      return inner(input, init)
+    })
+    return releases
+  }
+  const mergeCount = (server: ReturnType<typeof base>) => server.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/cart/merge').length
+
+  it('shows the loading skeleton (not the empty state) and no Place order while merging', async () => {
+    window.localStorage.setItem('cart.v1', JSON.stringify({ v: 1, items: [{ package_id: 1, slug: 'api-pack', quantity: 1 }] }))
+    const server = base({ 'GET /api/v1/cart': cartBody({ items: [] }) })
+    const releases = holdMerge(server)
+    const { queryClient } = renderApp('/checkout')
+    await waitFor(() => expect(mergeCount(server)).toBe(1))
+    // The (still empty) server cart has loaded, yet the page keeps loading.
+    await waitFor(() => expect(queryClient.getQueryData(['cart', 'server'])).toBeTruthy())
+    expect(await screen.findByText('Loading checkout...')).toBeInTheDocument()
+    expect(screen.queryByText('Your cart is empty')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Place order/ })).toBeNull()
+    // Settle the merge so nothing dangles after the test.
+    releases[0](Response.json({ data: makeCart(), adjusted: [], dropped: [] }))
+    expect(await screen.findByRole('button', { name: /^Place order/ })).toBeInTheDocument()
+  })
+
+  it('after a merge failure: error alert with Try again (retries the merge) and Place order stays unavailable', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('cart.v1', JSON.stringify({ v: 1, items: [{ package_id: 1, slug: 'api-pack', quantity: 1 }] }))
+    const server = base()
+    const releases = holdMerge(server)
+    renderApp('/checkout')
+    await waitFor(() => expect(mergeCount(server)).toBe(1))
+    releases[0](Response.json({ message: 'x', code: 'server_error' }, { status: 500 }))
+
+    expect(await screen.findByText("We couldn't add the items from before you logged in")).toBeInTheDocument()
+    const btn = await submitButton()
+    expect(btn).toHaveAttribute('aria-disabled', 'true')
+    await acceptTerms(user)
+    await user.click(btn)
+    expect(server.count('POST', '/api/v1/checkout')).toBe(0)
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(mergeCount(server)).toBe(2))
+    releases[1](Response.json({ data: makeCart(), adjusted: [], dropped: [] }))
+    await waitFor(() => expect(screen.queryByText("We couldn't add the items from before you logged in")).toBeNull())
+    expect(window.localStorage.getItem('cart.v1')).toBeNull()
+    await waitFor(async () => expect(await submitButton()).not.toHaveAttribute('aria-disabled'))
+  })
+
+  it('if another tab already merged (cart.v1 gone), Try again lifts the gate without a new merge', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('cart.v1', JSON.stringify({ v: 1, items: [{ package_id: 1, slug: 'api-pack', quantity: 1 }] }))
+    const server = base()
+    const releases = holdMerge(server)
+    renderApp('/checkout')
+    await waitFor(() => expect(mergeCount(server)).toBe(1))
+    releases[0](Response.json({ message: 'x', code: 'server_error' }, { status: 500 }))
+    expect(await screen.findByText("We couldn't add the items from before you logged in")).toBeInTheDocument()
+
+    window.localStorage.removeItem('cart.v1')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText("We couldn't add the items from before you logged in")).toBeNull())
+    expect(mergeCount(server)).toBe(1)
+    await waitFor(async () => expect(await submitButton()).not.toHaveAttribute('aria-disabled'))
+  })
+
+  it('Discard these items removes cart.v1 and lets the user check out the server cart', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('cart.v1', JSON.stringify({ v: 1, items: [{ package_id: 1, slug: 'api-pack', quantity: 1 }] }))
+    const server = base()
+    const releases = holdMerge(server)
+    renderApp('/checkout')
+    await waitFor(() => expect(mergeCount(server)).toBe(1))
+    releases[0](Response.json({ message: 'x', code: 'server_error' }, { status: 500 }))
+    expect(await screen.findByText("We couldn't add the items from before you logged in")).toBeInTheDocument()
+    expect(await submitButton()).toHaveAttribute('aria-disabled', 'true')
+
+    await user.click(screen.getByRole('button', { name: 'Discard these items' }))
+    await waitFor(() => expect(screen.queryByText("We couldn't add the items from before you logged in")).toBeNull())
+    expect(window.localStorage.getItem('cart.v1')).toBeNull()
+    expect(mergeCount(server)).toBe(1)
+    await waitFor(async () => expect(await submitButton()).not.toHaveAttribute('aria-disabled'))
+  })
+})
+
+describe('checkout 403 for a verified user (F8)', () => {
+  it('shows the server message and request id, not the verify-email message, and re-syncs the account', async () => {
+    const user = userEvent.setup()
+    const server = base({
+      'POST /api/v1/checkout': {
+        status: 403,
+        body: { message: 'Your account is suspended.', code: 'forbidden', request_id: 'req-403-abc' },
+      },
+    })
+    renderApp('/checkout')
+    await acceptTerms(user)
+    const meBefore = server.count('GET', '/api/v1/me')
+    await user.click(await submitButton())
+    expect(await screen.findByText(/Your account is suspended\./)).toBeInTheDocument()
+    expect(screen.getByText(/Reference: req-403-abc/)).toBeInTheDocument()
+    expect(screen.queryByText('Verify your email to place your order.')).toBeNull()
+    await waitFor(() => expect(server.count('GET', '/api/v1/me')).toBeGreaterThan(meBefore))
   })
 })

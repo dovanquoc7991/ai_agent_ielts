@@ -28,7 +28,8 @@ class PaymentConfirmationController extends Controller
 
         $payment = Payment::query()->where('public_id', $publicId)->firstOrFail();
         $provider = $registry->find($payment->provider);
-        if (! $provider || ! $provider->allowsAdminConfirmation() || ($provider->isTest() && app()->environment('production'))) {
+        if (! $provider || ! $provider->allowsAdminConfirmation()
+            || ($provider->isTest() && (app()->environment('production') || ! $provider->isEnabled()))) {
             throw ApiProblemException::conflict('not_confirmable', 'This payment cannot be confirmed manually.');
         }
 

@@ -104,6 +104,11 @@ class PackageRequest extends AdminRequest
         if (($vv === null) !== ($vu === null)) {
             $e['validity_value'] = 'validity_value and validity_unit must be set together.';
         }
+        // Entitlement dates are MySQL TIMESTAMP columns (limit 2038-01-19); keep validities well below that.
+        $maxValidity = ['DAY' => 3650, 'MONTH' => 120, 'YEAR' => 10][is_string($vu) ? $vu : ''] ?? null;
+        if ($vv !== null && $maxValidity !== null && (int) $vv > $maxValidity) {
+            $e['validity_value'] = "validity_value can be at most {$maxValidity} for the {$vu} unit.";
+        }
         if (($m['status'] ?? 'DRAFT') === 'ACTIVE' && $price < 1) {
             $e['price_amount'] = 'An ACTIVE package needs a price above 0.';
         }

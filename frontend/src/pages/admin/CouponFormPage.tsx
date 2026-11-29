@@ -37,6 +37,15 @@ const toLocalInput = (iso: string | null) => {
 }
 const toIso = (local: string) => (local ? new Date(local).toISOString() : null)
 
+// Server rules: dates after_or_equal:1970-01-02 and before:2038-01-19 (TIMESTAMP columns); limits are unsigned INT.
+const MIN_DATE = Date.parse('1970-01-02T00:00:00Z')
+const END_DATE = Date.parse('2038-01-19T00:00:00Z')
+const MAX_USAGE_LIMIT = 4294967295
+const inDateRange = (local: string) => {
+  const t = new Date(local).getTime()
+  return !Number.isNaN(t) && t >= MIN_DATE && t < END_DATE
+}
+
 function initialValues(c: AdminCoupon | null, currency: string): Values {
   if (!c) {
     return { code: '', description: '', type: 'PERCENT', value: '', starts_at: '', ends_at: '', usage_limit_total: '', usage_limit_per_user: '', is_active: true }
@@ -64,9 +73,13 @@ function validate(v: Values, currency: string): Record<string, string> {
     const m = toMinor(v.value, currency)
     if (m === null || m < 1) e.value = 'Enter an amount above 0.'
   }
-  if (v.starts_at && v.ends_at && v.ends_at <= v.starts_at) e.ends_at = 'End must be after the start.'
+  for (const k of ['starts_at', 'ends_at'] as const) {
+    if (v[k] && !inDateRange(v[k])) e[k] = 'Enter a date between 2 Jan 1970 and 18 Jan 2038.'
+  }
+  if (!e.starts_at && !e.ends_at && v.starts_at && v.ends_at && v.ends_at <= v.starts_at) e.ends_at = 'End must be after the start.'
   for (const k of ['usage_limit_total', 'usage_limit_per_user'] as const) {
-    if (v[k].trim() !== '' && (!/^\d+$/.test(v[k].trim()) || Number(v[k]) < 1)) e[k] = 'Enter a whole number of at least 1.'
+    const n = Number(v[k])
+    if (v[k].trim() !== '' && (!/^\d+$/.test(v[k].trim()) || n < 1 || n > MAX_USAGE_LIMIT)) e[k] = `Enter a whole number from 1 to ${MAX_USAGE_LIMIT}.`
   }
   return e
 }
@@ -81,6 +94,8 @@ function CouponForm({ coupon, currency }: { coupon: AdminCoupon | null; currency
   const dirty = JSON.stringify(v) !== JSON.stringify(initial)
   const guard = useUnsavedChangesGuard(dirty)
   const used = (coupon?.usage.times_redeemed ?? 0) > 0
+  // The server clears max_discount_amount when a coupon becomes FIXED.
+  const dropsCap = coupon?.discount_type === 'PERCENT' && coupon.max_discount_amount !== null && v.type === 'FIXED'
 
   const set = <K extends keyof Values>(k: K, val: Values[K]) => {
     setServer((s) => ({ ...s, [k]: '' }))
@@ -93,8 +108,11 @@ function CouponForm({ coupon, currency }: { coupon: AdminCoupon | null; currency
     {
       success: coupon ? 'Changes saved.' : 'Coupon created.',
       onSuccess: (saved) => {
-        guard.allowNext()
-        if (!coupon) navigate(`/admin/coupons/${saved.id}`, { replace: true })
+        // Edits remount the form from the refetched coupon (key includes updated_at).
+        if (!coupon) {
+          guard.allowNext()
+          navigate(`/admin/coupons/${saved.id}`, { replace: true })
+        }
       },
       onError: (err) => {
         const f = fieldErrors(err)
@@ -164,6 +182,7 @@ function CouponForm({ coupon, currency }: { coupon: AdminCoupon | null; currency
             inputMode="decimal"
             value={v.value}
             error={errors.value}
+            hint={dropsCap ? 'Fixed amount coupons have no maximum discount, so the current cap will be removed.' : undefined}
             rightSlot={<span>{v.type === 'PERCENT' ? '%' : currency}</span>}
             onChange={(e) => set('value', e.target.value)}
           />
@@ -247,7 +266,7 @@ export default function AdminCouponFormPage() {
   return (
     <>
       <AdminSeo title={id ? 'Edit coupon' : 'Create coupon'} />
-      <CouponForm key={query.data ? `${query.data.id}-${query.data.usage.times_redeemed}-${query.data.state}-${currency}` : `new-${currency}`} coupon={query.data ?? null} currency={currency} />
+      <CouponForm key={query.data ? `${query.data.id}-${query.data.updated_at}-${query.data.usage.times_redeemed}-${query.data.state}-${currency}` : `new-${currency}`} coupon={query.data ?? null} currency={currency} />
     </>
   )
 }

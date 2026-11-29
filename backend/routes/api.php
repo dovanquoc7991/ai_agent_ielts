@@ -72,7 +72,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:reset');
         Route::post('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
             ->middleware(['signed:relative', 'throttle:verification'])
-            ->whereNumber('id')->where('hash', '[a-f0-9]{40}')
+            ->where('id', '[0-9]{1,18}')->where('hash', '[a-f0-9]{40}')
             ->name('verification.verify');
         Route::post('/email/resend', [EmailVerificationController::class, 'resend'])
             ->middleware(['auth:sanctum', 'account.active', 'throttle:resend']);
@@ -102,8 +102,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/', [CartController::class, 'show']);
             Route::delete('/', [CartController::class, 'clear'])->middleware('throttle:cart-write');
             Route::post('/items', [CartController::class, 'addItem'])->middleware('throttle:cart-write');
-            Route::patch('/items/{item}', [CartController::class, 'updateItem'])->whereNumber('item')->middleware('throttle:cart-write');
-            Route::delete('/items/{item}', [CartController::class, 'removeItem'])->whereNumber('item')->middleware('throttle:cart-write');
+            Route::patch('/items/{item}', [CartController::class, 'updateItem'])->where('item', '[0-9]{1,18}')->middleware('throttle:cart-write');
+            Route::delete('/items/{item}', [CartController::class, 'removeItem'])->where('item', '[0-9]{1,18}')->middleware('throttle:cart-write');
             Route::post('/merge', [CartController::class, 'merge'])->middleware('throttle:cart-write');
             Route::post('/coupon', [CartController::class, 'applyCoupon'])->middleware('throttle:coupon');
             Route::delete('/coupon', [CartController::class, 'removeCoupon'])->middleware('throttle:cart-write');
@@ -127,15 +127,15 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/packages', [AdminPackageController::class, 'index'])->defaults('resource', 'packages');
             Route::post('/packages', [AdminPackageController::class, 'store'])->middleware($w);
-            Route::get('/packages/{id}', [AdminPackageController::class, 'show'])->whereNumber('id');
-            Route::match(['put', 'patch'], '/packages/{id}', [AdminPackageController::class, 'update'])->whereNumber('id')->middleware($w);
-            Route::delete('/packages/{id}', [AdminPackageController::class, 'archive'])->whereNumber('id')->middleware($w);
-            Route::post('/packages/{id}/restore', [AdminPackageController::class, 'restore'])->whereNumber('id')->middleware($w);
+            Route::get('/packages/{id}', [AdminPackageController::class, 'show'])->where('id', '[0-9]{1,18}');
+            Route::match(['put', 'patch'], '/packages/{id}', [AdminPackageController::class, 'update'])->where('id', '[0-9]{1,18}')->middleware($w);
+            Route::delete('/packages/{id}', [AdminPackageController::class, 'archive'])->where('id', '[0-9]{1,18}')->middleware($w);
+            Route::post('/packages/{id}/restore', [AdminPackageController::class, 'restore'])->where('id', '[0-9]{1,18}')->middleware($w);
 
             Route::get('/users', [AdminUserController::class, 'index'])->defaults('resource', 'users');
-            Route::get('/users/{id}', [AdminUserController::class, 'show'])->whereNumber('id');
-            Route::patch('/users/{id}/status', [AdminUserController::class, 'status'])->whereNumber('id')->defaults('change', 'status')->middleware($w);
-            Route::patch('/users/{id}/role', [AdminUserController::class, 'role'])->whereNumber('id')->defaults('change', 'role')->middleware('throttle:admin-sensitive');
+            Route::get('/users/{id}', [AdminUserController::class, 'show'])->where('id', '[0-9]{1,18}');
+            Route::patch('/users/{id}/status', [AdminUserController::class, 'status'])->where('id', '[0-9]{1,18}')->defaults('change', 'status')->middleware($w);
+            Route::patch('/users/{id}/role', [AdminUserController::class, 'role'])->where('id', '[0-9]{1,18}')->defaults('change', 'role')->middleware('throttle:admin-sensitive');
 
             Route::get('/orders', [AdminOrderController::class, 'index'])->defaults('resource', 'orders');
             Route::get('/orders/{publicId}', [AdminOrderController::class, 'show'])->where('publicId', $ulid);
@@ -149,9 +149,9 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/coupons', [AdminCouponController::class, 'index'])->defaults('resource', 'coupons');
             Route::post('/coupons', [AdminCouponController::class, 'store'])->middleware($w);
-            Route::get('/coupons/{id}', [AdminCouponController::class, 'show'])->whereNumber('id');
-            Route::match(['put', 'patch'], '/coupons/{id}', [AdminCouponController::class, 'update'])->whereNumber('id')->middleware($w);
-            Route::delete('/coupons/{id}', [AdminCouponController::class, 'destroy'])->whereNumber('id')->middleware($w);
+            Route::get('/coupons/{id}', [AdminCouponController::class, 'show'])->where('id', '[0-9]{1,18}');
+            Route::match(['put', 'patch'], '/coupons/{id}', [AdminCouponController::class, 'update'])->where('id', '[0-9]{1,18}')->middleware($w);
+            Route::delete('/coupons/{id}', [AdminCouponController::class, 'destroy'])->where('id', '[0-9]{1,18}')->middleware($w);
 
             // Static segments first: `logo` must never be captured by `{key}`.
             Route::post('/settings/logo', [AdminSettingsController::class, 'uploadLogo'])->middleware('throttle:admin-upload');
@@ -165,17 +165,17 @@ Route::prefix('v1')->group(function () {
             Route::get('/faqs', [AdminFaqController::class, 'index'])->defaults('resource', 'faqs');
             Route::post('/faqs', [AdminFaqController::class, 'store'])->middleware($w);
             Route::post('/faqs/reorder', [AdminFaqController::class, 'reorder'])->defaults('faq_action', 'reorder')->middleware($w);
-            Route::get('/faqs/{id}', [AdminFaqController::class, 'show'])->whereNumber('id');
-            Route::match(['put', 'patch'], '/faqs/{id}', [AdminFaqController::class, 'update'])->whereNumber('id')->middleware($w);
-            Route::delete('/faqs/{id}', [AdminFaqController::class, 'destroy'])->whereNumber('id')->middleware($w);
+            Route::get('/faqs/{id}', [AdminFaqController::class, 'show'])->where('id', '[0-9]{1,18}');
+            Route::match(['put', 'patch'], '/faqs/{id}', [AdminFaqController::class, 'update'])->where('id', '[0-9]{1,18}')->middleware($w);
+            Route::delete('/faqs/{id}', [AdminFaqController::class, 'destroy'])->where('id', '[0-9]{1,18}')->middleware($w);
 
             Route::get('/contact-messages', [AdminContactMessageController::class, 'index'])->defaults('resource', 'contact');
-            Route::get('/contact-messages/{id}', [AdminContactMessageController::class, 'show'])->whereNumber('id');
-            Route::patch('/contact-messages/{id}', [AdminContactMessageController::class, 'update'])->whereNumber('id')->middleware($w);
+            Route::get('/contact-messages/{id}', [AdminContactMessageController::class, 'show'])->where('id', '[0-9]{1,18}');
+            Route::patch('/contact-messages/{id}', [AdminContactMessageController::class, 'update'])->where('id', '[0-9]{1,18}')->middleware($w);
 
             // Read-only on purpose: no write route exists for the audit trail.
             Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->defaults('resource', 'audit');
-            Route::get('/audit-logs/{id}', [AdminAuditLogController::class, 'show'])->whereNumber('id');
+            Route::get('/audit-logs/{id}', [AdminAuditLogController::class, 'show'])->where('id', '[0-9]{1,18}');
         });
     });
 });

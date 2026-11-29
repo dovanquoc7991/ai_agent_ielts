@@ -281,3 +281,10 @@
   color: var(--error);
   font-size: var(--fs-sm);
 }
+
+.merge-alert__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

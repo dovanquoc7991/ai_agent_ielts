@@ -81,16 +81,22 @@ class CouponController extends Controller
     {
         $coupon = CouponCode::query()->findOrFail($id);
         $data = $request->validated();
+        // Decided on the admin's input, before any server-side adjustment below.
+        $toggleOnly = array_keys($data) === ['is_active'];
+        // A cap only applies to percent coupons: switching to FIXED must not keep the old stored cap.
+        if (($data['discount_type'] ?? $coupon->discount_type?->value) === 'FIXED' && $coupon->max_discount_amount !== null) {
+            $data['max_discount_amount'] = null;
+        }
         if (isset($data['code']) && $data['code'] !== $coupon->code && $coupon->redemptions()->exists()) {
             throw ApiProblemException::conflict('coupon_redeemed', 'The code of a redeemed coupon cannot change. Disable it and create a new one.');
         }
 
-        DB::transaction(function () use ($coupon, $data, $request) {
+        DB::transaction(function () use ($coupon, $data, $request, $toggleOnly) {
             $before = $this->snap($coupon);
             $coupon->fill($data)->save();
             $coupon->refresh();
             AuditLogger::recordFor(
-                ($data === ['is_active' => $coupon->is_active]) ? ($coupon->is_active ? 'coupon.enabled' : 'coupon.disabled') : 'coupon.updated',
+                $toggleOnly ? ($coupon->is_active ? 'coupon.enabled' : 'coupon.disabled') : 'coupon.updated',
                 $coupon, $request->user(), $this->snap($coupon), $before, $request,
             );
         });

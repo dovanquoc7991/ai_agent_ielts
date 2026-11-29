@@ -247,6 +247,8 @@ export interface AdminCoupon {
     total_discount_amount: number
     redemptions_total: number
   }
+  created_at: string | null
+  updated_at: string | null
 }
 
 export interface AdminCouponBody {
@@ -320,8 +322,14 @@ export interface AdminFaqBody {
   is_active?: boolean
 }
 
-export const listAdminFaqs = (params: AdminParams, signal?: AbortSignal) =>
-  api.get<{ data: AdminFaq[] }>(`${A}/faqs`, { query: { per_page: 50, ...params }, signal })
+/** Every FAQ matching `params` (all pages at the server max of 50), so reordering sees the whole scope. */
+export async function listAdminFaqs(params: AdminParams, signal?: AbortSignal): Promise<{ data: AdminFaq[] }> {
+  const get = (page: number) => api.get<Paginated<AdminFaq>>(`${A}/faqs`, { query: { ...params, per_page: 50, page }, signal })
+  const first = await get(1)
+  const data = [...first.data]
+  for (let page = 2; page <= (first.meta?.last_page ?? 1); page++) data.push(...(await get(page)).data)
+  return { data }
+}
 export const createAdminFaq = (body: AdminFaqBody) => api.post<{ data: AdminFaq }>(`${A}/faqs`, body)
 export const updateAdminFaq = (id: number, body: AdminFaqBody) => api.patch<{ data: AdminFaq }>(`${A}/faqs/${seg(id)}`, body)
 export const deleteAdminFaq = (id: number) => api.delete<void>(`${A}/faqs/${seg(id)}`)

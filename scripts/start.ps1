@@ -7,6 +7,10 @@
 .PARAMETER BindHost  Host to bind.         Default 127.0.0.1 (open the site on THIS host, not localhost)
 .PARAMETER Queue     Also start a queue worker instead of sending mail synchronously.
 .PARAMETER NoBrowser Do not open the browser.
+.PARAMETER NoSync    Skip the composer/npm install checks and migrations.
+
+  Before starting it checks MySQL, installs dependencies when composer.lock / package-lock.json changed,
+  clears stale Laravel caches and runs new migrations. Close the two windows or run scripts\stop.cmd to stop.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\start.ps1
@@ -17,7 +21,8 @@ param(
     [int]$WebPort = 5173,
     [string]$BindHost = '127.0.0.1',
     [switch]$Queue,
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [switch]$NoSync
 )
 
 $ErrorActionPreference = 'Stop'
@@ -33,14 +38,17 @@ function Start-DevWindow([string]$title, [string]$workDir, [string]$commands) {
 }
 
 try {
-    Write-Step 'Checking the project'
-    foreach ($t in 'php', 'node', 'npm') {
+    Write-Step 'Preparing the project'
+    foreach ($t in 'php', 'composer', 'node', 'npm') {
         if (-not (Test-Tool $t)) { throw "$t not found. Install it, or run scripts\setup.ps1 for guidance." }
     }
-    if (-not (Test-Path (Join-Path $BackendDir 'vendor\autoload.php'))) { throw 'backend\vendor is missing. Run scripts\setup.ps1 first.' }
-    if (-not (Test-Path (Join-Path $BackendDir '.env'))) { throw 'backend\.env is missing. Run scripts\setup.ps1 first.' }
-    if (-not (Test-Path (Join-Path $FrontendDir 'node_modules'))) { throw 'frontend\node_modules is missing. Run scripts\setup.ps1 first.' }
-    Write-Ok 'Dependencies and .env found'
+    if ($ApiPort -eq $WebPort) { throw '-ApiPort and -WebPort must differ.' }
+    if (Test-Path $PidFile) {
+        $alive = @(Get-Content $PidFile -Raw | ConvertFrom-Json) | Where-Object { Get-Process -Id ([int]$_) -ErrorAction SilentlyContinue }
+        if ($alive) { throw 'The dev servers are already running. Stop them first with scripts\stop.cmd.' }
+    }
+    Initialize-MySql
+    if ($NoSync) { Write-Warn 'Skipped dependency and migration checks (-NoSync)' } else { Sync-Dependencies; Update-Backend }
 
     foreach ($port in $ApiPort, $WebPort) {
         if (-not (Test-PortFree $port)) {

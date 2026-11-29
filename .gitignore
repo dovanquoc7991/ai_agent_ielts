@@ -1,0 +1,64 @@
+# Repository-wide ignores. Each app (backend/, frontend/, e2e/) also has its own .gitignore.
+# Rule of thumb: commit source, lockfiles and *.example files; never commit dependencies,
+# build output, logs, local databases, secrets or personal editor/agent settings.
+
+# --- OS files ---
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# --- Editors and IDEs (personal settings) ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.code-workspace
+.fleet/
+.zed/
+.cursor/
+.codex/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+
+# --- Secrets and local environment (keep *.example files) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+auth.json
+
+# --- Dependencies and build output anywhere ---
+node_modules/
+vendor/
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+.cache/
+.eslintcache
+.npm/
+
+# --- Logs, temp files, local databases ---
+*.log
+/logs/
+/tmp/
+*.tmp
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.db
+
+# --- Claude Code: personal settings stay local; shared settings (.claude/settings.json) are committed ---
+.claude/settings.local.json
+CLAUDE.local.md
+
+# --- Stray npm lockfile at the repository root (there is no root package.json) ---
+/package-lock.json

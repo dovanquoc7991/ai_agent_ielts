@@ -2,11 +2,13 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api'
-import { makeUser, mockServer, setXsrfCookie } from '../../test/authHelpers'
+import { makeUser, mockServer, renderRoutes, setXsrfCookie } from '../../test/authHelpers'
 import { cartBody, cartItem, makeCart, manualMethod, money, testMethod } from '../../test/commerceHelpers'
 import { makePackage, polyfillDialog } from '../../test/helpers'
 import { renderApp } from '../../test/renderApp'
+import { useAuth } from '../auth/authContext'
 import { resetThrottlesForTests } from '../auth/throttle'
+import { useCart } from './cartContext'
 import { CouponForm, couponErrorText } from './CouponForm'
 import { QuantityStepper } from './QuantityStepper'
 import { GUEST_CART_KEY, readGuestCart, writeGuestCart } from './guestCart'
@@ -355,6 +357,135 @@ describe('merge at login', () => {
     renderApp('/cart')
     expect(await screen.findByText("We couldn't save your cart to your account. We'll try again.")).toBeInTheDocument()
     expect(readGuestCart()).toHaveLength(1)
-    expect(screen.getByText('Items from before you logged in are still being added.')).toBeInTheDocument()
+  })
+
+  it('after a merge failure /cart shows the error alert with Try again, not the "still being added" note', async () => {
+    const user = userEvent.setup()
+    writeGuestCart([{ package_id: 1, slug: 'api-pack', quantity: 1 }])
+    const server = mockServer({
+      ...me,
+      'GET /api/v1/cart': cartBody(),
+      'POST /api/v1/cart/merge': { status: 500, body: { message: 'x', code: 'server_error' } },
+      'GET /api/v1/payment-methods': { body: { data: [manualMethod] } },
+    })
+    renderApp('/cart')
+    expect(await screen.findByText("We couldn't add the items from before you logged in")).toBeInTheDocument()
+    expect(screen.queryByText('Items from before you logged in are still being added.')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(server.count('POST', '/api/v1/cart/merge')).toBe(2))
+  })
+
+  it('Discard these items on /cart removes cart.v1 and clears the failure', async () => {
+    const user = userEvent.setup()
+    writeGuestCart([{ package_id: 1, slug: 'api-pack', quantity: 1 }])
+    const server = mockServer({
+      ...me,
+      'GET /api/v1/cart': cartBody(),
+      'POST /api/v1/cart/merge': { status: 500, body: { message: 'x', code: 'server_error' } },
+      'GET /api/v1/payment-methods': { body: { data: [manualMethod] } },
+    })
+    renderApp('/cart')
+    expect(await screen.findByText("We couldn't add the items from before you logged in")).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Discard these items' }))
+    await waitFor(() => expect(screen.queryByText("We couldn't add the items from before you logged in")).toBeNull())
+    expect(window.localStorage.getItem(GUEST_CART_KEY)).toBeNull()
+    expect(server.count('POST', '/api/v1/cart/merge')).toBe(1)
+  })
+
+  it('a merge failure does not survive logout: logging back in with an empty guest cart is not gated', async () => {
+    const user = userEvent.setup()
+    writeGuestCart([{ package_id: 1, slug: 'api-pack', quantity: 1 }])
+    const server = mockServer({
+      'GET /api/v1/auth/session': { body: { data: makeUser() } },
+      'GET /api/v1/cart': cartBody(),
+      'POST /api/v1/cart/merge': { status: 500, body: { message: 'x', code: 'server_error' } },
+      'POST /api/v1/auth/logout': { status: 204 },
+      'POST /api/v1/auth/login': { body: { data: makeUser() } },
+    })
+    function Probe() {
+      const { status, login, logout } = useAuth()
+      const cart = useCart()
+      return (
+        <>
+          <p>auth:{status}</p>
+          <p>{cart.mergePending ? 'gated' : 'open'}</p>
+          <button type="button" onClick={() => void logout()}>
+            logout
+          </button>
+          <button type="button" onClick={() => void login({ email: 'ann@example.test', password: 'secret-pass-1' })}>
+            login
+          </button>
+        </>
+      )
+    }
+    renderRoutes([{ path: 'probe', element: <Probe /> }], '/probe')
+    await waitFor(() => expect(server.count('POST', '/api/v1/cart/merge')).toBe(1))
+    expect(await screen.findByText('gated')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'logout' }))
+    expect(await screen.findByText('auth:guest')).toBeInTheDocument()
+    // The guest empties the cart before logging back in.
+    writeGuestCart([])
+    await user.click(screen.getByRole('button', { name: 'login' }))
+    expect(await screen.findByText('auth:authenticated')).toBeInTheDocument()
+    expect(await screen.findByText('open')).toBeInTheDocument()
+    expect(server.count('POST', '/api/v1/cart/merge')).toBe(1)
+  })
+})
+
+describe('remove with Undo: each toast restores its own line (F4)', () => {
+  it('remove A, remove B, Undo on A restores A (not B); Undo on B still restores B', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      writeGuestCart([
+        { package_id: 1, slug: 'api-pack', quantity: 3 },
+        { package_id: 2, slug: 'monthly', quantity: 1 },
+      ])
+      mockServer({
+        'GET /api/v1/packages/api-pack': pkgReply({ max_quantity_per_order: 5 }),
+        'GET /api/v1/packages/monthly': pkgReply({ id: 2, slug: 'monthly', name: 'Monthly Plan', type: 'MONTHLY', max_quantity_per_order: null }),
+      })
+      renderApp('/cart')
+      await user.click(await screen.findByRole('button', { name: 'Remove API Pack from cart' }))
+      await user.click(await screen.findByRole('button', { name: 'Remove Monthly Plan from cart' }))
+      expect(await screen.findByText('Your cart is empty')).toBeInTheDocument()
+
+      const toastFor = (text: string) => screen.getByText(text).closest('.toast') as HTMLElement
+      const undoA = within(toastFor('API Pack removed from cart.')).getByRole('button', { name: 'Undo' })
+      const undoB = within(toastFor('Monthly Plan removed from cart.')).getByRole('button', { name: 'Undo' })
+
+      await user.click(undoA)
+      await waitFor(() => expect(readGuestCart()).toEqual([{ package_id: 1, slug: 'api-pack', quantity: 3 }]))
+
+      await user.click(undoB)
+      await waitFor(() =>
+        expect(readGuestCart()).toEqual(
+          expect.arrayContaining([
+            { package_id: 1, slug: 'api-pack', quantity: 3 },
+            { package_id: 2, slug: 'monthly', quantity: 1 },
+          ]),
+        ),
+      )
+      expect(readGuestCart()).toHaveLength(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('coupon code length (F5)', () => {
+  it('accepts a 40-character code (input maxLength is 64)', async () => {
+    const onApply = vi.fn<(c: string) => Promise<void>>().mockResolvedValue(undefined)
+    render(<CouponForm coupon={null} onApply={onApply} onRemove={vi.fn()} />)
+    const user = userEvent.setup()
+    const input = screen.getByLabelText('Coupon code')
+    expect(input).toHaveAttribute('maxlength', '64')
+    const code = 'SPRING2026-' + 'A'.repeat(29)
+    expect(code).toHaveLength(40)
+    await user.type(input, code)
+    expect(input).toHaveValue(code)
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(onApply).toHaveBeenCalledWith(code)
   })
 })

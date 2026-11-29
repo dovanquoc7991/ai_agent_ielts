@@ -13,8 +13,9 @@ class RequestId
     public function handle(Request $request, Closure $next): Response
     {
         $incoming = (string) $request->header('X-Request-Id', '');
-        // Accept only a safe, bounded inbound id (log injection guard); otherwise generate a ULID.
-        $id = preg_match('/^[A-Za-z0-9._-]{8,64}$/', $incoming) ? $incoming : (string) Str::ulid();
+        // Accept only a safe, bounded inbound id (log injection guard); otherwise generate a ULID. Max 36 characters
+        // so the echoed id is exactly what the audit log stores and can be searched by.
+        $id = preg_match('/^[A-Za-z0-9._-]{8,36}$/', $incoming) ? $incoming : (string) Str::ulid();
 
         $request->attributes->set('request_id', $id);
         Log::withContext(['request_id' => $id]);
