@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, buildUrl } from './client'
 import type { Money, Paginated, ValidityUnit } from './types'
 
 /** Types and calls for the Sprint 3 auth and account endpoints (docs/api-contract.md). */
@@ -24,6 +24,8 @@ export interface MessageResponse {
 export interface LoginPayload {
   email: string
   password: string
+  /** Keep the user signed in beyond the session lifetime (30-day cookie). */
+  remember?: boolean
 }
 
 export interface RegisterPayload {
@@ -65,6 +67,20 @@ export interface SessionInfo {
   ip_address: string | null
   user_agent: string | null
   last_active_at: string | null
+}
+
+/** Google / Facebook sign-in (ADR-012). */
+export type SocialProvider = 'google' | 'facebook'
+
+export const SOCIAL_PROVIDERS: readonly SocialProvider[] = ['google', 'facebook']
+
+/** Brand names (not translated). */
+export const SOCIAL_PROVIDER_NAMES: Record<SocialProvider, string> = { google: 'Google', facebook: 'Facebook' }
+
+export interface SocialAccount {
+  provider: SocialProvider
+  email: string | null
+  linked_at: string
 }
 
 export type EntitlementState = 'ACTIVE' | 'SCHEDULED' | 'SUSPENDED' | 'EXPIRED' | 'EXHAUSTED' | 'REVOKED'
@@ -221,6 +237,19 @@ export const revokeSession = (id: string, signal?: AbortSignal) =>
 
 export const revokeOtherSessions = (signal?: AbortSignal) =>
   api.delete<{ data: { revoked: number } }>('/api/v1/me/sessions', { signal })
+
+/**
+ * Full-page navigation target (never fetch) that starts the provider round trip. `next` must
+ * already be a safe relative path; the server validates it again.
+ */
+export const socialRedirectUrl = (provider: SocialProvider, next?: string | null) =>
+  buildUrl(`/api/v1/auth/${provider}/redirect`, { next })
+
+export const getSocialAccounts = (signal?: AbortSignal) =>
+  api.get<{ data: SocialAccount[] }>('/api/v1/me/social-accounts', { signal })
+
+export const unlinkSocialAccount = (provider: SocialProvider, signal?: AbortSignal) =>
+  api.delete<void>(`/api/v1/me/social-accounts/${provider}`, { signal })
 
 /* ---------- account (dashboard) ---------- */
 

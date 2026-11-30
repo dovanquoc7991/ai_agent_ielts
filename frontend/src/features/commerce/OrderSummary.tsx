@@ -4,7 +4,7 @@ import { formatMoney } from '../../components/ui/money'
 import { Skeleton } from '../../components/ui/Skeleton'
 
 export interface OrderSummaryProps {
-  variant: 'cart' | 'checkout' | 'order'
+  variant: 'checkout' | 'order'
   subtotal: Money | null
   discount: Money | null
   /** Coupon code shown in the discount row label. */

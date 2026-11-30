@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FieldErrors, FieldPath, FieldValues, UseFormReturn } from 'react-hook-form'
 import type { SummaryError } from '../../components/ui/FormErrorSummary'
+import { useRevalidateOnLocale } from './useRevalidateOnLocale'
 
 /**
  * Focus rules shared by the forms (spec 3 and 12): one invalid field gets focus, two or more
@@ -60,6 +61,18 @@ export function useFormFocus<T extends FieldValues>(form: UseFormReturn<T>, ids:
   )
 
   const clearSummary = useCallback(() => setSummary([]), [])
+
+  // After a language switch, refresh a visible summary with the re-validated messages (no focus move).
+  const refreshSummary = useCallback(() => {
+    setSummary((current) => {
+      if (current.length === 0) return current
+      return Object.keys(ids)
+        .map((name) => ({ name, message: form.getFieldState(name as FieldPath<T>).error?.message }))
+        .filter((e): e is { name: string; message: string } => Boolean(e.message))
+        .map((e) => ({ fieldId: ids[e.name] ?? e.name, message: e.message }))
+    })
+  }, [form, ids])
+  useRevalidateOnLocale(form, refreshSummary)
 
   return { summary, summaryRef, onInvalid, applyServerFields, clearSummary }
 }

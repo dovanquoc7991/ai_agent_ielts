@@ -1,4 +1,5 @@
 import { api } from './client'
+import { SOCIAL_PROVIDERS, type SocialProvider } from './auth'
 import type { PublicSettings, PublicSettingsResponse } from './types'
 
 export async function getPublicSettings(signal?: AbortSignal): Promise<PublicSettings> {
@@ -24,4 +25,11 @@ export function settingUrl(settings: PublicSettings | undefined, key: string): s
   } catch {
     return undefined
   }
+}
+
+/** Sign-in providers the server has configured (`social_providers`); unknown values are dropped. */
+export function socialProviders(settings: PublicSettings | undefined): SocialProvider[] {
+  const v = settings?.social_providers
+  if (!Array.isArray(v)) return []
+  return SOCIAL_PROVIDERS.filter((p) => v.includes(p))
 }

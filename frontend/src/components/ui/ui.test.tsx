@@ -65,11 +65,11 @@ describe('Button', () => {
   it('renders router links and external links', () => {
     wrap(
       <>
-        <Button to="/cart">Go to cart</Button>
+        <Button to="/packages">See packages</Button>
         <Button href="https://example.com">Out</Button>
       </>,
     )
-    expect(screen.getByRole('link', { name: 'Go to cart' })).toHaveAttribute('href', '/cart')
+    expect(screen.getByRole('link', { name: 'See packages' })).toHaveAttribute('href', '/packages')
     expect(screen.getByRole('link', { name: 'Out' })).toHaveAttribute('rel', 'noopener noreferrer')
   })
 })
@@ -294,8 +294,7 @@ const pkg: ApiPackage = {
 describe('PackageCard', () => {
   it('renders from the API shape with accessible price, unlimited tests and feature cap', async () => {
     const onBuy = vi.fn()
-    const onAdd = vi.fn()
-    wrap(<PackageCard pkg={pkg} purchaseEnabled onBuyNow={onBuy} onAddToCart={onAdd} />)
+    wrap(<PackageCard pkg={pkg} purchaseEnabled onBuyNow={onBuy} />)
     const card = screen.getByRole('article', { name: 'Name from props' })
     expect(within(card).getByRole('group', { name: 'Price: $49.00, was $59.00' })).toBeInTheDocument()
     expect(within(card).getByText('Unlimited tests')).toBeInTheDocument()
@@ -304,9 +303,10 @@ describe('PackageCard', () => {
     expect(within(card).getAllByRole('listitem')).toHaveLength(5)
     expect(within(card).getByRole('link', { name: '+2 more' })).toBeInTheDocument()
     await userEvent.click(within(card).getByRole('button', { name: 'Buy now' }))
-    await userEvent.click(within(card).getByRole('button', { name: 'Add to cart' }))
     expect(onBuy).toHaveBeenCalledWith(pkg)
-    expect(onAdd).toHaveBeenCalledWith(pkg)
+    // Buy now is the only purchase action (no cart).
+    expect(within(card).getAllByRole('button')).toHaveLength(1)
+    expect(within(card).getByRole('link', { name: 'View details' })).toHaveAttribute('href', '/packages/x')
   })
 
   it('purchase disabled (default): one View details link, no buy or cart actions', () => {
@@ -324,10 +324,8 @@ describe('PackageCard', () => {
     expect(within(card).getByText('Recommended')).toBeInTheDocument()
   })
 
-  it('in-cart state disables add and links to the cart; no-expiry copy for null validity', () => {
-    wrap(<PackageCard pkg={{ ...pkg, validity: null }} purchaseEnabled inCart />)
-    expect(screen.getByRole('button', { name: 'In cart' })).toBeDisabled()
-    expect(screen.getByRole('link', { name: 'Go to cart' })).toHaveAttribute('href', '/cart')
+  it('no-expiry copy for null validity', () => {
+    wrap(<PackageCard pkg={{ ...pkg, validity: null }} purchaseEnabled />)
     expect(screen.getByText('No expiry')).toBeInTheDocument()
   })
 
@@ -363,9 +361,9 @@ describe('feedback', () => {
   })
 
   it('EmptyState renders the requested heading level and action', () => {
-    render(<EmptyState title="Your cart is empty" headingLevel={3} action={<button>Explore packages</button>} />)
-    expect(screen.getByRole('heading', { level: 3, name: 'Your cart is empty' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Explore packages' })).toBeInTheDocument()
+    render(<EmptyState title="Nothing to check out yet" headingLevel={3} action={<button>Browse packages</button>} />)
+    expect(screen.getByRole('heading', { level: 3, name: 'Nothing to check out yet' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Browse packages' })).toBeInTheDocument()
   })
 
   it('ErrorState inline is an alert with a working retry', async () => {

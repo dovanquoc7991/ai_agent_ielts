@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Check, Info } from 'lucide-react'
+import { Info } from 'lucide-react'
 import { Link } from 'react-router'
 import type { ApiPackage } from '../../api'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { formatMoney } from '../../components/ui/money'
-import { usePurchase } from '../cart/usePurchase'
+import { useBuyNow } from '../cart/usePurchase'
 import { savingsAmount, validityLines } from './detailFormat'
 
 /* ---------- Price ---------- */
@@ -43,13 +43,13 @@ export function PriceBlock({ pkg, variant }: { pkg: ApiPackage; variant: 'card' 
 export interface PurchasePanelProps {
   pkg: ApiPackage
   variant: 'card' | 'bar'
-  cartEnabled: boolean
+  purchaseEnabled: boolean
 }
 
-/** Buy now / Add to cart wired to the cart. The bar variant only shows Buy now. */
-export function PurchasePanel({ pkg, variant, cartEnabled }: PurchasePanelProps) {
-  const purchase = usePurchase(pkg)
-  if (!cartEnabled) {
+/** Buy now: straight to checkout for this one package. */
+export function PurchasePanel({ pkg, variant, purchaseEnabled }: PurchasePanelProps) {
+  const buyNow = useBuyNow()
+  if (!purchaseEnabled) {
     return (
       <div className="purchase">
         <Button variant="secondary" fullWidth={variant === 'card'} to="/contact">
@@ -58,38 +58,11 @@ export function PurchasePanel({ pkg, variant, cartEnabled }: PurchasePanelProps)
       </div>
     )
   }
-  const { pending, inCart } = purchase
   return (
     <div className="purchase">
-      <Button
-        fullWidth
-        loading={pending === 'buy'}
-        aria-disabled={pending === 'add' || undefined}
-        onClick={() => void purchase.buyNow()}
-      >
+      <Button fullWidth onClick={() => buyNow(pkg.slug)}>
         Buy now
       </Button>
-      {variant === 'card' &&
-        (inCart ? (
-          <>
-            <Button variant="secondary" fullWidth disabled leftIcon={<Check size={16} />}>
-              In cart
-            </Button>
-            <Link className="purchase__back" to="/cart">
-              Go to cart
-            </Link>
-          </>
-        ) : (
-          <Button
-            variant="secondary"
-            fullWidth
-            loading={pending === 'add'}
-            aria-disabled={pending === 'buy' || undefined}
-            onClick={() => void purchase.addToCart()}
-          >
-            Add to cart
-          </Button>
-        ))}
       {variant === 'card' && (
         <p className="purchase__note">
           <Info size={16} aria-hidden="true" />
@@ -110,11 +83,11 @@ export function PurchasePanel({ pkg, variant, cartEnabled }: PurchasePanelProps)
 /** Appears below 640px once the price card has scrolled out above the viewport. */
 export function StickyPurchaseBar({
   pkg,
-  cartEnabled,
+  purchaseEnabled,
   targetId,
 }: {
   pkg: ApiPackage
-  cartEnabled: boolean
+  purchaseEnabled: boolean
   targetId: string
 }) {
   const [visible, setVisible] = useState(false)
@@ -143,7 +116,7 @@ export function StickyPurchaseBar({
       <div className="sticky-bar__price">
         <PriceBlock pkg={pkg} variant="bar" />
       </div>
-      <PurchasePanel pkg={pkg} variant="bar" cartEnabled={cartEnabled} />
+      <PurchasePanel pkg={pkg} variant="bar" purchaseEnabled={purchaseEnabled} />
     </div>
   )
 }

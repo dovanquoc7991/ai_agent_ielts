@@ -1,12 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyList, makeUser, mockServer, setXsrfCookie } from '../../test/authHelpers'
 import { makeOrder } from '../../test/commerceHelpers'
-import { makePackage, polyfillDialog } from '../../test/helpers'
+import { polyfillDialog, resetViewport, setViewport } from '../../test/helpers'
 import { renderApp } from '../../test/renderApp'
 import { resetThrottlesForTests } from '../auth/throttle'
-import { writeGuestCart } from './guestCart'
 
 const me = { 'GET /api/v1/me': { body: { data: makeUser() } } }
 const list = (data: unknown[]) => ({
@@ -24,29 +23,38 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-describe('header cart button and mini cart', () => {
-  it('shows the count in its accessible name and opens the mini cart with a guest hint', async () => {
-    const user = userEvent.setup()
-    writeGuestCart([{ package_id: 1, slug: 'api-pack', quantity: 3 }])
-    mockServer({
-      'GET /api/v1/packages/api-pack': { body: { data: makePackage({ max_quantity_per_order: 5 }), related: [] } },
-    })
-    renderApp('/about')
-    const button = await screen.findByRole('button', { name: 'Cart, 3 items' })
-    await user.click(button)
-    const dialog = await screen.findByRole('dialog', { name: 'Your cart (3)' })
-    expect(await within(dialog).findByRole('link', { name: 'API Pack' })).toBeInTheDocument()
-    expect(within(dialog).getByText('3 x $59.00')).toBeInTheDocument()
-    expect(within(dialog).getByRole('link', { name: 'Checkout' })).toHaveAttribute('href', '/login?next=%2Fcheckout')
-    expect(within(dialog).getByRole('link', { name: 'View cart' })).toHaveAttribute('href', '/cart')
-    expect(within(dialog).getByText(/You'll log in or create an account/)).toBeInTheDocument()
-  })
+describe('no cart UI in the shell', () => {
+  afterEach(() => resetViewport())
 
-  it('is "Cart, empty" with no badge for an empty cart', async () => {
+  it('the header has no cart button or Cart tab', async () => {
     mockServer({})
     renderApp('/about')
-    const button = await screen.findByRole('button', { name: 'Cart, empty' })
-    expect(button.querySelector('.cartbtn__badge')).toBeNull()
+    await screen.findByRole('link', { name: 'Sign In' })
+    const header = document.querySelector<HTMLElement>('header.hdr')!
+    expect(within(header).queryByRole('button', { name: /^Cart/ })).toBeNull()
+    expect(within(header).queryByRole('link', { name: /^Cart/ })).toBeNull()
+  })
+
+  it('the signed-in account menu has no Cart item', async () => {
+    setViewport(1280)
+    const user = userEvent.setup()
+    mockServer({ ...me })
+    renderApp('/about')
+    await user.click(await screen.findByRole('button', { name: 'Ann, account menu' }))
+    const menu = await screen.findByRole('menu')
+    expect(within(menu).getByRole('menuitem', { name: 'Orders' })).toBeInTheDocument()
+    expect(within(menu).queryByRole('menuitem', { name: /^Cart/ })).toBeNull()
+  })
+
+  it('the mobile menu has no Cart link (en and vi)', async () => {
+    setViewport(375)
+    window.localStorage.setItem('locale', 'vi')
+    const user = userEvent.setup()
+    mockServer({})
+    renderApp('/about')
+    await user.click(await screen.findByRole('button', { name: 'Mở menu' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Menu' })
+    expect(within(dialog).queryByRole('link', { name: /Giỏ hàng/ })).toBeNull()
   })
 })
 
@@ -108,8 +116,6 @@ describe('dashboard with real commerce data', () => {
                 },
               ]).body,
             },
-      'GET /api/v1/packages/api-pack': { body: { data: makePackage({ max_quantity_per_order: 5 }), related: [] } },
-      'POST /api/v1/cart/items': { body: { data: { items: [], item_count: 0 } } },
     })
     const { router } = renderApp('/dashboard/packages')
     expect(await screen.findByText(/You have 1 order waiting for payment/)).toBeInTheDocument()
@@ -119,8 +125,10 @@ describe('dashboard with real commerce data', () => {
     expect(screen.getByText('Starts when your current package ends')).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: /Expired/ }))
-    await user.click(await screen.findByRole('button', { name: 'Buy again' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/cart'))
+    // Buy again goes straight to checkout for that one package.
+    const again = await screen.findByRole('link', { name: 'Buy again' })
+    expect(again).toHaveAttribute('href', '/checkout?package=api-pack')
+    expect(router.state.location.pathname).toBe('/dashboard/packages')
   })
 
   it('Overview: notes that bank transfers stay pending until confirmed', async () => {

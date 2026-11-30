@@ -5,6 +5,10 @@
 .section--subtle {
   background: var(--bg-subtle);
 }
+/* Dark --bg and --bg-subtle are close; a hairline keeps the band edge visible. */
+[data-theme='dark'] .section--subtle {
+  border-block: 1px solid var(--border);
+}
 .section--aurora {
   background: var(--grad-aurora);
   color: #fff;
@@ -36,4 +40,32 @@
   margin: 0 0 var(--space-8);
   max-width: 60ch;
   color: var(--text-muted);
+}
+/* Two-tone gradient highlight inside an overview h2 (the step tones a and b): How it works, Latest tests, Play and learn, AI feedback. */
+.section__hl {
+  position: relative;
+  display: inline-block;
+  background: linear-gradient(90deg, var(--step-a-fg), var(--step-b-fg));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Centred subtitle with a short accent line on each side (overview section heads). */
+.section__tagline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0 auto;
+  max-width: 60ch;
+  color: var(--text-muted);
+}
+.section__tagline::before,
+.section__tagline::after {
+  content: '';
+  flex: 0 0 var(--space-8);
+  height: 2px;
+  border-radius: var(--r-full);
+  background: var(--accent);
+  opacity: 0.6;
 }

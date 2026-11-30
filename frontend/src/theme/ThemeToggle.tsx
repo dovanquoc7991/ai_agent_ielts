@@ -1,88 +1,30 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { Moon, Sun, SunMoon } from 'lucide-react'
+import { useT } from '../i18n/i18nContext'
+import type { MessageKey } from '../i18n/types'
 import { useTheme, type ThemeMode } from './themeContext'
 import './theme-toggle.css'
 
-const OPTIONS: Array<{ mode: ThemeMode; label: string; Icon: typeof Sun }> = [
-  { mode: 'light', label: 'Light', Icon: Sun },
-  { mode: 'dark', label: 'Dark', Icon: Moon },
-  { mode: 'system', label: 'System', Icon: Monitor },
-]
-
-export interface ThemeToggleProps {
-  /** "segmented": radiogroup of three (desktop). "cycle": single button (mobile). */
-  variant?: 'segmented' | 'cycle'
+const ICONS: Record<ThemeMode, typeof Sun> = { light: Sun, dark: Moon, system: SunMoon }
+/** Each label names the current mode and the next one (ThemeProvider.cycle: Light -> Dark -> Auto -> Light). */
+const LABEL_KEYS: Record<ThemeMode, MessageKey> = {
+  light: 'theme.cycle.light',
+  dark: 'theme.cycle.dark',
+  system: 'theme.cycle.system',
 }
 
-export function ThemeToggle({ variant = 'segmented' }: ThemeToggleProps) {
-  const { mode, setMode, cycle } = useTheme()
-  const [announce, setAnnounce] = useState('')
-  const refs = useRef<Array<HTMLButtonElement | null>>([])
-
-  const choose = (m: ThemeMode) => {
-    setMode(m)
-    setAnnounce(`Theme set to ${OPTIONS.find((o) => o.mode === m)?.label.toLowerCase()}`)
-  }
-
-  if (variant === 'cycle') {
-    const idx = OPTIONS.findIndex((o) => o.mode === mode)
-    const current = OPTIONS[idx]
-    const next = OPTIONS[(idx + 1) % OPTIONS.length]
-    return (
-      <>
-        <button
-          type="button"
-          className="theme-cycle"
-          aria-label={`Theme: ${current.label}. Switch to ${next.label}.`}
-          onClick={() => {
-            cycle()
-            setAnnounce(`Theme set to ${next.label.toLowerCase()}`)
-          }}
-        >
-          <current.Icon size={20} aria-hidden="true" />
-        </button>
-        <span className="visually-hidden" role="status" aria-live="polite">
-          {announce}
-        </span>
-      </>
-    )
-  }
-
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = OPTIONS.findIndex((o) => o.mode === mode)
-    let n = -1
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (i + 1) % OPTIONS.length
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (i - 1 + OPTIONS.length) % OPTIONS.length
-    if (n < 0) return
-    e.preventDefault()
-    choose(OPTIONS[n].mode)
-    refs.current[n]?.focus()
-  }
-
+/**
+ * Light / Dark / Auto ("system") theme control: one icon button showing the current mode. Each
+ * press moves to the next mode; the accessible name states the current mode and the next one.
+ */
+export function ThemeToggle() {
+  const { mode, cycle } = useTheme()
+  const { t } = useT()
+  const Icon = ICONS[mode]
+  const label = t(LABEL_KEYS[mode])
   return (
-    <>
-      <div className="theme-seg" role="radiogroup" aria-label="Theme" onKeyDown={onKeyDown}>
-        {OPTIONS.map(({ mode: m, label, Icon }, i) => (
-          <button
-            key={m}
-            ref={(el) => {
-              refs.current[i] = el
-            }}
-            type="button"
-            role="radio"
-            aria-checked={mode === m}
-            aria-label={label}
-            tabIndex={mode === m ? 0 : -1}
-            className="theme-seg__btn"
-            onClick={() => choose(m)}
-          >
-            <Icon size={18} aria-hidden="true" />
-          </button>
-        ))}
-      </div>
-      <span className="visually-hidden" role="status" aria-live="polite">
-        {announce}
-      </span>
-    </>
+    <button type="button" className="theme-btn" aria-label={label} title={label} data-mode={mode} onClick={cycle}>
+      {/* Keyed by mode so the new icon remounts and plays the enter transition. */}
+      <Icon key={mode} size={18} aria-hidden="true" className="theme-btn__icon" />
+    </button>
   )
 }

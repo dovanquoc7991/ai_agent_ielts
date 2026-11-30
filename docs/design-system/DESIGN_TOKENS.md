@@ -135,7 +135,7 @@ Weights used: 400, 500, 600, 700, 800. Import only the variable fonts (latin sub
 --header-h: 56px;                 /* 72px at >=1024px */
 --gutter: 16px;                   /* 24px >=640px, 32px >=1024px */
 --container: 1200px; --container-wide: 1440px; --container-narrow: 720px;
---sidebar-w: 248px; --rail-w: 72px; --tabbar-h: 56px;
+--sidebar-w: 264px; --aside-w: 320px;   /* signed-in shell: left sidebar, right rail */
 --control-h-sm: 36px; --control-h-md: 44px; --control-h-lg: 52px;
 ```
 Shadows light: `--shadow-sm: 0 1px 2px rgba(11,16,48,.06)`; `--shadow-md: 0 6px 16px -4px rgba(11,16,48,.12), 0 2px 4px rgba(11,16,48,.06)`; `--shadow-lg: 0 20px 40px -12px rgba(43,47,143,.28)`; `--shadow-glow: 0 0 0 1px var(--accent), 0 12px 32px -8px rgba(109,61,242,.45)`.
@@ -268,7 +268,7 @@ Current file is the Vite template: `#root{width:1126px;border-inline;text-align:
 
 ### 11. Auth and account additions (S3-1)
 
-Scoped additions, see the former `docs/design/auth-account.md` (git history). No new colors. Sizes only: `--auth-card-w: 420px` (AuthCard max width), `--auth-panel-w: 41.667%` (aurora side panel at >= 1024px, 5/12), `--meter-h-sm: 8px`, `--meter-h-md: 12px` (remaining-tests Meter), `--strength-seg-h: 4px` (password strength segments, gap `--space-1`). Meter and strength tones reuse `--error`, `--warning`, `--info`, `--success`, `--primary`; tracks use `--bg-subtle` (light) / `--surface-raised` (dark) plus a 1px `--border`.
+Scoped additions, see the former `docs/design/auth-account.md` (git history). No new colors. Sizes only: `--auth-card-w: 520px` (AuthCard max width), `--meter-h-sm: 8px`, `--meter-h-md: 12px` (remaining-tests Meter), `--strength-seg-h: 4px` (password strength segments, gap `--space-1`). Meter and strength tones reuse `--error`, `--warning`, `--info`, `--success`, `--primary`; tracks use `--bg-subtle` (light) / `--surface-raised` (dark) plus a 1px `--border`.
 
 ### 12. Commerce additions (S4-1)
 

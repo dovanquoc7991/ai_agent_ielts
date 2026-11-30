@@ -55,6 +55,7 @@ class AdminUserTest extends AdminTestCase
     public function test_suspend_requires_reason_revokes_sessions_and_is_audited(): void
     {
         $customer = $this->customer();
+        $customer->forceFill(['remember_token' => $token = str_repeat('r', 60)])->saveQuietly();
         config(['session.driver' => 'database']);
         DB::table('sessions')->insert(['id' => 'sess-a', 'user_id' => $customer->id, 'ip_address' => '1.1.1.1', 'user_agent' => 'x', 'payload' => 'x', 'last_activity' => time()]);
         $this->asAdmin();
@@ -66,6 +67,8 @@ class AdminUserTest extends AdminTestCase
             ->assertOk()->assertJsonPath('data.status', 'SUSPENDED');
 
         $this->assertSame(0, DB::table('sessions')->where('user_id', $customer->id)->count());
+        // "Remember me" cookies stop working too.
+        $this->assertNotSame($token, $customer->fresh()->remember_token);
         $log = $this->audit('user.suspended', $customer->id);
         $this->assertSame('User', $log->subject_type);
         $this->assertSame('ACTIVE', $log->before['status']);

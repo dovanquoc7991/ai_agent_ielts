@@ -41,7 +41,7 @@ const base: ApiPackage = {
   max_quantity_per_order: null,
   features: feat(['Sample feature one', 'Sample feature two', 'Sample feature three']),
 }
-const SAMPLES: Array<{ key: string; pkg: ApiPackage; inCart?: boolean; loading?: boolean }> = [
+const SAMPLES: Array<{ key: string; pkg: ApiPackage; loading?: boolean }> = [
   { key: 'quantity', pkg: base },
   { key: 'monthly', pkg: { ...base, id: 2, type: 'MONTHLY', tests_total: null, validity: { value: 1, unit: 'MONTH' } } },
   {
@@ -58,7 +58,7 @@ const SAMPLES: Array<{ key: string; pkg: ApiPackage; inCart?: boolean; loading?:
       features: feat(['One', 'Two', 'Three', 'Four', 'Five', 'Six']),
     },
   },
-  { key: 'hybrid in cart', pkg: { ...base, id: 4, type: 'HYBRID', validity: { value: 3, unit: 'MONTH' } }, inCart: true },
+  { key: 'hybrid', pkg: { ...base, id: 4, type: 'HYBRID', validity: { value: 3, unit: 'MONTH' } } },
   { key: 'unlimited', pkg: { ...base, id: 5, unlimited_tests: true, tests_total: null } },
   { key: 'loading', pkg: base, loading: true },
 ]
@@ -205,9 +205,7 @@ export default function UiGallery() {
                   key={s.key}
                   pkg={s.pkg}
                   purchaseEnabled
-                  inCart={s.inCart}
                   loading={s.loading}
-                  onAddToCart={() => toast.success('Added to cart.')}
                   onBuyNow={() => toast.info('Buy now clicked.')}
                 />
               ))}
@@ -308,7 +306,7 @@ export default function UiGallery() {
           <h2 id="states-h">EmptyState, ErrorState, Alert</h2>
           <Specimen title="States">
             <div className="gal__grid">
-              <EmptyState headingLevel={3} title="Your cart is empty" description="Add a package to get started." action={<Button to="/">Explore packages</Button>} />
+              <EmptyState headingLevel={3} title="Nothing to check out yet" description="Choose a package to get started." action={<Button to="/">Browse packages</Button>} />
               <ErrorState variant="inline" onRetry={() => {}} />
               <ErrorState variant="offline" onRetry={() => {}} />
               <ErrorState variant="404" />

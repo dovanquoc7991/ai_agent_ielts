@@ -11,6 +11,7 @@ export const queryKeys = {
   paymentMethods: ['payment-methods'] as const,
   me: {
     sessions: ['me', 'sessions'] as const,
+    socialAccounts: ['me', 'social-accounts'] as const,
   },
   account: {
     overview: ['account', 'overview'] as const,

@@ -5,6 +5,7 @@ use App\Http\Middleware\RequestId;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -28,6 +29,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => ApiErrorResponder::isApi($request));
         $exceptions->render(function (Throwable $e, Request $request) {
+            // A ready-made response (e.g. a rate limiter's custom response) is returned as is.
+            if ($e instanceof HttpResponseException) {
+                return $e->getResponse();
+            }
             if (ApiErrorResponder::isApi($request)) {
                 return ApiErrorResponder::render($e, $request);
             }

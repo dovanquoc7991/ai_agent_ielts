@@ -27,6 +27,7 @@ class ContactController extends Controller
             'user_id' => $request->user()?->getAuthIdentifier(),
             'name' => $v['name'],
             'email' => $v['email'],
+            'phone' => $v['phone'] ?? null,
             'subject' => $v['subject'] ?? '',
             'message' => $v['message'],
             'ip_address' => $request->ip(),

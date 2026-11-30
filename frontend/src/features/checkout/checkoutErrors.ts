@@ -3,8 +3,8 @@ import { isApiError, type Cart, type Money } from '../../api'
 export interface CheckoutAlert {
   tone: 'warning' | 'error'
   text: string
-  /** Offer a "Review cart" link. */
-  reviewCart?: boolean
+  /** Offer a "Browse packages" link (the package can no longer be ordered). */
+  browsePackages?: boolean
   /** Offer a "View my orders" link (the outcome may be unknown). */
   viewOrders?: boolean
   requestId?: string
@@ -67,8 +67,7 @@ export function mapCheckoutError(
             tone: 'warning',
             text: cart
               ? `Prices changed since you added these items. Your new total is ${ctx.formatMoney(cart.total)}.`
-              : 'Prices changed since you added these items. Review your cart and try again.',
-            reviewCart: !cart,
+              : 'Prices changed since you added these items. Review your order and try again.',
           },
         }
       case 'item_unavailable': {
@@ -77,8 +76,8 @@ export function mapCheckoutError(
           cart,
           alert: {
             tone: 'error',
-            text: `${item?.package.name ?? 'An item'} is no longer available. Remove it from your cart to continue.`,
-            reviewCart: true,
+            text: `${item?.package.name ?? 'This package'} is no longer available. Choose another package to continue.`,
+            browsePackages: true,
           },
         }
       }
@@ -90,8 +89,7 @@ export function mapCheckoutError(
             tone: 'error',
             text: item
               ? `Quantity for ${item.package.name} is above the maximum of ${item.max_quantity}.`
-              : 'A quantity in your cart is above the maximum.',
-            reviewCart: true,
+              : 'A quantity in your order is above the maximum.',
           },
         }
       }
@@ -103,7 +101,6 @@ export function mapCheckoutError(
             text: ctx.prevCouponCode
               ? `Coupon ${ctx.prevCouponCode} no longer applies and was removed.`
               : 'Your coupon no longer applies and was removed.',
-            reviewCart: true,
           },
         }
       case 'empty_cart':
@@ -111,7 +108,7 @@ export function mapCheckoutError(
           cart,
           alert: {
             tone: 'warning',
-            text: 'Your cart is empty. If you just placed an order, check your orders.',
+            text: 'There is nothing to check out. If you just placed an order, check your orders.',
             viewOrders: true,
           },
         }

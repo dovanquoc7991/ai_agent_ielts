@@ -1,44 +1,32 @@
 import { Link, Outlet } from 'react-router'
-import { useMediaQuery } from '../components/ui/useMediaQuery'
-import { BandScaleArt } from '../features/home/BandScaleArt'
+import { useT } from '../i18n/i18nContext'
+import { LanguageSwitcher } from '../i18n/LanguageSwitcher'
 import { ThemeToggle } from '../theme'
 import { Brand } from './Brand'
-import { useSiteInfo } from './siteInfo'
 import './auth.css'
 
 /**
- * Minimal chrome for auth screens: brand and theme toggle, the form, and legal links. On wide
- * screens a decorative panel sits on the left; it is removed (not hidden) below 1024px.
+ * Minimal chrome for auth screens: a full-width header (logo left; language and theme right), then the form
+ * centred in a single column with the legal links below it.
  */
 export function AuthLayout() {
-  const wide = useMediaQuery('(min-width: 1024px)')
-  const { tagline } = useSiteInfo()
+  const { t } = useT()
   return (
     <div className="authl">
-      {wide && (
-        <aside className="authl__panel">
-          <Brand />
-          <div className="authl__art" aria-hidden="true">
-            <BandScaleArt />
-          </div>
-          {tagline && <p className="authl__tagline">{tagline}</p>}
-        </aside>
-      )}
-      <div className="authl__col">
-        <header className="authl__bar">
-          {!wide && <Brand />}
-          <div className="authl__bar-right">
-            <ThemeToggle variant="cycle" />
-          </div>
-        </header>
-        <main id="main" tabIndex={-1} className="authl__main">
-          <Outlet />
-          <p className="authl__legal">
-            <Link to="/terms">Terms</Link>
-            <Link to="/privacy">Privacy</Link>
-          </p>
-        </main>
-      </div>
+      <header className="authl__bar">
+        <Brand />
+        <div className="authl__actions">
+          <LanguageSwitcher />
+          <ThemeToggle />
+        </div>
+      </header>
+      <main id="main" tabIndex={-1} className="authl__main">
+        <Outlet />
+        <p className="authl__legal">
+          <Link to="/terms">{t('auth.legalTerms')}</Link>
+          <Link to="/privacy">{t('auth.legalPrivacy')}</Link>
+        </p>
+      </main>
     </div>
   )
 }

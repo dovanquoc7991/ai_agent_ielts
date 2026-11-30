@@ -14,6 +14,7 @@ import { ResendButton } from '../features/auth/ResendButton'
 import { getSafeNext, resolveLanding, withNext } from '../features/auth/redirect'
 import { useLogout } from '../features/auth/useLogout'
 import { useResendVerification } from '../features/auth/useResendVerification'
+import { useT } from '../i18n/i18nContext'
 import { Seo } from '../seo'
 
 function readLinkParams(params: URLSearchParams): VerifyEmailParams | null {
@@ -38,6 +39,7 @@ export default function VerifyEmailPage() {
 
 function ConfirmView({ link }: { link: VerifyEmailParams | null }) {
   const { status, refresh } = useAuth()
+  const { t } = useT()
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   const query = useQuery({
@@ -66,10 +68,10 @@ function ConfirmView({ link }: { link: VerifyEmailParams | null }) {
   if (link !== null && query.isPending) {
     return (
       <>
-        <Seo title="Verify your email" noindex canonicalPath={false} />
-        <AuthCard title="Verifying your email">
+        <Seo title={t('auth.verify.seo')} noindex canonicalPath={false} />
+        <AuthCard title={t('auth.verify.verifyingTitle')}>
           <div role="status" className="authcard__status">
-            <span className="visually-hidden">Verifying...</span>
+            <span className="visually-hidden">{t('auth.verify.verifying')}</span>
             <Skeleton variant="rect" width="100%" height={16} />
             <Skeleton variant="rect" width="60%" height={16} />
           </div>
@@ -81,20 +83,20 @@ function ConfirmView({ link }: { link: VerifyEmailParams | null }) {
   if (query.isSuccess) {
     return (
       <>
-        <Seo title="Email verified" noindex canonicalPath={false} />
-        <AuthCard ref={headingRef} title="Email verified">
+        <Seo title={t('auth.verify.verifiedSeo')} noindex canonicalPath={false} />
+        <AuthCard ref={headingRef} title={t('auth.verify.verifiedTitle')}>
           <div className="authcard__status" role="status">
             <CheckCircle2 size={40} className="authcard__icon authcard__icon--success" aria-hidden="true" />
-            <p>Thanks. Your email address is confirmed.</p>
+            <p>{t('auth.verify.verifiedBody')}</p>
           </div>
           <div className="authcard__actions">
             {status === 'authenticated' ? (
-              <Button to="/dashboard">Continue</Button>
+              <Button to="/dashboard">{t('common.continue')}</Button>
             ) : (
-              <Button to={withNext('/login', '/dashboard')}>Log in</Button>
+              <Button to={withNext('/login', '/dashboard')}>{t('auth.verify.login')}</Button>
             )}
             <Button variant="secondary" to="/packages">
-              Browse packages
+              {t('auth.verify.browse')}
             </Button>
           </div>
         </AuthCard>
@@ -105,11 +107,11 @@ function ConfirmView({ link }: { link: VerifyEmailParams | null }) {
   if (failedFinal) {
     return (
       <>
-        <Seo title="Verify your email" noindex canonicalPath={false} />
-        <AuthCard ref={headingRef} title="This link is invalid or has expired">
+        <Seo title={t('auth.verify.seo')} noindex canonicalPath={false} />
+        <AuthCard ref={headingRef} title={t('auth.verify.invalidTitle')}>
           <div className="authcard__status">
             <AlertTriangle size={40} className="authcard__icon authcard__icon--warning" aria-hidden="true" />
-            <p>Request a new verification email to continue.</p>
+            <p>{t('auth.verify.invalidBody')}</p>
           </div>
           <InvalidActions />
         </AuthCard>
@@ -120,12 +122,12 @@ function ConfirmView({ link }: { link: VerifyEmailParams | null }) {
   // Network or server failure: the link itself may still be fine.
   return (
     <>
-      <Seo title="Verify your email" noindex canonicalPath={false} />
-      <AuthCard title="Verify your email">
+      <Seo title={t('auth.verify.seo')} noindex canonicalPath={false} />
+      <AuthCard title={t('auth.verify.title')}>
         <ErrorState
           variant="inline"
-          title="We couldn't verify your email"
-          message="Something went wrong. Please try again."
+          title={t('auth.verify.failedTitle')}
+          message={t('auth.verify.failedBody')}
           requestId={isApiError(query.error) ? query.error.requestId : undefined}
           retrying={query.isFetching}
           onRetry={() => void query.refetch()}
@@ -138,19 +140,18 @@ function ConfirmView({ link }: { link: VerifyEmailParams | null }) {
 function InvalidActions() {
   const { status } = useAuth()
   const resend = useResendVerification()
+  const { t } = useT()
   if (status !== 'authenticated') {
     return (
       <div className="authcard__actions">
-        <Button to={withNext('/login', '/verify-email')}>Log in to request a new link</Button>
+        <Button to={withNext('/login', '/verify-email')}>{t('auth.verify.loginToResend')}</Button>
       </div>
     )
   }
   return (
     <div className="authcard__actions">
-      <ResendButton resend={resend} label="Send a new link" />
-      {resend.status === 'error' && (
-        <Alert tone="error">We couldn&apos;t send the email. Please try again.</Alert>
-      )}
+      <ResendButton resend={resend} label={t('auth.verify.sendNewLink')} />
+      {resend.status === 'error' && <Alert tone="error">{t('auth.verify.sendFailed')}</Alert>}
     </div>
   )
 }
@@ -166,6 +167,7 @@ function PendingView() {
   const settings = usePublicSettings()
   const resend = useResendVerification()
   const { logout, pending } = useLogout()
+  const { t } = useT()
   const alreadyVerified = status === 'authenticated' && user?.email_verified === true
 
   const stateNext = (location.state as { next?: unknown } | null)?.next
@@ -186,11 +188,17 @@ function PendingView() {
   useEffect(() => {
     if (alreadyVerified && !notified.current) {
       notified.current = true
-      toast.info('Your email is already verified.')
+      toast.info(t('auth.verify.alreadyVerified'))
     }
-  }, [alreadyVerified, toast])
+  }, [alreadyVerified, toast, t])
 
-  if (status === 'loading') return <AuthCard title="Verify your email"><Skeleton variant="rect" height={120} /></AuthCard>
+  if (status === 'loading') {
+    return (
+      <AuthCard title={t('auth.verify.title')}>
+        <Skeleton variant="rect" height={120} />
+      </AuthCard>
+    )
+  }
   if (status === 'guest' || !user) {
     return <Navigate to={withNext('/login', '/verify-email')} replace state={{ notice: 'required' }} />
   }
@@ -199,30 +207,26 @@ function PendingView() {
   const required = settings.data?.email_verification_required_for_checkout === true
   return (
     <>
-      <Seo title="Verify your email" noindex canonicalPath={false} />
-      <AuthCard title="Verify your email">
+      <Seo title={t('auth.verify.seo')} noindex canonicalPath={false} />
+      <AuthCard title={t('auth.verify.title')}>
         <div className="authcard__status">
           <MailCheck size={40} className="authcard__icon" aria-hidden="true" />
-          <p>We sent a verification link to {user.email}. Open it to confirm your address.</p>
-          <p className="authcard__sub">
-            {required
-              ? 'You need a verified email before you can check out. You can keep browsing in the meantime.'
-              : 'Verifying lets us reach you about your orders.'}
-          </p>
+          <p>{t('auth.verify.pendingBody', { email: user.email })}</p>
+          <p className="authcard__sub">{required ? t('auth.verify.requiredBody') : t('auth.verify.optionalBody')}</p>
         </div>
         {resend.status === 'sent' && (
           <p className="authcard__sub" role="status">
-            Sent to {user.email} just now.
+            {t('auth.verify.sentJustNow', { email: user.email })}
           </p>
         )}
-        {resend.status === 'error' && <Alert tone="error">We couldn&apos;t send the email. Please try again.</Alert>}
+        {resend.status === 'error' && <Alert tone="error">{t('auth.verify.sendFailed')}</Alert>}
         <div className="authcard__actions">
           <ResendButton resend={resend} />
           <Button variant="secondary" onClick={() => navigate(resolveLanding(next, user))}>
-            Continue
+            {t('common.continue')}
           </Button>
           <Button variant="ghost" loading={pending} onClick={() => void logout()}>
-            Log out
+            {t('nav.logout')}
           </Button>
         </div>
       </AuthCard>

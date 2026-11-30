@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Alert } from '../../components/ui/Alert'
-import { MSG, type FormFailure } from './formErrors'
+import { useT } from '../../i18n/i18nContext'
+import type { Translate } from '../../i18n/types'
+import type { FormFailure } from './formErrors'
 import { describeWait, formatClock, type ThrottleState } from './throttle'
 
 interface FormFeedbackProps {
@@ -9,22 +11,23 @@ interface FormFeedbackProps {
   throttle?: ThrottleState
 }
 
-function text(failure: FormFailure): string | null {
+function text(failure: FormFailure, t: Translate): string | null {
   switch (failure.kind) {
     case 'credentials':
-      return MSG.credentials
+      return t('auth.feedback.credentials')
     case 'network':
-      return MSG.network
+      return t('auth.feedback.network')
     case 'server':
-      return MSG.server
+      return t('auth.feedback.server')
     case 'suspended':
-      return MSG.suspended
+      return t('auth.feedback.suspended')
     case 'fields':
+      // Server 422 texts are shown as sent (the API does not localize them yet).
       return failure.unmapped.length > 0 ? failure.unmapped.join(' ') : null
     case 'throttled':
       return failure.retryAfter
-        ? `Too many attempts. Try again in ${describeWait(failure.retryAfter)}.`
-        : 'Too many attempts. Please wait a few minutes and try again.'
+        ? t('auth.feedback.throttledFor', { wait: describeWait(failure.retryAfter, t) })
+        : t('auth.feedback.throttled')
   }
 }
 
@@ -34,6 +37,7 @@ function text(failure: FormFailure): string | null {
  */
 export function FormFeedback({ failure: ownFailure, throttle }: FormFeedbackProps) {
   const ref = useRef<HTMLDivElement>(null)
+  const { t } = useT()
   // The lock deadline outlives this component (module state), but the failure is local. Coming
   // back to a locked form (e.g. login -> forgot password -> back) must still explain why submit is
   // disabled. The wait is read once at mount so the message text itself does not tick.
@@ -52,12 +56,12 @@ export function FormFeedback({ failure: ownFailure, throttle }: FormFeedbackProp
     return (
       <div ref={ref} tabIndex={-1} className="auth-alert">
         <Alert tone="success" role="status">
-          You can try again now.
+          {t('auth.feedback.canRetry')}
         </Alert>
       </div>
     )
   }
-  const message = text(failure)
+  const message = text(failure, t)
   if (!message) return null
   return (
     <div ref={ref} tabIndex={-1} className="auth-alert">
@@ -72,11 +76,11 @@ export function FormFeedback({ failure: ownFailure, throttle }: FormFeedbackProp
         {failure.kind === 'suspended' && (
           <>
             {' '}
-            <Link to="/contact">Contact us</Link>
+            <Link to="/contact">{t('auth.feedback.contactUs')}</Link>
           </>
         )}
         {failure.kind === 'server' && failure.requestId && (
-          <span className="auth-alert__ref">Reference: {failure.requestId}</span>
+          <span className="auth-alert__ref">{t('auth.feedback.reference', { id: failure.requestId })}</span>
         )}
       </Alert>
     </div>

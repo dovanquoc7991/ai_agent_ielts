@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api'
 import { makeUser, mockServer, setXsrfCookie, type ServerReply } from '../../test/authHelpers'
 import { cartBody, cartItem, makeCart, makeOrder, manualMethod, money, testMethod } from '../../test/commerceHelpers'
-import { polyfillDialog } from '../../test/helpers'
+import { makePackage, polyfillDialog } from '../../test/helpers'
 import { renderApp } from '../../test/renderApp'
 import { resetThrottlesForTests } from '../auth/throttle'
 import { mapCheckoutError } from './checkoutErrors'
@@ -42,19 +42,20 @@ afterEach(() => {
 })
 
 describe('checkout gates', () => {
-  it('sends guests to /login?next=%2Fcheckout and keeps the cart', async () => {
-    window.localStorage.setItem('cart.v1', JSON.stringify({ v: 1, items: [{ package_id: 1, slug: 'a', quantity: 1 }] }))
-    mockServer({})
-    const { router } = renderApp('/checkout')
+  it('sends guests to /login with next keeping the ?package query', async () => {
+    const server = mockServer({})
+    const { router } = renderApp('/checkout?package=api-pack')
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
-    expect(router.state.location.search).toBe('?next=%2Fcheckout')
-    expect(window.localStorage.getItem('cart.v1')).not.toBeNull()
+    expect(router.state.location.search).toBe('?next=%2Fcheckout%3Fpackage%3Dapi-pack')
+    expect(server.calls.some((c) => c.path.startsWith('/api/v1/cart'))).toBe(false)
   })
 
-  it('shows the empty-cart state (h1 stays Checkout)', async () => {
+  it('shows "Nothing to check out yet" with a Browse packages link when the cart is empty (h1 stays Checkout)', async () => {
     base({ 'GET /api/v1/cart': cartBody({ items: [] }) })
     renderApp('/checkout')
-    expect(await screen.findByText('Your cart is empty')).toBeInTheDocument()
+    expect(await screen.findByText('Nothing to check out yet')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browse packages' })).toHaveAttribute('href', '/packages')
+    expect(screen.queryByRole('link', { name: /cart/i })).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Checkout' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Place order/ })).toBeNull()
   })
@@ -246,8 +247,8 @@ describe('mapCheckoutError (branches on top-level reason, never on message)', ()
   it('item_unavailable names the line from the refreshed cart', () => {
     const cart = makeCart({ items: [cartItem({ available: false })] })
     const r = mapCheckoutError(conflict('item_unavailable', cart), ctx)
-    expect(r.alert?.text).toBe('API Pack is no longer available. Remove it from your cart to continue.')
-    expect(r.alert?.reviewCart).toBe(true)
+    expect(r.alert?.text).toBe('API Pack is no longer available. Choose another package to continue.')
+    expect(r.alert?.browsePackages).toBe(true)
     expect(r.cart).toBe(cart)
   })
 
@@ -297,96 +298,53 @@ describe('idempotency key storage', () => {
   })
 })
 
-describe('checkout while a guest-cart merge is pending (F2)', () => {
-  /** Holds POST /cart/merge until the returned release() is called with a reply. */
-  function holdMerge(server: ReturnType<typeof base>) {
-    const inner = server.fn
-    const releases: ((r: Response) => void)[] = []
-    vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
-      const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
-      if (url.pathname === '/api/v1/cart/merge' && init?.method === 'POST') {
-        server.calls.push({ method: 'POST', path: url.pathname, body: JSON.parse(String(init.body)), headers: {} })
-        return new Promise<Response>((resolve) => releases.push(resolve))
-      }
-      return inner(input, init)
+describe('Buy now: checkout with ?package=<slug>', () => {
+  const pkgReply = (over: Record<string, unknown> = {}) => ({ body: { data: makePackage(over), related: [] } })
+
+  it('replaces the cart once (DELETE /cart, then POST one unit), drops the param and shows that package', async () => {
+    const server = base({
+      'GET /api/v1/packages/api-pack': pkgReply(),
+      'DELETE /api/v1/cart': cartBody({ items: [] }),
+      'POST /api/v1/cart/items': cartBody({ items: [cartItem({ quantity: 1, max_quantity: 1, line_total: money(5900) })], subtotal: money(5900), total: money(5900) }),
     })
-    return releases
-  }
-  const mergeCount = (server: ReturnType<typeof base>) => server.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/cart/merge').length
+    const { router } = renderApp('/checkout?package=api-pack')
+    expect(await submitButton()).toHaveAccessibleName('Place order - $59.00')
+    expect(router.state.location.pathname).toBe('/checkout')
+    expect(router.state.location.search).toBe('')
+    const cartCalls = server.calls.filter((c) => c.path.startsWith('/api/v1/cart')).map((c) => `${c.method} ${c.path}`)
+    expect(cartCalls).toEqual(['DELETE /api/v1/cart', 'POST /api/v1/cart/items'])
+    const add = server.calls.find((c) => c.method === 'POST' && c.path === '/api/v1/cart/items')
+    expect(add?.body).toEqual({ package_id: 1, quantity: 1 })
+    expect(screen.queryByRole('group', { name: /Quantity for/ })).toBeNull()
+  })
 
-  it('shows the loading skeleton (not the empty state) and no Place order while merging', async () => {
-    window.localStorage.setItem('cart.v1', JSON.stringify({ v: 1, items: [{ package_id: 1, slug: 'api-pack', quantity: 1 }] }))
-    const server = base({ 'GET /api/v1/cart': cartBody({ items: [] }) })
-    const releases = holdMerge(server)
-    const { queryClient } = renderApp('/checkout')
-    await waitFor(() => expect(mergeCount(server)).toBe(1))
-    // The (still empty) server cart has loaded, yet the page keeps loading.
-    await waitFor(() => expect(queryClient.getQueryData(['cart', 'server'])).toBeTruthy())
-    expect(await screen.findByText('Loading checkout...')).toBeInTheDocument()
-    expect(screen.queryByText('Your cart is empty')).toBeNull()
+  it('shows the quantity stepper only when the package allows more than one per order', async () => {
+    base({
+      'GET /api/v1/packages/api-pack': pkgReply({ max_quantity_per_order: 5 }),
+      'DELETE /api/v1/cart': cartBody({ items: [] }),
+      'POST /api/v1/cart/items': cartBody({ items: [cartItem({ quantity: 1, max_quantity: 5 })] }),
+    })
+    renderApp('/checkout?package=api-pack')
+    expect(await screen.findByRole('group', { name: 'Quantity for API Pack' })).toBeInTheDocument()
+  })
+
+  it('an unknown package shows an error with a Browse packages link and leaves the cart alone', async () => {
+    const server = base({ 'GET /api/v1/packages/gone': { status: 404, body: { message: 'Not found', code: 'not_found' } } })
+    renderApp('/checkout?package=gone')
+    expect(await screen.findByText(/This package is no longer available\./)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browse packages' })).toHaveAttribute('href', '/packages')
+    expect(server.count('DELETE', '/api/v1/cart')).toBe(0)
     expect(screen.queryByRole('button', { name: /^Place order/ })).toBeNull()
-    // Settle the merge so nothing dangles after the test.
-    releases[0](Response.json({ data: makeCart(), adjusted: [], dropped: [] }))
-    expect(await screen.findByRole('button', { name: /^Place order/ })).toBeInTheDocument()
   })
 
-  it('after a merge failure: error alert with Try again (retries the merge) and Place order stays unavailable', async () => {
-    const user = userEvent.setup()
-    window.localStorage.setItem('cart.v1', JSON.stringify({ v: 1, items: [{ package_id: 1, slug: 'api-pack', quantity: 1 }] }))
-    const server = base()
-    const releases = holdMerge(server)
-    renderApp('/checkout')
-    await waitFor(() => expect(mergeCount(server)).toBe(1))
-    releases[0](Response.json({ message: 'x', code: 'server_error' }, { status: 500 }))
-
-    expect(await screen.findByText("We couldn't add the items from before you logged in")).toBeInTheDocument()
-    const btn = await submitButton()
-    expect(btn).toHaveAttribute('aria-disabled', 'true')
-    await acceptTerms(user)
-    await user.click(btn)
-    expect(server.count('POST', '/api/v1/checkout')).toBe(0)
-
-    await user.click(screen.getByRole('button', { name: 'Try again' }))
-    await waitFor(() => expect(mergeCount(server)).toBe(2))
-    releases[1](Response.json({ data: makeCart(), adjusted: [], dropped: [] }))
-    await waitFor(() => expect(screen.queryByText("We couldn't add the items from before you logged in")).toBeNull())
-    expect(window.localStorage.getItem('cart.v1')).toBeNull()
-    await waitFor(async () => expect(await submitButton()).not.toHaveAttribute('aria-disabled'))
-  })
-
-  it('if another tab already merged (cart.v1 gone), Try again lifts the gate without a new merge', async () => {
-    const user = userEvent.setup()
-    window.localStorage.setItem('cart.v1', JSON.stringify({ v: 1, items: [{ package_id: 1, slug: 'api-pack', quantity: 1 }] }))
-    const server = base()
-    const releases = holdMerge(server)
-    renderApp('/checkout')
-    await waitFor(() => expect(mergeCount(server)).toBe(1))
-    releases[0](Response.json({ message: 'x', code: 'server_error' }, { status: 500 }))
-    expect(await screen.findByText("We couldn't add the items from before you logged in")).toBeInTheDocument()
-
-    window.localStorage.removeItem('cart.v1')
-    await user.click(screen.getByRole('button', { name: 'Try again' }))
-    await waitFor(() => expect(screen.queryByText("We couldn't add the items from before you logged in")).toBeNull())
-    expect(mergeCount(server)).toBe(1)
-    await waitFor(async () => expect(await submitButton()).not.toHaveAttribute('aria-disabled'))
-  })
-
-  it('Discard these items removes cart.v1 and lets the user check out the server cart', async () => {
-    const user = userEvent.setup()
-    window.localStorage.setItem('cart.v1', JSON.stringify({ v: 1, items: [{ package_id: 1, slug: 'api-pack', quantity: 1 }] }))
-    const server = base()
-    const releases = holdMerge(server)
-    renderApp('/checkout')
-    await waitFor(() => expect(mergeCount(server)).toBe(1))
-    releases[0](Response.json({ message: 'x', code: 'server_error' }, { status: 500 }))
-    expect(await screen.findByText("We couldn't add the items from before you logged in")).toBeInTheDocument()
-    expect(await submitButton()).toHaveAttribute('aria-disabled', 'true')
-
-    await user.click(screen.getByRole('button', { name: 'Discard these items' }))
-    await waitFor(() => expect(screen.queryByText("We couldn't add the items from before you logged in")).toBeNull())
-    expect(window.localStorage.getItem('cart.v1')).toBeNull()
-    expect(mergeCount(server)).toBe(1)
-    await waitFor(async () => expect(await submitButton()).not.toHaveAttribute('aria-disabled'))
+  it('a throttled add says to try again in a moment', async () => {
+    base({
+      'GET /api/v1/packages/api-pack': pkgReply(),
+      'DELETE /api/v1/cart': cartBody({ items: [] }),
+      'POST /api/v1/cart/items': { status: 429, body: { message: 'x', code: 'rate_limited' }, headers: { 'Retry-After': '5' } },
+    })
+    renderApp('/checkout?package=api-pack')
+    expect(await screen.findByText(/Too many requests\. Try again in a moment\./)).toBeInTheDocument()
   })
 })
 

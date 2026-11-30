@@ -7,6 +7,7 @@ use App\Enums\UserStatus;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Notifications\VerifyEmailNotification;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 
@@ -93,6 +94,38 @@ class RegisterLoginTest extends AuthTestCase
         $this->assertAuthenticatedAs($user, 'web');
         $this->assertNotNull($user->fresh()->last_login_at);
         $this->assertDatabaseHas('audit_logs', ['action' => 'auth.login', 'actor_id' => $user->id]);
+    }
+
+    public function test_login_with_remember_sets_a_30_day_recaller_cookie(): void
+    {
+        $user = $this->customer(['email' => 'bob@example.test']);
+
+        $r = $this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => self::PASSWORD, 'remember' => true])
+            ->assertOk();
+
+        $recaller = Auth::guard('web')->getRecallerName();
+        $cookie = collect($r->headers->getCookies())->first(fn ($c) => $c->getName() === $recaller);
+        $this->assertNotNull($cookie, 'remember cookie missing');
+        $this->assertEqualsWithDelta(now()->addDays(30)->getTimestamp(), $cookie->getExpiresTime(), 60);
+        $this->assertNotNull($user->fresh()->remember_token);
+    }
+
+    public function test_login_without_remember_sets_no_recaller_cookie(): void
+    {
+        $this->customer(['email' => 'bob@example.test']);
+
+        $r = $this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => self::PASSWORD])->assertOk();
+
+        $r->assertCookieMissing(Auth::guard('web')->getRecallerName());
+    }
+
+    public function test_login_rejects_a_non_boolean_remember(): void
+    {
+        $this->customer(['email' => 'bob@example.test']);
+
+        $this->postJson('/api/v1/auth/login', ['email' => 'bob@example.test', 'password' => self::PASSWORD, 'remember' => 'forever'])
+            ->assertStatus(422)->assertJsonValidationErrors('remember');
+        $this->assertGuest('web');
     }
 
     public function test_login_regenerates_session_id(): void

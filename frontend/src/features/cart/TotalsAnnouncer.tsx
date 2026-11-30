@@ -3,7 +3,7 @@ import type { Money } from '../../api'
 import { formatMoney } from '../../components/ui/money'
 
 /**
- * Visually hidden polite live region: "Cart updated. 2 items. Total $118.00." debounced 500ms after
+ * Visually hidden polite live region: "Order updated. 2 items. Total $118.00." debounced 500ms after
  * a change (never on first load). The visible totals are not live, to avoid double reads.
  */
 export function TotalsAnnouncer({ count, total, ready }: { count: number; total: Money | null; ready: boolean }) {
@@ -11,7 +11,7 @@ export function TotalsAnnouncer({ count, total, ready }: { count: number; total:
   const previous = useRef<string | null>(null)
   const signature = ready && total ? `${count}|${total.amount}` : null
   const text = total
-    ? `Cart updated. ${count} ${count === 1 ? 'item' : 'items'}. Total ${formatMoney(total.amount, total.currency)}.`
+    ? `Order updated. ${count} ${count === 1 ? 'item' : 'items'}. Total ${formatMoney(total.amount, total.currency)}.`
     : ''
 
   useEffect(() => {

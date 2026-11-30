@@ -1,87 +1,3 @@
-/* ---------- Hero ---------- */
-.hero2 {
-  position: relative;
-  overflow: hidden;
-  background: radial-gradient(
-    ellipse at 85% 0%,
-    color-mix(in srgb, var(--accent) 14%, transparent),
-    transparent 60%
-  );
-}
-.hero2__ruler {
-  position: absolute;
-  inset: auto 0 0 0;
-  width: 100%;
-  height: 40px;
-  stroke: var(--text);
-  stroke-width: 1;
-  opacity: 0.08;
-  pointer-events: none;
-}
-.hero2__inner {
-  position: relative;
-  display: grid;
-  gap: var(--space-8);
-  width: 100%;
-  max-width: var(--container);
-  margin-inline: auto;
-  padding: var(--space-10) var(--gutter) var(--space-12);
-}
-.hero2__text {
-  display: grid;
-  gap: var(--space-4);
-  justify-items: start;
-  align-content: start;
-}
-.hero2__text .section__overline {
-  margin: 0;
-}
-.hero2__title {
-  margin: 0;
-  font-size: var(--fs-display);
-  line-height: var(--lh-display);
-  overflow-wrap: anywhere;
-}
-.hero2__sub {
-  margin: 0;
-  max-width: 56ch;
-  color: var(--text-muted);
-  font-size: var(--fs-h4);
-}
-.hero2__cta {
-  display: grid;
-  gap: var(--space-3);
-  width: 100%;
-}
-.hero2__art {
-  width: 100%;
-  max-width: 360px;
-  justify-self: start;
-}
-@media (min-width: 640px) {
-  .hero2__cta {
-    display: flex;
-    flex-wrap: wrap;
-    width: auto;
-  }
-  .hero2__art {
-    max-width: 420px;
-    justify-self: center;
-  }
-}
-@media (min-width: 1024px) {
-  .hero2__inner {
-    grid-template-columns: 7fr 5fr;
-    align-items: center;
-    padding-block: var(--space-20);
-  }
-  .hero2__art {
-    max-width: 480px;
-    justify-self: end;
-    margin-top: var(--space-6);
-  }
-}
-
 /* ---------- Band Scale art ---------- */
 .art {
   position: relative;
@@ -245,297 +161,221 @@
   }
 }
 
-/* ---------- Glance ---------- */
-.glance {
-  display: flex;
-  justify-content: center;
-  padding: var(--space-6) var(--gutter) 0;
+/* ---------- Steps (How it works) ---------- */
+/* Title: centred like the Latest IELTS tests heading; a gradient number badge and a two-tone gradient
+   "IELTS" (.section__hl in section.css), then the lined subtitle (.section__tagline). */
+.how__head {
+  margin-bottom: var(--space-10);
+  text-align: center;
 }
-.glance__item {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  margin: 0;
-  padding: var(--space-2) var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--r-full);
-  background: var(--surface);
+.how__title {
+  margin: 0 0 var(--space-4);
+  text-wrap: balance;
 }
-.glance__item dt {
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
+.how__num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  margin-inline-end: 0.15em;
+  border-radius: var(--r-md);
+  background: var(--grad-aurora);
+  color: #fff;
+  font-size: 1.1em;
+  line-height: 1;
+  vertical-align: -0.2em;
+  rotate: -6deg;
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--accent) 60%, transparent);
 }
-.glance__item dd {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: var(--fs-h3);
-  font-weight: 800;
+@media (prefers-reduced-motion: no-preference) {
+  .how__num {
+    animation: how-pop 600ms var(--ease-out) both;
+  }
 }
-
-/* ---------- Grids and cards ---------- */
-.grid {
+@keyframes how-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+    rotate: -20deg;
+  }
+}
+.steps {
   display: grid;
   gap: var(--space-6);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.grid > li {
-  display: flex;
-}
-.grid > li > * {
-  flex: 1;
-  min-width: 0;
-}
-@media (min-width: 640px) {
-  .grid--4,
-  .grid--3 {
+@media (min-width: 768px) {
+  .steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (min-width: 1024px) {
-  .grid--4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .grid--3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.step-card {
+  --step-bg: var(--step-a-bg);
+  --step-fg: var(--step-a-fg);
+  overflow: hidden;
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  padding: var(--space-6);
+  border-radius: var(--r-lg);
+  border: 1px solid color-mix(in srgb, var(--step-fg) 22%, var(--border));
+  /* Soft gradient from the card's tone toward the surface; text contrast holds at both ends. */
+  background: linear-gradient(160deg, var(--step-bg), color-mix(in srgb, var(--step-bg) 60%, var(--surface)));
 }
-.section__more {
+.step-card--b {
+  --step-bg: var(--step-b-bg);
+  --step-fg: var(--step-b-fg);
+}
+.step-card__head {
   display: flex;
-  justify-content: center;
-  margin-top: var(--space-8);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
 }
-.benefit {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-  height: 100%;
-}
-.benefit__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-.benefit__title {
-  margin: 0;
-  font-size: var(--fs-h3);
-  line-height: var(--lh-h3);
-}
-.benefit__text {
-  margin: 0;
-  color: var(--text-muted);
-}
-
-/* ---------- Steps ---------- */
-.steps-wrap {
-  position: relative;
-}
-.steps {
-  position: relative;
-  display: grid;
-  gap: var(--space-6);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.steps__line {
-  display: none;
-}
-.step {
-  position: relative;
-  display: grid;
-  gap: var(--space-2);
-  align-content: start;
-  padding-left: 56px;
-}
-.step::before {
-  content: '';
-  position: absolute;
-  left: 19px;
-  top: 40px;
-  bottom: calc(-1 * var(--space-6));
-  border-left: 2px dashed var(--border-strong);
-}
-.step:last-child::before {
-  display: none;
-}
-.step__num {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--on-primary);
+.step-card__num {
+  flex: none;
+  color: var(--step-fg);
   font-family: var(--font-heading);
+  font-size: 2.5rem;
+  line-height: 1;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.step__title {
+.step-card__title {
   margin: 0;
-  padding-top: var(--space-2);
+  min-width: 0;
+  text-align: right;
+  color: var(--step-fg);
   font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
 }
-.step__text {
+.step-card__text {
   margin: 0;
   color: var(--text-muted);
 }
-@media (min-width: 640px) {
-  .steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+/* Text on the left and the illustration on the right when the card is wide enough; on narrow cards
+   (phones, two-per-row at 768px) the illustration stacks under the text. */
+.step-card {
+  container-type: inline-size;
 }
-@media (min-width: 1024px) {
-  .steps {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-6);
+.step-card__body {
+  display: grid;
+  gap: var(--space-4);
+}
+.step-card__art {
+  justify-self: center;
+  width: min(100%, 200px);
+}
+@container (min-width: 400px) {
+  .step-card__body {
+    grid-template-columns: minmax(0, 1fr) 180px;
+    align-items: center;
+    column-gap: var(--space-6);
   }
-  .step {
-    padding-left: 0;
-    padding-top: 56px;
-  }
-  .step::before {
-    display: none;
-  }
-  .step__num {
-    left: 0;
-  }
-  .steps__line {
-    position: absolute;
-    display: block;
-    left: 0;
-    right: 0;
-    top: 19px;
+  .step-card__art {
     width: 100%;
-    height: 2px;
-    overflow: visible;
-  }
-  .steps__line line {
-    stroke: var(--border-strong);
-    stroke-width: 2;
-    vector-effect: non-scaling-stroke;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 0;
-    transition: stroke-dashoffset 600ms var(--ease-out);
-  }
-  .js-reveal .reveal:not(.is-in) .steps__line line {
-    stroke-dashoffset: 1;
   }
 }
-
-/* ---------- Why ---------- */
-.why {
-  display: grid;
-  gap: var(--space-8);
-}
-.why__lead {
-  margin: 0;
-  max-width: 48ch;
-  color: var(--text-muted);
-}
-.why__grid {
-  display: grid;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.why__grid > li {
-  display: flex;
-}
-.why__grid > li > * {
-  flex: 1;
-}
-.why__card {
-  display: grid;
-  gap: var(--space-2);
-  align-content: start;
-}
-@media (min-width: 640px) {
-  .why__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Hover lift uses `translate`, so it never fights the entrance `transform` below. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .step-card {
+    transition:
+      translate var(--dur-base) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out);
+  }
+  .step-card:hover {
+    translate: 0 -4px;
+    box-shadow: var(--shadow-md);
   }
 }
-@media (min-width: 1024px) {
-  .why {
-    grid-template-columns: 4fr 8fr;
-    gap: var(--space-12);
-    align-items: start;
+/* Entrance: each card is its own Reveal (HomeSections.tsx), so on phones every card rises as it scrolls
+   into view. From 768px (two per row) the cards usually enter together, so a 150ms step per position
+   keeps the order 1-4. Reveal never adds `.reveal` or `html.js-reveal` under reduced motion, so the
+   cards are then simply visible. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Outranks motion.css `.js-reveal .reveal:not(.is-in)` regardless of stylesheet order. */
+  .js-reveal .step-card.reveal:not(.is-in) {
+    opacity: 0;
+    transform: translateY(24px);
   }
-  .why__head {
-    position: sticky;
-    top: calc(var(--header-h) + 16px);
+  .js-reveal .step-card.reveal {
+    transition:
+      opacity 500ms var(--ease-out) var(--step-delay, 0ms),
+      transform 500ms var(--ease-out) var(--step-delay, 0ms),
+      translate var(--dur-base) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out);
+  }
+}
+@media (min-width: 768px) {
+  .steps > .step-card:nth-child(2) {
+    --step-delay: 150ms;
+  }
+  .steps > .step-card:nth-child(3) {
+    --step-delay: 300ms;
+  }
+  .steps > .step-card:nth-child(4) {
+    --step-delay: 450ms;
   }
 }
 
-/* ---------- Final CTA ---------- */
-.cta-wrap {
-  padding-block: var(--section-pad-y);
+/* Step illustrations (stepArt/): tokens only, tinted by the card's --step-fg. */
+.stepart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
 }
-.cta-band {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-4);
-  padding: var(--space-12) var(--space-6);
-  border-radius: var(--r-xl);
-  background: var(--grad-aurora);
-  color: #fff;
-  text-align: center;
+.stepart__panel {
+  fill: var(--surface);
+  stroke: color-mix(in srgb, var(--step-fg) 30%, var(--border));
+  stroke-width: 1.5;
 }
-.cta-band__title {
-  margin: 0;
-  font-size: var(--fs-h2);
-  line-height: var(--lh-h2);
-  font-weight: 800;
-  max-width: 24ch;
+.stepart__panel--active {
+  stroke: var(--step-fg);
+  stroke-width: 2;
 }
-.cta-band__sub {
-  margin: 0;
-  max-width: 48ch;
-  color: #f1efff;
+.stepart__soft {
+  fill: color-mix(in srgb, var(--step-fg) 16%, var(--surface));
 }
-.cta-band__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
+.stepart__outline {
+  stroke: var(--step-fg);
+  stroke-width: 1.5;
 }
-.btn.btn--on-aurora {
-  background: #fff;
-  color: #2b2f8f;
-  border-color: transparent;
+.stepart__none {
+  fill: none;
 }
-.btn.btn--on-aurora:hover {
-  background: #efeafe;
-  color: #2b2f8f;
+.stepart__accent {
+  fill: var(--step-fg);
 }
-.btn.btn--ghost-aurora {
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  background: transparent;
+.stepart__line {
+  fill: var(--border);
 }
-.btn.btn--ghost-aurora:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+.stepart__line--strong {
+  fill: color-mix(in srgb, var(--text-muted) 45%, var(--surface));
 }
-@media (min-width: 640px) {
-  .cta-band {
-    padding: var(--space-16) var(--space-12);
-  }
+.stepart__stroke {
+  fill: none;
+  stroke: var(--step-fg);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-@media (min-width: 1024px) {
-  .cta-band {
-    padding: var(--space-20) var(--space-16);
-  }
+.stepart__stroke--thick {
+  stroke-width: 5;
+}
+.stepart__stroke--on {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.stepart__pill {
+  fill: var(--success-soft);
+  stroke: color-mix(in srgb, var(--success) 35%, transparent);
+}
+.stepart__pill-text {
+  fill: var(--success);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
 }

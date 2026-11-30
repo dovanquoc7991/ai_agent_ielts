@@ -4,15 +4,17 @@ import { Button } from '../components/ui/Button'
 import { ErrorState } from '../components/ui/ErrorState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useAuth } from '../features/auth/authContext'
-import { resolveLanding, withNext } from '../features/auth/redirect'
-import { sessionProblemText } from '../features/auth/sessionProblem'
+import { defaultLanding, resolveLanding, withNext } from '../features/auth/redirect'
+import { sessionProblemKey } from '../features/auth/sessionProblem'
+import { useT } from '../i18n/i18nContext'
 import { Seo } from '../seo'
 
 /** Shell-shaped placeholder: never a flash of the login page while /me loads. */
 function GuardSkeleton() {
+  const { t } = useT()
   return (
     <div className="guard-skel" role="status">
-      <span className="visually-hidden">Loading...</span>
+      <span className="visually-hidden">{t('common.loading')}</span>
       <Skeleton variant="rect" height={56} width="100%" />
       <div className="guard-skel__body">
         <Skeleton variant="title" width="40%" />
@@ -28,12 +30,13 @@ function GuardSkeleton() {
  */
 function SessionUnavailable() {
   const { sessionProblem, sessionRetrying, retrySession } = useAuth()
+  const { t } = useT()
   return (
     <main id="main" tabIndex={-1} className="page-main">
       <ErrorState
         variant="inline"
-        title="We couldn't check your session"
-        message={sessionProblem ? sessionProblemText(sessionProblem) : undefined}
+        title={t('auth.session.unavailableTitle')}
+        message={sessionProblem ? t(sessionProblemKey(sessionProblem)) : undefined}
         onRetry={retrySession}
         retrying={sessionRetrying}
       />
@@ -65,6 +68,7 @@ export function RequireAuth() {
 export function RequireAdmin() {
   const { status, user, sessionExpired, signedOut, sessionProblem } = useAuth()
   const location = useLocation()
+  const { t } = useT()
   if (status === 'loading' && sessionProblem) return <SessionUnavailable />
   if (status === 'loading' || (status === 'guest' && (sessionExpired || signedOut))) return <GuardSkeleton />
   if (status === 'guest') {
@@ -79,18 +83,29 @@ export function RequireAdmin() {
   if (user?.role !== 'ADMIN') {
     return (
       <main id="main" tabIndex={-1} className="page-main">
-        <Seo title="Access denied" noindex canonicalPath={false} />
+        <Seo title={t('auth.forbidden.seoTitle')} noindex canonicalPath={false} />
         <ErrorState
           variant="403"
           actions={
             <Button to="/dashboard" variant="secondary">
-              Go to dashboard
+              {t('auth.forbidden.goToDashboard')}
             </Button>
           }
         />
       </main>
     )
   }
+  return <Outlet />
+}
+
+/**
+ * Home ("/"): signed-in visitors go to their role landing (/admin or /dashboard); guests see the
+ * overview page. A failed startup check renders the overview (the site banner offers a retry).
+ */
+export function HomeRoute() {
+  const { status, user, sessionProblem } = useAuth()
+  if (status === 'loading' && !sessionProblem) return <GuardSkeleton />
+  if (status === 'authenticated' && user) return <Navigate to={defaultLanding(user)} replace />
   return <Outlet />
 }
 

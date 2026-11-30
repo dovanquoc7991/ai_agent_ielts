@@ -7,8 +7,8 @@ Owner: database-engineer. Keep consistent with migrations.
 ## As-built deltas (code is authoritative)
 
 - Engine: MySQL 8.4 in every environment (`docs/decisions/ADR-007-database-engine.md`); SQLite was removed on 2026-11-29. Mentions of SQLite in the original design below are historical. Enums stay string-stored (no DB ENUM types).
-- Migrations (7 project migrations after the framework `0001_*` ones): `2026_11_28_100000` users additions, `100100` packages/package_features/package_entitlement_rules, `100200` coupons/carts/orders/payments/payment_events/coupon_redemptions, `100300` user_entitlements/entitlement_features/entitlement_usages, `100400` contact_messages/website_settings/audit_logs, `110000` faqs, `120000` orders.number, refunded_at, order idempotency_key + fingerprint (unique per user), payment_events.result and read indexes.
-- All project migrations are forward-only (`down()` is empty). Never edit an applied migration; add a new one.
+- Migrations (9 project migrations after the framework `0001_*` ones): `2026_11_28_100000` users additions, `100100` packages/package_features/package_entitlement_rules, `100200` coupons/carts/orders/payments/payment_events/coupon_redemptions, `100300` user_entitlements/entitlement_features/entitlement_usages, `100400` contact_messages/website_settings/audit_logs, `110000` faqs, `120000` orders.number, refunded_at, order idempotency_key + fingerprint (unique per user), payment_events.result and read indexes. `2026_11_30_100000` contact_messages.phone (nullable). `2026_11_30_110000` social_accounts (Google/Facebook sign-in identities; forward-only).
+- Project migrations up to `2026_11_28_120000` are forward-only (`down()` is empty). `2026_11_30_100000` has a reversible `down()` that drops `contact_messages.phone` (discarding stored phones). Never edit an applied migration; add a new one.
 - `package_entitlement_rules` shipped (described below as optional).
 - Added after the design: `user_entitlements.sequence` (unique with order_item), `orders.number`, order-level idempotency columns, the `faqs` table.
 - Order number format is `ORD-` + 8 characters (not `ORD-2027-000123`).
@@ -41,6 +41,7 @@ erDiagram
     users ||--o{ coupon_redemptions : uses
     users ||--o{ audit_logs : "acts (actor)"
     users ||--o{ contact_messages : "optional author"
+    users ||--o{ social_accounts : "signs in via"
     packages ||--o{ package_features : lists
     packages ||--o{ order_items : "referenced by (snapshot)"
     packages ||--o{ package_entitlement_rules : defines
@@ -65,7 +66,10 @@ Add: `role` string(16) default `CUSTOMER` (CUSTOMER|ADMIN), `status` string(16) 
 Decision: a single `role` column rather than a roles/permissions table, since the spec has exactly two roles. If more roles appear, a `roles` table + pivot can replace it additively (keep access through `User::isAdmin()` only).
 Also uses Sanctum `personal_access_tokens` only if token mode is chosen (see architecture; SPA cookie mode does not need it).
 
-### packages
+### social_accounts (added by `2026_11_30_110000`)
+OAuth sign-in identities (Google/Facebook) linked to a user. id, `user_id` FK users cascadeOnDelete (pure child row), `provider` string(20) (`google`|`facebook`, lowercase), `provider_user_id` string(191) (the provider's stable subject id), `email` string(254) null (the email the provider reported when the account was linked; informational, `users.email` stays authoritative), timestamps.
+Constraints: unique(provider, provider_user_id) (one local owner per provider identity; sign-in lookup), unique(user_id, provider) (at most one account per provider per user; its leftmost `user_id` also serves the FK and "list my linked providers", so there is no separate user_id index). `users` is unchanged: social-only users get a random unusable password hash. Soft-deleting a user keeps its rows; the FK cascade only fires on a hard delete.
+
 | column | type | notes |
 |---|---|---|
 | id | bigint pk | |
@@ -187,7 +191,7 @@ id, `code` string(64) unique (stored uppercase, case-insensitive match), `descri
 id, coupon_code_id FK restrict, user_id FK, order_id FK restrict, `discount_amount`, `redeemed_at`, `status` (APPLIED, RELEASED when the order is cancelled/failed). unique(order_id, coupon_code_id). Index (coupon_code_id, user_id). Usage-limit check runs under `lockForUpdate` on the coupon row at order creation.
 
 ### contact_messages
-id, user_id null FK nullOnDelete, name, email, subject, message text, `status` (NEW, READ, REPLIED, SPAM), `ip_address`, `user_agent` string(255) null, timestamps. Index (status, created_at). Rate limited; honeypot field not stored.
+id, user_id null FK nullOnDelete, name, email, `phone` string(32) null (added by `2026_11_30_100000`; optional, stored normalised by the request layer), subject, message text, `status` (NEW, READ, REPLIED, SPAM), `ip_address`, `user_agent` string(255) null, timestamps. Index (status, created_at). Rate limited; honeypot field not stored.
 
 ### website_settings
 Key/value: id, `group` string(32), `key` string(100) unique, `value` json/text, `is_public` bool (only public keys are exposed by the public settings endpoint), `updated_by` FK null, timestamps. Keys: site_name, logo_path, contact_email, phone, address, social_*, homepage sections (hero text, FAQ as json), seo_title/description/og_image. Cached (`Cache::rememberForever`, bust on update). Logo uploaded to `storage` disk; store path only.

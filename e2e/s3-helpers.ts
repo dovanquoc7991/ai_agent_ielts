@@ -63,10 +63,37 @@ export async function uiLogin(page: Page, email: string, password: string, next?
   await page.goto(next ? `/login?next=${encodeURIComponent(next)}` : '/login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel(/^Password/).fill(password);
-  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+}
+/**
+ * Signed in: the public header account menu, or the dashboard shell (no top header since the 3-column
+ * layout). In the shell the "Account actions" kebab is visible from 1024px; below that the sidebar is
+ * a closed drawer, so its "Open navigation" button is the visible signal.
+ */
+export function signedInMarker(page: Page) {
+  return page
+    .getByRole('button', { name: /account menu/i })
+    .or(page.getByRole('button', { name: 'Account actions' }))
+    .or(page.getByRole('button', { name: 'Open navigation' }))
+    .filter({ visible: true })
+    .first();
 }
 export async function loggedIn(page: Page) {
-  await expect(page.getByRole('button', { name: /account menu/i }).first()).toBeVisible({ timeout: 15000 });
+  await expect(signedInMarker(page)).toBeVisible({ timeout: 15000 });
+}
+
+/** The dashboard sidebar nav (also the drawer content below 1024px). */
+export const dashboardNav = (page: Page) => page.getByRole('navigation', { name: 'Dashboard navigation' });
+
+/** Opens the dashboard "Account actions" (kebab) menu, opening the drawer first below 1024px. */
+export async function openAccountActions(page: Page) {
+  const openNav = page.getByRole('button', { name: 'Open navigation' });
+  if (await openNav.isVisible()) {
+    await openNav.click();
+    await expect(page.getByRole('dialog', { name: 'Dashboard navigation' })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Account actions' }).click();
+  await expect(page.getByRole('menu')).toBeVisible();
 }
 
 export function collectErrors(page: Page): string[] {

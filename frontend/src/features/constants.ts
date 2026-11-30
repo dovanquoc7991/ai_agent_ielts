@@ -1,9 +1,7 @@
 /** Feature flags and shared constants for the public site (docs/design/pages-public.md). */
 export const FEATURES = {
-  /** Cart and checkout (Sprint 4). Kill switch: false hides every purchase control. */
-  cartEnabled: true,
-  /** Flip in Sprint 3 when accounts exist; gates the "Your purchases in one place" point. */
-  accountArea: false,
+  /** Buy now and checkout (Sprint 4). Kill switch: false hides every purchase control. */
+  purchaseEnabled: true,
 } as const
 
 /** Flip to true once the business has reviewed the legal drafts. */

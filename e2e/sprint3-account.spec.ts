@@ -1,6 +1,6 @@
 import { test, expect, type Browser } from '@playwright/test';
 import path from 'path';
-import { API, DEMO, PW, collectErrors, loggedIn, makeUser, resetThrottle, setVerifySetting, uiLogin } from './s3-helpers';
+import { API, DEMO, PW, collectErrors, loggedIn, makeUser, resetThrottle, setVerifySetting, uiLogin, dashboardNav, openAccountActions } from './s3-helpers';
 
 const shots = path.resolve(__dirname, '../docs/qa/sprint-3');
 test.beforeEach(() => resetThrottle());
@@ -13,12 +13,12 @@ test('header: guest vs signed-in, user menu + logout on desktop and mobile', asy
   const errs = collectErrors(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Register' }).first()).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('link', { name: 'Sign Up' }).first()).toBeVisible({ timeout: 20000 });
   await expect(page.getByRole('button', { name: /account menu/i })).toHaveCount(0);
   await uiLogin(page, DEMO.email, DEMO.password);
   await loggedIn(page);
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Register' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Sign Up' })).toHaveCount(0);
   await page.getByRole('button', { name: /Demo.{0,2}, account menu/i }).click();
   await expect(page.getByRole('menuitem', { name: 'Dashboard' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Profile' })).toBeVisible();
@@ -29,12 +29,12 @@ test('header: guest vs signed-in, user menu + logout on desktop and mobile', asy
   if (stillOpen) await page.getByRole('button', { name: /account menu/i }).click();
   await page.getByRole('button', { name: /account menu/i }).click();
   await page.getByRole('menuitem', { name: 'Log out' }).click();
-  await expect(page.getByRole('link', { name: 'Register' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign Up' }).first()).toBeVisible();
   // mobile
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Open menu' }).click();
-  await expect(page.getByRole('link', { name: 'Register' }).last()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign Up' }).last()).toBeVisible();
   await page.getByRole('button', { name: 'Close menu' }).click();
   await uiLogin(page, DEMO.email, DEMO.password);
   await expect(page).toHaveURL(/\/dashboard/);
@@ -126,18 +126,19 @@ test('profile: update info persists, validation maps to fields, unsaved-changes 
   await page.reload();
   await expect(page.getByLabel('Full name')).toHaveValue('Prof Renamed');
   await expect(page.getByLabel('Phone')).toHaveValue('+1 555 123 4567');
-  await expect(page.getByRole('button', { name: /Prof.{0,2}, account menu/i })).toBeVisible();
-  // unsaved-changes guard
+  // the sidebar user panel carries the new name
+  await expect(page.locator('.sidebar-user').getByText('Prof Renamed')).toBeVisible();
+  // unsaved-changes guard (Orders is no longer a sidebar tab: leave through the Dashboard tab)
   await page.getByLabel('Full name').fill('Dirty Change');
-  await page.getByRole('link', { name: 'Orders' }).first().click();
+  await dashboardNav(page).getByRole('link', { name: 'Dashboard' }).click();
   const dlg = page.getByRole('alertdialog', { name: 'Discard unsaved changes?' });
   await expect(dlg).toBeVisible();
   await dlg.getByRole('button', { name: 'Keep editing' }).click();
   await expect(page).toHaveURL(/\/dashboard\/profile/);
   await expect(page.getByLabel('Full name')).toHaveValue('Dirty Change');
-  await page.getByRole('link', { name: 'Orders' }).first().click();
+  await dashboardNav(page).getByRole('link', { name: 'Dashboard' }).click();
   await page.getByRole('alertdialog', { name: 'Discard unsaved changes?' }).getByRole('button', { name: 'Discard changes' }).click();
-  await expect(page).toHaveURL(/\/dashboard\/orders/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   expect(errs).toEqual([]);
 });
 
@@ -193,7 +194,8 @@ test('sessions: two browser contexts, list, revoke one, other context logged out
   await dlg.getByRole('button', { name: /sign out/i }).last().click();
   await expect(A.p.getByText('No other active sessions')).toBeVisible();
   // context B is now logged out: next action triggers expired dialog / login
-  await B.p.getByRole('link', { name: 'Orders' }).first().click();
+  await openAccountActions(B.p);
+  await B.p.getByRole('menuitem', { name: 'Profile' }).click();
   await expect(B.p.getByRole('alertdialog', { name: /session expired/i })).toBeVisible({ timeout: 15000 });
   await B.c.close();
   // revoke others
@@ -203,7 +205,8 @@ test('sessions: two browser contexts, list, revoke one, other context logged out
   await A.p.getByRole('button', { name: /Sign out other devices|all other/i }).click();
   await A.p.getByRole('alertdialog').getByRole('button', { name: /sign out/i }).last().click();
   await expect(A.p.getByText('No other active sessions')).toBeVisible();
-  await C.p.getByRole('link', { name: 'Orders' }).first().click();
+  await openAccountActions(C.p);
+  await C.p.getByRole('menuitem', { name: 'Profile' }).click();
   await expect(C.p.getByRole('alertdialog', { name: /session expired/i })).toBeVisible({ timeout: 15000 });
   await C.c.close();
   // password change from A revokes D
@@ -214,8 +217,9 @@ test('sessions: two browser contexts, list, revoke one, other context logged out
   await A.p.getByLabel('Confirm new password').fill('MultiNewPassw0rd1');
   await A.p.getByRole('button', { name: /change password|update password|save/i }).last().click();
   await expect(A.p.getByText(/password (has been )?(changed|updated)/i).first()).toBeVisible();
-  await expect(A.p.getByRole('button', { name: /account menu/i }).first()).toBeVisible(); // A stays signed in
-  await D.p.getByRole('link', { name: 'Orders' }).first().click();
+  await expect(A.p.getByRole('button', { name: 'Account actions' })).toBeVisible(); // A stays signed in
+  await openAccountActions(D.p);
+  await D.p.getByRole('menuitem', { name: 'Profile' }).click();
   await expect(D.p.getByRole('alertdialog', { name: /session expired/i })).toBeVisible({ timeout: 15000 });
   await A.c.close();
   await D.c.close();

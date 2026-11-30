@@ -1,30 +1,106 @@
 /* Public layout: header, mobile menu, footer. Tokens only. */
-@media (min-width: 1024px) {
-  :root {
-    --header-h: 72px;
-  }
-}
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
   min-height: 44px;
-  color: var(--text);
-  text-decoration: none;
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: var(--fs-h4);
+  border-radius: var(--r-sm);
 }
-.brand__glyph {
-  color: var(--accent-text);
-  flex: none;
-}
+/* Fixed height, natural width: any logo aspect ratio works; it shrinks (contained) when space is short. */
 .brand__logo {
-  height: 32px;
+  display: block;
+  height: 40px;
   width: auto;
-  max-width: 160px;
+  max-width: 100%;
   object-fit: contain;
+  object-position: left center;
+}
+@media (max-width: 1023px) {
+  .brand__logo {
+    height: 32px;
+  }
+}
+
+/* Info bar above the public header: a full-width promotion strip in normal flow (not sticky), so it
+   scrolls away. Brand gradient (--grad-aurora) in both themes, light text centred. */
+.infobar {
+  /* Light ring on the gradient. */
+  --focus-ring: var(--header-fg);
+  position: relative;
+  overflow: hidden;
+  background: var(--grad-aurora);
+  color: var(--header-fg);
+}
+.infobar__banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: var(--space-2) var(--gutter);
+  color: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+}
+a.infobar__banner:focus-visible {
+  outline-offset: -4px;
+}
+@media (hover: hover) {
+  a.infobar__banner:hover .infobar__text {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.infobar__content {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1) var(--space-2);
+}
+/* Coupon code: a dashed "ticket" chip. */
+.infobar__code {
+  padding: 1px var(--space-2);
+  border: 1px dashed color-mix(in srgb, var(--header-fg) 70%, transparent);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--header-fg) 12%, transparent);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .infobar__banner {
+    font-size: var(--fs-xs);
+  }
+}
+/* Decorative shine: a diagonal light streak sweeps across a few times after load (finite, so nothing
+   keeps moving: WCAG 2.2.2), then stays parked off-strip. */
+.infobar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 24%;
+  background: linear-gradient(100deg, transparent 0%, color-mix(in srgb, var(--header-fg) 16%, transparent) 50%, transparent 100%);
+  transform: translateX(-120%) skewX(-20deg);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .infobar::after {
+    animation: infobar-shine 6s var(--ease-inout) 1.5s 3;
+  }
+}
+@keyframes infobar-shine {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  18%,
+  100% {
+    transform: translateX(520%) skewX(-20deg);
+  }
 }
 
 .hdr {
@@ -32,64 +108,200 @@
   top: 0;
   z-index: var(--z-sticky);
   height: var(--header-h);
-  background: var(--bg);
-  border-bottom: 1px solid transparent;
+  /* Dark navy band in both themes (tokens.css --header-*). */
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--header-border);
 }
 .hdr.is-scrolled {
-  background: var(--surface);
-  border-bottom-color: var(--border);
-}
-@media (min-width: 1024px) {
-  .hdr.is-scrolled {
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-  }
+  box-shadow: var(--shadow-sm);
 }
 .hdr__inner {
+  /* Light-on-dark: the light ring stays visible on the navy band and the active pill. */
+  --focus-ring: var(--header-fg);
   display: flex;
   align-items: center;
   gap: var(--space-6);
   height: 100%;
+  color: var(--header-fg);
   max-width: var(--container);
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
 .hdr__nav {
   display: none;
+  align-self: stretch;
 }
+/* Tabs sit edge to edge and fill the header height. */
 .hdr__nav ul {
   display: flex;
-  gap: var(--space-6);
+  gap: 0;
+  height: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.hdr__nav li {
+  /* Anchors the "Coming soon" tip of tabs whose page does not exist yet. */
+  position: relative;
+  display: flex;
+  height: 100%;
+}
+/* Tabs: light-on-dark; the active one is a full-height accent rectangle in both themes. */
 .hdr__link {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  color: var(--text-muted);
+  height: 100%;
+  min-height: var(--control-h-sm);
+  padding-inline: var(--space-3);
+  border-radius: 0;
+  color: var(--header-fg-muted);
   text-decoration: none;
   font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.hdr__link:focus-visible {
+  /* Inset so the ring stays inside the header band and does not overlap the next tab. */
+  outline-offset: -3px;
 }
 .hdr__link:hover {
+  background: color-mix(in srgb, var(--header-fg) 12%, transparent);
+  color: var(--header-fg);
+}
+.hdr__link[aria-current='page'],
+.hdr__link[aria-current='page']:hover {
+  background: var(--header-active-bg);
+  color: var(--header-fg);
+  font-weight: 600;
+}
+/* Home: icon only (the name is visually hidden), a 56px tab. */
+.hdr__link--icon {
+  justify-content: center;
+  width: calc(var(--space-12) + var(--space-2));
+  padding-inline: 0;
+}
+/* Tabs rendered as buttons: the Library drop-down trigger and tabs whose page does not exist yet. */
+button.hdr__link {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+button.hdr__link[aria-disabled='true'] {
+  cursor: default;
+}
+/* A tab whose page does not exist yet: dimmer, no hover highlight, and a "Coming soon" tip on focus. */
+.hdr__link--soon,
+.hdr__link--soon:hover {
+  background: transparent;
+  color: color-mix(in srgb, var(--header-fg-muted) 80%, var(--header-bg));
+}
+/* Positioned below the tab, outside the flow: showing it never changes the header width. */
+.hdr__soon-tip {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 50%;
+  z-index: var(--z-dropdown);
+  display: none;
+  padding: 2px var(--space-2);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.hdr__link--soon:focus-visible + .hdr__soon-tip {
+  display: block;
+}
+/* The Menu wrapper must not shrink the full-height trigger. */
+.hdr__nav .menu {
+  height: 100%;
+}
+.hdr__link--menu {
+  gap: var(--space-1);
+}
+.hdr__link--menu[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--header-fg) 12%, transparent);
+  color: var(--header-fg);
+}
+.hdr__chevron {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.hdr__link--menu[aria-expanded='true'] .hdr__chevron {
+  transform: rotate(180deg);
+}
+/* Drop-down panels (Library, language, account) are light-on-glass, not light-on-navy: restore the
+   usual focus ring and text colours. */
+.hdr__inner .menu__panel {
+  --focus-ring: var(--accent);
   color: var(--text);
 }
-.hdr__link[aria-current='page'] {
-  color: var(--text);
-  text-decoration: underline;
-  text-decoration-color: var(--primary);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
+/* Library drop-down: opaque (it opens over the hero slider) and readable "Coming soon" entries. */
+.hdr__menu.menu__panel {
+  background: var(--surface);
+  backdrop-filter: none;
+}
+.hdr__menu .menu__item[aria-disabled='true'] {
+  opacity: 1;
+  color: var(--text-muted);
+}
+.hdr__menu .hdr__soon {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.hdr__soon {
+  margin-left: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
 }
 .hdr__right {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--space-2);
   margin-left: auto;
 }
-.hdr__auth {
+/* Language, theme, Sign In and the account menu: light-on-dark ghost controls on the navy band. */
+.hdr__right :is(.btn--ghost, .theme-btn) {
+  color: var(--header-fg);
+}
+.hdr__right .flag__ring {
+  stroke: color-mix(in srgb, var(--header-fg) 30%, transparent);
+}
+/* Ghost hover uses --bg-subtle (a light tint in the light theme): tint from the header text instead. */
+@media (hover: hover) {
+  .hdr__right .btn--ghost:not(:disabled):not([aria-disabled='true']):hover,
+  .hdr__right .theme-btn:hover {
+    background: color-mix(in srgb, var(--header-fg) 12%, transparent);
+  }
+  .hdr__auth .btn--primary:not(:disabled):not([aria-disabled='true']):hover {
+    background: color-mix(in srgb, var(--header-active-bg) 85%, var(--header-bg));
+  }
+}
+/* Sign In: outlined ghost; Sign Up: filled with the header accent (white text in both themes). */
+.hdr__auth .btn--ghost {
+  border-color: color-mix(in srgb, var(--header-fg) 35%, transparent);
+}
+.hdr__auth .btn--primary {
+  background: var(--header-active-bg);
+  color: var(--header-fg);
+}
+.hdr__auth-skel .sk {
+  background: color-mix(in srgb, var(--header-fg) 14%, transparent);
+}
+/* Below 1024px Sign In / Sign Up live in the mobile menu. The placeholder (while the session loads)
+   reserves their width so nothing shifts. */
+.hdr__auth,
+.hdr__auth-skel {
   display: none;
   gap: var(--space-2);
 }
@@ -102,28 +314,52 @@
   border: 0;
   border-radius: var(--r-sm);
   background: transparent;
-  color: var(--text);
+  color: var(--header-fg);
   cursor: pointer;
 }
 .hdr__burger:hover {
-  background: var(--bg-subtle);
+  background: color-mix(in srgb, var(--header-fg) 12%, transparent);
 }
 @media (min-width: 1024px) {
   .hdr__nav {
     display: block;
   }
-  .hdr__auth {
-    display: flex;
-  }
   .hdr__burger {
     display: none;
+  }
+  .hdr__auth,
+  .hdr__auth-skel {
+    display: flex;
+  }
+}
+/* Longer (Vietnamese) labels: logo, nav tabs and actions share one row, so tighten everything until
+   the 1280px+ container has room (no wrapping at 1024px with Sign In / Sign Up shown). */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .hdr__inner {
+    gap: var(--space-3);
+  }
+  .hdr__inner > .brand .brand__logo {
+    height: 32px;
+  }
+  .hdr__link:not(.hdr__link--icon) {
+    padding-inline: var(--space-2);
+  }
+  .hdr__link--icon {
+    width: var(--space-12);
+  }
+  .hdr__right {
+    gap: var(--space-1);
+  }
+  .hdr__auth .btn--sm {
+    padding-inline: var(--space-3);
   }
 }
 
 .mmenu {
   position: fixed;
-  inset: var(--header-h) 0 0 0;
-  height: calc(100dvh - var(--header-h));
+  /* --mmenu-top: the header's bottom edge when the menu opened (set by Header). */
+  inset: var(--mmenu-top, var(--header-h)) 0 0 0;
+  height: calc(100dvh - var(--mmenu-top, var(--header-h)));
   overflow-y: auto;
   padding: var(--space-4) var(--gutter) calc(var(--space-6) + env(safe-area-inset-bottom));
   background: var(--bg);
@@ -161,6 +397,40 @@
   color: var(--text);
   text-decoration: none;
   font-size: var(--fs-h4);
+}
+button.mmenu__link {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-h4);
+  text-align: start;
+}
+.mmenu__link--soon {
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  cursor: default;
+}
+.mmenu__soon {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+/* Library: a small group heading with its (indented) entries below. */
+.mmenu__group {
+  margin: var(--space-4) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mmenu__sublist {
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  list-style: none;
 }
 .mmenu__link[aria-current='page'] {
   color: var(--primary);
@@ -210,15 +480,8 @@
     grid-column: auto;
   }
 }
-.ftr__name {
-  margin: 0;
-  color: var(--text);
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: var(--fs-h4);
-}
 .ftr__blurb {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-3) 0 0;
   max-width: 44ch;
 }
 .ftr__heading {
@@ -234,8 +497,8 @@
   padding: 0;
   list-style: none;
 }
-.ftr__contact {
-  margin-top: var(--space-4) !important;
+.ftr .ftr__contact {
+  margin-top: var(--space-4);
   display: grid;
   gap: var(--space-2);
 }
@@ -243,16 +506,19 @@
   white-space: pre-line;
 }
 .ftr__group a,
-.ftr__contact a,
-.ftr__social a {
+.ftr__contact a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   color: var(--text-muted);
   text-decoration: none;
 }
-.ftr__contact a {
-  min-height: 0;
+.ftr__email {
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.ftr__email svg {
+  flex: none;
 }
 .ftr a:hover,
 .ftr a:focus-visible {
@@ -273,8 +539,7 @@
 .ftr__copy {
   margin: 0;
 }
-.ftr__social {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
+/* First-column social icons (SocialIcons.tsx). */
+.ftr .ftr__social {
+  margin-top: var(--space-4);
 }

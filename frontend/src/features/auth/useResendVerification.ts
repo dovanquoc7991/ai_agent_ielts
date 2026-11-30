@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { isApiError, resendVerification } from '../../api'
 import { useToast } from '../../components/ui/toastContext'
+import { useT } from '../../i18n/i18nContext'
 import { useAuth } from './authContext'
 import { useCooldown, type Cooldown } from './useCooldown'
 
@@ -19,6 +20,7 @@ export interface ResendVerification {
 export function useResendVerification(): ResendVerification {
   const cooldown = useCooldown(RESEND_STORAGE_KEY)
   const toast = useToast()
+  const { t } = useT()
   const { refresh } = useAuth()
   const [status, setStatus] = useState<ResendStatus>('idle')
   const busy = useRef(false)
@@ -31,7 +33,7 @@ export function useResendVerification(): ResendVerification {
       await resendVerification()
       cooldown.start(RESEND_COOLDOWN_SECONDS)
       setStatus('sent')
-      toast.success('Verification email sent.')
+      toast.success(t('auth.resend.toast'))
     } catch (err) {
       if (isApiError(err) && err.status === 429) {
         cooldown.start(err.retryAfter ?? RESEND_COOLDOWN_SECONDS)
@@ -46,7 +48,7 @@ export function useResendVerification(): ResendVerification {
     } finally {
       busy.current = false
     }
-  }, [cooldown, refresh, toast])
+  }, [cooldown, refresh, toast, t])
 
   return { status, cooldown, send }
 }

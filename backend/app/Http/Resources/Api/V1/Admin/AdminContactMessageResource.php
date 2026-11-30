@@ -17,6 +17,7 @@ class AdminContactMessageResource extends JsonResource
             'id' => $m->id,
             'name' => $m->name,
             'email' => $m->email,
+            'phone' => $m->phone,
             'subject' => $m->subject,
             'message' => $m->message,
             'status' => $m->status->value,

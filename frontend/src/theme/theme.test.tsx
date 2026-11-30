@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { I18nProvider } from '../i18n'
 import { ThemeProvider, ThemeToggle, useTheme } from './index'
 import { useReducedMotion } from './useReducedMotion'
 
@@ -162,34 +163,92 @@ describe('ThemeProvider', () => {
   })
 })
 
-describe('ThemeToggle', () => {
-  it('segmented control exposes radios and arrow keys change the mode', async () => {
-    const user = userEvent.setup()
-    render(
+describe('ThemeToggle (press-to-cycle button)', () => {
+  const button = () => screen.getByRole('button', { name: /^Theme:/ })
+
+  function renderToggle() {
+    return render(
       <ThemeProvider>
         <ThemeToggle />
+        <Probe />
       </ThemeProvider>,
     )
-    expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'System' })).toBeChecked()
-    screen.getByRole('radio', { name: 'System' }).focus()
-    await user.keyboard('{ArrowRight}')
-    expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked()
-    await user.click(screen.getByRole('radio', { name: 'Dark' }))
-    expect(root.getAttribute('data-theme')).toBe('dark')
+  }
+
+  it('is a single button (no radiogroup) naming the current mode and the next one', () => {
+    renderToggle()
+    expect(screen.queryByRole('radiogroup')).toBeNull()
+    expect(screen.queryByRole('radio')).toBeNull()
+    expect(button()).toHaveAccessibleName('Theme: Auto. Switch to Light')
+    expect(button()).toHaveAttribute('type', 'button')
+    expect(button()).toHaveAttribute('data-mode', 'system')
+    // The icon is decorative; one icon at a time.
+    const icons = button().querySelectorAll('svg')
+    expect(icons).toHaveLength(1)
+    expect(icons[0]).toHaveAttribute('aria-hidden', 'true')
   })
 
-  it('cycle variant announces the next mode in its label', async () => {
+  it('each press cycles Auto -> Light -> Dark -> Auto and updates the provider and the name', async () => {
+    const user = userEvent.setup()
+    renderToggle()
+    await user.click(button())
+    expect(screen.getByTestId('state')).toHaveTextContent('light/light')
+    expect(button()).toHaveAccessibleName('Theme: Light. Switch to Dark')
+    expect(root.getAttribute('data-theme')).toBe('light')
+
+    await user.click(button())
+    expect(screen.getByTestId('state')).toHaveTextContent('dark/dark')
+    expect(button()).toHaveAccessibleName('Theme: Dark. Switch to Auto')
+    expect(root.getAttribute('data-theme')).toBe('dark')
+
+    await user.click(button())
+    expect(screen.getByTestId('state')).toHaveTextContent(/^system\//)
+    expect(button()).toHaveAccessibleName('Theme: Auto. Switch to Light')
+  })
+
+  it('works from the keyboard (Enter and Space) and keeps focus on the button', async () => {
+    const user = userEvent.setup()
+    renderToggle()
+    button().focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByTestId('state')).toHaveTextContent('light/light')
+    expect(button()).toHaveFocus()
+    await user.keyboard(' ')
+    expect(screen.getByTestId('state')).toHaveTextContent('dark/dark')
+    expect(button()).toHaveFocus()
+  })
+
+  it('swaps the icon with the mode (the icon is re-mounted so its enter transition replays)', async () => {
+    const user = userEvent.setup()
+    renderToggle()
+    const before = button().querySelector('svg')
+    await user.click(button())
+    const after = button().querySelector('svg')
+    expect(after).not.toBe(before)
+    expect(after).toHaveClass('theme-btn__icon')
+  })
+
+  it('a mode changed elsewhere (provider) is reflected in the name', () => {
+    renderToggle()
+    act(() => screen.getByText('dark').click())
+    expect(button()).toHaveAccessibleName('Theme: Dark. Switch to Auto')
+    expect(button()).toHaveAttribute('data-mode', 'dark')
+  })
+
+  it('is labelled in Vietnamese', async () => {
+    localStorage.setItem('locale', 'vi')
     const user = userEvent.setup()
     render(
       <ThemeProvider>
-        <ThemeToggle variant="cycle" />
+        <I18nProvider>
+          <ThemeToggle />
+        </I18nProvider>
       </ThemeProvider>,
     )
-    const btn = screen.getByRole('button', { name: 'Theme: System. Switch to Light.' })
-    await user.click(btn)
-    expect(screen.getByRole('button', { name: 'Theme: Light. Switch to Dark.' })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('Theme set to light')
+    const vi = screen.getByRole('button', { name: 'Giao diện: Tự động. Chuyển sang Sáng' })
+    await user.click(vi)
+    expect(vi).toHaveAccessibleName('Giao diện: Sáng. Chuyển sang Tối')
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('useTheme outside the provider throws a clear error', () => {

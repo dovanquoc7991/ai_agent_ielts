@@ -1,18 +1,13 @@
-import { Ruler } from 'lucide-react'
 import { Link } from 'react-router'
 import { useSiteInfo } from './siteInfo'
+import './layout.css'
 
-/** Logo + site name, linking home. Name and logo come from public settings. */
-export function Brand({ onNavigate }: { onNavigate?: () => void }) {
-  const { siteName, logoUrl } = useSiteInfo()
+/** The site logo linking home; its alt text is the site name. Logo and name come from public settings. */
+export function Brand() {
+  const { siteName, logoSrc } = useSiteInfo()
   return (
-    <Link to="/" className="brand" onClick={onNavigate}>
-      {logoUrl ? (
-        <img className="brand__logo" src={logoUrl} alt="" width={32} height={32} decoding="async" />
-      ) : (
-        <Ruler className="brand__glyph" size={24} aria-hidden="true" />
-      )}
-      <span className="brand__name">{siteName}</span>
+    <Link to="/" className="brand">
+      <img className="brand__logo" src={logoSrc} alt={siteName} width={160} height={40} decoding="async" />
     </Link>
   )
 }

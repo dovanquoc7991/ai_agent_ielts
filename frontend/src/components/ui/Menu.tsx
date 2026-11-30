@@ -21,6 +21,8 @@ import './menu.css'
 const MenuContext = createContext<{ close: (restoreFocus?: boolean) => void } | null>(null)
 
 const ITEM_SELECTOR = '[role^="menuitem"]:not([aria-disabled="true"])'
+/** With `focusableDisabled`: disabled items are reachable too (selecting them still does nothing). */
+const ITEM_SELECTOR_ALL = '[role^="menuitem"]'
 
 export interface MenuProps {
   /** A Button (or any element forwarding ref and props to a focusable element). */
@@ -29,10 +31,22 @@ export interface MenuProps {
   /** Show a single disabled "Loading..." item. */
   loading?: boolean
   className?: string
+  /**
+   * Let arrow keys, Home/End and typeahead reach aria-disabled items, so keyboard and screen reader
+   * users can discover them (for example "Coming soon" entries). Default: disabled items are skipped.
+   */
+  focusableDisabled?: boolean
   children?: ReactNode
 }
 
-export function Menu({ trigger, placement = 'bottom-start', loading, className, children }: MenuProps) {
+export function Menu({
+  trigger,
+  placement = 'bottom-start',
+  loading,
+  className,
+  focusableDisabled,
+  children,
+}: MenuProps) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
@@ -53,7 +67,13 @@ export function Menu({ trigger, placement = 'bottom-start', loading, className, 
     if (restoreFocus) triggerRef.current?.focus()
   }, [])
 
-  const items = () => Array.from(panelRef.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? [])
+  const items = useCallback(
+    () =>
+      Array.from(
+        panelRef.current?.querySelectorAll<HTMLElement>(focusableDisabled ? ITEM_SELECTOR_ALL : ITEM_SELECTOR) ?? [],
+      ),
+    [focusableDisabled],
+  )
 
   // Position first. The panel is rendered with visibility:hidden until it is placed, and browsers
   // ignore focus() on hidden elements, so the focus move happens in the effect below, after the
@@ -80,7 +100,7 @@ export function Menu({ trigger, placement = 'bottom-start', loading, className, 
     const target = focusTarget.current === 'last' ? list[list.length - 1] : list[0]
     // Nothing selectable (loading / empty): keep keyboard focus inside the menu on the panel itself.
     ;(target ?? panelRef.current)?.focus()
-  }, [open, positioned])
+  }, [open, positioned, items])
 
   useEffect(() => {
     if (!open) return

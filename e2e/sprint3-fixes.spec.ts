@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import path from 'path';
-import { DEMO, PW, DASH_ROUTES, loggedIn, makeUser, resetThrottle, uiLogin } from './s3-helpers';
+import { DEMO, PW, DASH_ROUTES, loggedIn, makeUser, openAccountActions, resetThrottle, signedInMarker, uiLogin } from './s3-helpers';
 
 const shots = path.resolve(__dirname, '../docs/qa/sprint-3');
 const CORS = { 'access-control-allow-origin': 'http://localhost:5173', 'access-control-allow-credentials': 'true', 'access-control-expose-headers': 'Retry-After, X-Request-Id' };
@@ -27,7 +27,7 @@ for (const [label, status] of [['429', 429], ['500', 500], ['network failure', '
     expect(page.url(), 'must stay on the guarded URL').toMatch(/\/dashboard\/orders$/);
     const retry = page.getByRole('button', { name: /try again|retry/i }).first();
     await expect(retry).toBeVisible();
-    await expect(page.getByText('Log in to continue.')).toHaveCount(0);
+    await expect(page.getByText('Sign in to continue.')).toHaveCount(0);
     await page.screenshot({ path: `${shots}/fix-bootstrap-${String(status)}-1280.png` });
     await page.unroute(SESSION);
     await retry.click();
@@ -48,8 +48,8 @@ test('S3-01: exhausted global limiter on a guarded page -> no logout/redirect, r
   await page.goto('/dashboard/orders');
   await page.waitForTimeout(3000);
   expect(page.url()).toMatch(/\/dashboard\/orders$/);
-  await expect(page.getByText('Log in to continue.')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /account menu/i }).first()).toBeVisible(); // still signed in
+  await expect(page.getByText('Sign in to continue.')).toHaveCount(0);
+  await expect(signedInMarker(page)).toBeVisible(); // still signed in (dashboard shell)
   await page.screenshot({ path: `${shots}/fix-bootstrap-global-429-1280.png` });
   resetThrottle();
   const retry = page.getByRole('button', { name: /try again|retry/i }).first();
@@ -73,13 +73,21 @@ test('S3-06: guest pages: no console errors at all and no /me request', async ({
   expect(reqs.some((x) => x.endsWith('/auth/session'))).toBe(true);
 });
 
-test('S3-02: account menu is keyboard operable (desktop header, dashboard, mobile)', async ({ page }) => {
+test('S3-02: account menus are keyboard operable (public header; dashboard "Account actions" at 1280 and in the 375 drawer)', async ({ page }) => {
   await uiLogin(page, DEMO.email, DEMO.password);
   await loggedIn(page);
   for (const [route, w] of [['/', 1280], ['/dashboard', 1280], ['/dashboard', 375]] as const) {
     await page.setViewportSize({ width: w, height: 800 });
     await page.goto(route);
-    const trig = page.getByRole('button', { name: /account menu/i }).first();
+    // The dashboard shell has no header account menu: its menu is the sidebar kebab (inside the drawer below 1024px).
+    const onDashboard = route.startsWith('/dashboard');
+    if (onDashboard && w < 1024) {
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await expect(page.getByRole('dialog', { name: 'Dashboard navigation' })).toBeVisible();
+    }
+    const trig = onDashboard
+      ? page.getByRole('button', { name: 'Account actions' })
+      : page.getByRole('button', { name: /account menu/i }).first();
     await expect(trig).toBeVisible();
     const active = () => page.evaluate(() => (document.activeElement?.textContent || '').trim());
     const inMenu = () => page.evaluate(() => !!document.activeElement?.closest('[role="menu"]'));
@@ -174,7 +182,7 @@ test('S3-04: lock alert is restored on /login after navigating away and back', a
   await page.getByLabel('Email').fill('lock2@example.test');
   await page.getByLabel(/^Password/).fill('BadBadBad123');
   for (let i = 0; i < 6; i++) {
-    await page.getByRole('button', { name: 'Log in', exact: true }).click({ force: true });
+    await page.getByRole('button', { name: 'Sign In', exact: true }).click({ force: true });
     await page.waitForTimeout(500);
   }
   await expect(page.getByRole('alert').filter({ hasText: /Too many attempts/ })).toBeVisible();
@@ -183,12 +191,12 @@ test('S3-04: lock alert is restored on /login after navigating away and back', a
   await page.goBack();
   await expect(page).toHaveURL(/login/);
   await expect(page.getByRole('alert').filter({ hasText: /Too many attempts/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Log in', exact: true })).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toHaveAttribute('aria-disabled', 'true');
   // also after a full reload (module state is lost, server still locks): submit shows the alert again
   await page.reload();
   await page.getByLabel('Email').fill('lock2@example.test');
   await page.getByLabel(/^Password/).fill(PW);
-  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: /Too many attempts/ })).toBeVisible();
   await page.screenshot({ path: `${shots}/fix-lock-restored-1280.png` });
 });
@@ -199,11 +207,11 @@ test('S3-05: logout from /dashboard lands on / with toast; session expiry still 
     await uiLogin(page, DEMO.email, DEMO.password);
     await loggedIn(page);
     await page.goto('/dashboard/orders');
-    await page.getByRole('button', { name: /account menu/i }).first().click();
+    await openAccountActions(page);
     await page.getByRole('menuitem', { name: 'Log out' }).click();
     await expect(page).toHaveURL('http://localhost:5173/');
     await expect(page.getByText('You have been logged out.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Register' }).first().or(page.getByRole('button', { name: 'Open menu' }))).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Sign Up' }).first().or(page.getByRole('button', { name: 'Open menu' }))).toBeVisible();
     // session cookie really gone
     await page.goto('/dashboard');
     await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/);

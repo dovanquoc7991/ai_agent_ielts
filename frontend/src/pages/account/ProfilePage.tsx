@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { useBlocker } from 'react-router'
 import { ConfirmDialog } from '../../components/ui/Modal'
 import { AccountCard } from '../../features/account/profile/AccountCard'
+import { ConnectedAccountsCard } from '../../features/account/profile/ConnectedAccountsCard'
 import { PasswordCard } from '../../features/account/profile/PasswordCard'
 import { PersonalInfoCard } from '../../features/account/profile/PersonalInfoCard'
 import { SessionsCard } from '../../features/account/profile/SessionsCard'
+import { SocialErrorAlert } from '../../features/auth/SocialSignIn'
 import { Seo } from '../../seo'
 import '../pages.css'
 import '../../features/account/account.css'
@@ -40,9 +42,11 @@ export default function ProfilePage() {
         <h1>Profile</h1>
       </div>
       <div className="profile">
+        <SocialErrorAlert />
         <PersonalInfoCard onDirtyChange={onInfoDirty} />
         <PasswordCard onDirtyChange={onPasswordDirty} />
         <AccountCard />
+        <ConnectedAccountsCard />
         <SessionsCard />
       </div>
       <ConfirmDialog

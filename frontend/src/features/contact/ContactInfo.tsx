@@ -1,70 +1,43 @@
-import { Mail, MapPin, Phone } from 'lucide-react'
-import { Card } from '../../components/ui/Card'
-import { Skeleton } from '../../components/ui/Skeleton'
-import type { ContactInfoData } from './useContactInfo'
-import './contact.css'
+import { useId } from 'react'
+import { Mail } from 'lucide-react'
+import { settingString } from '../../api'
+import { SocialIcons } from '../../components/ui/SocialIcons'
+import { useT } from '../../i18n/i18nContext'
+import { useSiteInfo } from '../../layouts/siteInfo'
+import './contact-info.css'
 
-export function ContactInfo({ info }: { info: ContactInfoData }) {
-  if (info.pending) {
-    return (
-      <Card className="contact-info">
-        <Skeleton variant="text" lines={3} />
-      </Card>
-    )
-  }
-  if (!info.hasAny) return null
+/**
+ * Contact card shown next to a contact form (overview "Get advice today" panel and the Contact page):
+ * the site contact email (only when configured) and the shared social icons. The site phone is
+ * deliberately not shown (only the Zalo button uses it).
+ */
+export function ContactInfo({
+  headingLevel,
+  title = 'contactCard.title',
+}: {
+  headingLevel: 2 | 3
+  /** The Contact page already has a "Contact us" h1, so it passes a different card title. */
+  title?: 'contactCard.title' | 'contactCard.otherWays'
+}) {
+  const { t } = useT()
+  const { settings } = useSiteInfo()
+  const email = settingString(settings, 'contact_email')
+  const headingId = useId()
+  const Heading = headingLevel === 3 ? 'h3' : 'h2'
   return (
-    <Card as="section" className="contact-info" aria-label="Contact details">
-      <dl className="contact-info__list">
-        {info.email && (
-          <div>
-            <dt>
-              <Mail size={18} aria-hidden="true" /> Email
-            </dt>
-            <dd>
-              <a href={`mailto:${info.email}`}>{info.email}</a>
-            </dd>
-          </div>
-        )}
-        {info.phone && (
-          <div>
-            <dt>
-              <Phone size={18} aria-hidden="true" /> Phone
-            </dt>
-            <dd>
-              <a href={`tel:${info.phone.replace(/[^+\d]/g, '')}`}>{info.phone}</a>
-            </dd>
-          </div>
-        )}
-        {info.address && (
-          <div>
-            <dt>
-              <MapPin size={18} aria-hidden="true" /> Address
-            </dt>
-            <dd className="contact-info__pre">{info.address}</dd>
-          </div>
-        )}
-        {info.hours && (
-          <div>
-            <dt>Support hours</dt>
-            <dd className="contact-info__pre">{info.hours}</dd>
-          </div>
-        )}
-      </dl>
-      {info.socials.length > 0 && (
-        <div>
-          <h2 className="contact-info__follow">Follow us</h2>
-          <ul className="contact-info__social">
-            {info.socials.map((s) => (
-              <li key={s.label}>
-                <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={`${s.label} (opens in new tab)`}>
-                  {s.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+    <section className="contact-info" aria-labelledby={headingId}>
+      <Heading id={headingId} className="contact-info__title">
+        {t(title)}
+      </Heading>
+      {email && (
+        <p className="contact-info__email">
+          <a href={`mailto:${email}`}>
+            <Mail size={18} aria-hidden="true" />
+            <span>{email}</span>
+          </a>
+        </p>
       )}
-    </Card>
+      <SocialIcons />
+    </section>
   )
 }

@@ -94,12 +94,20 @@ Sprint 5: when `logo_path` exists the response also carries `logo_url` (absolute
 
 Additional optional public keys (empty by default, hide when empty): `support_hours`, `social_linkedin`, `social_tiktok`. The `faq` settings key is legacy/unused; FAQs come from `GET /api/v1/faqs`.
 
+ADR-012: the response ALWAYS carries `social_providers`, a list of the sign-in providers whose OAuth client id and secret are both configured, in a fixed order: `[]`, `["google"]`, `["facebook"]` or `["google", "facebook"]`. It is computed from server config on every request (not a stored setting, not cached). The SPA shows a "Continue with ..." button only for listed providers. With no stored settings the body is `{ "data": { "social_providers": [] } }`.
+
 ## POST /api/v1/contact
 
-Public. Body: `name` (required, 2..120), `email` (required, valid, max 254), `subject` (optional, max 200), `message` (required, 10..5000), `website` (honeypot: must be sent empty/omitted by the UI; hidden field). Input is trimmed, tags stripped.
+Public. Body: `name` (required, 2..120), `email` (required, valid, max 254), `phone` (optional; see below), `subject` (optional, max 200), `message` (required, 10..5000), `website` (honeypot: must be sent empty/omitted by the UI; hidden field), `turnstile_token` (Cloudflare Turnstile token; see below). Input is trimmed, tags stripped.
 
+- `phone`: optional string. Leading/trailing whitespace is trimmed and internal whitespace runs collapse to one space; an empty or whitespace-only value is stored as `null`. After that it must be 8..20 characters of digits, spaces and `+ ( ) - .`, of which at least 8 are digits (`^(?=(?:\D*\d){8})[+0-9 ()\-.]{8,20}$`), else 422 on `phone` (so `........` or `--------` are rejected). Stored in the normalised form.
+- `turnstile_token` (ADR-011): required only when the server has `TURNSTILE_SECRET_KEY` configured (always in production); otherwise ignored. The server verifies it with Cloudflare `siteverify` (secret, token, client IP; 5 s timeout, no retry) only after all other fields are valid, so a field error does not consume the token. Tokens are single-use: the UI must reset the widget after every submit, whatever the result. Honeypot submissions skip the check (no Cloudflare call) and get the usual fake 201.
 - 201: `{ "message": "Thank you. Your message has been received." }`. The honeypot case returns the identical 201 and stores nothing.
 - 422 `validation_failed` with `errors`.
+- 422 `validation_failed` for the robot check, on field `turnstile_token`:
+  - token missing: `errors.turnstile_token = ["Please complete the robot check."]`;
+  - token rejected by Cloudflare, in production a token whose `hostname` differs from the host of the configured frontend URL (`FRONTEND_URL`), or Cloudflare unreachable / timed out / non-2xx (fails closed; a warning is logged without the token or personal data): `errors.turnstile_token = ["The robot check failed. Please try again."]`.
+  Example: `{ "message": "The given data was invalid.", "code": "validation_failed", "errors": { "turnstile_token": ["The robot check failed. Please try again."] }, "request_id": "..." }`.
 - 429 `rate_limited` with `Retry-After`: limit 5 per hour per IP + email (in addition to the global limit).
 - A notification mail is queued to env `MAIL_SUPPORT_ADDRESS`, else the public `contact_email` setting; if neither is configured the message is stored and a log line is written. Response never reveals either.
 
@@ -146,7 +154,7 @@ Body: `name` (2..120, tags stripped), `email` (valid, max 254, stored lowercase,
 - 201 `{ "data": User }`. 422 (e.g. `errors.email` when already registered: register can reveal existence, mitigated by throttling). Throttle `register`: 5/min and 10/hour per IP.
 
 ## POST /api/v1/auth/login
-Body: `email`, `password`. Unknown email and wrong password return the identical response. Session id is regenerated on success.
+Body: `email`, `password`, optional `remember` (boolean, default false; any other value is 422 `errors.remember`). Unknown email and wrong password return the identical response. Session id is regenerated on success. With `remember: true` the response also sets the framework "remember me" cookie (`remember_web_*`, HttpOnly, 30 days, guard config `auth.guards.web.remember`), so the user stays signed in after the session expires (`SESSION_LIFETIME`). The remember token is one per user: logout, password change/reset and revoking sessions (below) rotate it, which ends "remember me" on every device.
 - 200 `{ "data": User }`.
 - 422 `{ "message": "The given data was invalid.", "code": "validation_failed", "errors": { "email": ["Invalid credentials."] } }` (unknown email or wrong password).
 - 403 `forbidden` "This account is currently unavailable. Please contact support." (suspended account, only after a correct password). 403 also if the request is not from a stateful origin.
@@ -162,7 +170,7 @@ Public session probe for the SPA bootstrap. Uses the stateful session guard (sen
 - `GET /api/v1/me` is unchanged: 401 `unauthenticated` for guests, 403 for suspended accounts.
 
 ## POST /api/v1/auth/logout
-Idempotent, CSRF still applies. 204 (also for guests). Invalidates the session.
+Idempotent, CSRF still applies. 204 (also for guests). Invalidates the session and rotates the user's remember token ("remember me" ends on all devices).
 
 ## POST /api/v1/auth/forgot-password
 Body: `email` (format only). Always 202 `{ "message": "If an account exists for that email address, a password reset link has been sent." }` whether or not the account exists (mail is queued after the response). 422 only for a malformed email. Throttle `forgot`: 3/min per IP + email, 10/hour per IP. Link in the email: `{FRONTEND_URL}/reset-password?token=...&email=...`; token valid 60 min, single use.
@@ -192,8 +200,49 @@ Body: `current_password`, `password`, `password_confirmation`. 200 `{ "message":
 
 ## Sessions (auth)
 - `GET /api/v1/me/sessions` -> 200 `{ "data": [ { "id": "<64 hex, opaque HMAC>", "current": true, "ip_address": "...", "user_agent": "...", "last_active_at": "ISO" } ] }`. Only the caller's own sessions; raw session ids are never returned. Newest activity first (max 50). Expired sessions (inactive longer than `SESSION_LIFETIME`) are not listed.
-- `DELETE /api/v1/me/sessions/{id}` -> 204. 404 for an unknown id or another user's session; 422 when `id` is the current session (use logout).
-- `DELETE /api/v1/me/sessions` -> 200 `{ "data": { "revoked": 2 } }`: revokes all sessions except the current one.
+- `DELETE /api/v1/me/sessions/{id}` -> 204. 404 for an unknown id or another user's session; 422 when `id` is the current session (use logout). Also rotates the remember token so the revoked device cannot sign back in with its "remember me" cookie (the current device stays signed in through its session, but its own "remember me" also ends: once that session expires it must sign in again).
+- `DELETE /api/v1/me/sessions` -> 200 `{ "data": { "revoked": 2 } }`: revokes all sessions except the current one and rotates the remember token. Remembered devices whose session has already expired are not listed but are signed out by this rotation.
+
+## Google / Facebook sign-in (ADR-012)
+`{provider}` is `google` or `facebook` (lowercase); anything else is 404 `not_found` (JSON envelope). Both GET routes are TOP-LEVEL BROWSER NAVIGATIONS (`<a href>` / `window.location`), never fetch/XHR. They always use the web session (cookie) whatever the `Origin`/`Referer`, need no CSRF header, and always answer 302. Throttle `social-auth`: 20/min per IP (shared by both routes), plus the global 60/min; when it trips, the answer is a 302 to `{FRONTEND_URL}/login?social_error=rate_limited` (with `Retry-After`), not a JSON 429.
+
+`GET /api/v1/auth/{provider}/redirect?next=/path`
+- Provider not configured (id or secret missing): 302 to `{FRONTEND_URL}/login?social_error=unavailable` (plus `&next=` when a safe next was given, see signed-out errors).
+- Otherwise stores a safe `next` in the session and 302s to the provider (Google: `accounts.google.com`, scopes `openid profile email`, `prompt=select_account`; Facebook: `www.facebook.com`, scope `email` only). The `redirect_uri` sent to the provider is always the absolute `{APP_URL}/api/v1/auth/{provider}/callback` (`APP_URL` with any trailing `/` removed), never derived from the request `Host` header. Socialite's `state` value in the session protects the round trip (CSRF).
+- `next` is kept only when it is a relative path with the same rules as the SPA's `getSafeNext`: starts with `/`, not `//` or `/\`, no `\`, no `://`, no control characters, no whitespace in the path, max 512 characters, the same after one round of percent-decoding, no `.`/`..` segments, and not an auth page (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, including sub-paths). Anything else is silently dropped (default landing is used). `/admin...` paths (compared case-insensitively after one round of percent-decoding, so `/ADMIN` and `/%61dmin` count) are kept only when the signed-in user turns out to be an ADMIN.
+
+`GET /api/v1/auth/{provider}/callback` (registered as the OAuth redirect URI: `{APP_URL}/api/v1/auth/{provider}/callback`)
+- Account resolution, in order:
+  1. A known (`provider`, provider user id) signs in its user. A soft-deleted user: `failed`. An ADMIN user: `link_admin` (admins sign in with a password only). A SUSPENDED user: `suspended`.
+  2. No email from the provider: `no_email`, nothing created.
+  3. The email belongs to an existing account. Checked in this order, before anything is written: soft-deleted: `failed`; SUSPENDED: `suspended` (no link row, `auth.login_blocked_suspended` audited); ADMIN: `link_admin`; provider is Facebook: `link_required` (Facebook NEVER links automatically: sign in with the password, then Connect from the profile); Google did not confirm the email (`email_verified` not true): `link_required`.
+  4. Google-confirmed email, local account VERIFIED: the identity is linked automatically (`auth.social_linked`), unless the account already has a different Google identity (`failed`).
+  5. Google-confirmed email, local account NOT verified (`email_verified_at` null): the Google user is treated as the owner and CLAIMS the account. In one transaction the password is replaced by an unusable random value, the remember token is rotated, all other linked identities of the account are removed, pending password-reset tokens for the email are deleted, the email is marked verified and the Google identity is linked; then every existing session of the account is revoked before the new sign-in. Audited as `auth.social_claimed_unverified`. The owner can set a password with "Forgot password".
+  6. No account with that email: if the provider did not confirm the email (Google `email_verified` not true): `unverified_email`, nothing created. Otherwise a new `CUSTOMER` is created (provider name, lowercase email, verified, unusable random password, `locale` = server locale). Facebook returns only confirmed emails, so a returned Facebook email counts as confirmed here.
+- On success: web-session login, session id regenerated, `last_login_at` updated, 302 to `{FRONTEND_URL}{next}` or, without a safe next, the role's default page (`/admin` for ADMIN, `/dashboard` otherwise). The SPA then picks the user up with `GET /auth/session`.
+- Signed-in user ("Connect" from the profile page): the identity is linked to the CURRENT user (no email matching, no new login), then 302 to `{FRONTEND_URL}{next or default page}`. Errors in this mode go to the same page with `social_error` appended (`?social_error=` or `&social_error=`), not to `/login`: `link_admin` (admins cannot connect providers), `verify_email` (the current account's email is not verified yet), `already_linked` (identity belongs to another account, or the user already has a different identity for this provider), `cancelled`, `failed`, `unavailable`. A suspended signed-in user is signed out and sent to `/login?social_error=suspended`.
+- Signed-out errors: 302 to `{FRONTEND_URL}/login?social_error=<code>`, followed by `&next=<percent-encoded safe next>` when the redirect step stored one (the SPA re-validates it with `getSafeNext`). `suspended` and `rate_limited` never carry `next`. Provider data never appears in the URL.
+
+`social_error` codes:
+
+| Code | Meaning |
+|---|---|
+| `unavailable` | Provider not configured on the server. |
+| `cancelled` | Consent denied or dialog closed at the provider (`?error=...` on the callback). |
+| `failed` | State mismatch (CSRF/expired session), provider/token error, invalid provider data, soft-deleted account, or the matched verified account already has a different identity for this provider. |
+| `no_email` | The provider returned no email (typically Facebook). Sign up with email or Google instead. |
+| `link_required` | An account with that email exists and cannot be linked automatically: the provider is Facebook, or Google did not confirm the email. Sign in with the password, then use Connect on the profile page. |
+| `unverified_email` | No account with that email exists and the provider did not confirm the email (Google `email_verified` false): no account is created. Use a confirmed Google account or sign up with email. |
+| `link_admin` | The email or the known identity belongs to an admin account (admins never sign in with a provider), or an admin tried to connect a provider. |
+| `suspended` | The account is suspended. |
+| `already_linked` | Connect mode only (see above). |
+| `verify_email` | Connect mode only: the signed-in account's email is not verified; verify it first, then connect. |
+| `rate_limited` | The `social-auth` throttle tripped (on either route). Try again in a minute. |
+
+## Linked sign-in providers (auth)
+- `GET /api/v1/me/social-accounts` -> 200 `{ "data": [ { "provider": "facebook", "email": "ann@example.test", "linked_at": "ISO" }, { "provider": "google", "email": null, "linked_at": "ISO" } ] }`. Caller's own links only, ordered by provider name; `email` is the address the provider reported when linking (may be null). `[]` when none.
+- `DELETE /api/v1/me/social-accounts/{provider}` (CSRF applies) -> 204. Always allowed, even when it was the only way to sign in: a social-only account has an unusable random password and can set one with "Forgot password" (the UI should say so). 404 `not_found` when that provider is not linked or `{provider}` is unknown. Throttle `profile`: 20/min per user.
+- To connect a provider, navigate to `GET /api/v1/auth/{provider}/redirect?next=/dashboard/profile` while signed in (see above).
 
 ## GET /api/v1/admin/ping (auth + ADMIN)
 Authorization-matrix probe. Guest 401, customer 403 (audited as `authz.denied`), admin 200 `{ "data": { "status": "ok" } }`. All future admin routes live under `/api/v1/admin/*` with `auth:sanctum`, `account.active`, `role:ADMIN`.
@@ -233,6 +282,7 @@ Another user's data is never returned; foreign ids give 404. Paginated lists use
 
 ## Audit log (internal)
 `audit_logs` records: `auth.registered`, `auth.login`, `auth.login_failed` (keyed hash of the email, never the raw password), `auth.login_locked_out`, `auth.login_blocked_suspended`, `auth.password_changed`, `auth.password_change_failed`, `auth.password_reset`, `auth.email_changed`, `auth.email_change_failed`, `auth.session_revoked`, `auth.sessions_revoked_others`, `authz.denied`. No secrets, passwords or session ids.
+ADR-012 adds: `auth.registered`, `auth.login` and `auth.login_blocked_suspended` with `after: { "via": "google|facebook" }` for social sign-ins, `auth.social_linked` / `auth.social_unlinked` `{ "via": "..." }`, and `auth.social_claimed_unverified` `{ "via": "google" }` when a Google sign-in claims an unverified account (that claim writes no separate `auth.social_linked`). All carry the request IP, user agent and request id. No provider tokens, provider ids or emails are written.
 
 ## Environment variables
 `FRONTEND_URL` (mail links), `SESSION_DRIVER=database`, `SANCTUM_STATEFUL_DOMAINS`, `CORS_ALLOWED_ORIGINS`, `MAIL_MAILER=log` (dev), `QUEUE_CONNECTION`, `ADMIN_EMAIL`/`ADMIN_PASSWORD`, optional local-only `DEMO_CUSTOMER_EMAIL`/`DEMO_CUSTOMER_PASSWORD` (seeder skips silently when unset).
@@ -305,7 +355,7 @@ Endpoints. Extra top-level keys on mutation responses: `adjusted` (list of `{ pa
 | `DELETE /cart` | | 200 Cart (empty, coupon detached) |
 | `POST /cart/coupon` | `code` (1..64 chars, case-insensitive, trimmed) | 200 Cart with the coupon applied. 422 `coupon_invalid` (`errors.code`: ONE generic message for unknown, inactive, not started, expired, over total limit, below min order, not applicable: "This code isn't valid or has expired."), 422 `coupon_already_used` ("You've already used this code."), 422 `empty_cart`. Guests have no coupon endpoint (401) |
 | `DELETE /cart/coupon` | | 200 Cart |
-| `POST /cart/merge` | `items`: `[{ package_id` or `slug, quantity }]` (max 50; `[]` allowed) | 200 Cart + `adjusted` + `dropped` (`[{ package_id, slug, reason: "unavailable" \| "cart_full" }]`). Per package the result is `min(max, max(server, local))`, so a retried merge is idempotent. Unpurchasable items are dropped, never an error. Intended to be called once after login with the guest localStorage cart |
+| `POST /cart/merge` | `items`: `[{ package_id` or `slug, quantity }]` (max 50; `[]` allowed) | 200 Cart + `adjusted` + `dropped` (`[{ package_id, slug, reason: "unavailable" \| "cart_full" }]`). Per package the result is `min(max, max(server, local))`, so a retried merge is idempotent. Unpurchasable items are dropped, never an error. Intended to be called once after login with a guest cart. Not used by the web client since the move to single-package "Buy now" (the web checkout calls `DELETE /cart` then `POST /cart/items`); kept for other clients |
 
 ## GET /api/v1/payment-methods (public)
 Only ENABLED providers, default first; `no-store`. The test provider is never listed when `APP_ENV=production` or when `PAYMENTS_TEST_PROVIDER_ENABLED` is off. No instructions, secrets or credentials are ever returned here.
@@ -445,7 +495,7 @@ AdminPackage: the public package item fields plus `description, usage_restrictio
 ## Users
 - `GET /admin/users` filters `q` (name or email), `role`, `status`, `verified` (0/1), `from`/`to` (registration date). Item: `{ id, name, email, phone, role, status, email_verified, orders_count, last_login_at, created_at }`.
 - `GET /admin/users/{id}`: item plus `locale`, `orders_summary { count, by_status, total_paid }`, `entitlements` (customer Entitlement shape, latest 50) and `recent_orders` (latest 5).
-- `PATCH /admin/users/{id}/status` body `{ status: ACTIVE|SUSPENDED, reason }` (`reason` 3..500, required when suspending). Suspending revokes every session of the user. 409 `cannot_suspend_self`; 409 `last_admin` when no other ACTIVE admin would remain. Same status again is a no-op. Audit `user.suspended|activated` (`after.reason`).
+- `PATCH /admin/users/{id}/status` body `{ status: ACTIVE|SUSPENDED, reason }` (`reason` 3..500, required when suspending). Suspending revokes every session of the user and rotates its remember token ("remember me" cookies stop working). 409 `cannot_suspend_self`; 409 `last_admin` when no other ACTIVE admin would remain. Same status again is a no-op. Audit `user.suspended|activated` (`after.reason`).
 - `PATCH /admin/users/{id}/role` body `{ role: CUSTOMER|ADMIN, current_password }`: re-authenticates the acting admin (422 `errors.current_password`). 409 `cannot_change_own_role`, `last_admin` (demotion), `role_requires_verified_active` (promotion needs an ACTIVE user with a verified email). Throttle `admin-sensitive` 5/min. Audit `user.role_changed`.
 - There is no other user write endpoint: roles and statuses can never be set through mass assignment.
 
@@ -492,7 +542,7 @@ PRIVATE keys (never in `/settings/public`; only here and inside owner-scoped ord
 `GET /admin/faqs` (filters `scope=home|packages`, `is_active`, `q`; ordered by scope, `sort_order`, id), `POST /admin/faqs` (201; `question` 3..255, `answer` 3..5000, `scope`, optional `sort_order` (default: last in scope), `is_active` default true), `GET|PUT|PATCH|DELETE /admin/faqs/{id}` (DELETE 204), `POST /admin/faqs/reorder` body `{ ids: [3,1,2], scope? }`: `sort_order` becomes the 1-based position; every id must exist, be distinct and (when `scope` is given) belong to that scope (422). Item: `{ id, question, answer, scope, sort_order, is_active, created_at, updated_at }`. Audit `faq.created|updated|deleted|reordered`. The public `GET /faqs` reflects changes immediately (inactive entries are hidden).
 
 ## Contact messages
-`GET /admin/contact-messages` (filters `status=NEW|READ|REPLIED|SPAM`, `from`/`to`, `q` over name, email, subject, message), `GET /admin/contact-messages/{id}`, `PATCH /admin/contact-messages/{id}` body `{ status }` (only `status` is writable; "handled" = `REPLIED` or `SPAM`, exposed as `handled`). Item: `{ id, name, email, subject, message, status, handled, user, ip_address, created_at, updated_at }`. Audit `contact_message.status_changed`.
+`GET /admin/contact-messages` (filters `status=NEW|READ|REPLIED|SPAM`, `from`/`to`, `q` over name, email, subject, message), `GET /admin/contact-messages/{id}`, `PATCH /admin/contact-messages/{id}` body `{ status }` (only `status` is writable; "handled" = `REPLIED` or `SPAM`, exposed as `handled`). Item: `{ id, name, email, phone, subject, message, status, handled, user, ip_address, created_at, updated_at }` (`phone` is a string or `null`). Audit `contact_message.status_changed`.
 
 ## Audit log (read-only)
 `GET /admin/audit-logs`, newest first. Filters: `action` (exact, or a pattern with `*`, e.g. `payment.*` or `auth.login_failed*`; other characters, including `_`, match literally), `actor_id`, `subject_type` (`Package`, `Order`, `Payment`, `User`, `CouponCode`, `WebsiteSetting`, `Faq`, `ContactMessage`), `subject_id`, `request_id`, `from`/`to`. `GET /admin/audit-logs/{id}`. Item: `{ id, action, actor {id,name,email}|null, actor_role, subject {type,id}, before, after, ip_address, user_agent, request_id, created_at }`. There is no write route.
@@ -514,5 +564,7 @@ Admin audit actions added: `package.created|updated|archived|restored`, `user.su
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DEMO_CUSTOMER_EMAIL`, `DEMO_CUSTOMER_PASSWORD` | unset | Local seeders only. |
 | `PAYMENTS_DEFAULT_PROVIDER`, `PAYMENTS_MANUAL_ENABLED`, `PAYMENTS_TEST_PROVIDER_ENABLED`, `PAYMENTS_TEST_WEBHOOK_SECRET`, `PAYMENTS_WEBHOOK_TOLERANCE` | see Sprint 4 | Payments. |
 | `LOGO_MAX_KB` | `2048` | NEW in Sprint 5. Max logo upload size in KB (`config/site.php`). Agents cannot edit `.env.example`: its owner must add this line. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | unset | ADR-012. Google sign-in; enabled only when both are set (`config/services.php`). Callback: `{APP_URL}/api/v1/auth/google/callback`, so `APP_URL` must be the API's public origin. |
+| `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` | unset | ADR-012. Facebook sign-in; enabled only when both are set. Callback: `{APP_URL}/api/v1/auth/facebook/callback`. See `docs/operations/RUNBOOK.md`. |
 
 No new migrations in Sprint 5 (all tables already existed). One-off step per environment: `php artisan storage:link`.

@@ -131,7 +131,7 @@ test('keyboard only: login, register, profile', async ({ page }) => {
   await page.keyboard.type('kbd@example.test');
   await tabTo(page, (el) => (el as HTMLInputElement).id === 'login-password');
   await page.keyboard.type(PW);
-  await tabTo(page, (el) => el.tagName === 'BUTTON' && /^Log in$/.test((el.textContent || '').trim()));
+  await tabTo(page, (el) => el.tagName === 'BUTTON' && /^Sign In$/.test((el.textContent || '').trim()));
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/dashboard/);
   // visible focus ring on a focused control
@@ -158,17 +158,20 @@ test('keyboard only: login, register, profile', async ({ page }) => {
   await page.goto('/register');
   await settle(page);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await tabTo(page, (el) => (el as HTMLInputElement).id === 'register-name');
+  // step 1: email, Enter; step 2 starts with focus on the name field
+  await tabTo(page, (el) => (el as HTMLInputElement).id === 'register-email');
+  await page.keyboard.type(`kbdreg${Date.now()}@example.test`);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#register-name')).toBeFocused();
   await page.keyboard.type('Key Board');
   await page.keyboard.press('Tab');
-  await page.keyboard.type(`kbdreg${Date.now()}@example.test`);
   await page.keyboard.press('Tab');
   await page.keyboard.type(PW);
   await tabTo(page, (el) => /confirm/i.test((el as HTMLInputElement).id + ((el as HTMLInputElement).name || '')) && el.tagName === 'INPUT');
   await page.keyboard.type(PW);
   await tabTo(page, (el) => (el as HTMLInputElement).type === 'checkbox');
   await page.keyboard.press('Space');
-  await tabTo(page, (el) => el.tagName === 'BUTTON' && /Create account/.test(el.textContent || ''));
+  await tabTo(page, (el) => el.tagName === 'BUTTON' && /Sign Up/.test(el.textContent || ''));
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/verify-email/);
 });
@@ -196,7 +199,7 @@ test('reduced motion: no running animations/transitions beyond ~0', async ({ pag
 test('axe + overflow on auth failure states (lock alert, validation summary)', async ({ page }) => {
   resetThrottle();
   await page.goto('/login');
-  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(page.locator('.errorsummary, [role="alert"]').first()).toBeVisible();
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);

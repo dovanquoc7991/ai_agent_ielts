@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { RouterProvider } from 'react-router'
 import { vi } from 'vitest'
 import { ToastProvider } from '../components/ui'
 import { createTestRouter } from '../router'
+import { I18nProvider } from '../i18n'
 import { ThemeProvider } from '../theme'
 
 export type Routes = Record<string, { status?: number; body: unknown }>
@@ -36,19 +38,23 @@ export function mockApi(routes: Routes = {}) {
   return fn
 }
 
-export function renderApp(path = '/') {
+/** `strict: true` wraps the tree in React.StrictMode (double effects), as in main.tsx. */
+export function renderApp(path = '/', opts: { strict?: boolean } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 0 } },
   })
   const router = createTestRouter([path])
-  const utils = render(
+  const tree = (
     <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
-      </QueryClientProvider>
-    </ThemeProvider>,
+      <I18nProvider>
+        <QueryClientProvider client={queryClient}>
+          <ToastProvider>
+            <RouterProvider router={router} />
+          </ToastProvider>
+        </QueryClientProvider>
+      </I18nProvider>
+    </ThemeProvider>
   )
+  const utils = render(opts.strict ? <StrictMode>{tree}</StrictMode> : tree)
   return { ...utils, router, queryClient }
 }

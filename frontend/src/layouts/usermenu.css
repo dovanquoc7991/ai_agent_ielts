@@ -2,6 +2,12 @@
   gap: var(--space-2);
   padding-inline: var(--space-2);
 }
+/* Same height as the language and theme buttons: 36px, 44px on touch screens. */
+@media (pointer: coarse) {
+  .usermenu__trigger.btn {
+    --btn-h: var(--control-h-md);
+  }
+}
 .usermenu__chev {
   display: none;
 }
@@ -50,18 +56,6 @@
   color: var(--text-muted);
 }
 
-/* Header placeholder while /me loads: reserves the width so nothing shifts. */
-.hdr__auth-skel {
-  display: none;
-  gap: var(--space-2);
-  width: 160px;
-}
-@media (min-width: 1024px) {
-  .hdr__auth-skel {
-    display: flex;
-  }
-}
-
 /* Mobile menu signed-in block */
 .mmenu__user {
   display: flex;
@@ -80,45 +74,4 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-muted);
-}
-
-/* Dashboard sidebar user card (>= 1280px) */
-.dash__usercard {
-  display: none;
-}
-@media (min-width: 1280px) {
-  .dash__usercard {
-    display: grid;
-    gap: var(--space-2);
-    margin-top: auto;
-    padding: var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: var(--r-md);
-    background: var(--bg-subtle);
-  }
-  .dash__usercard-who {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-  }
-  .dash__usercard-text {
-    display: grid;
-    min-width: 0;
-    font-size: var(--fs-sm);
-  }
-  .dash__usercard-text strong,
-  .dash__usercard-text span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .dash__usercard-text span {
-    color: var(--text-muted);
-    font-size: var(--fs-xs);
-  }
-  .dash__nav {
-    display: flex;
-    flex-direction: column;
-  }
 }

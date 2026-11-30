@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderApp } from '../../test/renderApp'
 import { mockFetch, type Handler, type MockReply } from '../../test/helpers'
 import { classifyContactError, rateLimitMessage } from './api'
-import { contactSchema } from './schema'
+import { PHONE_PATTERN, contactSchema } from './schema'
 import { ApiError } from '../../api'
+import { fakeTurnstile } from '../../test/turnstile'
 
 function api(post: (body: Record<string, unknown>) => MockReply, settings: Record<string, unknown> = {}): Handler {
   return (url, init) => {
@@ -29,7 +30,11 @@ async function fill(user: ReturnType<typeof userEvent.setup>, over: Partial<Reco
 }
 
 beforeEach(() => sessionStorage.clear())
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.stubEnv('VITE_TURNSTILE_SITE_KEY', '')
+  delete window.turnstile
+})
 
 describe('contact schema (mirrors server rules)', () => {
   const valid = { name: 'Ab', email: 'a@b.co', subject: '', message: '1234567890', website: '' }
@@ -50,6 +55,17 @@ describe('contact schema (mirrors server rules)', () => {
   })
 })
 
+describe('advice phone rule (mirrors the server regex)', () => {
+  it('accepts 8 to 20 allowed characters with at least 8 digits', () => {
+    for (const ok of ['0901234567', '+84 (90) 123-4567', '1234.5678', '12345678']) expect(PHONE_PATTERN.test(ok)).toBe(true)
+  })
+  it('rejects separators only, fewer than 8 digits, over 20 characters and letters', () => {
+    for (const bad of ['........', '+() -.+()', '1234567', '(123) 4-5.6', '1'.repeat(21), '0901 234 abc']) {
+      expect(PHONE_PATTERN.test(bad)).toBe(false)
+    }
+  })
+})
+
 describe('error classification', () => {
   it('maps 422 fields, 429 with Retry-After, and generic or offline errors', () => {
     const v = new ApiError({ message: 'x', code: 'validation_failed', status: 422, errors: { email: ['Taken.'], other: ['y'] } })
@@ -57,7 +73,10 @@ describe('error classification', () => {
     expect(classifyContactError(new ApiError({ message: 'x', code: 'rate_limited', status: 429, retryAfter: 150 }))).toEqual({
       kind: 'rate_limited',
       message: 'Too many messages. Please try again in 3 minutes.',
+      retryAfter: 150,
     })
+    const robot = new ApiError({ message: 'x', code: 'validation_failed', status: 422, errors: { turnstile_token: ['Failed.'], phone: ['Bad.'] } })
+    expect(classifyContactError(robot)).toEqual({ kind: 'validation', fields: { turnstile_token: 'Failed.', phone: 'Bad.' } })
     expect(rateLimitMessage(30)).toBe('Too many messages. Please try again in 1 minute.')
     expect(rateLimitMessage(7200)).toBe('Too many messages. Please try again in a few minutes.')
     expect(rateLimitMessage()).toBe('Too many messages. Please try again in a few minutes.')
@@ -186,25 +205,121 @@ describe('ContactPage', () => {
     expect(screen.getByLabelText(/Message/)).toHaveValue('Hello, I have a question.')
   })
 
-  it('shows only configured contact details and never invents any', async () => {
-    mockFetch(api(() => OK, { contact_email: 'help@example.test', phone: '', address: null, social_facebook: 'https://fb.test/x', social_x: 'javascript:alert(1)' }))
+  it('shows the contact card with the configured email and the three social icons (not links)', async () => {
+    mockFetch(api(() => OK, { contact_email: 'help@example.test', phone: '', address: 'Somewhere 1', support_hours: '9-5', social_facebook: 'https://fb.test/x' }))
     renderApp('/contact')
-    const info = await screen.findByRole('region', { name: 'Contact details' })
-    expect(within(info).getByRole('link', { name: 'help@example.test' })).toHaveAttribute('href', 'mailto:help@example.test')
-    expect(within(info).queryByText('Phone')).toBeNull()
-    expect(within(info).queryByText('Address')).toBeNull()
-    expect(within(info).getByRole('link', { name: 'Facebook (opens in new tab)' })).toBeInTheDocument()
-    expect(within(info).queryByRole('link', { name: /^X \(/ })).toBeNull()
+    const info = await screen.findByRole('region', { name: 'Other ways to reach us' })
+    expect(within(info).getByRole('heading', { level: 2, name: 'Other ways to reach us' })).toBeInTheDocument()
+    // the page title is the only "Contact us" heading
+    expect(screen.getAllByRole('heading', { name: 'Contact us' })).toHaveLength(1)
+    expect(await within(info).findByRole('link', { name: 'help@example.test' })).toHaveAttribute('href', 'mailto:help@example.test')
+    const socials = within(info).getByRole('list', { name: 'Social media' })
+    expect(within(socials).getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toEqual(['Facebook', 'TikTok', 'YouTube'])
+    // only the email link: no settings-driven social links, address, hours or phone
+    expect(within(info).getAllByRole('link')).toHaveLength(1)
+    expect(socials.querySelectorAll('[tabindex], a, button')).toHaveLength(0)
+    expect(info).not.toHaveTextContent('Somewhere 1')
+    expect(info).not.toHaveTextContent('9-5')
+    expect(screen.queryByText('Follow us')).toBeNull()
   })
 
-  it('omits the info column when nothing is configured and when settings fail', async () => {
+  it('never shows the site phone on the page, even when it is configured', async () => {
+    mockFetch(api(() => OK, { contact_email: 'help@example.test', phone: '+84 90 123 4567' }))
+    renderApp('/contact')
+    const info = await screen.findByRole('region', { name: 'Other ways to reach us' })
+    expect(await within(info).findByRole('link', { name: 'help@example.test' })).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent('+84 90 123 4567')
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull()
+  })
+
+  it('keeps the card with the icons but no email row when settings fail', async () => {
     mockFetch((url, init) =>
       url.pathname === '/api/v1/settings/public' ? { status: 500, body: { message: 'x', code: 'server_error' } } : api(() => OK)(url, init),
     )
     renderApp('/contact')
     await screen.findByRole('button', { name: 'Send message' })
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Contact details' })).toBeNull())
-    expect(screen.queryByText('Follow us')).toBeNull()
+    const info = screen.getByRole('region', { name: 'Other ways to reach us' })
+    expect(within(info).getAllByRole('img')).toHaveLength(3)
+    expect(info.querySelector('a[href^="mailto:"]')).toBeNull()
+  })
+
+  it('renders no robot check without a site key', async () => {
+    mockFetch(api(() => OK))
+    renderApp('/contact')
+    await screen.findByRole('button', { name: 'Send message' })
+    expect(screen.queryByRole('group', { name: 'Robot check' })).toBeNull()
+  })
+
+  it('with a site key: requires the robot check, sends turnstile_token and resets the widget after each attempt', async () => {
+    const ts = fakeTurnstile()
+    const user = userEvent.setup()
+    const bodies: Array<Record<string, unknown>> = []
+    let reply: MockReply = {
+      status: 422,
+      body: { message: 'Invalid', code: 'validation_failed', errors: { turnstile_token: ['The robot check failed. Please try again.'] } },
+    }
+    mockFetch(
+      api((body) => {
+        bodies.push(body)
+        return reply
+      }),
+    )
+    renderApp('/contact')
+    await fill(user)
+    await waitFor(() => expect(ts.api.render).toHaveBeenCalled())
+    const robot = screen.getByRole('group', { name: 'Robot check' })
+
+    await user.click(screen.getByRole('button', { name: 'Send message' }))
+    // the group is the focus target, named and described by the inline error; the summary announces it
+    await waitFor(() => expect(robot).toHaveFocus())
+    expect(robot).toHaveAttribute('id', 'contact-robot')
+    expect(robot).toHaveAccessibleDescription('Please complete the robot check.')
+    expect(within(robot).queryByRole('alert')).toBeNull()
+    expect(bodies).toHaveLength(0)
+
+    ts.solve('tok-1')
+    await user.click(screen.getByRole('button', { name: 'Send message' }))
+    await waitFor(() => expect(robot).toHaveAccessibleDescription('The robot check failed. Please try again.'))
+    expect(bodies[0]?.turnstile_token).toBe('tok-1')
+    expect(ts.api.reset).toHaveBeenCalledTimes(1)
+
+    reply = OK
+    ts.solve('tok-2')
+    await user.click(screen.getByRole('button', { name: 'Send message' }))
+    await screen.findByRole('heading', { name: 'Message sent' })
+    expect(bodies[1]?.turnstile_token).toBe('tok-2')
+    expect(ts.api.reset).toHaveBeenCalledTimes(2)
+    ts.restore()
+  })
+
+  it('a widget error shows a neutral, announced message that describes the robot group', async () => {
+    const ts = fakeTurnstile()
+    mockFetch(api(() => OK))
+    renderApp('/contact')
+    await screen.findByRole('button', { name: 'Send message' })
+    await waitFor(() => expect(ts.api.render).toHaveBeenCalled())
+    ts.fail()
+    const robot = screen.getByRole('group', { name: 'Robot check' })
+    expect(within(robot).getByRole('alert')).toHaveTextContent("The robot check didn't complete. Please try again.")
+    expect(robot).toHaveAccessibleDescription("The robot check didn't complete. Please try again.")
+    ts.restore()
+  })
+
+  it.each([
+    ['429', { status: 429, headers: { 'Retry-After': '60' }, body: { message: 'Too Many Attempts.', code: 'rate_limited' } }],
+    ['5xx', { status: 503, body: { message: 'Down', code: 'server_error' } }],
+  ] as Array<[string, MockReply]>)('resets the widget after a %s response', async (_name, reply) => {
+    const ts = fakeTurnstile()
+    const user = userEvent.setup()
+    mockFetch(api(() => reply))
+    renderApp('/contact')
+    await fill(user)
+    await waitFor(() => expect(ts.api.render).toHaveBeenCalled())
+    ts.solve('tok-1')
+    await user.click(screen.getByRole('button', { name: 'Send message' }))
+    await waitFor(() => expect(ts.api.reset).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('heading', { name: 'Message sent' })).toBeNull()
+    ts.restore()
   })
 
   it('restores the draft from sessionStorage', async () => {

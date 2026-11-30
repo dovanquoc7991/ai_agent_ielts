@@ -1,0 +1,36 @@
+/* Contact card (ContactInfo.tsx): same surface card as the overview form card. */
+.contact-info {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--r-xl);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+}
+@media (min-width: 640px) {
+  .contact-info {
+    padding: var(--space-8);
+  }
+}
+.contact-info__title {
+  margin: 0;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+.contact-info__email {
+  margin: 0;
+}
+.contact-info__email a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.contact-info__email svg {
+  flex: none;
+}

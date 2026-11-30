@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
+import { useT } from '../../i18n/i18nContext'
 import { useAuth } from './authContext'
 import { withNext } from './redirect'
 
@@ -20,6 +21,7 @@ export function SessionExpiredDialog() {
   const { sessionExpired, dismissSessionExpired } = useAuth()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
+  const { t } = useT()
   const protectedPage = isProtectedPath(pathname, search)
   const open = sessionExpired && protectedPage
 
@@ -41,9 +43,9 @@ export function SessionExpiredDialog() {
       dismissible={false}
       role="alertdialog"
       size="sm"
-      title="Your session expired"
-      description="Log in again to continue."
-      footer={<Button onClick={goToLogin}>Log in</Button>}
+      title={t('auth.expired.title')}
+      description={t('auth.expired.description')}
+      footer={<Button onClick={goToLogin}>{t('auth.expired.login')}</Button>}
     />
   )
 }

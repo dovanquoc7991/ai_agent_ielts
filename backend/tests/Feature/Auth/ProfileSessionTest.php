@@ -169,8 +169,11 @@ class ProfileSessionTest extends AuthTestCase
         // The current session cannot be revoked through this endpoint.
         $this->deleteJson('/api/v1/me/sessions/'.UserSessions::opaque($current))->assertStatus(422);
 
+        $user->forceFill(['remember_token' => $token = Str::random(60)])->saveQuietly();
         $this->deleteJson('/api/v1/me/sessions/'.UserSessions::opaque($second))->assertNoContent();
         $this->assertDatabaseMissing('sessions', ['id' => $second]);
+        // The revoked device's "remember me" cookie must not sign it back in.
+        $this->assertNotSame($token, $user->fresh()->remember_token);
         $this->assertDatabaseHas('audit_logs', ['action' => 'auth.session_revoked']);
     }
 
@@ -184,10 +187,12 @@ class ProfileSessionTest extends AuthTestCase
         $this->insertSession(Str::random(40), $user->id);
         $this->insertSession(Str::random(40), $user->id);
         $this->insertSession($foreign = Str::random(40), $other->id);
+        $user->forceFill(['remember_token' => $token = Str::random(60)])->saveQuietly();
 
         $this->actingAs($user)->withCredentials()->withCookie(config('session.cookie'), $current)
             ->deleteJson('/api/v1/me/sessions')->assertOk()->assertJsonPath('data.revoked', 2);
 
+        $this->assertNotSame($token, $user->fresh()->remember_token);
         $this->assertDatabaseHas('sessions', ['id' => $current]);
         $this->assertDatabaseHas('sessions', ['id' => $foreign]);
         $this->assertSame(1, DB::table('sessions')->where('user_id', $user->id)->count());

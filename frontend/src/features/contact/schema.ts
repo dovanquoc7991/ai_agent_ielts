@@ -1,5 +1,6 @@
-import type { FieldErrors, Resolver } from 'react-hook-form'
+import type { FieldErrors, FieldValues, Resolver } from 'react-hook-form'
 import { z } from 'zod'
+import type { Translate } from '../../i18n/types'
 
 /** Mirrors the server rules in docs/api-contract.md (POST /api/v1/contact). */
 export const CONTACT_LIMITS = {
@@ -51,13 +52,59 @@ export function clearContactDraft(): void {
 export const EMPTY_CONTACT: ContactValues = { name: '', email: '', subject: '', message: '', website: '' }
 
 /** react-hook-form resolver backed by zod (no extra dependency). First message per field wins. */
-export const contactResolver: Resolver<ContactValues> = async (values) => {
-  const result = contactSchema.safeParse(values)
-  if (result.success) return { values: result.data, errors: {} }
-  const errors: FieldErrors<ContactValues> = {}
-  for (const issue of result.error.issues) {
-    const key = issue.path[0] as keyof ContactValues | undefined
-    if (key && !errors[key]) errors[key] = { type: issue.code, message: issue.message }
+export function zodFormResolver<T extends FieldValues>(schema: z.ZodType<T, FieldValues>): Resolver<T> {
+  return async (values) => {
+    const result = schema.safeParse(values)
+    if (result.success) return { values: result.data, errors: {} }
+    const errors: FieldErrors<T> = {}
+    for (const issue of result.error.issues) {
+      const key = issue.path[0] as keyof T | undefined
+      if (key && !errors[key]) (errors as Record<keyof T, unknown>)[key] = { type: issue.code, message: issue.message }
+    }
+    return { values: {}, errors }
   }
-  return { values: {}, errors }
 }
+
+export const contactResolver: Resolver<ContactValues> = zodFormResolver(contactSchema)
+
+/* ---------- Overview "Get advice today" panel (phone, no subject) ---------- */
+
+/**
+ * Server rule for the optional phone (POST /api/v1/contact), checked after trimming and collapsing
+ * spaces: 8 to 20 of `+ 0-9 space ( ) - .`, at least 8 of them digits.
+ */
+export const PHONE_PATTERN = /^(?=(?:\D*\d){8})[+0-9 ()\-.]{8,20}$/
+
+/** Localized schema: build it with `useMemo(() => createAdviceSchema(t), [t])`. */
+export function createAdviceSchema(t: Translate) {
+  return z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, t('validation.nameRequired'))
+      .min(CONTACT_LIMITS.nameMin, t('validation.minChars', { min: CONTACT_LIMITS.nameMin }))
+      .max(CONTACT_LIMITS.nameMax, t('validation.maxChars', { max: CONTACT_LIMITS.nameMax })),
+    email: z
+      .string()
+      .trim()
+      .min(1, t('validation.emailRequired'))
+      .max(CONTACT_LIMITS.emailMax, t('validation.maxChars', { max: CONTACT_LIMITS.emailMax }))
+      .pipe(z.email(t('validation.emailInvalid'))),
+    phone: z
+      .string()
+      .transform((v) => v.trim().replace(/\s+/g, ' '))
+      .refine((v) => v === '' || PHONE_PATTERN.test(v), t('home.contact.phoneInvalid')),
+    message: z
+      .string()
+      .trim()
+      .min(1, t('home.contact.messageRequired'))
+      .min(CONTACT_LIMITS.messageMin, t('validation.minChars', { min: CONTACT_LIMITS.messageMin }))
+      .max(CONTACT_LIMITS.messageMax, t('validation.maxChars', { max: CONTACT_LIMITS.messageMax })),
+    /** Honeypot, as on the contact page. */
+    website: z.string(),
+  })
+}
+
+export type AdviceValues = z.infer<ReturnType<typeof createAdviceSchema>>
+
+export const EMPTY_ADVICE: AdviceValues = { name: '', email: '', phone: '', message: '', website: '' }

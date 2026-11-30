@@ -19,6 +19,7 @@ beforeEach(() => {
   window.sessionStorage.clear()
 })
 afterEach(() => {
+  window.localStorage.removeItem('locale')
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
@@ -37,7 +38,7 @@ describe('Login page', () => {
     const server = mockServer({ 'GET /api/v1/me': guest })
     renderApp('/login')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Log in' }))
+    await user.click(await screen.findByRole('button', { name: 'Sign In' }))
     expect((await screen.findAllByText('Enter your email address.')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Enter your password.').length).toBeGreaterThan(0)
     // two errors: the summary is shown and receives focus
@@ -52,7 +53,7 @@ describe('Login page', () => {
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText('Email'), 'not-an-email')
     await user.type(screen.getByLabelText('Password'), 'x')
-    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await user.click(screen.getByRole('button', { name: 'Sign In' }))
     expect(await screen.findByText('Enter a valid email address.')).toBeInTheDocument()
   })
 
@@ -69,7 +70,7 @@ describe('Login page', () => {
     mockServer({ 'GET /api/v1/me': guest, 'POST /api/v1/auth/login': invalidCreds })
     renderApp('/login')
     const user = await fillLogin()
-    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await user.click(screen.getByRole('button', { name: 'Sign In' }))
     await screen.findByText('Email or password is incorrect.')
     const alert = formAlert() as HTMLElement
     expect(alert).toHaveTextContent('Email or password is incorrect.')
@@ -90,7 +91,7 @@ describe('Login page', () => {
       mockServer({ 'GET /api/v1/me': guest, 'POST /api/v1/auth/login': reply })
       const { unmount } = renderApp('/login')
       const user = await fillLogin()
-      await user.click(screen.getByRole('button', { name: 'Log in' }))
+      await user.click(screen.getByRole('button', { name: 'Sign In' }))
       await screen.findByText('Email or password is incorrect.')
       results.push(formAlert()?.textContent ?? '')
       expect(document.querySelectorAll('[aria-invalid]')).toHaveLength(0)
@@ -111,11 +112,32 @@ describe('Login page', () => {
     })
     const { router } = renderApp('/login?next=%2Fdashboard%2Forders')
     const user = await fillLogin('  Ann@Example.TEST ', 'Secret-pass-1')
-    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await user.click(screen.getByRole('button', { name: 'Sign In' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/orders'))
     const call = server.calls.find((c) => c.method === 'POST' && c.path === '/api/v1/auth/login')
-    expect(call?.body).toEqual({ email: 'ann@example.test', password: 'Secret-pass-1' })
+    expect(call?.body).toEqual({ email: 'ann@example.test', password: 'Secret-pass-1', remember: false })
     expect(call?.headers['X-XSRF-TOKEN']).toBe('test-token')
+  })
+
+  it('offers an unticked "Remember me" box and sends remember: true when ticked', async () => {
+    let signedIn = false
+    const server = mockServer({
+      'GET /api/v1/me': () => (signedIn ? { body: { data: makeUser() } } : guest),
+      'POST /api/v1/auth/login': () => {
+        signedIn = true
+        return { body: { data: makeUser() } }
+      },
+      'GET /api/v1/account/overview': { status: 500, body: { message: 'x', code: 'server_error' } },
+    })
+    const { router } = renderApp('/login')
+    const user = await fillLogin('ann@example.test', 'Secret-pass-1')
+    const box = screen.getByRole('checkbox', { name: 'Remember me' })
+    expect(box).not.toBeChecked()
+    await user.click(box)
+    await user.click(screen.getByRole('button', { name: 'Sign In' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'))
+    const call = server.calls.find((c) => c.method === 'POST' && c.path === '/api/v1/auth/login')
+    expect(call?.body).toEqual({ email: 'ann@example.test', password: 'Secret-pass-1', remember: true })
   })
 
   it('does not follow an unsafe next after login', async () => {
@@ -130,7 +152,7 @@ describe('Login page', () => {
     })
     const { router } = renderApp('/login?next=https%3A%2F%2Fevil.com')
     const user = await fillLogin()
-    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await user.click(screen.getByRole('button', { name: 'Sign In' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'))
   })
 
@@ -139,7 +161,7 @@ describe('Login page', () => {
     renderApp('/login')
     const user = await fillLogin()
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
-    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await user.click(screen.getByRole('button', { name: 'Sign In' }))
     expect(await screen.findByText("We couldn't reach the server. Check your connection and try again.")).toBeInTheDocument()
   })
 
@@ -153,7 +175,7 @@ describe('Login page', () => {
     })
     renderApp('/login')
     const user = await fillLogin()
-    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await user.click(screen.getByRole('button', { name: 'Sign In' }))
     expect(await screen.findByText(/This account can't be used right now/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact')
   })
@@ -165,7 +187,7 @@ describe('Login page', () => {
     })
     renderApp('/login')
     const user = await fillLogin()
-    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await user.click(screen.getByRole('button', { name: 'Sign In' }))
     expect(await screen.findByText('Something went wrong on our side. Please try again.')).toBeInTheDocument()
     expect(screen.getByText('Reference: req-123abc')).toBeInTheDocument()
   })
@@ -184,7 +206,7 @@ describe('Login page', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     await user.type(await screen.findByLabelText('Email'), 'ann@example.test')
     await user.type(screen.getByLabelText('Password'), 'Secret-pass-1')
-    const submit = screen.getByRole('button', { name: 'Log in' })
+    const submit = screen.getByRole('button', { name: 'Sign In' })
     await user.click(submit)
 
     await screen.findByText(/Too many attempts/)
@@ -218,21 +240,21 @@ describe('Login page', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     await user.type(await screen.findByLabelText('Email'), 'ann@example.test')
     await user.type(screen.getByLabelText('Password'), 'Secret-pass-1')
-    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await user.click(screen.getByRole('button', { name: 'Sign In' }))
     await screen.findByText(/Too many attempts/)
 
     // Leave for the forgot-password screen and come back: the failure state is gone, the lock is not.
     await user.click(screen.getByRole('link', { name: 'Forgot password?' }))
     await screen.findByRole('heading', { level: 1, name: 'Reset your password' })
     await router.navigate(-1)
-    await screen.findByRole('heading', { level: 1, name: 'Log in' })
+    await screen.findByRole('heading', { level: 1, name: 'Sign In' })
 
     await waitFor(() => expect(formAlert()).not.toBeNull())
     const alert = formAlert() as HTMLElement
     expect(alert.querySelector('[role="alert"]')).not.toBeNull()
     expect(alert).toHaveTextContent(/Too many attempts. Try again in about 2 minutes./)
     expect(alert.querySelector('.auth-alert__clock')).toHaveAttribute('aria-hidden', 'true')
-    const submit = screen.getByRole('button', { name: 'Log in' })
+    const submit = screen.getByRole('button', { name: 'Sign In' })
     expect(submit).toHaveAttribute('aria-disabled', 'true')
     await user.click(submit)
     expect(server.count('POST', '/api/v1/auth/login')).toBe(1)
@@ -241,27 +263,104 @@ describe('Login page', () => {
   it('a fresh /login without a lock shows no throttle message', async () => {
     mockServer({ 'GET /api/v1/me': guest })
     renderApp('/login')
-    await screen.findByRole('heading', { level: 1, name: 'Log in' })
+    await screen.findByRole('heading', { level: 1, name: 'Sign In' })
     expect(formAlert()).toBeNull()
-    expect(screen.getByRole('button', { name: 'Log in' })).not.toHaveAttribute('aria-disabled')
+    expect(screen.getByRole('button', { name: 'Sign In' })).not.toHaveAttribute('aria-disabled')
   })
 })
 
 describe('Register page', () => {
-  async function fillRegister(overrides: Partial<Record<'name' | 'email' | 'password' | 'confirm', string>> = {}) {
+  /** Step 1: enter the email and press Sign Up to reach the full form. */
+  async function continueWithEmail(email = 'ann@example.test') {
     const user = userEvent.setup()
-    await user.type(await screen.findByLabelText(/Full name/), overrides.name ?? 'Ann Lee')
-    await user.type(screen.getByLabelText(/^Email/), overrides.email ?? 'ann@example.test')
+    await user.type(await screen.findByLabelText(/^Email/), email)
+    await user.click(screen.getByRole('button', { name: 'Sign Up' }))
+    await screen.findByLabelText(/Full name/)
+    return user
+  }
+
+  async function fillRegister(overrides: Partial<Record<'name' | 'email' | 'password' | 'confirm', string>> = {}) {
+    const user = await continueWithEmail(overrides.email)
+    await user.type(screen.getByLabelText(/Full name/), overrides.name ?? 'Ann Lee')
     await user.type(screen.getByLabelText(/^Password/), overrides.password ?? 'Strong-Pass-123')
     await user.type(screen.getByLabelText(/Confirm password/), overrides.confirm ?? overrides.password ?? 'Strong-Pass-123')
     return user
   }
 
+  it('starts with only the email, the Sign Up button and the social buttons', async () => {
+    mockServer({ 'GET /api/v1/me': guest })
+    renderApp('/register')
+    const email = await screen.findByLabelText(/^Email/)
+    expect(email).toHaveAttribute('autocomplete', 'email')
+    expect(email).not.toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Sign Up' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Continue with Google' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Continue with Facebook' })).toBeInTheDocument()
+    expect(screen.queryByLabelText(/Full name/)).toBeNull()
+    expect(screen.queryByLabelText(/^Password/)).toBeNull()
+    expect(screen.queryByLabelText(/Confirm password/)).toBeNull()
+    expect(screen.queryByLabelText(/I agree to the Terms/)).toBeNull()
+  })
+
+  it('keeps an empty or invalid email on step 1 with an inline error, without a request', async () => {
+    const server = mockServer({ 'GET /api/v1/me': guest })
+    renderApp('/register')
+    const user = userEvent.setup()
+    const email = await screen.findByLabelText(/^Email/)
+    await user.click(screen.getByRole('button', { name: 'Sign Up' }))
+    expect(await screen.findByText('Enter your email address.')).toBeInTheDocument()
+    expect(email).toHaveFocus()
+    await user.type(email, 'not-an-email{Enter}')
+    expect(await screen.findByText(/valid email/i)).toBeInTheDocument()
+    expect(email).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.queryByLabelText(/Full name/)).toBeNull()
+    expect(server.calls.some((c) => c.path === '/api/v1/auth/register')).toBe(false)
+  })
+
+  it('moves to the full form with the email kept, focus on the name and the social options below', async () => {
+    mockServer({ 'GET /api/v1/me': guest })
+    renderApp('/register')
+    await continueWithEmail('ann@example.test')
+    expect(screen.getByLabelText(/Full name/)).toHaveFocus()
+    expect(screen.getByLabelText(/^Email/)).toHaveValue('ann@example.test')
+    expect(screen.getByText('Step 2 of 2. Enter your details to finish signing up.')).toBeInTheDocument()
+    // The other sign-up options replace the old Back button; the terms links under the checkbox are gone.
+    expect(screen.getByRole('link', { name: 'Continue with Google' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Continue with Facebook' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Terms of Service' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Privacy Policy' })).toBeNull()
+    // The "(required)" marker shows on the email only in the full form.
+    expect(screen.getByLabelText(/^Email/).closest('.field')).toHaveTextContent('(required)')
+  })
+
+  it('shows no "(required)" marker on the single email field of step 1', async () => {
+    mockServer({ 'GET /api/v1/me': guest })
+    renderApp('/register')
+    const email = await screen.findByLabelText(/^Email/)
+    expect(screen.getByText('Email')).toBeInTheDocument()
+    expect(email.closest('.field')).not.toHaveTextContent('(required)')
+    expect(email).toHaveAttribute('aria-required', 'true')
+  })
+
+  it('uses the Vietnamese labels on both steps', async () => {
+    window.localStorage.setItem('locale', 'vi')
+    mockServer({ 'GET /api/v1/me': guest })
+    renderApp('/register')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText(/^Email/), 'an@example.test')
+    expect(screen.getByRole('link', { name: 'Tiếp tục với Google' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Đăng ký' }))
+    expect(await screen.findByLabelText(/Họ và tên/)).toHaveFocus()
+    expect(screen.getByText('Bước 2/2. Nhập thông tin để hoàn tất đăng ký.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Tiếp tục với Facebook' })).toBeInTheDocument()
+  })
+
   it('applies the password policy, the confirmation match and the terms rule', async () => {
     mockServer({ 'GET /api/v1/me': guest })
     renderApp('/register')
     const user = await fillRegister({ password: 'short', confirm: 'different' })
-    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    await user.click(screen.getByRole('button', { name: 'Sign Up' }))
     expect((await screen.findAllByText('Use at least 10 characters.')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Passwords do not match.').length).toBeGreaterThan(0)
     expect(screen.getAllByText('You must accept the terms to create an account.').length).toBeGreaterThan(0)
@@ -273,8 +372,8 @@ describe('Register page', () => {
   it('shows advisory strength only, never blocking beyond the policy', async () => {
     mockServer({ 'GET /api/v1/me': guest })
     renderApp('/register')
-    const user = userEvent.setup()
-    const pw = await screen.findByLabelText(/^Password/)
+    const user = await continueWithEmail()
+    const pw = screen.getByLabelText(/^Password/)
     expect(screen.queryByText(/Password strength/)).toBeNull()
     await user.type(pw, 'abc')
     expect(screen.getByText('Password strength: Too short')).toBeInTheDocument()
@@ -294,7 +393,7 @@ describe('Register page', () => {
     const { router } = renderApp('/register')
     const user = await fillRegister()
     await user.click(screen.getByLabelText(/I agree to the Terms/))
-    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    await user.click(screen.getByRole('button', { name: 'Sign Up' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/verify-email'))
     expect(await screen.findByRole('heading', { level: 1, name: 'Verify your email' })).toBeInTheDocument()
     expect(screen.getByText(/We sent a verification link to ann@example.test/)).toBeInTheDocument()
@@ -322,12 +421,12 @@ describe('Register page', () => {
     renderApp('/register?next=%2Fdashboard%2Fpayments')
     const user = await fillRegister()
     await user.click(screen.getByLabelText(/I agree to the Terms/))
-    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    await user.click(screen.getByRole('button', { name: 'Sign Up' }))
     expect(await screen.findByText('The email has already been taken.')).toBeInTheDocument()
     expect(screen.getByLabelText(/^Email/)).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByRole('link', { name: 'Reset your password' })).toHaveAttribute('href', '/forgot-password')
     // next travels with the Log in links
-    for (const link of screen.getAllByRole('link', { name: 'Log in' })) {
+    for (const link of screen.getAllByRole('link', { name: 'Sign In' })) {
       expect(link).toHaveAttribute('href', '/login?next=%2Fdashboard%2Fpayments')
     }
   })
@@ -394,7 +493,7 @@ describe('Reset password page', () => {
     await user.type(screen.getByLabelText(/Confirm new password/), 'Brand-New-Pass-9')
     await user.click(screen.getByRole('button', { name: 'Reset password' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
-    expect(await screen.findByText('Your password has been reset. Log in with your new password.')).toBeInTheDocument()
+    expect(await screen.findByText('Your password has been reset. Sign in with your new password.')).toBeInTheDocument()
     const call = server.calls.find((c) => c.path === '/api/v1/auth/reset-password')
     expect(call?.body).toEqual({
       token: 'tok123',
@@ -462,7 +561,7 @@ describe('Verify email page', () => {
     release()
     const heading = await screen.findByRole('heading', { level: 1, name: 'Email verified' })
     await waitFor(() => expect(heading).toHaveFocus())
-    expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign In' })).toBeInTheDocument()
     const call = server.calls.find((c) => c.path.startsWith('/api/v1/auth/email/verify/5/abc123'))
     expect(call?.method).toBe('POST')
     expect(call?.path).toContain('expires=1700000000')
@@ -496,7 +595,7 @@ describe('Verify email page', () => {
     renderApp(link)
     const heading = await screen.findByRole('heading', { level: 1, name: 'This link is invalid or has expired' })
     expect(heading).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Log in to request a new link' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign in to request a new link' })).toBeInTheDocument()
   })
 
   it('shows the invalid state without calling the API when params are missing', async () => {
