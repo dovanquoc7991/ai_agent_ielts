@@ -2,6 +2,7 @@
 
 use App\Enums\SocialProvider;
 use App\Http\Controllers\Api\V1\Account\DashboardController;
+use App\Http\Controllers\Api\V1\Account\OnboardingController;
 use App\Http\Controllers\Api\V1\Account\OrderController as AccountOrderController;
 use App\Http\Controllers\Api\V1\Account\ProfileController;
 use App\Http\Controllers\Api\V1\Account\SessionController;
@@ -94,8 +95,10 @@ Route::prefix('v1')->group(function () {
 
     // --- Authenticated customer area ---
     Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
+        Route::get('/me/avatar', [ProfileController::class, 'avatar'])->name('me.avatar');
         Route::get('/me', [ProfileController::class, 'show']);
         Route::patch('/me', [ProfileController::class, 'update'])->middleware('throttle:profile');
+        Route::post('/me/onboarding', OnboardingController::class)->middleware('throttle:profile');
         Route::match(['put', 'patch'], '/me/password', [ProfileController::class, 'changePassword'])->middleware('throttle:password-change');
         Route::get('/me/sessions', [SessionController::class, 'index']);
         Route::delete('/me/sessions', [SessionController::class, 'destroyOthers']);
@@ -104,7 +107,8 @@ Route::prefix('v1')->group(function () {
         Route::delete('/me/social-accounts/{provider}', [SocialAccountController::class, 'destroy'])
             ->where('provider', SocialProvider::routePattern())->middleware('throttle:profile');
 
-        Route::prefix('account')->group(function () {
+        // account/*, cart and checkout need a completed onboarding survey (customers only, ADR-014).
+        Route::prefix('account')->middleware('onboarded')->group(function () {
             Route::get('/overview', [DashboardController::class, 'overview']);
             Route::get('/packages', [DashboardController::class, 'packages']);
             Route::get('/orders', [DashboardController::class, 'orders']);
@@ -115,7 +119,7 @@ Route::prefix('v1')->group(function () {
         });
 
         // Server-side cart (owner-scoped; the client only sends package ids, quantities and a coupon code).
-        Route::prefix('cart')->group(function () {
+        Route::prefix('cart')->middleware('onboarded')->group(function () {
             Route::get('/', [CartController::class, 'show']);
             Route::delete('/', [CartController::class, 'clear'])->middleware('throttle:cart-write');
             Route::post('/items', [CartController::class, 'addItem'])->middleware('throttle:cart-write');
@@ -127,11 +131,11 @@ Route::prefix('v1')->group(function () {
         });
 
         // Checkout: verified email (setting-driven), throttled, optional Idempotency-Key header.
-        Route::post('/checkout', CheckoutController::class)->middleware(['ensure.verified', 'throttle:checkout']);
+        Route::post('/checkout', CheckoutController::class)->middleware(['onboarded', 'ensure.verified', 'throttle:checkout']);
 
         // Test provider simulation: 404 unless the test provider is enabled (never in production).
         Route::post('/payments/{publicId}/test-complete', [TestPaymentController::class, 'complete'])
-            ->where('publicId', '[A-Za-z0-9]{26}')->middleware('throttle:test-payment');
+            ->where('publicId', '[A-Za-z0-9]{26}')->middleware(['onboarded', 'throttle:test-payment']);
 
         // --- Admin (Sprint 5): EVERY route under /api/v1/admin lives in this one group
         // (auth:sanctum + account.active from the parent group, plus role:ADMIN). ---

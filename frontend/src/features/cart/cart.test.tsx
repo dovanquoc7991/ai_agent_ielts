@@ -111,15 +111,15 @@ describe('CouponForm states', () => {
 })
 
 describe('Buy now', () => {
-  it('as a guest goes to /login with next=/checkout?package=<slug> and stores nothing locally', async () => {
+  it('as a guest opens the sign-in dialog with next=/checkout?package=<slug> and stores nothing locally', async () => {
     const user = userEvent.setup()
     mockServer({ 'GET /api/v1/packages/api-pack': pkgReply() })
     const { router } = renderApp('/packages/api-pack')
     const aside = await screen.findByRole('complementary', { name: 'Price and purchase' })
     expect(within(aside).queryByRole('button', { name: 'Add to cart' })).toBeNull()
     await user.click(within(aside).getByRole('button', { name: 'Buy now' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
-    expect(router.state.location.search).toBe('?next=%2Fcheckout%3Fpackage%3Dapi-pack')
+    await waitFor(() => expect(router.state.location.search).toBe('?auth=login&next=%2Fcheckout%3Fpackage%3Dapi-pack'))
+    expect(router.state.location.pathname).toBe('/packages/api-pack')
     expect(window.localStorage.getItem('cart.v1')).toBeNull()
   })
 

@@ -161,10 +161,25 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): () 
   }
 }
 
+type OnboardingRequiredHandler = () => void
+let onboardingRequiredHandler: OnboardingRequiredHandler | null = null
+
+/**
+ * Registers the single global listener for 403 `onboarding_required` (AuthProvider re-reads the
+ * user, which opens the onboarding survey). Returns an unsubscribe function.
+ */
+export function setOnboardingRequiredHandler(handler: OnboardingRequiredHandler | null): () => void {
+  onboardingRequiredHandler = handler
+  return () => {
+    if (onboardingRequiredHandler === handler) onboardingRequiredHandler = null
+  }
+}
+
 /**
  * Typed JSON request with Sanctum CSRF recovery: a 419 on a state-changing request refreshes
  * the XSRF cookie once and retries once. A 401 is reported to the global handler so the app
- * can move to the guest state (unless the caller opted out with skipAuthHandler).
+ * can move to the guest state (unless the caller opted out with skipAuthHandler). A 403
+ * `onboarding_required` is reported to the onboarding handler.
  */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? 'GET'
@@ -181,6 +196,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   } catch (err) {
     if (err instanceof ApiError && err.status === 401 && !options.skipAuthHandler && path !== CSRF_PATH) {
       unauthorizedHandler?.(err)
+    }
+    if (err instanceof ApiError && err.status === 403 && err.code === 'onboarding_required') {
+      onboardingRequiredHandler?.()
     }
     throw err
   }

@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import path from 'path';
 import fs from 'fs';
 import { admin, uniq, PW } from './s6-lib';
-import { logSize, mailLink, resetThrottle, uiLogin, loggedIn, collectErrors } from './s3-helpers';
+import { authDialog, completeOnboarding, logSize, mailLink, resetThrottle, uiLogin, loggedIn, collectErrors } from './s3-helpers';
 
 test.setTimeout(240000);
 const shots = path.resolve(__dirname, '../docs/qa/sprint-6');
@@ -24,24 +24,30 @@ test('CORE: guest Buy now -> register -> Buy now -> verify -> coupon -> manual c
   const setPriv = await a.patch('/api/v1/admin/settings', { settings: { payment_manual_instructions: 'Transfer to QA bank and quote the order number.', payment_manual_instruction_fields: [{ label: 'IBAN', value: 'QA00 1234' }] } });
   expect(setPriv.status).toBe(200);
 
-  // 1. guest Buy now goes to log in first, keeping the package in next
+  // 1. guest Buy now opens the sign-in dialog over the catalog, keeping the package in next
   await buyNowFromPackages(page, /20 Tests Pack/);
-  await page.waitForURL(/\/login\?next=/, { timeout: 30000 });
+  await page.waitForURL(/\/packages\?(.*&)?auth=login/, { timeout: 30000 });
   expect(new URL(page.url()).searchParams.get('next')).toMatch(/^\/checkout\?package=/);
+  const authDlg = authDialog(page);
+  await expect(authDlg).toBeVisible();
   await page.screenshot({ path: path.join(shots, 'core-1-guest-buy-now.png'), fullPage: true });
 
-  // 2. register (unverified)
+  // 2. register (unverified) in the same dialog ("Sign Up" switches the step and keeps next), then onboarding
   const email = `${uniq('core')}@example.test`;
   const off = logSize();
-  await page.goto('/register');
+  await authDlg.getByRole('button', { name: 'Sign Up', exact: true }).click();
+  await expect(page).toHaveURL(/[?&]auth=register/);
   // step 1: email only, then the full form
-  await page.getByLabel('Email').fill(email);
-  await page.getByRole('button', { name: 'Sign Up' }).click();
-  await page.getByLabel('Full name').fill('Core Flow');
-  await page.getByLabel('Password', { exact: true }).fill(PW);
-  await page.getByLabel('Confirm password').fill(PW);
-  await page.getByLabel(/I agree to the Terms/).check();
-  await page.getByRole('button', { name: /^sign up$/i }).click();
+  await authDlg.getByLabel(/^Email/).fill(email);
+  await authDlg.getByRole('button', { name: 'Sign Up', exact: true }).click();
+  await authDlg.getByLabel(/Full name/).fill('Core Flow');
+  await authDlg.getByLabel(/^Password/).fill(PW);
+  await authDlg.getByLabel(/Confirm password/).fill(PW);
+  await authDlg.getByLabel(/I agree to the Terms/).check();
+  await authDlg.getByRole('button', { name: 'Create account' }).click();
+  await completeOnboarding(page);
+  // Onboarding lands on next: checkout for that package.
+  await page.waitForURL(/\/checkout/, { timeout: 30000 });
   await loggedIn(page);
   await page.screenshot({ path: path.join(shots, 'core-2-registered.png') });
 

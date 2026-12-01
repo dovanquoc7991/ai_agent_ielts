@@ -87,11 +87,11 @@ describe('admin route guard', () => {
     expect(server.calls.some((c) => c.path.startsWith('/api/v1/admin'))).toBe(false)
   })
 
-  it('sends a guest to /login with next', async () => {
+  it('sends a guest to the sign-in dialog over the home page with next', async () => {
     mockServer({ 'GET /api/v1/me': { status: 401, body: { message: 'x', code: 'unauthenticated' } } })
     const { router } = renderApp('/admin/orders')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/login'), wait)
-    expect(router.state.location.search).toBe('?next=%2Fadmin%2Forders')
+    await waitFor(() => expect(router.state.location.search).toBe('?auth=login&next=%2Fadmin%2Forders'), wait)
+    expect(router.state.location.pathname).toBe('/')
   })
 
   it('shows an independent error state with retry when the overview fails', async () => {

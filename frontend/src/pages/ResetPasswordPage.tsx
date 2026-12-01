@@ -8,6 +8,7 @@ import { FormErrorSummary } from '../components/ui/FormErrorSummary'
 import { PasswordStrength } from '../components/ui/PasswordStrength'
 import { PasswordField } from '../components/ui/fields'
 import { AuthCard } from '../features/auth/AuthCard'
+import { homeAuthHref } from '../features/auth/authDialogUrl'
 import { classifyFormError, type FormFailure } from '../features/auth/formErrors'
 import { FormFeedback } from '../features/auth/FormFeedback'
 import { createResetSchema, zodResolver, type ResetValues } from '../features/auth/schemas'
@@ -28,10 +29,10 @@ function InvalidLink() {
         <div className="authcard__status">
           <AlertTriangle size={40} className="authcard__icon authcard__icon--warning" aria-hidden="true" />
           <p>{t('auth.reset.invalidBody')}</p>
-          <Button to="/forgot-password">{t('auth.reset.requestNew')}</Button>
+          <Button to={homeAuthHref('forgot')}>{t('auth.reset.requestNew')}</Button>
         </div>
         <p className="authcard__links">
-          <Link to="/login">{t('auth.backToLogin')}</Link>
+          <Link to={homeAuthHref('login')}>{t('auth.backToLogin')}</Link>
         </p>
       </AuthCard>
     </>
@@ -69,7 +70,7 @@ export default function ResetPasswordPage() {
     setSubmitting(true)
     try {
       await resetPassword({ token, email, ...values })
-      navigate('/login', { replace: true, state: { notice: 'reset' } })
+      navigate(homeAuthHref('login'), { replace: true, state: { notice: 'reset' } })
     } catch (err) {
       const f = classifyFormError(err, { fields: FIELDS })
       if (f.kind === 'throttled') throttle.lock(f.retryAfter)
@@ -136,7 +137,7 @@ export default function ResetPasswordPage() {
           </Button>
         </form>
         <p className="authcard__links">
-          <Link to="/login">{t('auth.backToLogin')}</Link>
+          <Link to={homeAuthHref('login')}>{t('auth.backToLogin')}</Link>
         </p>
       </AuthCard>
     </>

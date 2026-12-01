@@ -11,6 +11,8 @@ export interface ErrorStateProps {
   title?: string
   message?: string
   onRetry?: () => void | Promise<void>
+  /** Text of the retry button (translated by the caller). Default "Try again". */
+  retryLabel?: string
   retrying?: boolean
   requestId?: string
   homeHref?: string
@@ -49,6 +51,7 @@ export function ErrorState({
   title,
   message,
   onRetry,
+  retryLabel = 'Try again',
   retrying,
   requestId,
   homeHref = '/',
@@ -100,7 +103,7 @@ export function ErrorState({
       <div className="errstate__actions">
         {showRetry && (
           <Button onClick={() => void onRetry()} loading={retrying}>
-            Try again
+            {retryLabel}
           </Button>
         )}
         {(variant === 'page' || variant === '404') && (

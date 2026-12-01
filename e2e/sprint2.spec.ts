@@ -32,9 +32,10 @@ async function api(p: string) {
 }
 const money = (a: number) => (a / 100).toFixed(2);
 
-const PUBLIC = ['/', '/packages', '/packages/sample-20-tests', '/about', '/contact', '/terms', '/privacy', '/refund-policy', '/login', '/register', '/nope-404'];
+// Sign in / sign up are dialog steps over the home page now (`?auth=`; the old /login and /register redirect there).
+const PUBLIC = ['/', '/packages', '/packages/sample-20-tests', '/about', '/contact', '/terms', '/privacy', '/refund-policy', '/?auth=login', '/?auth=register', '/nope-404'];
 const WIDTHS = [320, 375, 768, 1024, 1280, 1920];
-const slug = (p: string) => (p === '/' ? 'home' : p.slice(1).replace(/\//g, '-'));
+const slug = (p: string) => (p === '/' ? 'home' : p.startsWith('/?auth=') ? `auth-${p.slice(7)}` : p.slice(1).replace(/\//g, '-'));
 
 test('home: no featured section, FAQ accordion keyboard, no invented content', async ({ page }) => {
   await cachedApi(page);
@@ -158,7 +159,7 @@ test.describe('packages list', () => {
 });
 
 test.describe('detail', () => {
-  test('Buy now is live (no cart): a guest goes to log in with next=/checkout?package=<slug>, related', async ({ page }) => {
+  test('Buy now is live (no cart): a guest gets the sign-in dialog with next=/checkout?package=<slug>, related', async ({ page }) => {
     await cachedApi(page);
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/packages/sample-20-tests');
@@ -169,8 +170,9 @@ test.describe('detail', () => {
     const buy = page.getByRole('button', { name: 'Buy now' }).first();
     await expect(buy).not.toHaveAttribute('aria-disabled', 'true');
     await buy.click();
-    await page.waitForURL(/\/login\?next=/);
+    await page.waitForURL(/\/packages\/sample-20-tests\?auth=login&next=/);
     expect(new URL(page.url()).searchParams.get('next')).toBe('/checkout?package=sample-20-tests');
+    await expect(page.locator('dialog.auth-dialog')).toBeVisible();
   });
   for (const s of ['no-such-slug', 'sample-draft', 'sample-inactive'])
     test(`in-page 404 ${s}`, async ({ page }) => {
@@ -276,7 +278,8 @@ test.describe('seo', () => {
     await cachedApi(page);
     const seen = new Map<string, string>();
     const results: Record<string, Awaited<ReturnType<typeof head>>> = {};
-    for (const p of PUBLIC) {
+    // The auth dialog URLs are the home page with a dialog open (same title and canonical as '/').
+    for (const p of PUBLIC.filter((x) => !x.includes('auth='))) {
       await page.goto(p);
       await page.waitForLoadState('networkidle');
       await page.waitForTimeout(300);

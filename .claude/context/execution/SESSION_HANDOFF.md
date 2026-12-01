@@ -23,6 +23,7 @@ No unfinished implementation state has been documented.
 - Uncommitted on `improve-ui`: earlier Buy now / header / slider work (see PROGRESS.md, DEC-009) plus UI-001 Overview redesign (2026-11-30). The user has not asked for a commit.
 - UI-001 open items are in KNOWN_ISSUES ISSUE-015 (copy claim "real questions", stale sample months, CTA focus visibility during fade-in, 1024px header fit not covered by e2e, intro overline duplicates fallback title).
 - Not run: Playwright e2e (needs backend). Vietnamese copy needs native review.
+- UI-003 dashboard home redesign + Recharts + Fluent Emoji (ADR-013, 2026-12-01): implemented, uncommitted.
 - UI-002 signed-in 3-column shell (2026-12-01): implemented, uncommitted; open items in ISSUE-019.
 - "Remember me" on sign in (2026-12-01): implemented, uncommitted; see PROGRESS.md.
 - Google/Facebook sign-in (ADR-012, 2026-12-01): implemented and hardened; needs the user's OAuth credentials for a real round trip (ISSUE-017).

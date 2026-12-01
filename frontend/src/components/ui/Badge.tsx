@@ -99,7 +99,18 @@ const titleCase = (s: string) =>
     .trim()
     .replace(/\b\w/g, (c) => c.toUpperCase())
 
-export function StatusChip({ kind, status, className }: { kind: StatusKind; status: string; className?: string }) {
+export function StatusChip({
+  kind,
+  status,
+  label,
+  className,
+}: {
+  kind: StatusKind
+  status: string
+  /** Translated label; defaults to the built-in English label. */
+  label?: string
+  className?: string
+}) {
   const def = STATUS_MAP[kind][status.toLowerCase()]
   const Icon = def?.icon ?? Clock
   return (
@@ -109,7 +120,7 @@ export function StatusChip({ kind, status, className }: { kind: StatusKind; stat
       icon={def ? <Icon size={14} /> : undefined}
       className={cx('status-chip', className)}
     >
-      {def?.label ?? titleCase(status)}
+      {label ?? def?.label ?? titleCase(status)}
     </Badge>
   )
 }

@@ -50,6 +50,7 @@ class ApiErrorResponder
             $code = match (true) {
                 $e instanceof NotFoundHttpException => 'not_found',
                 $e instanceof MethodNotAllowedHttpException => 'method_not_allowed',
+                $e instanceof OnboardingRequiredException => 'onboarding_required',
                 $e instanceof TooManyRequestsHttpException || $status === 429 => 'rate_limited',
                 $status === 401 => 'unauthenticated',
                 $status === 403 => 'forbidden',

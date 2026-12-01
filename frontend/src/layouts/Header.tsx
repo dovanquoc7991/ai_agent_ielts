@@ -7,6 +7,8 @@ import { Avatar } from '../components/ui/Avatar'
 import { Menu, MenuItem } from '../components/ui/Menu'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useAuth } from '../features/auth/authContext'
+import { useAuthHref } from '../features/auth/authDialogUrl'
+import { prefetchAuthDialog } from '../features/auth/authDialogLoader'
 import { ADMIN_AREA_AVAILABLE } from '../features/auth/redirect'
 import { useLogout } from '../features/auth/useLogout'
 import { useT } from '../i18n/i18nContext'
@@ -29,6 +31,9 @@ export function Header() {
   const { pathname } = useLocation()
   const auth = useAuth()
   const { t } = useT()
+  // Sign In / Sign Up open the auth dialog over the current page.
+  const authHref = useAuthHref()
+  const prefetch = { onMouseEnter: prefetchAuthDialog, onFocus: prefetchAuthDialog }
   // Header and mobile menu auth actions. A failed startup check leaves the state unknown: show the usual
   // guest actions (the site banner offers a retry) instead of a placeholder that never resolves.
   const checking = auth.status === 'loading' && auth.sessionProblem === null
@@ -239,10 +244,10 @@ export function Header() {
           {showGuest && (
             <div className="hdr__auth">
               {/* Slim (36px) buttons; on touch screens btn--sm extends the hit area to 44px. */}
-              <Button variant="ghost" size="sm" to="/login">
+              <Button variant="ghost" size="sm" to={authHref('login')} preventScrollReset {...prefetch}>
                 {t('nav.login')}
               </Button>
-              <Button size="sm" to="/register">
+              <Button size="sm" to={authHref('register')} preventScrollReset {...prefetch}>
                 {t('nav.register')}
               </Button>
             </div>
@@ -284,10 +289,10 @@ export function Header() {
             )}
             {showGuest && (
               <div className="mmenu__auth">
-                <Button variant="secondary" fullWidth to="/login" onClick={closeMenu}>
+                <Button variant="secondary" fullWidth to={authHref('login')} preventScrollReset {...prefetch} onClick={closeMenu}>
                   {t('nav.login')}
                 </Button>
-                <Button fullWidth to="/register" onClick={closeMenu}>
+                <Button fullWidth to={authHref('register')} preventScrollReset {...prefetch} onClick={closeMenu}>
                   {t('nav.register')}
                 </Button>
               </div>
@@ -295,7 +300,7 @@ export function Header() {
             {auth.status === 'authenticated' && auth.user && (
               <div>
                 <div className="mmenu__user">
-                  <Avatar name={auth.user.name} size={40} />
+                  <Avatar name={auth.user.name} emoji={auth.user.avatar_emoji} avatarId={auth.user.avatar_id} imageUrl={auth.user.avatar_image_url} size={40} />
                   <div className="mmenu__user-text">
                     <strong>{auth.user.name}</strong>
                     <span>{auth.user.email}</span>

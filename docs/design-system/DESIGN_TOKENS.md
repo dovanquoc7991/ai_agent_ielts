@@ -32,7 +32,7 @@ Future mobile: values are reusable, but the CSS-variable format is Web-specific;
 
 ---
 
-Status: final for Sprint 1 implementation (S1-4). Supersedes section 2 and 5 of the former `docs/UI_UX_GUIDELINES.md` (git history) where values differ (differences are listed in section 9). Styling: plain CSS variables, no runtime CSS-in-JS (ADR-008). Fonts: Inter + Plus Jakarta Sans via `@fontsource-variable` (approved).
+Status: final for Sprint 1 implementation (S1-4). Supersedes section 2 and 5 of the former `docs/UI_UX_GUIDELINES.md` (git history) where values differ (differences are listed in section 9). Styling: plain CSS variables, no runtime CSS-in-JS (ADR-008). Fonts: Inter (body and headings) via `@fontsource-variable/inter` (Plus Jakarta Sans dropped 2026-12-01 at the product owner's request).
 
 Files FE creates: `frontend/src/styles/tokens.css` (sections 2-5), `base.css` (section 7), `motion.css` (section 6), `frontend/src/theme/` (ThemeProvider, section 8), inline script in `frontend/index.html` (section 8.1).
 
@@ -111,7 +111,7 @@ Gradients (both themes, text on them is always `#FFFFFF`): `--grad-aurora: linea
 
 ```
 --font-body: 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
---font-heading: 'Plus Jakarta Sans Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+--font-heading: 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
 --font-mono: ui-monospace, Consolas, monospace;
 --fs-display: clamp(2.25rem, 1.4rem + 4vw, 4rem);   --lh-display: 1.05;
 --fs-h1: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);    --lh-h1: 1.15;
@@ -123,7 +123,7 @@ Gradients (both themes, text on them is always `#FFFFFF`): `--grad-aurora: linea
 --fs-xs: 0.75rem;  --lh-xs: 1.4;
 --fs-price: clamp(2rem, 1.6rem + 1.5vw, 2.75rem);
 ```
-Weights used: 400, 500, 600, 700, 800. Import only the variable fonts (latin subset) in `main.tsx`: `@fontsource-variable/inter/wght.css`, `@fontsource-variable/plus-jakarta-sans/wght.css`.
+Weights used: 400, 500, 600, 700, 800. Import only the variable fonts (latin subset) in `main.tsx`: `@fontsource-variable/inter/wght.css`.
 
 ### 4. Spacing, radii, shadows, layers, sizes
 
@@ -248,7 +248,7 @@ CSP note: this is an inline script. BE/ops must allow it via a hash (compute sha
 
 Current file is the Vite template: `#root{width:1126px;border-inline;text-align:center}`, 18px base, purple `--accent:#aa3bff`, `@media (prefers-color-scheme: dark)` block, `code`/`.counter` styles, `#social` rule. Plan:
 
-1. Delete `index.css` content entirely. Replace by `src/styles/index.css` that only `@import`s: `./tokens.css`, `./base.css`, `./motion.css`. `main.tsx` imports `./styles/index.css` plus the two fontsource CSS files.
+1. Delete `index.css` content entirely. Replace by `src/styles/index.css` that only `@import`s: `./tokens.css`, `./base.css`, `./motion.css`. `main.tsx` imports `./styles/index.css` plus the Inter fontsource CSS file.
 2. `base.css` contains:
    - Reset: `*,*::before,*::after{box-sizing:border-box}`, `body{margin:0}`, `img,svg,video{max-width:100%;display:block}`, `button,input,select,textarea{font:inherit;color:inherit}`.
    - `html{ -webkit-text-size-adjust:100%; scroll-padding-top: calc(var(--header-h) + 16px); }`, `body{ font: 400 var(--fs-body)/var(--lh-body) var(--font-body); background:var(--bg); color:var(--text); text-align:left; overflow-wrap:break-word; -webkit-font-smoothing:antialiased; font-synthesis:none; }`. Base font 16px (not 18), no letter-spacing.

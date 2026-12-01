@@ -98,6 +98,16 @@ The user approved 22 Phase 1 decisions (#0–#21) on 2026-11-28. They are record
 - The user approved Laravel Socialite and social sign-in: provider-confirmed emails auto-link to existing accounts (never admin accounts); Facebook accounts without an email are refused. Recorded in ADR-012.
 - Status: Confirmed.
 
+### DEC-012: Recharts and Fluent Emoji (2026-12-01)
+
+- The user approved Recharts for Dashboard charts and vendored Fluent Emoji (Flat, MIT) for Dashboard icons, with full licence notices; sidebar tabs keep lucide line icons (reverted 2026-12-01). Recorded in ADR-013.
+- Status: Confirmed.
+
+### DEC-013: Auth dialogs and required onboarding (2026-12-01)
+
+- Sign in, sign up and forgot password open as a dialog over the current page (`?auth=`); reset password and verify email stay pages. New customer accounts must complete an onboarding survey (name, date of birth, optional gender, emoji avatar, target band, optional exam date, reason, current level) before using the app; gated server-side. Recorded in ADR-014.
+- Status: Confirmed.
+
 ## Decisions Not Yet Confirmed
 
 The following must remain open until formally decided:

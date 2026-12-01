@@ -6,6 +6,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { cx } from '../../components/ui/cx'
 import { useT } from '../../i18n/i18nContext'
+import { useAuthHref } from '../auth/authDialogUrl'
 import type { MessageKey } from '../../i18n/types'
 import { useReducedMotion } from '../../theme/useReducedMotion'
 import { LeaderboardArt } from './playArt/LeaderboardArt'
@@ -40,6 +41,7 @@ const GAMES: Array<{ id: GameId; Art: ComponentType }> = [
  */
 export function PlayLearn() {
   const { t } = useT()
+  const authHref = useAuthHref()
   const reduced = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
   const inView = useInView(ref)
@@ -119,7 +121,7 @@ export function PlayLearn() {
         </ul>
 
         <div className="play__cta">
-          <Button size="lg" to="/register">
+          <Button size="lg" to={authHref('register')} preventScrollReset>
             {t('home.play.cta.register')}
           </Button>
           <Button size="lg" variant="secondary" to="/packages">

@@ -51,7 +51,7 @@
   --grad-aurora: linear-gradient(135deg, #1b1f6b 0%, #3a32c8 55%, #7c4dff 100%);
 
   --font-body: 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: 'Plus Jakarta Sans Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, Consolas, monospace;
   --fs-display: clamp(2.25rem, 1.4rem + 4vw, 4rem);
   --lh-display: 1.05;

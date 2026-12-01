@@ -15,6 +15,7 @@ export interface DashboardNavItem {
   id: string
   to?: string
   label: string
+  /** Decorative line icon shown before the label (sub-tabs have none). */
   icon?: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>
   /** Match the route exactly (used for the overview item). */
   end?: boolean

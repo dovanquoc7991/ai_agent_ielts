@@ -275,5 +275,7 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
   - **Orders entry point:** removing the old customer tabs left `/dashboard/orders` without an in-shell link (Payments only via the overview's recent transactions). Product decision: add Orders/Payments/My packages to the user panel menu or to a future Settings page.
   - **Right rail body:** empty slot; per-tab content to be designed.
   - **Not covered:** e2e specs updated but not run; hover timing and popover positioning only checked manually; when the active tab is hidden in "More" the More button shows no active state.
-  - **Cleanup:** `nav.customer.*` and `nav.dashboardNav` i18n keys are now unused.
+  - **Cleanup:** `nav.customer.*` and `nav.dashboardNav` i18n keys are now unused; `.ov-*`/`.stat*` rules in `features/account/account.css` unused since UI-003.
+  - **Banner illustration:** `frontend/src/assets/dashboard/hero-student*.webp` was provided by the product owner; confirm ownership/licence before release.
+  - **UI-003 (2026-12-01):** the Dashboard no longer shows recent transactions, so `/dashboard/payments` also has no in-shell link. Dashboard blocks other than the package card show static sample data until Phase 2 APIs exist. `firstName()` greets "Nguyễn Văn An" as "Chào Nguyễn" (first word); product decision needed for Vietnamese names. Chart palette uses interim tokens (no `--chart-*` tokens; `--warning` reads brownish). Third-party notices cover Fluent Emoji and Recharts + its bundled deps only; pre-existing runtime deps (React, react-router, TanStack Query, zod, lucide, fontsource) are not listed yet.
 - **References:** `docs/design-system/README.md`, `.claude/context/execution/PROGRESS.md` (2026-12-01 UI-002)

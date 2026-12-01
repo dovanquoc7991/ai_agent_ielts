@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\FacebookProvider;
 use Laravel\Socialite\Two\GoogleProvider;
@@ -137,6 +138,7 @@ class SocialSignInTest extends AuthTestCase
         $this->assertTrue($user->hasVerifiedEmail());
         $this->assertNotNull($user->last_login_at);
         $this->assertSame('en', $user->locale);
+        $this->assertFalse($user->isOnboarded()); // gated like an email sign-up (ADR-014)
         $this->assertFalse(Hash::check('', $user->password));
         $this->assertDatabaseHas('social_accounts', ['user_id' => $user->id, 'provider' => 'google', 'provider_user_id' => 'g-1', 'email' => 'new.user@example.test']);
         $this->assertAuthenticatedAs($user, 'web');
@@ -246,6 +248,11 @@ class SocialSignInTest extends AuthTestCase
             SocialAccount::where('user_id', $user->id)->get()->map(fn ($a) => [$a->provider, $a->provider_user_id])->all(),
         );
         $this->assertSame(0, DB::table('password_reset_tokens')->where('email', $fresh->email)->count());
+        // The previous registrant's onboarding answers are wiped: the owner re-does the survey (ADR-014).
+        $this->assertFalse($fresh->isOnboarded());
+        foreach (['date_of_birth', 'gender', 'avatar_emoji', 'avatar_id', 'avatar_image_path', 'target_band', 'exam_date', 'study_purpose', 'current_level'] as $field) {
+            $this->assertNull($fresh->getAttributes()[$field], $field);
+        }
         $audit = AuditLog::where('action', 'auth.social_claimed_unverified')->where('subject_id', $user->id)->firstOrFail();
         $this->assertSame(['via' => 'google'], $audit->after);
         $this->assertNotNull($audit->ip_address);
@@ -253,13 +260,22 @@ class SocialSignInTest extends AuthTestCase
 
     public function test_verified_google_email_claims_an_unverified_account(): void
     {
-        $user = User::factory()->unverified()->create(['email' => 'victim@example.test', 'password' => self::PASSWORD]);
+        Storage::fake('local');
+        $user = User::factory()->unverified()->create([
+            'email' => 'victim@example.test',
+            'password' => self::PASSWORD,
+            'avatar_id' => null,
+        ]);
+        $path = "avatars/{$user->id}/avatar-".str_repeat('a', 32).'.png';
+        $user->forceFill(['avatar_image_path' => $path])->save();
+        Storage::disk('local')->put($path, 'private image');
         $this->seedHijackerState($user);
         $this->google('g-owner', 'victim@example.test');
 
         $this->hitCallback()->assertRedirect(self::FRONTEND.'/dashboard');
 
         $this->assertClaimed($user);
+        Storage::disk('local')->assertMissing($path);
         auth('web')->logout();
         $this->postJson('/api/v1/auth/login', ['email' => 'victim@example.test', 'password' => self::PASSWORD])
             ->assertStatus(422)->assertJsonPath('errors.email.0', 'Invalid credentials.');

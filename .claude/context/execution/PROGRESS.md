@@ -30,6 +30,18 @@ None recorded.
 
 ## Recent Changes
 
+### 2026-12-01 - UI-003 Dashboard home redesign (charts + Fluent Emoji)
+
+- **Status:** Completed (not committed)
+- **Summary:** `/dashboard` home rebuilt as blocks in `frontend/src/features/dashboard/`: greeting hero (original SVG character + shapes), goal gauge, package donut (real `/account/overview` data), continue learning, skills radar, today's plan ring, vocabulary donut, band progress line, recent results (AI estimates flagged), AI feedback, recommended, courses. Non-package blocks use static sample data tagged "Sample data"/"Coming soon". Sidebar tabs briefly used Fluent Emoji, then reverted to lucide line icons at the user's request (same day); 13 sidebar-only emoji files removed (17 remain). Recharts 3.11.3 (lazy dashboard chunk only, 514 kB / 141 kB gzip). All strings en/vi. ADR-013; notices in `THIRD_PARTY_NOTICES.md` + `frontend/public/third-party-notices.txt`. Recent transactions removed from the dashboard.
+- **Verification:** Vitest 916/916, tsc, lint, build; browser check light/dark at 1440 and 375; code review (approve) fixes applied. e2e updated, not run.
+- **Greeting banner (same day):** the temporary SVG character was replaced by the product owner's illustration (`frontend/src/assets/dashboard/hero-student-640.webp`, 70 kB, master `hero-student.webp` kept unbundled) with a redrawn background matching its palette. Follow-up: dot grid and yellow sparks removed, streak line replaced by "Which skill shall we practise today?" (fire emoji removed, 16 emoji remain), casual pill buttons with a 3D ledge across the dashboard home. Vitest 917/917.
+
+### 2026-12-01 - Site font switched to Inter
+
+- **Status:** Completed (not committed)
+- **Summary:** `--font-heading` now uses Inter (same as body); the Plus Jakarta Sans import and `@fontsource-variable/plus-jakarta-sans` dependency are removed. Design-token docs updated.
+
 ### 2026-12-01 - UI-002 Signed-in 3-column shell
 
 - **Status:** Completed (not committed)

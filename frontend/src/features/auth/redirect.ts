@@ -50,6 +50,8 @@ export function getSafeNext(raw: string | null | undefined, opts: { isAdmin?: bo
   }
   if (url.origin !== window.location.origin) return null
   if (isAuthPath(url.pathname)) return null
+  // Never land on a page that would open the auth dialog again.
+  if (url.searchParams.has('auth')) return null
   const isAdminPath = url.pathname === '/admin' || url.pathname.startsWith('/admin/')
   if (isAdminPath && !opts.isAdmin) return null
   return url.pathname + url.search + url.hash

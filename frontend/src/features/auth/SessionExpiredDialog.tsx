@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
 import { useT } from '../../i18n/i18nContext'
 import { useAuth } from './authContext'
-import { withNext } from './redirect'
+import { homeAuthHref, withoutAuthParams } from './authDialogUrl'
 
 /** Pages that only make sense signed in. Elsewhere the header silently becomes the guest one. */
 export function isProtectedPath(pathname: string, search = ''): boolean {
@@ -30,7 +30,7 @@ export function SessionExpiredDialog() {
   }, [sessionExpired, protectedPage, dismissSessionExpired])
 
   const goToLogin = () => {
-    const target = withNext('/login', pathname + search)
+    const target = homeAuthHref('login', withoutAuthParams({ pathname, search }))
     // The flag is cleared by the effect above once the location leaves the protected page; clearing it
     // here would let RequireAuth redirect first, with its own notice.
     navigate(target, { replace: true, state: { notice: 'expired' } })

@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'throttle.login' => \App\Http\Middleware\ThrottleLoginFailures::class,
             'ensure.verified' => \App\Http\Middleware\EnsureVerifiedEmail::class,
             'account.active' => \App\Http\Middleware\EnsureAccountActive::class,
+            'onboarded' => \App\Http\Middleware\EnsureOnboarded::class,
         ]);
         $middleware->prependToGroup('api', RequestId::class);
     })

@@ -83,68 +83,15 @@ afterEach(() => {
 })
 
 describe('Overview', () => {
-  const emptyOverview = {
-    active_packages_count: 0,
-    active_package: null,
-    tests_remaining: { limited: 0, has_unlimited: false },
-    nearest_expiry: null,
-    total_orders: 0,
-    recent_transactions: [],
-  }
-
-  it('shows honest empty states when nothing exists yet', async () => {
-    mockServer({ ...me, 'GET /api/v1/account/overview': { body: { data: emptyOverview } } })
+  // The dashboard home currently shows only the greeting banner (no package card, stats or
+  // transactions); package details live on My packages, payment history on Payments.
+  it('shows only the greeting banner (no package card or transactions)', async () => {
+    mockServer({ ...me })
     renderApp('/dashboard')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })).toBeInTheDocument()
-    expect(await screen.findByText("You don't have an active package")).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Browse packages' })).toHaveAttribute('href', '/packages')
-    expect(screen.getByText('No payments yet')).toBeInTheDocument()
-    expect(screen.getByText('Remaining tests')).toBeInTheDocument()
-    expect(screen.getByLabelText('No data')).toHaveTextContent('--')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Your package' })).toBeNull()
+    expect(screen.queryByRole('table', { name: 'Recent transactions' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'View all' })).toBeNull()
-  })
-
-  it('renders the active package, stats and recent transactions as returned', async () => {
-    mockServer({
-      ...me,
-      'GET /api/v1/account/overview': {
-        body: {
-          data: {
-            ...emptyOverview,
-            active_packages_count: 2,
-            active_package: entitlement({ expires_at: '2099-01-01T00:00:00+00:00' }),
-            tests_remaining: { limited: 16, has_unlimited: false },
-            nearest_expiry: '2099-01-01T00:00:00+00:00',
-            total_orders: 3,
-            recent_transactions: [payment({ status: 'PAID' })],
-          },
-        },
-      },
-    })
-    renderApp('/dashboard')
-    expect(await screen.findByRole('heading', { level: 2, name: '20 Tests Pack' })).toBeInTheDocument()
-    expect(screen.getByRole('meter', { name: 'Remaining tests' })).toHaveAttribute('aria-valuetext', '16 of 20 tests left')
-    expect(screen.getByText('+1 more active packages')).toBeInTheDocument()
-    expect(screen.getByText('3')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/dashboard/payments')
-    const table = screen.getByRole('table', { name: 'Recent transactions' })
-    expect(within(table).getByText('$59.00')).toBeInTheDocument()
-    expect(within(table).getByText('Paid')).toBeInTheDocument()
-  })
-
-  it('shows an inline error with retry', async () => {
-    let calls = 0
-    mockServer({
-      ...me,
-      'GET /api/v1/account/overview': () => {
-        calls += 1
-        return calls < 2 ? { status: 500, body: { message: 'x', code: 'server_error' } } : { body: { data: emptyOverview } }
-      },
-    })
-    renderApp('/dashboard')
-    expect(await screen.findByText("We couldn't load your overview")).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText("You don't have an active package")).toBeInTheDocument()
   })
 })
 
@@ -375,12 +322,12 @@ describe('Profile', () => {
     },
   ]
 
-  it('renders the four cards in order', async () => {
+  it('renders the cards in order (Learning profile after Personal information)', async () => {
     mockServer({ ...me, 'GET /api/v1/me/sessions': { body: { data: sessionsFixture } } })
     renderApp('/dashboard/profile')
     await screen.findByRole('heading', { level: 1, name: 'Profile' })
     const names = (await screen.findAllByRole('heading', { level: 2 })).map((h) => h.textContent)
-    expect(names).toEqual(['Personal information', 'Change password', 'Account', 'Active sessions'])
+    expect(names).toEqual(['Personal information', 'Learning profile', 'Change password', 'Account', 'Active sessions'])
     expect(screen.getByLabelText('Email')).toHaveAttribute('readonly')
     expect(screen.getByLabelText('Phone')).toHaveAttribute('autocomplete', 'tel')
     expect(screen.getByText('Verified')).toBeInTheDocument()
@@ -395,7 +342,8 @@ describe('Profile', () => {
       }),
     })
     renderApp('/dashboard/profile')
-    const save = await screen.findByRole('button', { name: 'Save changes' })
+    const card = await screen.findByRole('region', { name: 'Personal information' })
+    const save = within(card).getByRole('button', { name: 'Save changes' })
     expect(save).toBeDisabled()
     const user = userEvent.setup()
     const name = screen.getByLabelText(/Full name/)
@@ -425,7 +373,8 @@ describe('Profile', () => {
     renderApp('/dashboard/profile')
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText('Phone'), '12345678')
-    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    const card = screen.getByRole('region', { name: 'Personal information' })
+    await user.click(within(card).getByRole('button', { name: 'Save changes' }))
     expect(await screen.findByText('The phone format is invalid.')).toBeInTheDocument()
     expect(screen.getByLabelText('Phone')).toHaveAttribute('aria-invalid', 'true')
   })
@@ -535,7 +484,7 @@ describe('Profile', () => {
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText('Phone'), '12345678')
     const nav = screen.getByRole('navigation', { name: 'Dashboard navigation' })
-    await user.click(within(nav).getByRole('link', { name: 'Dashboard' }))
+    await user.click(within(nav).getByRole('link', { name: 'Home' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })
     expect(router.state.location.pathname).toBe('/dashboard/profile')
     await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }))

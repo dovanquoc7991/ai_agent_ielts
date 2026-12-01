@@ -4,7 +4,7 @@ import { DashboardLayout } from '../layouts/DashboardLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { PublicLayout } from '../layouts/PublicLayout'
 import { RootLayout } from '../layouts/RootLayout'
-import { GuestOnly, HomeRoute, RequireAdmin, RequireAuth } from './auth'
+import { AuthRedirect, GuestOnly, HomeRoute, RequireAdmin, RequireAuth } from './auth'
 import { RouteErrorBoundary } from './ErrorBoundaries'
 
 /** Route-level code splitting: `lazy: page(() => import('../pages/X'))` (default export). */
@@ -23,7 +23,11 @@ function devRoutes(): RouteObject[] {
     element: <DashboardLayout variant={variant} basePath={`/dev/ui/shell/${variant}`} />,
     errorElement: <RouteErrorBoundary />,
     children: [
-      { index: true, lazy: dashboardSection },
+      // The customer preview shows the real dashboard home (works signed out: the package card errors).
+      {
+        index: true,
+        lazy: variant === 'customer' ? page(() => import('../pages/account/OverviewPage')) : dashboardSection,
+      },
       { path: '*', lazy: dashboardSection },
     ],
   })
@@ -76,21 +80,19 @@ export const routes: RouteObject[] = [
           },
         ],
       },
+      // Sign in, sign up and forgot password are steps of the auth dialog (`?auth=`); the old URLs open it.
+      {
+        element: <GuestOnly />,
+        children: [
+          { path: 'login', element: <AuthRedirect kind="login" /> },
+          { path: 'register', element: <AuthRedirect kind="register" /> },
+          { path: 'forgot-password', element: <AuthRedirect kind="forgot" /> },
+        ],
+      },
       {
         element: <AuthLayout />,
         errorElement: <RouteErrorBoundary />,
         children: [
-          {
-            element: <GuestOnly />,
-            children: [
-              { path: 'login', lazy: page(() => import('../pages/LoginPage')) },
-              { path: 'forgot-password', lazy: page(() => import('../pages/ForgotPasswordPage')) },
-            ],
-          },
-          {
-            element: <GuestOnly after="verify" />,
-            children: [{ path: 'register', lazy: page(() => import('../pages/RegisterPage')) }],
-          },
           { path: 'reset-password', lazy: page(() => import('../pages/ResetPasswordPage')) },
           // The emailed link lands on /verify-email with id, hash, expires and signature.
           { path: 'verify-email', lazy: page(() => import('../pages/VerifyEmailPage')) },

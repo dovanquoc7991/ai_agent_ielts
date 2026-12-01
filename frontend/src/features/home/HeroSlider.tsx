@@ -12,6 +12,7 @@ import { settingString } from '../../api'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { useT } from '../../i18n/i18nContext'
+import { useAuthHref } from '../auth/authDialogUrl'
 import type { MessageKey } from '../../i18n/types'
 import { useSiteInfo } from '../../layouts/siteInfo'
 import { useReducedMotion } from '../../theme/useReducedMotion'
@@ -66,6 +67,7 @@ function SliderBackdrop() {
 export function HeroSlider() {
   const { settings } = useSiteInfo()
   const { t } = useT()
+  const authHref = useAuthHref()
   const reduced = useReducedMotion()
   const total = HERO_SLIDES.length
   const c = useCarousel({ count: total, interval: HERO_AUTOPLAY_MS })
@@ -109,6 +111,13 @@ export function HeroSlider() {
       const id = a.scrollTo
       return (
         <Button key={a.label} size="lg" variant={variant} href={a.to} onClick={(e) => scrollTo(e, id)}>
+          {label}
+        </Button>
+      )
+    }
+    if (a.auth) {
+      return (
+        <Button key={a.label} size="lg" variant={variant} to={authHref(a.auth)} preventScrollReset>
           {label}
         </Button>
       )

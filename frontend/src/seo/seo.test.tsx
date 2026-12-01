@@ -147,9 +147,19 @@ describe('Seo per route', () => {
     expect(head('meta[property="og:image"]')?.getAttribute('content')).toBe('https://cdn.example.com/og.png')
   })
 
-  it.each(['/terms', '/privacy', '/refund-policy', '/login', '/register', '/no-such-page'])('%s is noindex', async (path) => {
+  it.each(['/terms', '/privacy', '/refund-policy', '/no-such-page'])('%s is noindex', async (path) => {
     await visit(path)
     await waitFor(() => expect(meta('robots')).toBe('noindex,follow'))
+  })
+
+  it.each([
+    ['/login', 'login'],
+    ['/register', 'register'],
+  ])('%s is no longer a page: it opens the auth dialog over the home page (canonical stays /)', async (path, kind) => {
+    const { router } = await visit(path)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(router.state.location.search).toBe(`?auth=${kind}`)
+    await waitFor(() => expect(head('link[rel="canonical"]')?.getAttribute('href')).toBe(`${window.location.origin}/`))
   })
 
   it('/about and /contact are indexable', async () => {
@@ -157,12 +167,11 @@ describe('Seo per route', () => {
     expect(meta('robots')).toBeNull()
   })
 
-  it('packages: clean URL is indexable; filtered, sorted and paged URLs are noindex with canonical /packages', async () => {
+  it('pricing: clean URL is indexable; query variants are noindex with canonical /packages', async () => {
     await visit('/packages')
     expect(meta('robots')).toBeNull()
     expect(head('link[rel="canonical"]')?.getAttribute('href')).toBe(`${window.location.origin}/packages`)
-    await waitFor(() => expect(ld().map((d) => d['@type'])).toEqual(expect.arrayContaining(['ItemList', 'BreadcrumbList'])))
-    document.head.querySelectorAll('[data-seo]').forEach((e) => e.remove())
+    expect(ld()).toEqual([])
 
     for (const url of ['/packages?type=MONTHLY', '/packages?q=abc', '/packages?sort=price_asc', '/packages?page=2']) {
       const { unmount } = await visit(url)

@@ -42,11 +42,11 @@ afterEach(() => {
 })
 
 describe('checkout gates', () => {
-  it('sends guests to /login with next keeping the ?package query', async () => {
+  it('sends guests to the sign-in dialog over the home page with next keeping the ?package query', async () => {
     const server = mockServer({})
     const { router } = renderApp('/checkout?package=api-pack')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
-    expect(router.state.location.search).toBe('?next=%2Fcheckout%3Fpackage%3Dapi-pack')
+    await waitFor(() => expect(router.state.location.search).toBe('?auth=login&next=%2Fcheckout%3Fpackage%3Dapi-pack'))
+    expect(router.state.location.pathname).toBe('/')
     expect(server.calls.some((c) => c.path.startsWith('/api/v1/cart'))).toBe(false)
   })
 

@@ -1,0 +1,35 @@
+/* Auth dialog and onboarding survey: casual flat pill buttons, as on the dashboard home. */
+.auth-dialog .btn:not(.btn--link):not(.btn--icon) {
+  border-radius: var(--r-full);
+  font-weight: 700;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .auth-dialog .btn:not(.btn--link):not(:disabled):not([aria-disabled='true']):hover {
+    transform: none;
+    box-shadow: none;
+  }
+}
+.auth-dialog .modal__body {
+  gap: var(--space-4);
+}
+.auth-dialog .authcard__links .btn--link,
+.auth-dialog .auth-note .btn--link {
+  min-height: 44px;
+}
+.auth-dialog .auth-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 0;
+}
+.auth-dialog__legal {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+.auth-dialog__legal a {
+  color: var(--text-muted);
+}

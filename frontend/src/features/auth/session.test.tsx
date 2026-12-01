@@ -108,7 +108,7 @@ describe('startup session check', () => {
 
     fail = false
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/dashboard')
   })
 
@@ -135,10 +135,11 @@ describe('startup session check', () => {
     expect(screen.queryByText(/could not check whether you are signed in/i)).toBeNull()
   })
 
-  it('a failed check on /login still shows the form instead of hanging', async () => {
+  it('a failed check on /login still shows the sign-in dialog instead of hanging', async () => {
     mockServer({ [SESSION]: tooMany })
     renderApp('/login')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sign In' })).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: 'Sign In' })
+    expect(await within(dialog).findByLabelText('Email')).toBeInTheDocument()
   })
 
   it('a standalone guard on a failed check shows the retry state and never redirects', async () => {
@@ -224,23 +225,23 @@ describe('logout destination and expiry redirect', () => {
     expect(router.state.location.pathname).toBe('/')
   })
 
-  it('after logging out, a later visit to /dashboard is redirected to /login?next= again', async () => {
+  it('after logging out, a later visit to /dashboard opens the sign-in dialog with next again', async () => {
     signedIn()
     const { router } = renderApp('/dashboard')
     await logOutFromDashboard()
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     await router.navigate('/dashboard/orders')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
-    expect(router.state.location.search).toBe('?next=%2Fdashboard%2Forders')
+    await waitFor(() => expect(router.state.location.search).toBe('?auth=login&next=%2Fdashboard%2Forders'))
+    expect(router.state.location.pathname).toBe('/')
   })
 
-  it('session expiry (401 on an authenticated request) still goes to /login?next=', async () => {
+  it('session expiry (401 on an authenticated request) still goes to sign-in with next', async () => {
     mockServer({ [SESSION]: { body: { data: makeUser() } }, 'GET /api/v1/account/overview': unauthenticated })
     const { router } = renderApp('/dashboard')
     const dialog = await screen.findByRole('alertdialog', { name: 'Your session expired' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Sign In' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
-    expect(router.state.location.search).toBe('?next=%2Fdashboard')
+    await waitFor(() => expect(router.state.location.search).toBe('?auth=login&next=%2Fdashboard'))
+    expect(router.state.location.pathname).toBe('/')
   })
 })
 

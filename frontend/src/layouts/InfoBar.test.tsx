@@ -100,10 +100,10 @@ describe('InfoBar placement', () => {
     expect(order.indexOf(logoLink)).toBeLessThan(order.indexOf(homeTab))
   })
 
-  it('is not rendered on auth pages', async () => {
+  it('is not rendered on auth layout pages (reset password)', async () => {
     mockServer(guest)
-    renderApp('/login')
-    await screen.findByRole('heading', { level: 1, name: 'Sign In' })
+    renderApp('/reset-password?token=tok&email=ann%40example.test')
+    await screen.findByRole('heading', { level: 1, name: 'Choose a new password' })
     expect(infobar()).toBeNull()
     expect(screen.queryByRole('region', { name: 'Advertisement' })).toBeNull()
   })
@@ -112,7 +112,7 @@ describe('InfoBar placement', () => {
     setViewport(1280)
     mockServer({ [SESSION]: { body: { data: makeUser() } }, 'GET /api/v1/account/overview': overview })
     renderApp('/dashboard')
-    await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })
+    await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })
     expect(infobar()).toBeNull()
     expect(screen.queryByRole('region', { name: 'Advertisement' })).toBeNull()
   })
@@ -138,14 +138,14 @@ describe('Header logo (Brand)', () => {
 
   it('Brand on the auth layout uses the same default and override source', async () => {
     mockServer(guest)
-    const first = renderApp('/login')
-    await screen.findByRole('heading', { level: 1, name: 'Sign In' })
+    const first = renderApp('/reset-password?token=tok&email=ann%40example.test')
+    await screen.findByRole('heading', { level: 1, name: 'Choose a new password' })
     expect(await screen.findByRole('img', { name: 'Test Site' })).toHaveAttribute('src', '/brand/logo.svg')
     first.unmount()
 
     mockServer({ ...guest, ...withLogo })
-    renderApp('/login')
-    await screen.findByRole('heading', { level: 1, name: 'Sign In' })
+    renderApp('/reset-password?token=tok&email=ann%40example.test')
+    await screen.findByRole('heading', { level: 1, name: 'Choose a new password' })
     const img = await screen.findByRole('img', { name: 'Logo Site' })
     expect(img).toHaveAttribute('src', LOGO_URL)
     expect(img.closest('a')).toHaveAttribute('href', '/')
@@ -156,7 +156,7 @@ describe('Header logo (Brand)', () => {
     const signedIn = { [SESSION]: { body: { data: makeUser() } }, 'GET /api/v1/account/overview': overview }
     mockServer(signedIn)
     const first = renderApp('/dashboard')
-    await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })
+    await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })
     // At >=1280 the logo sits at the top of the sidebar (there is no top header or compact bar).
     const top = () => document.querySelector<HTMLElement>('.dash__sidebar .dash__sidebar-top')!
     expect(document.querySelector('.dash__bar')).toBeNull()
@@ -165,7 +165,7 @@ describe('Header logo (Brand)', () => {
 
     mockServer({ ...signedIn, ...withLogo })
     renderApp('/dashboard')
-    await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })
+    await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })
     const img = await within(top()).findByRole('img', { name: 'Logo Site' })
     expect(img).toHaveAttribute('src', LOGO_URL)
     expect(img.closest('a')).toHaveAttribute('href', '/')

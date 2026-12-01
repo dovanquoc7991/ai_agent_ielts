@@ -174,10 +174,10 @@ describe('AiFeedback', () => {
     svgs.forEach((svg) => expect(svg).toHaveAttribute('aria-hidden', 'true'))
   })
 
-  it('links only to /register and /packages', async () => {
+  it('links only to the sign-up dialog (?auth=register over the page) and /packages', async () => {
     const { section } = await renderSection()
     const links = within(section).getAllByRole('link')
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/register', '/packages'])
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/?auth=register', '/packages'])
     expect(links[0]).toHaveAccessibleName('Create account')
     expect(links[1]).toHaveAccessibleName('Explore packages')
     expect(within(section).queryAllByRole('button')).toHaveLength(0)

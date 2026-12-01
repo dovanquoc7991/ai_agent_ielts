@@ -401,40 +401,121 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
 
 /* ---------- Radio group ---------- */
 
+export interface RadioOption {
+  value: string
+  label: string
+  disabled?: boolean
+  /** Decorative visual shown with the label (choice variants only), e.g. an Emoji. */
+  icon?: ReactNode
+}
+
+/**
+ * Visual style. 'list' is the classic radio list; the others are the casual choice pickers
+ * (still native radios in a fieldset): 'cards' rounded cards, 'pills' wrapping segmented pills,
+ * 'chips' a grid of pills, 'tiles' icon tiles whose text label is visually hidden.
+ */
+export type RadioGroupVariant = 'list' | 'cards' | 'pills' | 'chips' | 'tiles'
+
 export interface RadioGroupProps {
   legend: string
   name: string
-  options: Array<{ value: string; label: string; disabled?: boolean }>
+  options: RadioOption[]
   value?: string
   defaultValue?: string
   onChange?: (value: string) => void
+  onBlur?: () => void
   error?: string
+  hint?: string
+  variant?: RadioGroupVariant
+  /** Fieldset id (also the prefix of the error and hint ids). */
+  id?: string
+  className?: string
+  disabled?: boolean
+  /** Shows the "(required)" marker on the legend and marks the radios required. */
+  required?: boolean
 }
 
-export function RadioGroup({ legend, name, options, value, defaultValue, onChange, error }: RadioGroupProps) {
+export function RadioGroup({
+  legend,
+  name,
+  options,
+  value,
+  defaultValue,
+  onChange,
+  onBlur,
+  error,
+  hint,
+  variant = 'list',
+  id,
+  className,
+  disabled,
+  required,
+}: RadioGroupProps) {
+  const auto = useId()
+  const groupId = id ?? `r${auto}`
+  const errorId = error ? `${groupId}-error` : undefined
+  const hintId = hint ? `${groupId}-hint` : undefined
+  const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined
+  const choice = variant !== 'list'
+  const inputProps = (o: RadioOption) => ({
+    type: 'radio' as const,
+    name,
+    value: o.value,
+    disabled: disabled || o.disabled,
+    checked: value !== undefined ? value === o.value : undefined,
+    defaultChecked: value === undefined ? defaultValue === o.value : undefined,
+    onChange: () => onChange?.(o.value),
+    onBlur,
+    required,
+    'aria-invalid': error ? (true as const) : undefined,
+  })
   return (
-    <fieldset className="radio-group">
-      <legend className="field__label">{legend}</legend>
-      {options.map((o) => (
-        <label key={o.value} className="check__row">
-          <input
-            type="radio"
-            className="check__input"
-            name={name}
-            value={o.value}
-            disabled={o.disabled}
-            checked={value !== undefined ? value === o.value : undefined}
-            defaultChecked={value === undefined ? defaultValue === o.value : undefined}
-            onChange={() => onChange?.(o.value)}
-          />
-          <span className="check__box check__box--radio" aria-hidden="true" />
-          <span className="check__text">
-            <span className="check__label">{o.label}</span>
-          </span>
-        </label>
-      ))}
+    <fieldset
+      id={groupId}
+      className={cx('radio-group', choice && `choice-group choice-group--${variant}`, error && 'has-error', className)}
+      aria-describedby={describedBy}
+    >
+      <legend className="field__label">
+        {legend}
+        {required && <span className="field__req"> (required)</span>}
+      </legend>
+      {hint && (
+        <p className="field__hint" id={hintId}>
+          {hint}
+        </p>
+      )}
+      {choice ? (
+        <div className="choice-group__items">
+          {options.map((o) => (
+            <label key={o.value} className="choice">
+              <input className="choice__input" {...inputProps(o)} />
+              <span className="choice__body">
+                {o.icon && (
+                  <span className="choice__icon" aria-hidden="true">
+                    {o.icon}
+                  </span>
+                )}
+                <span className={variant === 'tiles' ? 'visually-hidden' : 'choice__label'}>{o.label}</span>
+                <span className="choice__check" aria-hidden="true">
+                  <Check size={14} strokeWidth={3} />
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+      ) : (
+        options.map((o) => (
+          <label key={o.value} className="check__row">
+            <input className="check__input" {...inputProps(o)} />
+            <span className="check__box check__box--radio" aria-hidden="true" />
+            <span className="check__text">
+              <span className="check__label">{o.label}</span>
+            </span>
+          </label>
+        ))
+      )}
       {error && (
-        <p className="field__error">
+        <p className="field__error" id={errorId}>
           <AlertCircle size={16} aria-hidden="true" />
           <span>{error}</span>
         </p>

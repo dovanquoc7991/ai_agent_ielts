@@ -18,6 +18,14 @@ export function makeUser(over: Record<string, unknown> = {}) {
     email_verified: true,
     email_verified_at: '2026-11-28T10:00:00+00:00',
     created_at: '2026-11-01T10:00:00+00:00',
+    avatar_emoji: null,
+    avatar_id: null,
+    avatar_image_url: null,
+    date_of_birth: null,
+    gender: null,
+    learning_goals: { target_band: null, exam_date: null, study_purpose: null, current_level: null },
+    // Existing accounts are onboarded (ADR-014); pass onboarding_completed: false to test the survey.
+    onboarding_completed: true,
     ...over,
   }
 }
@@ -40,7 +48,12 @@ export function mockServer(table: Record<string, ServerReply>) {
     const method = (init?.method ?? 'GET').toUpperCase()
     let body: unknown
     try {
-      body = init?.body ? JSON.parse(String(init.body)) : undefined
+      body =
+        init?.body instanceof FormData
+          ? Object.fromEntries(init.body.entries())
+          : init?.body
+            ? JSON.parse(String(init.body))
+            : undefined
     } catch {
       body = init?.body
     }

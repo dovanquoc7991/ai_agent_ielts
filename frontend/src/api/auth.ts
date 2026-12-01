@@ -15,6 +15,83 @@ export interface User {
   email_verified: boolean
   email_verified_at: string | null
   created_at: string
+  /** Profile fields collected by the onboarding survey (ADR-014). */
+  avatar_emoji: AvatarEmoji | null
+  /** One of the ten bundled portrait illustrations. */
+  avatar_id: AvatarPreset | null
+  /** Authenticated, owner-only endpoint; no storage path is exposed. */
+  avatar_image_url: string | null
+  /** YYYY-MM-DD. */
+  date_of_birth: string | null
+  gender: Gender | null
+  learning_goals: LearningGoals
+  /** False for new customer accounts until POST /me/onboarding succeeds. */
+  onboarding_completed: boolean
+}
+
+/** Server allow-list (config/onboarding.php). */
+export const AVATAR_EMOJIS = [
+  'cat',
+  'dog',
+  'fox',
+  'panda',
+  'koala',
+  'tiger',
+  'owl',
+  'penguin',
+  'unicorn',
+  'frog',
+  'rabbit',
+  'hamster',
+] as const
+export type AvatarEmoji = (typeof AVATAR_EMOJIS)[number]
+
+export const AVATAR_PRESETS = [
+  'portrait-01',
+  'portrait-02',
+  'portrait-03',
+  'portrait-04',
+  'portrait-05',
+  'portrait-06',
+  'portrait-07',
+  'portrait-08',
+  'portrait-09',
+  'portrait-10',
+] as const
+export type AvatarPreset = (typeof AVATAR_PRESETS)[number]
+
+export const GENDERS = ['male', 'female', 'other', 'prefer_not_to_say'] as const
+export type Gender = (typeof GENDERS)[number]
+
+export const STUDY_PURPOSES = ['study_abroad', 'immigration', 'work', 'school', 'other'] as const
+export type StudyPurpose = (typeof STUDY_PURPOSES)[number]
+
+export const CURRENT_LEVELS = ['beginner', 'band_4_5', 'band_5_6', 'band_7_plus'] as const
+export type CurrentLevel = (typeof CURRENT_LEVELS)[number]
+
+export interface LearningGoals {
+  /** 4.0-9.0 in 0.5 steps. */
+  target_band: number | null
+  /** YYYY-MM-DD. */
+  exam_date: string | null
+  study_purpose: StudyPurpose | null
+  current_level: CurrentLevel | null
+}
+
+/** Body of POST /me/onboarding; the same keys are optional on PATCH /me. */
+export interface OnboardingPayload {
+  name: string
+  date_of_birth: string
+  gender: Gender | null
+  avatar_id?: AvatarPreset | null
+  /** Legacy field accepted for accounts that already have an emoji avatar. */
+  avatar_emoji?: AvatarEmoji | null
+  /** Optional custom image; multipart requests are used only when this is present. */
+  avatar_image?: File
+  target_band: number
+  exam_date: string | null
+  study_purpose: StudyPurpose
+  current_level: CurrentLevel
 }
 
 export interface MessageResponse {
@@ -49,7 +126,7 @@ export interface VerifyEmailParams {
   signature: string
 }
 
-export interface ProfilePayload {
+export interface ProfilePayload extends Partial<Omit<OnboardingPayload, 'name'>> {
   name?: string
   phone?: string | null
   locale?: string | null
@@ -224,7 +301,24 @@ export const getMe = (signal?: AbortSignal) =>
   api.get<{ data: User }>('/api/v1/me', { signal, skipAuthHandler: true })
 
 export const updateMe = (body: ProfilePayload, signal?: AbortSignal) =>
-  api.patch<{ data: User }>('/api/v1/me', body, { signal })
+  body.avatar_image
+    ? api.post<{ data: User }>('/api/v1/me', payloadBody({ ...body, _method: 'PATCH' }), { signal })
+    : api.patch<{ data: User }>('/api/v1/me', body, { signal })
+
+export const completeOnboarding = (body: OnboardingPayload, signal?: AbortSignal) =>
+  api.post<{ data: User }>('/api/v1/me/onboarding', payloadBody(body), { signal })
+
+function payloadBody<T extends object>(body: T): T | FormData {
+  const image = (body as { avatar_image?: File }).avatar_image
+  if (!image) return body
+  const form = new FormData()
+  for (const [key, value] of Object.entries(body)) {
+    if (value === undefined) continue
+    if (value instanceof File) form.append(key, value)
+    else form.append(key, value === null ? '' : String(value))
+  }
+  return form
+}
 
 export const changePassword = (body: ChangePasswordPayload, signal?: AbortSignal) =>
   api.put<MessageResponse>('/api/v1/me/password', body, { signal })

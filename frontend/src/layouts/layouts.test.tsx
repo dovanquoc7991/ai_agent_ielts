@@ -280,8 +280,8 @@ describe('Header tabs and actions', () => {
     const burger = within(right).getByRole('button', { name: 'Open menu' })
     const order = [lang, theme, login, register, burger]
     order.slice(1).forEach((el, i) => expect(order[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy())
-    expect(login).toHaveAttribute('href', '/login')
-    expect(register).toHaveAttribute('href', '/register')
+    expect(login).toHaveAttribute('href', '/about?auth=login')
+    expect(register).toHaveAttribute('href', '/about?auth=register')
     expect(login).toHaveClass('btn--sm')
     expect(register).toHaveClass('btn--sm')
     // Below 1024px CSS hides Sign In / Sign Up (they are in the mobile menu).
@@ -377,7 +377,7 @@ function adminShell() {
   })
 }
 
-const welcome = () => screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })
+const welcome = () => screen.findByRole('heading', { level: 1, name: 'Hi Ann' })
 const sidebar = () => document.querySelector<HTMLElement>('.dash__sidebar')!
 const sideNav = () => screen.getByRole('navigation', { name: 'Dashboard navigation' })
 const userPanel = () => sidebar().querySelector<HTMLElement>('.sidebar-user')!
@@ -449,20 +449,28 @@ describe('Dashboard shell: structure', () => {
 })
 
 describe('Dashboard shell: customer sidebar nav', () => {
-  it('renders the tabs in two groups with headings, each list labelled by its heading', async () => {
+  it('renders every customer tab in one flat list in the requested order', async () => {
     setViewport(1280)
     customerShell()
     renderApp('/dashboard')
     await welcome()
     const lists = within(sideNav()).getAllByRole('list').filter((l) => l.classList.contains('snav__list'))
-    expect(lists.map((l) => l.getAttribute('aria-labelledby') && document.getElementById(l.getAttribute('aria-labelledby')!)?.textContent)).toEqual([
-      'My desk',
-      'Menu',
+    expect(lists).toHaveLength(1)
+    expect([...lists[0].children].map((li) => li.querySelector('.snav__label')?.textContent)).toEqual([
+      'Home',
+      'My schedule',
+      'Learn',
+      'Library',
+      'Practice',
+      'Progress',
+      'Help',
+      'Settings',
     ])
-    const top = (list: HTMLElement) =>
-      [...list.children].map((li) => li.querySelector('.snav__label')?.textContent)
-    expect(top(lists[0])).toEqual(['Dashboard', 'My schedule', 'Library'])
-    expect(top(lists[1])).toEqual(['Courses', 'Games', 'Flashcards', 'Learn with AI', 'Help', 'Settings'])
+    expect(sideNav().querySelector('.snav__heading')).toBeNull()
+    expect(sideNav().querySelector('.snav__sub')).toBeNull()
+    for (const name of ['Courses', 'Listening', 'Reading', 'Writing', 'Speaking', 'Full test', 'Games', 'Flashcards', 'Learn with AI']) {
+      expect(within(sideNav()).queryByRole('button', { name })).toBeNull()
+    }
     // the old customer tabs are gone from the nav
     for (const name of ['My packages', 'Orders', 'Payments', 'Profile', 'Overview']) {
       expect(within(sideNav()).queryByRole('link', { name })).toBeNull()
@@ -471,7 +479,7 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
   })
 
-  it('Dashboard is the only link and is current on /dashboard; coming-soon tabs are aria-disabled buttons that do nothing', async () => {
+  it('Home is the only link and is current on /dashboard; coming-soon tabs do not navigate', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
@@ -479,49 +487,32 @@ describe('Dashboard shell: customer sidebar nav', () => {
     await welcome()
     const links = within(sideNav()).getAllByRole('link')
     expect(links).toHaveLength(1)
-    expect(links[0]).toHaveAccessibleName('Dashboard')
+    expect(links[0]).toHaveAccessibleName('Home')
     expect(links[0]).toHaveAttribute('href', '/dashboard')
     expect(links[0]).toHaveAttribute('aria-current', 'page')
-    for (const name of ['My schedule', 'Courses', 'Games', 'Flashcards', 'Learn with AI', 'Help', 'Settings']) {
-      const item = within(sideNav()).getByRole('button', { name: new RegExp(`^${name}`) })
+    for (const name of [
+      'My schedule', 'Learn', 'Library', 'Practice', 'Progress', 'Help', 'Settings',
+    ]) {
+      const item = within(sideNav()).getByRole('button', { name: new RegExp(`^${name}$`) })
       expect(item).toHaveAttribute('aria-disabled', 'true')
       expect(item).toHaveAccessibleDescription('Coming soon')
       expect(item.closest('a')).toBeNull()
       expect(item).not.toBeDisabled() // still focusable so it can be discovered
     }
-    await user.click(within(sideNav()).getByRole('button', { name: /^Games/ }))
+    await user.click(within(sideNav()).getByRole('button', { name: /^Help/ }))
     expect(router.state.location.pathname).toBe('/dashboard')
   })
 
-  it('Library is a disclosure: aria-expanded and the sub-list toggle; its five items are coming soon', async () => {
+  it('Library and Practice have no submenu entries or disclosure controls', async () => {
     setViewport(1280)
     customerShell()
-    const user = userEvent.setup()
     renderApp('/dashboard')
     await welcome()
-    const library = within(sideNav()).getByRole('button', { name: 'Library' })
-    expect(library).toHaveAttribute('aria-expanded', 'false')
-    const sub = document.getElementById(library.getAttribute('aria-controls')!)!
-    expect(sub).not.toBeVisible()
-    expect(within(sideNav()).queryByRole('button', { name: /^Listening/ })).toBeNull()
-
-    await user.click(library)
-    expect(library).toHaveAttribute('aria-expanded', 'true')
-    expect(sub).toBeVisible()
-    const items = within(sub).getAllByRole('button')
-    expect(items.map((i) => i.querySelector('.snav__label')?.textContent)).toEqual([
-      'Listening',
-      'Reading',
-      'Writing',
-      'Speaking',
-      'Full test',
-    ])
-    items.forEach((i) => expect(i).toHaveAttribute('aria-disabled', 'true'))
-    expect(within(sub).queryAllByRole('link')).toHaveLength(0)
-
-    await user.keyboard('{Enter}') // focus stays on the disclosure button: Enter collapses it
-    expect(library).toHaveAttribute('aria-expanded', 'false')
-    expect(sub).not.toBeVisible()
+    expect(within(sideNav()).queryByRole('button', { name: 'Library' })).not.toHaveAttribute('aria-expanded')
+    expect(within(sideNav()).queryByRole('button', { name: 'Practice' })).not.toHaveAttribute('aria-expanded')
+    for (const label of ['Courses', 'Listening', 'Reading', 'Writing', 'Speaking', 'Full test', 'Games', 'Flashcards', 'Learn with AI']) {
+      expect(within(sideNav()).queryByRole('button', { name: label })).toBeNull()
+    }
   })
 })
 
@@ -529,49 +520,46 @@ describe('Dashboard shell: language switch', () => {
   // The chosen language is persisted: do not leak Vietnamese into later tests.
   afterEach(() => window.localStorage.clear())
 
-  it('keeps the Library disclosure open and translates the nav', async () => {
+  it('translates all flat tabs', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
     renderApp('/dashboard')
     await welcome()
-    await user.click(within(sideNav()).getByRole('button', { name: 'Library' }))
     const rail = screen.getByRole('complementary')
     await user.click(within(rail).getByRole('button', { name: 'EN – Language: English' }))
     await user.click(await screen.findByRole('menuitemradio', { name: 'Tiếng Việt' }))
     const viNav = await screen.findByRole('navigation', { name: 'Điều hướng bảng điều khiển' })
-    const library = within(viNav).getByRole('button', { name: 'Thư viện' })
-    expect(library).toHaveAttribute('aria-expanded', 'true')
-    expect(document.getElementById(library.getAttribute('aria-controls')!)).toBeVisible()
+    expect(within(viNav).getByRole('button', { name: 'Thư viện' })).toBeInTheDocument()
+    expect(within(viNav).getByRole('button', { name: 'Luyện tập' })).toBeInTheDocument()
+    expect(viNav.querySelectorAll('button[aria-expanded]')).toHaveLength(0)
   })
 })
 
 describe('Dashboard shell: user panel', () => {
-  it('shows the avatar, the name and the active package name as the plan badge', async () => {
+  it('shows the avatar, name and active package name in the account card', async () => {
     setViewport(1280)
     customerShell({}, overviewWith(activePack))
     renderApp('/dashboard')
     await welcome()
     const panel = userPanel()
     expect(within(panel).getByText('Ann Lee')).toBeInTheDocument()
-    expect(panel.querySelector('.avatar')).not.toBeNull()
-    const badge = await waitFor(() => {
-      const b = panel.querySelector<HTMLElement>('.sidebar-user__badge')
-      expect(b).not.toBeNull()
-      return b!
-    })
-    expect(badge).toHaveTextContent('Gold Plan')
+    const card = panel.querySelector<HTMLElement>('.sidebar-user__card')!
+    expect(card.querySelector('.avatar')).not.toBeNull()
+    expect(await within(card).findByText('Gold Plan')).toHaveClass('sidebar-user__plan')
     expect(within(panel).queryByText('No package')).toBeNull()
     expect(within(panel).queryByText('Admin')).toBeNull()
+    expect(panel.querySelector('.sidebar-upgrade')).not.toBeNull()
+    expect(panel.querySelector('.sidebar-user__card')?.querySelector('.menu')).not.toBeNull()
   })
 
-  it('shows "No package" when the customer has no active package', async () => {
+  it('shows Free when the customer has no active package', async () => {
     setViewport(1280)
     customerShell()
     renderApp('/dashboard')
     await welcome()
-    const text = await within(userPanel()).findByText('No package')
-    expect(text.closest('.sidebar-user__badge')).not.toBeNull()
+    const text = await within(userPanel()).findByText('Free')
+    expect(text).toHaveClass('sidebar-user__plan')
   })
 
   it('shows no plan badge when the overview fails to load', async () => {
@@ -580,8 +568,34 @@ describe('Dashboard shell: user panel', () => {
     renderApp('/dashboard')
     await welcome()
     await new Promise((r) => setTimeout(r, 50))
-    expect(userPanel().querySelector('.sidebar-user__badge')).toBeNull()
+    expect(userPanel().querySelector('.sidebar-user__plan')).toBeNull()
     expect(within(userPanel()).getByText('Ann Lee')).toBeInTheDocument()
+  })
+
+  it('opens the plan dialog from the upgrade recommendation card', async () => {
+    setViewport(1280)
+    customerShell()
+    const user = userEvent.setup()
+    const { router } = renderApp('/dashboard')
+    await welcome()
+    await within(userPanel()).findByText('Free')
+    const upgradeCard = userPanel().querySelector<HTMLElement>('.sidebar-upgrade')!
+    expect(within(upgradeCard).getByText('Plus')).toHaveClass('sidebar-upgrade__title')
+    expect(within(upgradeCard).getByText('Unlock more ways to practice and progress.')).toBeInTheDocument()
+    expect(upgradeCard.querySelector('svg')).not.toBeNull()
+    await user.click(within(upgradeCard).getByRole('button', { name: 'Upgrade' }))
+    expect(await screen.findByRole('dialog', { name: 'Choose a plan' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/dashboard')
+  })
+
+  it('recommends Premium when the active plan is Plus', async () => {
+    setViewport(1280)
+    customerShell({}, overviewWith({ ...activePack, package_name: 'Plus' }))
+    renderApp('/dashboard')
+    await welcome()
+    await within(userPanel()).findByText('Plus', { selector: '.sidebar-user__plan' })
+    const upgradeCard = userPanel().querySelector<HTMLElement>('.sidebar-upgrade')!
+    expect(within(upgradeCard).getByText('Premium')).toHaveClass('sidebar-upgrade__title')
   })
 
   it('customer "Account actions" menu: Profile, Browse packages, Log out (no admin switch)', async () => {
@@ -595,8 +609,8 @@ describe('Dashboard shell: user panel', () => {
     const menu = await openAccountActions(user)
     const items = within(menu).getAllByRole('menuitem')
     expect(items.map((i) => i.textContent)).toEqual(['Profile', 'Browse packages', 'Log out'])
-    expect(within(menu).getByRole('menuitem', { name: 'Profile' })).toHaveAttribute('href', '/dashboard/profile')
-    expect(within(menu).getByRole('menuitem', { name: 'Browse packages' })).toHaveAttribute('href', '/packages')
+    expect(within(menu).getByRole('menuitem', { name: 'Profile' })).not.toHaveAttribute('href')
+    expect(within(menu).getByRole('menuitem', { name: 'Browse packages' })).not.toHaveAttribute('href')
     expect(within(menu).queryAllByRole('menuitemradio')).toHaveLength(0)
   })
 
@@ -616,7 +630,29 @@ describe('Dashboard shell: user panel', () => {
     expect(within(menu).getByRole('menuitem', { name: 'Admin' })).toHaveAttribute('href', '/admin')
   })
 
-  it('Profile in the menu opens the profile page', async () => {
+  it('Browse packages opens a pricing dialog without leaving the dashboard', async () => {
+    setViewport(1280)
+    customerShell()
+    const user = userEvent.setup()
+    const { router } = renderApp('/dashboard')
+    await welcome()
+    const menu = await openAccountActions(user)
+    await user.click(within(menu).getByRole('menuitem', { name: 'Browse packages' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Choose a plan' })
+    expect(within(dialog).getByRole('article', { name: 'Free' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('article', { name: 'Plus' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('article', { name: 'Premium' })).toBeInTheDocument()
+    const freeAction = within(dialog).getByRole('button', { name: 'Select Free' })
+    const upgradeActions = within(dialog).getAllByRole('button', { name: 'Upgrade' })
+    expect(freeAction).toBeDisabled()
+    expect(upgradeActions).toHaveLength(2)
+    expect(upgradeActions.every((button) => (button as HTMLButtonElement).disabled)).toBe(true)
+    expect(within(dialog).getByText(/Plan selection and checkout aren't available yet/)).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/dashboard')
+  })
+
+  it('Profile in the menu opens a dialog and warns before discarding unsaved changes', async () => {
     setViewport(1280)
     setXsrfCookie()
     polyfillDialog()
@@ -630,8 +666,21 @@ describe('Dashboard shell: user panel', () => {
     await welcome()
     const menu = await openAccountActions(user)
     await user.click(within(menu).getByRole('menuitem', { name: 'Profile' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/profile'))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Profile' })).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: 'Profile' })
+    expect(within(dialog).getByLabelText('Phone')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/dashboard')
+
+    await user.type(within(dialog).getByLabelText('Phone'), '12345678')
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    const confirm = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })
+    await user.click(within(confirm).getByRole('button', { name: 'Keep editing' }))
+    expect(screen.getByRole('dialog', { name: 'Profile' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/dashboard')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    const discard = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })
+    await user.click(within(discard).getByRole('button', { name: 'Discard changes' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Profile' })).toBeNull())
   })
 
   it('Log out in the menu signs out and lands on the home page', async () => {
@@ -648,25 +697,25 @@ describe('Dashboard shell: user panel', () => {
 })
 
 describe('Dashboard shell: admin variant', () => {
-  it('shows the Admin badge (no plan badge, no overview request) and the grouped admin links', async () => {
+  it('shows the Admin badge (no plan badge, no overview request) and ungrouped admin links', async () => {
     setViewport(1280)
     const server = adminShell()
     renderApp('/admin')
     expect(await screen.findByRole('heading', { level: 1, name: 'Overview' }, { timeout: 5000 })).toBeInTheDocument()
     const panel = userPanel()
-    expect(within(panel).getByText('Admin').closest('.sidebar-user__badge')).not.toBeNull()
+    expect(within(panel).getByText('Admin').closest('.sidebar-user__plan')).not.toBeNull()
+    expect(panel.querySelector('.sidebar-upgrade')).toBeNull()
     expect(within(panel).queryByText('No package')).toBeNull()
     expect(server.calls.some((c) => c.path.startsWith('/api/v1/account/overview'))).toBe(false)
 
     const lists = within(sideNav()).getAllByRole('list').filter((l) => l.classList.contains('snav__list'))
-    const links = (list: HTMLElement) => within(list).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])
-    expect(links(lists[0])).toEqual([
+    expect(lists).toHaveLength(1)
+    expect(sideNav().querySelector('.snav__heading')).toBeNull()
+    expect(within(lists[0]).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Overview', '/admin'],
       ['Users', '/admin/users'],
       ['Orders', '/admin/orders'],
       ['Payments', '/admin/payments'],
-    ])
-    expect(links(lists[1])).toEqual([
       ['Packages', '/admin/packages'],
       ['Coupons', '/admin/coupons'],
       ['Messages', '/admin/messages'],
@@ -779,7 +828,7 @@ describe('Dashboard shell: drawer below 1024', () => {
     await screen.findByRole('heading', { level: 1, name: 'Profile' })
     await user.click(menuButton())
     const drawer = await screen.findByRole('dialog', { name: 'Dashboard navigation' })
-    await user.click(within(drawer).getByRole('link', { name: 'Dashboard' }))
+    await user.click(within(drawer).getByRole('link', { name: 'Home' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(body()).not.toHaveAttribute('inert')
@@ -799,7 +848,7 @@ describe('Dashboard shell: drawer below 1024', () => {
     await screen.findByRole('heading', { level: 1, name: 'Profile' })
     await user.click(menuButton())
     const drawer = await screen.findByRole('dialog', { name: 'Dashboard navigation' })
-    await user.click(within(drawer).getByRole('link', { name: 'Dashboard' }))
+    await user.click(within(drawer).getByRole('link', { name: 'Home' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'))
     await act(() => router.navigate(-1))
     await screen.findByRole('heading', { level: 1, name: 'Profile' })
@@ -869,7 +918,7 @@ describe('Dashboard shell: "More" overflow', () => {
     const user = userEvent.setup()
     renderApp('/dashboard')
     await welcome()
-    await waitFor(() => expect(visibleTabs()).toEqual(['Dashboard', 'My schedule', 'Library', 'Courses']))
+    await waitFor(() => expect(visibleTabs()).toEqual(['Home', 'My schedule', 'Learn', 'Library']))
     expect(moreButton()).toHaveAttribute('aria-haspopup', 'menu')
     expect(moreButton()).toHaveAttribute('aria-expanded', 'false')
 
@@ -878,9 +927,8 @@ describe('Dashboard shell: "More" overflow', () => {
     expect(moreButton()).toHaveAttribute('aria-expanded', 'true')
     const items = within(menu).getAllByRole('menuitem')
     expect(items.map((i) => i.querySelector('.menu__label')?.textContent)).toEqual([
-      'Games',
-      'Flashcards',
-      'Learn with AI',
+      'Practice',
+      'Progress',
       'Help',
       'Settings',
     ])
@@ -926,7 +974,7 @@ describe('Dashboard shell: "More" overflow', () => {
     await welcome()
     await waitFor(() => expect(visibleTabs()).toHaveLength(4))
     // Tab from the last visible tab lands on More
-    within(sideNav()).getByRole('button', { name: /^Courses/ }).focus()
+    within(sideNav()).getByRole('button', { name: /^Library/ }).focus()
     await user.tab()
     expect(moreButton()).toHaveFocus()
     expect(moreButton()).toHaveAttribute('aria-expanded', 'false')
@@ -943,27 +991,29 @@ describe('Dashboard shell: "More" overflow', () => {
     await waitFor(() => expect(within(again).getAllByRole('menuitem')[0]).toHaveFocus())
   })
 
-  it('a hidden disclosure (Library) appears in More as a labelled group with its sub-entries; links stay links', async () => {
+  it('removed submenu entries are not restored in the More menu', async () => {
     setViewport(1280)
     fakeLayout(120) // 2 tabs + More fit
     customerShell()
     const user = userEvent.setup()
     renderApp('/dashboard')
     await welcome()
-    await waitFor(() => expect(visibleTabs()).toEqual(['Dashboard', 'My schedule']))
+    await waitFor(() => expect(visibleTabs()).toEqual(['Home', 'My schedule']))
     await user.click(moreButton())
     const menu = await screen.findByRole('menu', { name: 'More' })
-    const group = within(menu).getByRole('group', { name: 'Library' })
-    expect(within(group).getAllByRole('menuitem').map((i) => i.querySelector('.menu__label')?.textContent)).toEqual([
-      'Listening',
-      'Reading',
-      'Writing',
-      'Speaking',
-      'Full test',
+    expect(within(menu).queryByRole('group')).toBeNull()
+    expect(within(menu).getAllByRole('menuitem').map((i) => i.querySelector('.menu__label')?.textContent)).toEqual([
+      'Learn',
+      'Library',
+      'Practice',
+      'Progress',
+      'Help',
+      'Settings',
     ])
-    // the visible group headings only show groups that still have tabs
-    expect(within(sideNav()).getByText('My desk')).toBeInTheDocument()
-    expect(within(sideNav()).queryByText('Menu')).toBeNull()
+    for (const label of ['Courses', 'Listening', 'Reading', 'Writing', 'Speaking', 'Full test', 'Games', 'Flashcards', 'Learn with AI']) {
+      expect(within(menu).queryByRole('menuitem', { name: new RegExp(`^${label}`) })).toBeNull()
+    }
+    expect(sideNav().querySelector('.snav__heading')).toBeNull()
   })
 
   it('admin links moved into More navigate and close the menu', async () => {
@@ -992,7 +1042,7 @@ describe('Dashboard shell: "More" overflow', () => {
     await waitFor(() => expect(visibleTabs()).toHaveLength(4))
     boxHeight = 1000
     act(() => observerCallback?.())
-    await waitFor(() => expect(visibleTabs()).toHaveLength(9))
+    await waitFor(() => expect(visibleTabs()).toHaveLength(8))
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
   })
 })

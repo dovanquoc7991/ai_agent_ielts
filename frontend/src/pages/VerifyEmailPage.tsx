@@ -11,7 +11,8 @@ import { useToast } from '../components/ui/toastContext'
 import { AuthCard } from '../features/auth/AuthCard'
 import { useAuth } from '../features/auth/authContext'
 import { ResendButton } from '../features/auth/ResendButton'
-import { getSafeNext, resolveLanding, withNext } from '../features/auth/redirect'
+import { homeAuthHref } from '../features/auth/authDialogUrl'
+import { getSafeNext, resolveLanding } from '../features/auth/redirect'
 import { useLogout } from '../features/auth/useLogout'
 import { useResendVerification } from '../features/auth/useResendVerification'
 import { useT } from '../i18n/i18nContext'
@@ -93,7 +94,7 @@ function ConfirmView({ link }: { link: VerifyEmailParams | null }) {
             {status === 'authenticated' ? (
               <Button to="/dashboard">{t('common.continue')}</Button>
             ) : (
-              <Button to={withNext('/login', '/dashboard')}>{t('auth.verify.login')}</Button>
+              <Button to={homeAuthHref('login', '/dashboard')}>{t('auth.verify.login')}</Button>
             )}
             <Button variant="secondary" to="/packages">
               {t('auth.verify.browse')}
@@ -144,7 +145,7 @@ function InvalidActions() {
   if (status !== 'authenticated') {
     return (
       <div className="authcard__actions">
-        <Button to={withNext('/login', '/verify-email')}>{t('auth.verify.loginToResend')}</Button>
+        <Button to={homeAuthHref('login')}>{t('auth.verify.loginToResend')}</Button>
       </div>
     )
   }
@@ -200,7 +201,7 @@ function PendingView() {
     )
   }
   if (status === 'guest' || !user) {
-    return <Navigate to={withNext('/login', '/verify-email')} replace state={{ notice: 'required' }} />
+    return <Navigate to={homeAuthHref('login')} replace state={{ notice: 'required' }} />
   }
   if (alreadyVerified) return <Navigate to={resolveLanding(next, user)} replace />
 

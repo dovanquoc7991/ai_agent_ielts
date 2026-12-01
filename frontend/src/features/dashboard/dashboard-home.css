@@ -1,0 +1,574 @@
+/*
+ * Customer dashboard home (docs/design-system/README.md, "Dashboard home (customer)").
+ * Layout responds to the content column width (container queries), not the viewport, because the
+ * sidebar and the right rail change the space available.
+ */
+.dh {
+  container: dh / inline-size;
+}
+.dh__stack {
+  display: grid;
+  gap: var(--space-6);
+}
+.dh__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+@container dh (min-width: 720px) {
+  .dh__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Block card ---------- */
+.dh-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+.dh-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.dh-card__emoji {
+  flex: none;
+}
+.dh-card__title {
+  margin: 0;
+  font-size: var(--fs-h4);
+  line-height: var(--lh-h4);
+}
+
+/* ---------- Shared text ---------- */
+.dh-card p {
+  margin: 0;
+}
+.dh-muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.dh-card .dh-sub {
+  margin-top: calc(-1 * var(--space-2));
+}
+.dh-strong {
+  font-weight: 600;
+}
+.dh-countdown {
+  font-family: var(--font-heading);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: 700;
+  color: var(--accent-text);
+}
+.dh-footnote {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+}
+.dh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* ---------- Casual buttons (dashboard home only) ----------
+   Flat (2D) pills with a bold label and slightly lighter fills than the shared Button.
+   Scoped to .dh; other pages keep the standard Button. */
+.dh .btn:not(.btn--link) {
+  border-radius: var(--r-full);
+  font-weight: 700;
+  box-shadow: none;
+}
+.dh .btn--primary {
+  /* About 6:1 with white text in light mode; dark mode keeps its dark label on the lighter fill. */
+  background: color-mix(in srgb, var(--primary) 80%, #fff);
+}
+.dh .btn--accent {
+  background: color-mix(in srgb, var(--accent) 85%, #fff);
+}
+.dh .btn--secondary {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--primary);
+}
+@media (hover: hover) {
+  .dh .btn:not(.btn--link):not(:disabled):not([aria-disabled='true']):hover {
+    transform: none;
+    box-shadow: none;
+  }
+  .dh .btn--primary:not(:disabled):not([aria-disabled='true']):hover {
+    background: var(--primary);
+  }
+  .dh .btn--accent:not(:disabled):not([aria-disabled='true']):hover {
+    background: var(--accent);
+  }
+  .dh .btn--secondary:not(:disabled):not([aria-disabled='true']):hover {
+    background: var(--bg-subtle);
+  }
+}
+
+/* ---------- Greeting hero ---------- */
+.dh-hero {
+  /* Illustration yellow (letters, sneakers): fixed, illustration-only; the --warning token is brown in light mode. */
+  --dh-sun: #f6b928;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 260px;
+  padding: var(--space-8) var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  /* Soft violet wash matching the signed-in shell and the illustration's chat bubbles. */
+  background: linear-gradient(110deg, var(--dash-card-bg) 0%, var(--surface) 55%, var(--accent-soft) 100%);
+  box-shadow: var(--shadow-sm);
+}
+.dh-hero__shapes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+}
+/* Halo behind the illustration: lightens it on the light wash; in dark mode it is a surface-coloured disc. */
+.dh-shape--halo {
+  fill: var(--surface);
+  opacity: 0.75;
+}
+.dh-shape--sun {
+  fill: var(--dh-sun);
+  opacity: 0.3;
+}
+/* On the navy surface a faint yellow turns olive: show it stronger. */
+[data-theme='dark'] .dh-shape--sun {
+  opacity: 0.55;
+}
+.dh-shape--bubble {
+  fill: var(--accent);
+  opacity: 0.14;
+}
+.dh-shape--path {
+  fill: none;
+  stroke: var(--info);
+  stroke-width: 2;
+  stroke-dasharray: 6 8;
+  stroke-linecap: round;
+  opacity: 0.4;
+}
+.dh-hero__text {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.dh-hero__text p {
+  margin: 0;
+}
+.dh-hero__date {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.dh-hero__title {
+  margin: 0;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  overflow-wrap: anywhere;
+}
+.dh-hero__lead {
+  color: var(--text-muted);
+  font-size: var(--fs-body);
+}
+.dh-hero__cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.dh-hero__btn {
+  width: 100%;
+}
+/* Not available yet, but shown at full strength (not the faded shared disabled style): the badge and
+   the hidden description say it is coming soon (same pattern as the home page Latest tests CTA). */
+.dh-hero__btn.btn[aria-disabled='true'] {
+  opacity: 1;
+  cursor: default;
+}
+/* Anchored to the bottom edge; negative block margins let it reach into the padding (the banner grows to fit). */
+.dh-hero__art {
+  position: relative;
+  display: none;
+  flex: none;
+  align-self: flex-end;
+  width: clamp(240px, 38%, 320px);
+  height: auto;
+  /* Sits just above the bottom edge so the sneakers clear the rounded corner. */
+  margin-block: calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+  margin-right: calc(-1 * var(--space-2));
+  user-select: none;
+}
+/* Narrow banner (no illustration): drop the bubble and path so nothing crosses the text. */
+@container dh (max-width: 559px) {
+  .dh-shape--bubble,
+  .dh-shape--path {
+    display: none;
+  }
+}
+@container dh (min-width: 560px) {
+  .dh-hero__btn {
+    width: auto;
+  }
+  .dh-hero__art {
+    display: block;
+  }
+}
+
+/* ---------- Charts ---------- */
+.dh-chart {
+  position: relative;
+  min-width: 0;
+}
+.dh-donut,
+.dh-gauge {
+  flex: none;
+}
+.dh-donut__center,
+.dh-gauge__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18%;
+  text-align: center;
+  pointer-events: none;
+}
+.dh-donut__value,
+.dh-gauge__value {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.dh-donut__value {
+  font-size: 1.5rem;
+}
+.dh-donut__value--word {
+  font-size: var(--fs-sm);
+}
+.dh-donut__of {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.dh-gauge__value {
+  font-size: 2rem;
+}
+.dh-donut__label,
+.dh-gauge__label {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+}
+.dh-radar {
+  width: 100%;
+  max-width: 320px;
+  margin-inline: auto;
+}
+
+/* Chart + text side by side; wraps on narrow cards. */
+.dh-split,
+.dh-pkg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+.dh-split__info,
+.dh-pkg__info {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.dh-pkg__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.dh-pkg__name {
+  margin: 0;
+  font-size: var(--fs-h4);
+  line-height: var(--lh-h4);
+  overflow-wrap: anywhere;
+}
+
+/* Legend under the line chart (lines differ by dash pattern too, not only colour). */
+.dh-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.dh-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.dh-legend__swatch {
+  width: 24px;
+  border-top: 3px solid currentColor;
+}
+.dh-legend__swatch--dashed {
+  border-top-style: dashed;
+}
+
+/* Segmented control (native radios) for the band progress skill */
+.dh-segmented {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dh-segmented__legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.dh-segmented__options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-subtle);
+}
+.dh-segmented__option {
+  position: relative;
+}
+.dh-segmented__option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.dh-segmented__option span {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.dh-segmented__option input:checked + span {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+.dh-segmented__option input:focus-visible + span {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* ---------- Lists and rows ---------- */
+.dh-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dh-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.dh-row__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+.dh-row__main {
+  flex: 1;
+  min-width: 0;
+}
+.dh-row__meta {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.dh-row--result:not(:last-child) {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.dh-row--soon {
+  color: var(--text-muted);
+}
+.dh-band {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 2px var(--space-3);
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dh-delta {
+  flex: none;
+  min-width: 4.5em;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+}
+.dh-delta--up {
+  color: var(--success);
+}
+.dh-delta--down {
+  color: var(--error);
+}
+.dh-delta--same {
+  color: var(--text-muted);
+}
+.dh-skills {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+}
+@container dh (min-width: 640px) {
+  .dh-skills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Activity rows: name, progress bar, percentage, action */
+.dh-activity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.dh-activity__main {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.dh-activity__name {
+  font-weight: 500;
+}
+.dh-activity__meta {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.dh-bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--r-full);
+  background: var(--neutral-soft);
+}
+.dh-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+
+/* Today's plan checklist */
+.dh-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+.dh-check__icon {
+  flex: none;
+  color: var(--text-faint);
+}
+.dh-check.is-done .dh-check__icon {
+  color: var(--success);
+}
+.dh-check.is-done .dh-check__label {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* Vocabulary key */
+.dh-key {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+.dh-key__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.dh-key__label {
+  flex: 1;
+  min-width: 0;
+}
+.dh-key__value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* AI feedback */
+.dh-feedback {
+  display: grid;
+  gap: var(--space-3);
+}
+.dh-feedback__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+.dh-feedback__points {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.dh-feedback__point {
+  padding: var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--success-soft);
+  font-size: var(--fs-sm);
+}
+.dh-feedback__point--improve {
+  background: var(--warning-soft);
+}
+.dh-feedback__point dt {
+  font-weight: 600;
+}
+.dh-feedback__point dd {
+  margin: 0;
+}

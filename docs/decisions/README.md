@@ -37,6 +37,8 @@ Do not silently overwrite accepted decisions. Supersede them with new ADRs.
 | ADR-010 | In-house localization module (en/vi) | Accepted (user decision 2026-11-29) |
 | ADR-011 | Cloudflare Turnstile robot check on the contact form | Accepted (user decision 2026-11-30) |
 | ADR-012 | Sign in and sign up with Google and Facebook (Laravel Socialite) | Accepted (user decision 2026-11-30) |
+| ADR-013 | Recharts and Fluent Emoji for the Dashboard and sidebar | Accepted (user decision 2026-12-01) |
+| ADR-014 | Required onboarding survey and profile data | Accepted (user decision 2026-12-01) |
 
 "Accepted (migrated)" records decisions the user approved on 2026-11-28 (former `docs/DECISIONS.md` / `docs/DECISIONS_RECORD.md`, recoverable from git history at commit `53f32c0`).
 

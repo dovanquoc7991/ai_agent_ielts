@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultLanding, getSafeNext, resolveLanding, withNext } from './redirect'
+import { authHref, homeAuthHref, parseAuthKind, withAuthDialogParams, withoutAuthParams } from './authDialogUrl'
 
 describe('getSafeNext', () => {
   it('accepts same-origin paths and keeps the query string', () => {
@@ -64,5 +65,71 @@ describe('landing helpers', () => {
   it('builds next links', () => {
     expect(withNext('/login', '/dashboard/orders?page=2')).toBe('/login?next=%2Fdashboard%2Forders%3Fpage%3D2')
     expect(withNext('/login', null)).toBe('/login')
+  })
+})
+
+describe('getSafeNext and the auth dialog', () => {
+  it.each([
+    ['?auth=login', '/?auth=login'],
+    ['?auth=register on another page', '/packages?auth=register'],
+    ['auth among other params', '/packages?type=MONTHLY&auth=forgot'],
+    ['an empty auth value', '/about?auth='],
+    ['the old /login page', '/login?next=%2Fdashboard'],
+    ['the old /register page', '/register'],
+    ['the old /forgot-password page', '/forgot-password'],
+  ])('rejects a next that would open the auth dialog again (%s)', (_label, value) => {
+    expect(getSafeNext(value)).toBeNull()
+    expect(resolveLanding(value, { role: 'CUSTOMER' })).toBe('/dashboard')
+  })
+
+  it('keeps an unrelated query parameter that only contains "auth" in its name or value', () => {
+    expect(getSafeNext('/packages?author=x')).toBe('/packages?author=x')
+    expect(getSafeNext('/packages?q=auth')).toBe('/packages?q=auth')
+  })
+})
+
+describe('auth dialog URLs', () => {
+  const at = (pathname: string, search = '') => ({ pathname, search })
+
+  it('authHref adds ?auth over the current page and keeps its other parameters', () => {
+    expect(authHref(at('/about'), 'login')).toBe('/about?auth=login')
+    expect(authHref(at('/packages', '?type=MONTHLY'), 'register')).toBe('/packages?type=MONTHLY&auth=register')
+  })
+
+  it('authHref sets, keeps or clears next', () => {
+    expect(authHref(at('/'), 'login', '/checkout?package=a')).toBe('/?auth=login&next=%2Fcheckout%3Fpackage%3Da')
+    // Switching steps keeps the existing next.
+    expect(authHref(at('/', '?auth=login&next=%2Fpackages'), 'forgot')).toBe('/?auth=forgot&next=%2Fpackages')
+    // An explicit empty next removes it.
+    expect(authHref(at('/', '?auth=login&next=%2Fpackages'), 'register', null)).toBe('/?auth=register')
+  })
+
+  it('authHref drops a stale social_error and notice when switching steps', () => {
+    expect(authHref(at('/', '?auth=login&social_error=failed&notice=required'), 'register')).toBe('/?auth=register')
+  })
+
+  it('homeAuthHref targets the home page', () => {
+    expect(homeAuthHref('login', '/dashboard')).toBe('/?auth=login&next=%2Fdashboard')
+    expect(homeAuthHref('forgot')).toBe('/?auth=forgot')
+  })
+
+  it('withoutAuthParams (closing the dialog, or the page as next) removes only the dialog parameters', () => {
+    const loc = at('/packages', '?type=MONTHLY&auth=login&next=%2Fx&social_error=failed&notice=required')
+    expect(withoutAuthParams(loc)).toBe('/packages?type=MONTHLY')
+    expect(withoutAuthParams(at('/about', '?auth=login'))).toBe('/about')
+  })
+
+  it('parseAuthKind accepts only login, register and forgot', () => {
+    expect(parseAuthKind('login')).toBe('login')
+    expect(parseAuthKind('register')).toBe('register')
+    expect(parseAuthKind('forgot')).toBe('forgot')
+    expect(parseAuthKind('reset')).toBeNull()
+    expect(parseAuthKind('')).toBeNull()
+    expect(parseAuthKind(null)).toBeNull()
+  })
+
+  it('withAuthDialogParams carries the dialog parameters onto a rewritten query', () => {
+    const to = withAuthDialogParams(new URLSearchParams('type=YEARLY'), new URLSearchParams('auth=login&next=%2Fx&q=old'))
+    expect(to.toString()).toBe('type=YEARLY&auth=login&next=%2Fx')
   })
 })

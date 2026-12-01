@@ -1,4 +1,5 @@
 import type { MessageKey } from '../../i18n/types'
+import type { AuthKind } from '../auth/authDialogUrl'
 
 /**
  * Slides of the overview hero slider (HeroSlider.tsx), in display order.
@@ -13,13 +14,22 @@ import type { MessageKey } from '../../i18n/types'
  */
 export type HeroSlideId = 'intro' | 'aiFeedback' | 'flashcards' | 'games'
 
-export interface HeroSlideAction {
+export type HeroSlideAction = {
   label: MessageKey
-  /** Router path. */
-  to: string
   /** Optional in-page target id: the link scrolls to and focuses this element instead of navigating. */
   scrollTo?: string
-}
+} & (
+  | {
+      /** Router path (or in-page anchor with scrollTo). */
+      to: string
+      auth?: never
+    }
+  | {
+      /** Opens the auth dialog over the page (same link as the header Sign Up). */
+      auth: AuthKind
+      to?: never
+    }
+)
 
 export interface HeroSlideConfig {
   id: HeroSlideId
@@ -40,7 +50,7 @@ export const HERO_SLIDES: HeroSlideConfig[] = [
     comingSoon: true,
     actions: [
       { label: 'home.slides.explore', to: '/packages' },
-      { label: 'home.slides.createAccount', to: '/register' },
+      { label: 'home.slides.createAccount', auth: 'register' },
     ],
   },
   {
@@ -48,7 +58,7 @@ export const HERO_SLIDES: HeroSlideConfig[] = [
     comingSoon: true,
     actions: [
       { label: 'home.slides.explore', to: '/packages' },
-      { label: 'home.slides.createAccount', to: '/register' },
+      { label: 'home.slides.createAccount', auth: 'register' },
     ],
   },
   {
@@ -56,7 +66,7 @@ export const HERO_SLIDES: HeroSlideConfig[] = [
     comingSoon: true,
     actions: [
       { label: 'home.slides.explore', to: '/packages' },
-      { label: 'home.slides.createAccount', to: '/register' },
+      { label: 'home.slides.createAccount', auth: 'register' },
     ],
   },
 ]

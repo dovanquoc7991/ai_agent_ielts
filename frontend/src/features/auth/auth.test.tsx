@@ -25,7 +25,7 @@ describe('AuthProvider states', () => {
   it('shows a placeholder while /me loads, then the guest header', async () => {
     mockServer({ 'GET /api/v1/me': unauthenticated })
     renderApp('/about')
-    expect(await screen.findByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/login')
+    expect(await screen.findByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/about?auth=login')
     expect(screen.getByRole('link', { name: 'Sign Up' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Account menu/ })).toBeNull()
   })
@@ -38,8 +38,11 @@ describe('AuthProvider states', () => {
   })
 
   it('loads the signed-in user and shows the user menu with a logout item', async () => {
-    mockServer({ 'GET /api/v1/me': { body: { data: makeUser() } } })
-    renderApp('/about')
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'GET /api/v1/me/sessions': { body: { data: [] } },
+    })
+    const { router } = renderApp('/about')
     const trigger = await screen.findByRole('button', { name: 'Ann, account menu' })
     expect(screen.queryByRole('link', { name: 'Sign In' })).toBeNull()
     await userEvent.click(trigger)
@@ -47,9 +50,28 @@ describe('AuthProvider states', () => {
     expect(within(menu).getByText('ann@example.test')).toBeInTheDocument()
     expect(within(menu).getByRole('menuitem', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard')
     expect(within(menu).getByRole('menuitem', { name: 'Orders' })).toHaveAttribute('href', '/dashboard/orders')
-    expect(within(menu).getByRole('menuitem', { name: 'Profile' })).toHaveAttribute('href', '/dashboard/profile')
+    expect(within(menu).getByRole('menuitem', { name: 'Profile' })).not.toHaveAttribute('href')
     expect(within(menu).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
     expect(within(menu).queryByRole('menuitem', { name: 'Admin' })).toBeNull()
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Profile' }))
+    expect(await screen.findByRole('dialog', { name: 'Profile' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/about')
+  })
+
+  it('can open the profile dialog after navigating while the account menu is closed', async () => {
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'GET /api/v1/me/sessions': { body: { data: [] } },
+    })
+    const { router } = renderApp('/about')
+    await screen.findByRole('heading', { level: 1, name: /^About/ })
+    await userEvent.click(screen.getAllByRole('link', { name: 'Contact' })[0])
+    await screen.findByRole('heading', { level: 1, name: 'Contact us' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Ann, account menu' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Profile' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Profile' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/contact')
   })
 })
 
@@ -124,13 +146,13 @@ describe('logout', () => {
 })
 
 describe('route guards', () => {
-  it('sends a guest from /dashboard to /login?next= with a notice', async () => {
+  it('sends a guest from /dashboard to the sign-in dialog over the home page with next and a notice', async () => {
     mockServer({ 'GET /api/v1/me': unauthenticated })
     const { router } = renderApp('/dashboard/orders?page=2')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sign In' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/login')
-    expect(router.state.location.search).toBe('?next=%2Fdashboard%2Forders%3Fpage%3D2')
-    expect(screen.getByText('Sign in to continue.')).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: 'Sign In' })
+    expect(router.state.location.pathname).toBe('/')
+    expect(router.state.location.search).toBe('?auth=login&next=%2Fdashboard%2Forders%3Fpage%3D2')
+    expect(within(dialog).getByText('Sign in to continue.')).toBeInTheDocument()
   })
 
   it('does not flash the login page while the session check is loading', async () => {
@@ -144,9 +166,9 @@ describe('route guards', () => {
     const { router } = renderApp('/dashboard')
     await new Promise((r) => setTimeout(r, 30))
     expect(router.state.location.pathname).toBe('/dashboard')
-    expect(screen.queryByRole('heading', { name: 'Sign In' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Sign In' })).toBeNull()
     release()
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sign In' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Sign In' })).toBeInTheDocument()
   })
 
   it('lets a signed-in customer into the dashboard', async () => {
@@ -166,7 +188,7 @@ describe('route guards', () => {
       },
     })
     renderApp('/dashboard')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })).toBeInTheDocument()
   })
 
   const adminRoutes = [
@@ -175,7 +197,8 @@ describe('route guards', () => {
       element: <RequireAdmin />,
       children: [{ index: true, element: <h1>Admin home</h1> }],
     },
-    { path: 'login', element: <h1>Login page</h1> },
+    // Guests are sent to the sign-in dialog over the home page (`/?auth=login`).
+    { index: true, element: <h1>Home page</h1> },
   ]
 
   it('shows the 403 page to a customer on admin routes', async () => {
@@ -188,8 +211,8 @@ describe('route guards', () => {
   it('redirects a guest on admin routes to login', async () => {
     mockServer({ 'GET /api/v1/me': unauthenticated })
     const { router } = renderRoutes(adminRoutes, '/admin')
-    expect(await screen.findByText('Login page')).toBeInTheDocument()
-    expect(router.state.location.search).toBe('?next=%2Fadmin')
+    expect(await screen.findByText('Home page')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?auth=login&next=%2Fadmin')
   })
 
   it('lets an admin through', async () => {
@@ -228,11 +251,12 @@ describe('route guards', () => {
     renderRoutes(
       [
         { path: 'private', element: <RequireAuth />, children: [{ index: true, element: <h1>Private</h1> }] },
-        { path: 'login', element: <h1>Login page</h1> },
+        { index: true, element: <h1>Home page</h1> },
       ],
       '/private',
     )
-    expect(await screen.findByText('Login page')).toBeInTheDocument()
+    expect(await screen.findByText('Home page')).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Sign In' })).toBeInTheDocument()
   })
 })
 
@@ -244,7 +268,18 @@ describe('login redirects', () => {
     })
     const { router } = renderApp('/login?next=%2Fdashboard%2Forders')
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/orders'))
-    expect(screen.queryByRole('heading', { name: 'Sign In', level: 1 })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Sign In' })).toBeNull()
+  })
+
+  it('sends a signed-in visitor of /?auth=login (an old link) to a validated next without opening the dialog', async () => {
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'GET /api/v1/account/orders': { body: emptyList() },
+    })
+    const { router } = renderApp('/?auth=login&next=%2Fdashboard%2Forders')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/orders'))
+    expect(router.state.location.search).toBe('')
+    expect(screen.queryByRole('dialog', { name: 'Sign In' })).toBeNull()
   })
 
   it('ignores an unsafe next and lands on the default page', async () => {
@@ -270,19 +305,20 @@ describe('session expiry', () => {
     await userEvent.keyboard('{Escape}')
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Sign In' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
-    expect(router.state.location.search).toBe('?next=%2Fdashboard')
-    expect(await screen.findByText('Your session expired. Sign in again to continue.')).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.search).toBe('?auth=login&next=%2Fdashboard'))
+    expect(router.state.location.pathname).toBe('/')
+    const signIn = await screen.findByRole('dialog', { name: 'Sign In' })
+    expect(within(signIn).getByText('Your session expired. Sign in again to continue.')).toBeInTheDocument()
   })
 
   it('silently becomes guest on public pages (no dialog)', async () => {
     mockServer({
       'GET /api/v1/me': { body: { data: makeUser() } },
-      'GET /api/v1/packages': unauthenticated,
+      'GET /api/v1/packages/api-pack': unauthenticated,
     })
     const { router } = renderApp('/about')
     await screen.findByRole('button', { name: 'Ann, account menu' })
-    await router.navigate('/packages')
+    await router.navigate('/packages/api-pack')
     expect(await screen.findByRole('link', { name: 'Sign In' })).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).toBeNull()
   })

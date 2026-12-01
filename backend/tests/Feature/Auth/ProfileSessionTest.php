@@ -20,9 +20,13 @@ class ProfileSessionTest extends AuthTestCase
         $r = $this->actingAs($user)->getJson('/api/v1/me')->assertOk();
         $r->assertJsonPath('data.role', 'CUSTOMER')->assertJsonPath('data.email_verified', true);
         $this->assertEqualsCanonicalizing(
-            ['id', 'name', 'email', 'phone', 'locale', 'role', 'email_verified', 'email_verified_at', 'created_at'],
+            ['id', 'name', 'email', 'phone', 'locale', 'role', 'email_verified', 'email_verified_at', 'created_at',
+                'avatar_emoji', 'avatar_id', 'avatar_image_url', 'date_of_birth', 'gender', 'learning_goals', 'onboarding_completed'],
             array_keys($r->json('data'))
         );
+        $this->assertEqualsCanonicalizing(['target_band', 'exam_date', 'study_purpose', 'current_level'], array_keys($r->json('data.learning_goals')));
+        // The session probe returns the very same User object.
+        $this->assertSame($r->json('data'), $this->getJson('/api/v1/auth/session')->assertOk()->json('data'));
         $this->assertStringNotContainsString('password', $r->getContent());
         $this->assertStringNotContainsString('remember_token', $r->getContent());
     }

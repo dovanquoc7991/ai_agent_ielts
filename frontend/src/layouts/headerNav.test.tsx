@@ -217,8 +217,9 @@ describe('Header mobile menu entries', () => {
     expect(router.state.location.pathname).toBe('/about')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
 
-    expect(within(menu).getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/login')
-    expect(within(menu).getByRole('link', { name: 'Sign Up' })).toHaveAttribute('href', '/register')
+    // Sign In / Sign Up open the auth dialog over the current page.
+    expect(within(menu).getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/about?auth=login')
+    expect(within(menu).getByRole('link', { name: 'Sign Up' })).toHaveAttribute('href', '/about?auth=register')
   })
 
   it('signed in: the landing tab is not repeated in the nav list (it is in the account block)', async () => {
@@ -239,8 +240,8 @@ describe('Header mobile menu entries', () => {
     const user = userEvent.setup()
     await aboutPage()
     const menu = await openMenu(user, 'Mở menu')
-    expect(within(menu).getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login')
-    expect(within(menu).getByRole('link', { name: 'Đăng ký' })).toHaveAttribute('href', '/register')
+    expect(within(menu).getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/about?auth=login')
+    expect(within(menu).getByRole('link', { name: 'Đăng ký' })).toHaveAttribute('href', '/about?auth=register')
     expect(within(menu).queryByRole('link', { name: 'Sign In' })).toBeNull()
   })
 })
@@ -266,38 +267,42 @@ describe('Sign In / Sign Up labels', () => {
   it('header reads Sign In / Sign Up in English and Đăng nhập / Đăng ký in Vietnamese', async () => {
     await aboutPage()
     const bar = actions()
-    expect(await within(bar).findByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/login')
-    expect(within(bar).getByRole('link', { name: 'Sign Up' })).toHaveAttribute('href', '/register')
+    expect(await within(bar).findByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/about?auth=login')
+    expect(within(bar).getByRole('link', { name: 'Sign Up' })).toHaveAttribute('href', '/about?auth=register')
     expect(within(bar).queryByRole('link', { name: /^(Log in|Register)$/ })).toBeNull()
 
     const user = userEvent.setup()
     await user.click(within(bar).getByRole('button', { name: 'EN – Language: English' }))
     await user.click(await screen.findByRole('menuitemradio', { name: 'Tiếng Việt' }))
-    expect(await within(actions()).findByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login')
-    expect(within(actions()).getByRole('link', { name: 'Đăng ký' })).toHaveAttribute('href', '/register')
+    expect(await within(actions()).findByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/about?auth=login')
+    expect(within(actions()).getByRole('link', { name: 'Đăng ký' })).toHaveAttribute('href', '/about?auth=register')
   })
 
-  it('login page: title and submit read Sign In, the cross-link reads Sign Up', async () => {
+  it('login dialog: title and submit read Sign In, the cross-link reads Sign Up', async () => {
     mockApi(settings)
-    renderApp('/login')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sign In' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sign In' })).toHaveAttribute('type', 'submit')
-    expect(screen.getByRole('link', { name: 'Sign Up' })).toHaveAttribute('href', expect.stringMatching(/^\/register/))
+    renderApp('/?auth=login')
+    const dialog = await screen.findByRole('dialog', { name: 'Sign In' })
+    expect(within(dialog).getByRole('heading', { level: 2, name: 'Sign In' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Sign In' })).toHaveAttribute('type', 'submit')
+    // The cross-link switches the dialog step (a button, not a page link).
+    expect(within(dialog).getByRole('button', { name: 'Sign Up' })).toHaveAttribute('type', 'button')
   })
 
-  it('register page: title and submit read Sign Up, the cross-link reads Sign In', async () => {
+  it('register dialog: title and submit read Sign Up, the cross-link reads Sign In', async () => {
     mockApi(settings)
-    renderApp('/register')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sign Up' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sign Up' })).toHaveAttribute('type', 'submit')
-    expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', expect.stringMatching(/^\/login/))
+    renderApp('/?auth=register')
+    const dialog = await screen.findByRole('dialog', { name: 'Sign Up' })
+    expect(within(dialog).getByRole('heading', { level: 2, name: 'Sign Up' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Sign Up' })).toHaveAttribute('type', 'submit')
+    expect(within(dialog).getByRole('button', { name: 'Sign In' })).toHaveAttribute('type', 'button')
   })
 
-  it('login page in Vietnamese: title and submit read Đăng nhập', async () => {
+  it('login dialog in Vietnamese: title and submit read Đăng nhập', async () => {
     window.localStorage.setItem('locale', 'vi')
     mockApi(settings)
-    renderApp('/login')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Đăng nhập' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Đăng nhập' })).toHaveAttribute('type', 'submit')
+    renderApp('/?auth=login')
+    const dialog = await screen.findByRole('dialog', { name: 'Đăng nhập' })
+    expect(within(dialog).getByRole('heading', { level: 2, name: 'Đăng nhập' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Đăng nhập' })).toHaveAttribute('type', 'submit')
   })
 })

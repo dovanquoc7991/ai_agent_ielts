@@ -6,6 +6,7 @@ export type ApiErrorCode =
   | 'not_found'
   | 'method_not_allowed'
   | 'conflict'
+  | 'onboarding_required'
   | 'csrf_token_mismatch'
   | 'rate_limited'
   | 'server_error'

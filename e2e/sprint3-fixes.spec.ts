@@ -1,12 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import path from 'path';
-import { DEMO, PW, DASH_ROUTES, loggedIn, makeUser, openAccountActions, resetThrottle, signedInMarker, uiLogin } from './s3-helpers';
+import { DEMO, PW, DASH_ROUTES, authDialog, loggedIn, makeUser, markOnboarded, openAccountActions, openAuth, resetThrottle, signedInMarker, submitLogin, uiLogin } from './s3-helpers';
 
 const shots = path.resolve(__dirname, '../docs/qa/sprint-3');
 const CORS = { 'access-control-allow-origin': 'http://localhost:5173', 'access-control-allow-credentials': 'true', 'access-control-expose-headers': 'Retry-After, X-Request-Id' };
 const SESSION = /localhost:8000\/api\/v1\/auth\/session/;
 
+test.beforeAll(() => markOnboarded(DEMO.email));
 test.beforeEach(() => resetThrottle());
 
 async function stubSession(page: Page, status: number | 'abort') {
@@ -64,7 +65,7 @@ test('S3-06: guest pages: no console errors at all and no /me request', async ({
   page.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
   page.on('pageerror', (e) => errs.push(String(e)));
   page.on('request', (r) => r.url().includes(':8000/api/') && reqs.push(r.method() + ' ' + new URL(r.url()).pathname));
-  for (const r of ['/', '/packages', '/login', '/register', '/forgot-password', '/about', '/contact']) {
+  for (const r of ['/', '/packages', '/?auth=login', '/?auth=register', '/?auth=forgot', '/login', '/about', '/contact']) {
     await page.goto(r);
     await page.waitForLoadState('networkidle');
   }
@@ -176,32 +177,31 @@ test('S3-03: axe serious/critical = 0 on dashboard pages (both themes, 1280 / 80
   expect(found).toEqual([]);
 });
 
-test('S3-04: lock alert is restored on /login after navigating away and back', async ({ page }) => {
+test('S3-04: lock alert is restored on the sign-in step after switching to forgot password and back', async ({ page }) => {
   makeUser('lock2@example.test');
-  await page.goto('/login');
-  await page.getByLabel('Email').fill('lock2@example.test');
-  await page.getByLabel(/^Password/).fill('BadBadBad123');
+  await openAuth(page, 'login');
+  const dlg = authDialog(page);
+  await dlg.getByLabel('Email').fill('lock2@example.test');
+  await dlg.getByLabel(/^Password/).fill('BadBadBad123');
   for (let i = 0; i < 6; i++) {
-    await page.getByRole('button', { name: 'Sign In', exact: true }).click({ force: true });
+    await dlg.getByRole('button', { name: 'Sign In', exact: true }).click({ force: true });
     await page.waitForTimeout(500);
   }
-  await expect(page.getByRole('alert').filter({ hasText: /Too many attempts/ })).toBeVisible();
-  await page.getByRole('link', { name: 'Forgot password?' }).click();
-  await expect(page).toHaveURL(/forgot-password/);
-  await page.goBack();
-  await expect(page).toHaveURL(/login/);
-  await expect(page.getByRole('alert').filter({ hasText: /Too many attempts/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toHaveAttribute('aria-disabled', 'true');
+  await expect(dlg.getByRole('alert').filter({ hasText: /Too many attempts/ })).toBeVisible();
+  await dlg.getByRole('button', { name: 'Forgot password?' }).click();
+  await expect(page).toHaveURL(/[?&]auth=forgot/);
+  await dlg.getByRole('button', { name: 'Back' }).click();
+  await expect(page).toHaveURL(/[?&]auth=login/);
+  await expect(dlg.getByRole('alert').filter({ hasText: /Too many attempts/ })).toBeVisible();
+  await expect(dlg.getByRole('button', { name: 'Sign In', exact: true })).toHaveAttribute('aria-disabled', 'true');
   // also after a full reload (module state is lost, server still locks): submit shows the alert again
   await page.reload();
-  await page.getByLabel('Email').fill('lock2@example.test');
-  await page.getByLabel(/^Password/).fill(PW);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
-  await expect(page.getByRole('alert').filter({ hasText: /Too many attempts/ })).toBeVisible();
+  await submitLogin(page, 'lock2@example.test', PW);
+  await expect(dlg.getByRole('alert').filter({ hasText: /Too many attempts/ })).toBeVisible();
   await page.screenshot({ path: `${shots}/fix-lock-restored-1280.png` });
 });
 
-test('S3-05: logout from /dashboard lands on / with toast; session expiry still goes to /login?next=', async ({ page }) => {
+test('S3-05: logout from /dashboard lands on / with toast; a later /dashboard visit opens sign-in with next', async ({ page }) => {
   for (const w of [1280, 375]) {
     await page.setViewportSize({ width: w, height: 800 });
     await uiLogin(page, DEMO.email, DEMO.password);
@@ -214,6 +214,7 @@ test('S3-05: logout from /dashboard lands on / with toast; session expiry still 
     await expect(page.getByRole('link', { name: 'Sign Up' }).first().or(page.getByRole('button', { name: 'Open menu' }))).toBeVisible();
     // session cookie really gone
     await page.goto('/dashboard');
-    await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/);
+    await expect(page).toHaveURL(/\/\?auth=login&next=%2Fdashboard/);
+    await expect(authDialog(page)).toBeVisible();
   }
 });

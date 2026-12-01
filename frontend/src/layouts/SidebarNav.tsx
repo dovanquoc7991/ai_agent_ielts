@@ -24,8 +24,8 @@ interface SidebarNavProps {
 const HOVER_CLOSE_MS = 200
 
 /**
- * Sidebar navigation: group headings, then one row per tab. Tabs that do not fit the available height
- * move into a "More" item at the end (measured with ResizeObserver; without it, all tabs are shown).
+ * Sidebar navigation: one flat row per top-level tab. Tabs that do not fit the available height move
+ * into a "More" item at the end (measured with ResizeObserver; without it, all tabs are shown).
  */
 export function SidebarNav({ groups, onNavigate }: SidebarNavProps) {
   const { t } = useT()
@@ -38,10 +38,9 @@ export function SidebarNav({ groups, onNavigate }: SidebarNavProps) {
   const boxRef = useRef<HTMLDivElement>(null)
   const lastHeight = useRef(-1)
 
-  // Top-level tabs in display order, with their group index.
-  const entries = groups.flatMap((g, gi) => g.items.map((item) => ({ item, gi })))
+  const entries = groups.flatMap((group) => group.items)
   const visibleCount = layout.measuring ? entries.length : Math.min(layout.count, entries.length)
-  const hidden = entries.slice(visibleCount).map((e) => e.item)
+  const hidden = entries.slice(visibleCount)
   const showMore = layout.measuring || hidden.length > 0
 
   useEffect(() => {
@@ -79,11 +78,10 @@ export function SidebarNav({ groups, onNavigate }: SidebarNavProps) {
   }
 
   const leaf = (item: DashboardNavItem, sub = false) => {
-    const Icon = item.icon
     const cls = `snav__item${sub ? ' snav__item--sub' : ''}`
     const content = (
       <>
-        {Icon && <Icon size={20} aria-hidden="true" />}
+        {item.icon && <item.icon size={20} aria-hidden="true" />}
         <span className="snav__label">{item.label}</span>
       </>
     )
@@ -113,7 +111,6 @@ export function SidebarNav({ groups, onNavigate }: SidebarNavProps) {
 
   const row = (item: DashboardNavItem, index: number) => {
     if (!item.children) return leaf(item)
-    const Icon = item.icon
     const key = item.id
     const open = Boolean(expanded[key])
     const subId = `${uid}-sub-${index}`
@@ -126,7 +123,7 @@ export function SidebarNav({ groups, onNavigate }: SidebarNavProps) {
           aria-controls={subId}
           onClick={() => toggle(key)}
         >
-          {Icon && <Icon size={20} aria-hidden="true" />}
+          {item.icon && <item.icon size={20} aria-hidden="true" />}
           <span className="snav__label">{item.label}</span>
           <ChevronDown size={16} aria-hidden="true" className="snav__chev" />
         </button>
@@ -145,27 +142,13 @@ export function SidebarNav({ groups, onNavigate }: SidebarNavProps) {
         {t('nav.comingSoon')}
       </span>
       <div ref={boxRef} className="snav__box">
-        {groups.map((group, gi) => {
-          const items = entries
-            .map((e, index) => ({ ...e, index }))
-            .filter((e) => e.gi === gi && e.index < visibleCount)
-          if (items.length === 0) return null
-          const headingId = `${uid}-group-${gi}`
-          return (
-            <div key={group.id} className="snav__group">
-              <p id={headingId} className="snav__heading">
-                {group.label}
-              </p>
-              <ul className="snav__list" aria-labelledby={headingId}>
-                {items.map(({ item, index }) => (
-                  <li key={item.id} data-nav-index={index}>
-                    {row(item, index)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )
-        })}
+        <ul className="snav__list">
+          {entries.slice(0, visibleCount).map((item, index) => (
+            <li key={item.id} data-nav-index={index}>
+              {row(item, index)}
+            </li>
+          ))}
+        </ul>
         {showMore && (
           <div data-nav-more="" className="snav__more">
             <MoreMenu items={hidden} label={t('nav.more')} soonLabel={t('nav.comingSoon')} onNavigate={onNavigate} />
@@ -326,12 +309,11 @@ function MoreMenu({ items, label, soonLabel, onNavigate }: MoreMenuProps) {
   }
 
   const entry = (item: DashboardNavItem, sub = false) => {
-    const Icon = item.icon
     const content = (
       <>
-        {Icon && (
+        {item.icon && (
           <span className="menu__icon" aria-hidden="true">
-            <Icon size={18} />
+            <item.icon size={18} />
           </span>
         )}
         <span className="menu__label">{item.label}</span>

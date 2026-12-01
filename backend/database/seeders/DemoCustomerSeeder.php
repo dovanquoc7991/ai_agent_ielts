@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Enums\CurrentLevel;
 use App\Enums\Role;
+use App\Enums\StudyPurpose;
 use App\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -28,6 +30,17 @@ class DemoCustomerSeeder extends Seeder
         }
 
         $user = new User(['name' => 'Demo Customer', 'email' => $email, 'password' => $password]);
-        $user->forceFill(['role' => Role::CUSTOMER, 'status' => UserStatus::ACTIVE, 'email_verified_at' => now()])->save();
+        // Onboarded demo profile (ADR-014) so the demo account is not held at the onboarding survey.
+        $user->forceFill([
+            'role' => Role::CUSTOMER,
+            'status' => UserStatus::ACTIVE,
+            'email_verified_at' => now(),
+            'date_of_birth' => '2000-01-01',
+            'avatar_emoji' => 'fox',
+            'target_band' => 7.0,
+            'study_purpose' => StudyPurpose::STUDY_ABROAD,
+            'current_level' => CurrentLevel::BAND_5_6,
+            'onboarding_completed_at' => now(),
+        ])->save();
     }
 }

@@ -22,12 +22,28 @@ export function resetThrottle() {
   tinker('DB::table("cache")->delete(); DB::table("cache_locks")->delete(); echo "ok";');
 }
 
-export function makeUser(email: string, o: { name?: string; password?: string; verified?: boolean; status?: string; role?: string } = {}) {
-  const { name = 'Test User', password = PW, verified = true, status = 'ACTIVE', role = 'CUSTOMER' } = o;
+/**
+ * Creates (or recreates) a user in the TEMP db. Accounts are onboarded by default, like every account
+ * that existed before ADR-014; pass `onboarded: false` to get the required onboarding survey.
+ */
+export function makeUser(
+  email: string,
+  o: { name?: string; password?: string; verified?: boolean; status?: string; role?: string; onboarded?: boolean } = {},
+) {
+  const { name = 'Test User', password = PW, verified = true, status = 'ACTIVE', role = 'CUSTOMER', onboarded = true } = o;
   tinker(
     `DB::table("users")->where("email","${email}")->delete(); $u=new App\\Models\\User(["name"=>"${name}","email"=>"${email}","password"=>"${password}"]); ` +
-      `$u->forceFill(["role"=>"${role}","status"=>"${status}","email_verified_at"=>${verified ? 'now()' : 'null'}])->save(); echo $u->id;`,
+      `$u->forceFill(["role"=>"${role}","status"=>"${status}","email_verified_at"=>${verified ? 'now()' : 'null'},"onboarding_completed_at"=>${onboarded ? 'now()' : 'null'}])->save(); echo $u->id;`,
   );
+}
+
+/**
+ * Marks an existing account as onboarded. The demo customer is created by DemoCustomerSeeder after the
+ * onboarding backfill migration, so on a fresh `migrate --seed` it starts with the survey; specs that
+ * sign in as DEMO and expect the dashboard call this first.
+ */
+export function markOnboarded(email: string) {
+  tinker(`DB::table("users")->where("email","${email}")->whereNull("onboarding_completed_at")->update(["onboarding_completed_at"=>now()]); echo "ok";`);
 }
 
 export function setStatus(email: string, status: string) {
@@ -59,11 +75,80 @@ export async function mailLink(kind: 'verify-email' | 'reset-password', offset: 
   throw new Error('mail link not found in log');
 }
 
+/**
+ * Sign in, sign up and forgot password are steps of one dialog opened with `?auth=login|register|forgot`
+ * over any page (the old /login, /register and /forgot-password URLs open it over the home page).
+ * After sign-up the same dialog continues with the onboarding survey. Scope queries to it: the page
+ * underneath can have its own email field (home contact form).
+ */
+export const authDialog = (page: Page) => page.locator('dialog.auth-dialog');
+
+/** Opens the auth dialog at `kind` over `path` (default: the home page), optionally with `next`. */
+export async function openAuth(page: Page, kind: 'login' | 'register' | 'forgot', o: { next?: string; path?: string } = {}) {
+  const params = new URLSearchParams({ auth: kind });
+  if (o.next !== undefined) params.set('next', o.next);
+  await page.goto(`${o.path ?? '/'}?${params.toString()}`);
+  await expect(authDialog(page)).toBeVisible();
+}
+
+/** Fills and submits the sign-in step of the dialog that is already open. */
+export async function submitLogin(page: Page, email: string, password: string) {
+  const dlg = authDialog(page);
+  await dlg.getByLabel('Email').fill(email);
+  await dlg.getByLabel(/^Password/).fill(password);
+  await dlg.getByRole('button', { name: 'Sign In', exact: true }).click();
+}
+
 export async function uiLogin(page: Page, email: string, password: string, next?: string) {
-  await page.goto(next ? `/login?next=${encodeURIComponent(next)}` : '/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel(/^Password/).fill(password);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await openAuth(page, 'login', { next });
+  await submitLogin(page, email, password);
+}
+
+/** Sign up through both register steps; the dialog then shows onboarding step 1 ("About you"). */
+export async function uiRegister(page: Page, email: string, o: { name?: string; password?: string; next?: string } = {}) {
+  const { name = 'Reggie Tester', password = PW } = o;
+  await openAuth(page, 'register', { next: o.next });
+  const dlg = authDialog(page);
+  await dlg.getByLabel(/^Email/).fill(email);
+  await dlg.getByRole('button', { name: 'Sign Up', exact: true }).click();
+  await dlg.getByLabel(/Full name/).fill(name);
+  await dlg.getByLabel(/^Password/).fill(password);
+  await dlg.getByLabel(/Confirm password/).fill(password);
+  await dlg.getByText('I agree to the Terms of Service and Privacy Policy').click();
+  await dlg.getByRole('button', { name: 'Create account' }).click();
+  await expect(dlg.getByRole('heading', { level: 2, name: 'About you' })).toBeVisible({ timeout: 15000 });
+}
+
+/**
+ * Completes the four-step onboarding survey in the open dialog (required for new customer accounts,
+ * ADR-014) and waits for the dialog to close. Defaults are valid answers; `examDate: null` ticks
+ * "Not booked yet".
+ */
+export async function completeOnboarding(
+  page: Page,
+  o: { dateOfBirth?: string; gender?: string | null; avatar?: string; purpose?: string; level?: string; band?: string; examDate?: string | null } = {},
+) {
+  const { dateOfBirth = '2000-05-17', gender = 'Female', avatar = 'Fox', purpose = 'Study abroad', level = 'About 5.5-6.5', band = '7.0', examDate = null } = o;
+  const dlg = authDialog(page);
+  const step = (name: string) => expect(dlg.getByRole('heading', { level: 2, name })).toBeVisible();
+  const next = (label = 'Continue') => dlg.getByRole('button', { name: label, exact: true }).click();
+  await step('About you');
+  await dlg.getByLabel(/Date of birth/).fill(dateOfBirth);
+  if (gender) await dlg.getByRole('radio', { name: gender, exact: true }).check();
+  await next();
+  await step('Pick your avatar');
+  await dlg.getByRole('radio', { name: avatar, exact: true }).check();
+  await next();
+  await step('Why IELTS?');
+  await dlg.getByRole('radio', { name: purpose, exact: true }).check();
+  await dlg.getByRole('radio', { name: level, exact: true }).check();
+  await next();
+  await step('Your target');
+  await dlg.getByRole('radio', { name: band, exact: true }).check();
+  if (examDate) await dlg.getByLabel(/Planned exam date/).fill(examDate);
+  else await dlg.getByRole('checkbox', { name: 'Not booked yet' }).check();
+  await next('Finish');
+  await expect(dlg).toHaveCount(0, { timeout: 15000 });
 }
 /**
  * Signed in: the public header account menu, or the dashboard shell (no top header since the 3-column
@@ -109,6 +194,7 @@ export function collectErrors(page: Page): string[] {
   return errs;
 }
 
-export const AUTH_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password?token=abc&email=a%40b.test', '/verify-email'];
+/** Auth screens: the dialog steps (over the home page) and the remaining auth pages. */
+export const AUTH_ROUTES = ['/?auth=login', '/?auth=register', '/?auth=forgot', '/reset-password?token=abc&email=a%40b.test', '/verify-email'];
 export const DASH_ROUTES = ['/dashboard', '/dashboard/packages', '/dashboard/orders', '/dashboard/payments', '/dashboard/profile'];
 export const WIDTHS = [320, 375, 768, 1024, 1280, 1920];

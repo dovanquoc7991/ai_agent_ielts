@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useSearchParams } from 'react-router'
 import { SOCIAL_PROVIDER_NAMES, SOCIAL_PROVIDERS, socialRedirectUrl, type SocialProvider } from '../../api'
 import { Alert } from '../../components/ui/Alert'
@@ -100,13 +100,15 @@ function toCode(raw: string): SocialErrorCode {
  * Shows the `?social_error=` the API redirect left on this page, then removes only that parameter
  * from the URL (history replace, so `next` stays) so a reload or a shared link does not repeat it.
  * Unknown codes read as "failed". The message takes focus once when it arrives so it is read
- * first (pages must not autofocus a field over it).
+ * first (pages must not autofocus a field over it). `focusRef` exposes the focus target to a
+ * dialog that sets initial focus itself.
  */
-export function SocialErrorAlert() {
+export function SocialErrorAlert({ focusRef }: { focusRef?: RefObject<HTMLDivElement | null> } = {}) {
   const { t } = useT()
   const [params, setParams] = useSearchParams()
   const raw = params.get('social_error')
-  const ref = useRef<HTMLDivElement>(null)
+  const ownRef = useRef<HTMLDivElement>(null)
+  const ref = focusRef ?? ownRef
   const [code, setCode] = useState<SocialErrorCode | null>(() => (raw === null ? null : toCode(raw)))
   if (raw !== null && toCode(raw) !== code) setCode(toCode(raw))
 

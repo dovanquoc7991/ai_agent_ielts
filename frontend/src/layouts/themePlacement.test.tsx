@@ -73,11 +73,14 @@ describe('theme toggle placement: public site', () => {
   })
 })
 
+// Sign in / sign up are a dialog now (ADR-014); reset password is a remaining AuthLayout page.
+const RESET_URL = '/reset-password?token=tok&email=ann%40example.test'
+
 describe('theme toggle placement: auth layout', () => {
   it('the header holds the logo link, then the language and theme buttons; the form heading is inside main', async () => {
     mockServer({ [SESSION]: { body: { data: null } } })
-    renderApp('/login')
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Sign In' })
+    renderApp(RESET_URL)
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Choose a new password' })
     const header = document.querySelector<HTMLElement>('header.authl__bar')!
     const logo = header.querySelector<HTMLAnchorElement>('a.brand')!
     expect(logo).toHaveAttribute('href', '/')
@@ -95,8 +98,8 @@ describe('theme toggle placement: auth layout', () => {
   it('the header theme button changes the theme', async () => {
     mockServer({ [SESSION]: { body: { data: null } } })
     const user = userEvent.setup()
-    renderApp('/login')
-    await screen.findByRole('heading', { level: 1, name: 'Sign In' })
+    renderApp(RESET_URL)
+    await screen.findByRole('heading', { level: 1, name: 'Choose a new password' })
     await user.click(themeButton(document.querySelector<HTMLElement>('header.authl__bar')!))
     expect(root).toHaveAttribute('data-theme-mode', 'light')
   })
@@ -107,8 +110,8 @@ describe('theme toggle placement: auth layout', () => {
       [SESSION]: { body: { data: null } },
       'GET /api/v1/settings/public': { body: { data: { site_name: 'Test Site', site_tagline: 'A tagline' } } },
     })
-    renderApp('/login')
-    await screen.findByRole('heading', { level: 1, name: 'Sign In' })
+    renderApp(RESET_URL)
+    await screen.findByRole('heading', { level: 1, name: 'Choose a new password' })
     await screen.findByAltText('Test Site') // settings loaded, so the tagline would be available
     expect(document.querySelector('aside')).toBeNull()
     // only the header and main sit in the layout
@@ -125,7 +128,7 @@ describe('theme toggle placement: dashboard', () => {
     setViewport(1280)
     signedIn()
     renderApp('/dashboard')
-    await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })
+    await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })
     const rail = screen.getByRole('complementary')
     const top = rail.querySelector<HTMLElement>('.dash__rail-top')!
     const btn = themeButton(top)
@@ -144,7 +147,7 @@ describe('theme toggle placement: dashboard', () => {
     signedIn()
     const user = userEvent.setup()
     renderApp('/dashboard')
-    await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })
+    await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })
     expect(screen.queryByRole('complementary')).toBeNull()
     const bar = document.querySelector<HTMLElement>('.dash__bar')!
     const btn = themeButton(bar)
@@ -160,7 +163,7 @@ describe('theme toggle placement: dashboard', () => {
     signedIn()
     const user = userEvent.setup()
     renderApp('/dashboard')
-    await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })
+    await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })
     const bar = document.querySelector<HTMLElement>('.dash__bar')!
     themeButton(bar).focus()
     await user.keyboard('{Enter}')
@@ -175,7 +178,7 @@ describe('theme toggle placement: dashboard', () => {
     signedIn()
     const user = userEvent.setup()
     renderApp('/dashboard')
-    await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })
+    await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })
     if (width < 1024) await user.click(screen.getByRole('button', { name: 'Open navigation' }))
     await user.click(within(sidebar()).getByRole('button', { name: 'Account actions' }))
     const menu = await screen.findByRole('menu')
