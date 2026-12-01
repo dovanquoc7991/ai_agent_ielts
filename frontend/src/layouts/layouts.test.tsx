@@ -479,20 +479,20 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
   })
 
-  it('Home is the only link and is current on /dashboard; coming-soon tabs do not navigate', async () => {
+  it('Home and Library navigate; coming-soon tabs do not navigate', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
     const { router } = renderApp('/dashboard')
     await welcome()
     const links = within(sideNav()).getAllByRole('link')
-    expect(links).toHaveLength(1)
+    expect(links).toHaveLength(2)
     expect(links[0]).toHaveAccessibleName('Home')
     expect(links[0]).toHaveAttribute('href', '/dashboard')
     expect(links[0]).toHaveAttribute('aria-current', 'page')
-    for (const name of [
-      'My schedule', 'Learn', 'Library', 'Practice', 'Progress', 'Help', 'Settings',
-    ]) {
+    expect(links[1]).toHaveAccessibleName('Library')
+    expect(links[1]).toHaveAttribute('href', '/dashboard/library')
+    for (const name of ['My schedule', 'Learn', 'Practice', 'Progress', 'Help', 'Settings']) {
       const item = within(sideNav()).getByRole('button', { name: new RegExp(`^${name}$`) })
       expect(item).toHaveAttribute('aria-disabled', 'true')
       expect(item).toHaveAccessibleDescription('Coming soon')
@@ -501,14 +501,18 @@ describe('Dashboard shell: customer sidebar nav', () => {
     }
     await user.click(within(sideNav()).getByRole('button', { name: /^Help/ }))
     expect(router.state.location.pathname).toBe('/dashboard')
+    await user.click(within(sideNav()).getByRole('link', { name: 'Library' }))
+    await screen.findByRole('heading', { level: 1, name: 'Your learning library' })
+    expect(router.state.location.pathname).toBe('/dashboard/library')
   })
 
-  it('Library and Practice have no submenu entries or disclosure controls', async () => {
+  it('Library is a direct link and Practice has no submenu or disclosure control', async () => {
     setViewport(1280)
     customerShell()
     renderApp('/dashboard')
     await welcome()
-    expect(within(sideNav()).queryByRole('button', { name: 'Library' })).not.toHaveAttribute('aria-expanded')
+    expect(within(sideNav()).getByRole('link', { name: 'Library' })).not.toHaveAttribute('aria-expanded')
+    expect(within(sideNav()).queryByRole('button', { name: 'Library' })).toBeNull()
     expect(within(sideNav()).queryByRole('button', { name: 'Practice' })).not.toHaveAttribute('aria-expanded')
     for (const label of ['Courses', 'Listening', 'Reading', 'Writing', 'Speaking', 'Full test', 'Games', 'Flashcards', 'Learn with AI']) {
       expect(within(sideNav()).queryByRole('button', { name: label })).toBeNull()
@@ -530,7 +534,7 @@ describe('Dashboard shell: language switch', () => {
     await user.click(within(rail).getByRole('button', { name: 'EN – Language: English' }))
     await user.click(await screen.findByRole('menuitemradio', { name: 'Tiếng Việt' }))
     const viNav = await screen.findByRole('navigation', { name: 'Điều hướng bảng điều khiển' })
-    expect(within(viNav).getByRole('button', { name: 'Thư viện' })).toBeInTheDocument()
+    expect(within(viNav).getByRole('link', { name: 'Thư viện' })).toHaveAttribute('href', '/dashboard/library')
     expect(within(viNav).getByRole('button', { name: 'Luyện tập' })).toBeInTheDocument()
     expect(viNav.querySelectorAll('button[aria-expanded]')).toHaveLength(0)
   })
@@ -974,7 +978,7 @@ describe('Dashboard shell: "More" overflow', () => {
     await welcome()
     await waitFor(() => expect(visibleTabs()).toHaveLength(4))
     // Tab from the last visible tab lands on More
-    within(sideNav()).getByRole('button', { name: /^Library/ }).focus()
+    within(sideNav()).getByRole('link', { name: /^Library/ }).focus()
     await user.tab()
     expect(moreButton()).toHaveFocus()
     expect(moreButton()).toHaveAttribute('aria-expanded', 'false')
