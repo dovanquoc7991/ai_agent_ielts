@@ -23,6 +23,25 @@ class UserResource extends JsonResource
             'email_verified' => $u->hasVerifiedEmail(),
             'email_verified_at' => $u->email_verified_at?->toIso8601String(),
             'created_at' => $u->created_at?->toIso8601String(),
+            'avatar_emoji' => $u->avatar_emoji,
+            'avatar_id' => $u->avatar_id,
+            'avatar_image_url' => $u->avatar_image_path ? route('me.avatar') : null,
+            'date_of_birth' => $u->date_of_birth?->toDateString(),
+            'gender' => $u->gender?->value,
+            'learning_goals' => self::learningGoals($u),
+            // Admins are never gated (ADR-014), so the SPA must never show them the survey.
+            'onboarding_completed' => $u->isOnboarded() || $u->isAdmin(),
+        ];
+    }
+
+    /** Shared with the admin user detail (which never exposes date of birth or gender). */
+    public static function learningGoals(User $u): array
+    {
+        return [
+            'target_band' => $u->target_band !== null ? (float) $u->target_band : null,
+            'exam_date' => $u->exam_date?->toDateString(),
+            'study_purpose' => $u->study_purpose?->value,
+            'current_level' => $u->current_level?->value,
         ];
     }
 }

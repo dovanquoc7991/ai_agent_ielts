@@ -1,8 +1,9 @@
 import { test, expect, type Browser } from '@playwright/test';
 import path from 'path';
-import { API, DEMO, PW, collectErrors, loggedIn, makeUser, resetThrottle, setVerifySetting, uiLogin, dashboardNav, openAccountActions } from './s3-helpers';
+import { API, DEMO, PW, authDialog, collectErrors, loggedIn, makeUser, markOnboarded, resetThrottle, setVerifySetting, uiLogin, dashboardNav, openAccountActions } from './s3-helpers';
 
 const shots = path.resolve(__dirname, '../docs/qa/sprint-3');
+test.beforeAll(() => markOnboarded(DEMO.email));
 test.beforeEach(() => resetThrottle());
 
 async function apiGet(page: import('@playwright/test').Page, p: string) {
@@ -44,7 +45,8 @@ test('header: guest vs signed-in, user menu + logout on desktop and mobile', asy
   await menu.getByRole('button', { name: 'Log out' }).click();
   await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
   await page.goto('/dashboard');
-  await expect(page).toHaveURL(/\/login\?next=/);
+  await expect(page).toHaveURL(/\/\?auth=login&next=/);
+  await expect(authDialog(page)).toBeVisible();
   expect(errs).toEqual([]);
 });
 
@@ -53,9 +55,12 @@ test('dashboard empty states for a new user', async ({ page }) => {
   makeUser('empty@example.test', { name: 'Empty Eddie' });
   await uiLogin(page, 'empty@example.test', PW);
   await loggedIn(page);
-  await expect(page.getByText("You don't have an active package")).toBeVisible();
-  await expect(page.getByText('No payments yet')).toBeVisible();
-  await expect(page.getByText('Total orders').locator('xpath=..')).toContainText('0');
+  await expect(page.getByRole('heading', { level: 1, name: 'Hi Empty' })).toBeVisible();
+  const pkg = page.getByRole('region', { name: 'Your package' });
+  await expect(pkg.getByText("You don't have an active package")).toBeVisible();
+  await expect(pkg.getByRole('link', { name: 'Browse packages' })).toHaveAttribute('href', '/packages');
+  // Order/payment stats and recent transactions moved off the dashboard home; their empty states are checked below.
+  await expect(page.getByText('Recent transactions')).toHaveCount(0);
   for (const [route, re] of [
     ['/dashboard/packages', /no .*package|don't have/i],
     ['/dashboard/orders', /no orders|haven't|don't have|nothing/i],
@@ -75,8 +80,10 @@ test('dashboard non-empty rendering equals API data; tables become cards on mobi
   await loggedIn(page);
   const ov = (await apiGet(page, '/account/overview')).data;
   expect(ov.total_orders).toBe(3);
-  await expect(page.locator('main')).toContainText(ov.active_package.package_name);
-  await expect(page.locator('main')).toContainText('Recent transactions');
+  const pkg = page.getByRole('region', { name: 'Your package' });
+  await expect(pkg.getByRole('heading', { level: 3, name: ov.active_package.package_name })).toBeVisible();
+  // Recent transactions are no longer on the dashboard home (payments are checked on /dashboard/payments below).
+  await expect(page.getByText('Recent transactions')).toHaveCount(0);
   const orders = (await apiGet(page, '/account/orders')).data;
   await page.goto('/dashboard/orders');
   await expect(page.locator('main table').first()).toBeVisible();
@@ -142,6 +149,34 @@ test('profile: update info persists, validation maps to fields, unsaved-changes 
   expect(errs).toEqual([]);
 });
 
+test('profile: Learning profile card shows and saves the onboarding answers (PATCH /me)', async ({ page }) => {
+  const errs = collectErrors(page);
+  makeUser('learn@example.test', { name: 'Lena Learner' });
+  await uiLogin(page, 'learn@example.test', PW);
+  await loggedIn(page);
+  await page.goto('/dashboard/profile');
+  const card = page.getByRole('region', { name: 'Learning profile' });
+  await expect(card).toBeVisible();
+  const save = card.getByRole('button', { name: 'Save changes' });
+  await expect(save).toBeDisabled();
+  await card.getByRole('radio', { name: 'Owl', exact: true }).check();
+  await card.getByLabel(/Date of birth/).fill('1998-04-03');
+  await card.getByRole('radio', { name: '8.0', exact: true }).check();
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.getByText('Changes saved.').first()).toBeVisible();
+  const me = (await apiGet(page, '/me')).data;
+  expect(me.avatar_emoji).toBe('owl');
+  expect(me.date_of_birth).toBe('1998-04-03');
+  expect(me.learning_goals.target_band).toBe(8);
+  await page.reload();
+  await expect(card.getByRole('radio', { name: 'Owl', exact: true })).toBeChecked();
+  await expect(card.getByLabel(/Date of birth/)).toHaveValue('1998-04-03');
+  // the avatar shows in the sidebar user panel
+  await expect(page.locator('.sidebar-user img').first()).toBeVisible();
+  expect(errs).toEqual([]);
+});
+
 test('profile: change password flow (wrong current, policy, success, old password dead)', async ({ page }) => {
   makeUser('pwchg@example.test');
   await uiLogin(page, 'pwchg@example.test', PW);
@@ -165,7 +200,7 @@ test('profile: change password flow (wrong current, policy, success, old passwor
   await expect(page.getByLabel('Current password')).toHaveValue('');
   await page.context().clearCookies();
   await uiLogin(page, 'pwchg@example.test', PW);
-  await expect(page.getByRole('alert').filter({ hasText: 'Email or password is incorrect.' })).toBeVisible();
+  await expect(authDialog(page).getByRole('alert').filter({ hasText: 'Email or password is incorrect.' })).toBeVisible();
   await uiLogin(page, 'pwchg@example.test', 'NewPassw0rdChanged');
   await expect(page).toHaveURL(/\/dashboard/);
 });

@@ -4,15 +4,21 @@ namespace App\Http\Controllers\Api\V1\Account;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\ChangePasswordRequest;
+use App\Http\Requests\Api\V1\ProfileFieldRules;
 use App\Http\Requests\Api\V1\UpdateProfileRequest;
 use App\Http\Resources\Api\V1\UserResource;
+use App\Services\Account\AvatarImageService;
 use App\Support\AuditLogger;
 use App\Support\UserSessions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class ProfileController extends Controller
 {
@@ -21,7 +27,20 @@ class ProfileController extends Controller
         return new UserResource($request->user());
     }
 
-    public function update(UpdateProfileRequest $request): UserResource
+    public function avatar(Request $request): StreamedResponse
+    {
+        $path = $request->user()->avatar_image_path;
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path, null, [
+            'Cache-Control' => 'private, no-store',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cross-Origin-Resource-Policy' => 'same-site',
+        ]);
+    }
+
+    public function update(UpdateProfileRequest $request, AvatarImageService $images): UserResource
     {
         $user = $request->user();
         $data = $request->safe()->only(['name', 'phone', 'locale']);
@@ -35,11 +54,22 @@ class ProfileController extends Controller
             $data['email'] = $request->validated('email');
         }
 
-        $user->fill($data);
-        if ($emailChanged) {
-            $user->email_verified_at = null;
+        $avatar = $images->prepare($user, $request->safe()->only(ProfileFieldRules::FIELDS), $request->file('avatar_image'));
+        try {
+            DB::transaction(function () use ($user, $data, $avatar, $emailChanged) {
+                $user->fill($data);
+                // Profile columns are not mass assignable: only the validated, whitelisted keys are written.
+                $user->forceFill($avatar['fields']);
+                if ($emailChanged) {
+                    $user->email_verified_at = null;
+                }
+                $user->save();
+            });
+        } catch (Throwable $error) {
+            $images->delete($user, $avatar['new_path']);
+            throw $error;
         }
-        $user->save();
+        $images->delete($user, $avatar['old_path']);
 
         if ($emailChanged) {
             $user->sendEmailVerificationNotification();

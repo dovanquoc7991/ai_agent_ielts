@@ -99,24 +99,24 @@ describe('HeroSlider content', () => {
     expect(slides[2].querySelector('path[d^="M118 258"]')).toBeNull()
   })
 
-  it('only slides 2-4 are "Coming soon" and they link only to /packages and /register', async () => {
+  it('only slides 2-4 are "Coming soon" and they link only to /packages and the sign-up dialog', async () => {
     const { slides } = await renderHome()
     slides.forEach((slide, i) => {
       const badge = within(slide).queryByText('Coming soon')
       if (i >= 1 && i <= 3) {
         expect(badge).toBeInTheDocument()
         const hrefs = within(slide).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('href'))
-        expect(hrefs).toEqual(['/packages', '/register'])
+        expect(hrefs).toEqual(['/packages', '/?auth=register'])
       } else {
         expect(badge).toBeNull()
       }
     })
   })
 
-  it('every slide action targets an existing route or in-page anchor', async () => {
+  it('every slide action targets an existing route, the auth dialog or an in-page anchor', async () => {
     const { slides } = await renderHome()
     const hrefs = slides.flatMap((s) => within(s).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('href')))
-    for (const href of hrefs) expect(['/packages', '/register', '/about', '/contact', '/login', '#latest-tests']).toContain(href)
+    for (const href of hrefs) expect(['/packages', '/?auth=register', '/?auth=login', '/about', '/contact', '#latest-tests']).toContain(href)
   })
 
   it('has exactly one h1 (the intro slide); the other slide titles are h2', async () => {

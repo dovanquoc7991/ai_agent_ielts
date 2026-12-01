@@ -54,7 +54,7 @@ describe('HomeRoute', () => {
       'GET /api/v1/account/overview': overview,
     })
     const { router } = renderApp('/')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/dashboard')
     expect(router.state.historyAction).toBe('REPLACE')
     expect(screen.queryByRole('heading', { name: '4 steps to master IELTS with us' })).toBeNull()
@@ -65,7 +65,7 @@ describe('HomeRoute', () => {
     const { router } = renderApp('/')
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin'))
     expect(screen.queryByRole('heading', { name: '4 steps to master IELTS with us' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Welcome back, Ann' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Hi Ann' })).toBeNull()
   })
 
   it('shows a skeleton (no overview, no dashboard) while the session probe is pending', async () => {
@@ -90,10 +90,10 @@ describe('HomeRoute', () => {
     expect(screen.getAllByText('Loading...').length).toBeGreaterThan(0)
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
     expect(screen.queryByRole('heading', { name: '4 steps to master IELTS with us' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Welcome back, Ann' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Hi Ann' })).toBeNull()
     expect(router.state.location.pathname).toBe('/')
     release()
-    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ann' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/dashboard')
   })
 
@@ -109,7 +109,7 @@ describe('HomeRoute', () => {
     expect(router.state.location.pathname).toBe('/')
   })
 
-  it('keeps About and Packages reachable for a signed-in user', async () => {
+  it('keeps About and pricing reachable for a signed-in user', async () => {
     mockServer({ ...publicApi, [SESSION]: { body: { data: makeUser() } } })
     const about = renderApp('/about')
     expect(await screen.findByRole('button', { name: 'Ann, account menu' })).toBeInTheDocument()
@@ -120,7 +120,7 @@ describe('HomeRoute', () => {
     mockServer({ ...publicApi, [SESSION]: { body: { data: makeUser({ role: 'ADMIN' }) } } })
     const packages = renderApp('/packages')
     expect(await screen.findByRole('button', { name: 'Ann, account menu' })).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'API Pack' })).toHaveAttribute('href', '/packages/api-pack')
+    expect(await screen.findByRole('heading', { level: 1, name: 'The right plan for your IELTS journey' })).toBeInTheDocument()
     expect(packages.router.state.location.pathname).toBe('/packages')
   })
 })

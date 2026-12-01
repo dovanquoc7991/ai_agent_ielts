@@ -1,26 +1,28 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useBlocker } from 'react-router'
 import { ConfirmDialog } from '../../components/ui/Modal'
-import { AccountCard } from '../../features/account/profile/AccountCard'
-import { ConnectedAccountsCard } from '../../features/account/profile/ConnectedAccountsCard'
-import { PasswordCard } from '../../features/account/profile/PasswordCard'
-import { PersonalInfoCard } from '../../features/account/profile/PersonalInfoCard'
-import { SessionsCard } from '../../features/account/profile/SessionsCard'
-import { SocialErrorAlert } from '../../features/auth/SocialSignIn'
+import { ProfileSections, type ProfileDirtyState, type ProfileSection } from '../../features/account/profile/ProfileSections'
 import { Seo } from '../../seo'
 import '../pages.css'
-import '../../features/account/account.css'
 
-type Section = 'info' | 'password'
-const SECTION_NAMES: Record<Section, string> = { info: 'personal information', password: 'password' }
+const SECTION_NAMES: Record<ProfileSection, string> = {
+  info: 'personal information',
+  learning: 'learning profile',
+  password: 'password',
+}
 
 export default function ProfilePage() {
-  const [dirty, setDirty] = useState<Record<Section, boolean>>({ info: false, password: false })
-  const dirtySection = (Object.keys(dirty) as Section[]).find((s) => dirty[s])
+  const [dirty, setDirty] = useState<ProfileDirtyState>({ info: false, learning: false, password: false })
+  const dirtySection = (Object.keys(dirty) as ProfileSection[]).find((s) => dirty[s])
   const anyDirty = dirtySection !== undefined
 
-  const onInfoDirty = useCallback((d: boolean) => setDirty((s) => (s.info === d ? s : { ...s, info: d })), [])
-  const onPasswordDirty = useCallback((d: boolean) => setDirty((s) => (s.password === d ? s : { ...s, password: d })), [])
+  const onDirtyChange = useCallback((next: ProfileDirtyState) => {
+    setDirty((current) =>
+      current.info === next.info && current.learning === next.learning && current.password === next.password
+        ? current
+        : next,
+    )
+  }, [])
 
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) => anyDirty && currentLocation.pathname !== nextLocation.pathname,
@@ -41,14 +43,7 @@ export default function ProfilePage() {
       <div className="acct-head">
         <h1>Profile</h1>
       </div>
-      <div className="profile">
-        <SocialErrorAlert />
-        <PersonalInfoCard onDirtyChange={onInfoDirty} />
-        <PasswordCard onDirtyChange={onPasswordDirty} />
-        <AccountCard />
-        <ConnectedAccountsCard />
-        <SessionsCard />
-      </div>
+      <ProfileSections onDirtyChange={onDirtyChange} />
       <ConfirmDialog
         open={blocker.state === 'blocked'}
         title="Discard unsaved changes?"

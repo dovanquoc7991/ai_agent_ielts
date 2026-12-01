@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type MouseEvent, type ReactNode, type RefObject } from 'react'
-import { X } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
+import { useT } from '../../i18n/i18nContext'
 import { Button } from './Button'
 import { cx } from './cx'
 import './modal.css'
@@ -14,6 +15,14 @@ export interface ModalProps {
   placement?: 'center' | 'end'
   /** Set false while submitting: disables Esc, backdrop click and the close button. */
   dismissible?: boolean
+  /** Set false to leave the close (X) button out entirely (required steps such as onboarding). */
+  showClose?: boolean
+  /** Shows a back-arrow button before the title (multi-step dialogs). */
+  onBack?: () => void
+  /** Accessible name of the back button; defaults to the translated "Back". */
+  backLabel?: string
+  /** The title heading (tabIndex -1), for content that moves focus to it on a step change. */
+  titleRef?: RefObject<HTMLHeadingElement | null>
   footer?: ReactNode
   initialFocusRef?: RefObject<HTMLElement | null>
   role?: 'dialog' | 'alertdialog'
@@ -47,15 +56,21 @@ export function Modal({
   size = 'md',
   placement = 'center',
   dismissible = true,
+  showClose = true,
+  onBack,
+  backLabel,
+  titleRef: titleRefProp,
   footer,
   initialFocusRef,
   role = 'dialog',
   className,
   children,
 }: ModalProps) {
+  const { t } = useT()
   const ref = useRef<HTMLDialogElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
-  const titleRef = useRef<HTMLHeadingElement>(null)
+  const ownTitleRef = useRef<HTMLHeadingElement>(null)
+  const titleRef = titleRefProp ?? ownTitleRef
   const id = useId()
   const titleId = `${id}-title`
   const descId = `${id}-desc`
@@ -82,6 +97,8 @@ export function Modal({
       }
       if (previous && document.contains(previous)) previous.focus()
     }
+    // titleRef is stable for the dialog's lifetime (own ref or the caller's).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialFocusRef])
 
   if (!open) return null
@@ -96,6 +113,15 @@ export function Modal({
   const onBackdrop = (e: MouseEvent<HTMLDialogElement>) => {
     if (e.target === e.currentTarget) requestClose()
   }
+  // The browser can close a modal dialog itself (e.g. a repeated Esc "close request" that skips
+  // `cancel`). The parent still owns the state: a dismissible dialog reports the close, a required
+  // one is shown again.
+  const onNativeClose = () => {
+    const dlg = ref.current
+    if (!dlg || dlg.open) return
+    if (dismissible) onClose()
+    else if (typeof dlg.showModal === 'function') dlg.showModal()
+  }
   const onKeyDown = (e: React.KeyboardEvent) => {
     // Fallback for environments without native dialog cancel handling.
     if (e.key === 'Escape') onCancel(e)
@@ -109,25 +135,41 @@ export function Modal({
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
       onCancel={onCancel}
+      onClose={onNativeClose}
       onClick={onBackdrop}
       onKeyDown={onKeyDown}
     >
       <div className="modal__panel">
         <span className="modal__handle" aria-hidden="true" />
-        <header className="modal__header">
+        <header className={cx('modal__header', onBack && 'has-back')}>
+          {onBack && (
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              className="modal__back"
+              aria-label={backLabel ?? t('common.back')}
+              onClick={onBack}
+            >
+              <ArrowLeft size={20} aria-hidden="true" />
+            </Button>
+          )}
           <h2 id={titleId} ref={titleRef} tabIndex={-1} className="modal__title">
             {title}
           </h2>
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label="Close dialog"
-            disabled={!dismissible}
-            onClick={requestClose}
-          >
-            <X size={20} aria-hidden="true" />
-          </Button>
+          {showClose && (
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              className="modal__close"
+              aria-label={t('common.close')}
+              disabled={!dismissible}
+              onClick={requestClose}
+            >
+              <X size={20} aria-hidden="true" />
+            </Button>
+          )}
         </header>
         <div className="modal__body" ref={bodyRef}>
           {description && (

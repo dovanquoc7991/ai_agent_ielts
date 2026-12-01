@@ -17,25 +17,27 @@ Status: DRAFT
   - Admins refund paid orders. A full refund revokes access; partial refunds are rejected.
 - **Coupons:** one per order, applied to the subtotal, per-user limit 1, and usage counts paid orders only.
 
-The recurring-subscription model below is a **proposal**. Whether it replaces or extends packages is an open decision.
+The Free/Plus/Premium subscription model is the approved product direction. The public pricing page is a UI-only implementation for now: recurring checkout and subscription state are not implemented. The legacy one-off package backend remains unchanged.
 
 ## Business Model
 
-Proposed model:
-- Free plan.
-- Paid subscription plans.
-- Monthly and yearly billing options, subject to approval.
+Approved model:
+- Free, Plus and Premium plans.
+- Monthly and yearly billing options.
+- Prices: Plus 99,000 VND/month or 990,000 VND/year; Premium 199,000 VND/month or 1,990,000 VND/year. USD prices are $4.99/month or $49.99/year for Plus, and $9.99/month or $99.99/year for Premium.
+- Default currency follows the browser's preferred locale (Vietnam locale defaults to VND; other locales default to USD); there is no manual currency switch or IP geolocation.
+- Plan features and limits are placeholders to be filled in later.
+- Each user has one current plan status; a separate plan-order history is not required. Existing package/order records are retained and are not deleted by the pricing-page change.
 
 ## Plan Management
 
-- Display available plans.
-- Define plan pricing and billing periods.
-- Define feature entitlements.
-- Define usage limits.
-- Display current subscription status.
-- Support plan upgrades and downgrades according to approved rules.
+- The pricing page displays all three plans and monthly/yearly prices.
+- Paid-plan actions remain disabled until a recurring payment provider is selected and integrated.
+- Display current subscription status and enforce feature entitlements after subscription state is implemented.
 
 ## Payment
+
+The current pricing-page change does not initiate payments. No real recurring-payment provider has been selected.
 
 - Secure checkout.
 - Payment success and failure handling.
@@ -53,6 +55,8 @@ Proposed model:
 - Cancelled.
 - Expired.
 - Failed.
+
+Approved lifecycle policy for a future integration: cancellation takes effect at the end of the paid period; a failed renewal retains access for a 7-day grace period before moving the user to Free.
 
 Exact states and transitions require payment-provider and business review.
 

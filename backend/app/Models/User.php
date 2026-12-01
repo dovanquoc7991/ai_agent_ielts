@@ -2,16 +2,19 @@
 
 namespace App\Models;
 
+use App\Enums\CurrentLevel;
+use App\Enums\Gender;
 use App\Enums\Role;
+use App\Enums\StudyPurpose;
 use App\Enums\UserStatus;
+use App\Notifications\ResetPasswordNotification;
+use App\Notifications\VerifyEmailNotification;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Notifications\ResetPasswordNotification;
-use App\Notifications\VerifyEmailNotification;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -22,6 +25,8 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     // role/status are NOT mass assignable (privilege escalation guard).
+    // Onboarding profile columns are not mass assignable either; they are written via forceFill()
+    // from validated input.
     protected $fillable = ['name', 'email', 'password', 'phone', 'locale'];
 
     protected $hidden = ['password', 'remember_token'];
@@ -34,6 +39,13 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'role' => Role::class,
             'status' => UserStatus::class,
+            'date_of_birth' => 'date',
+            'gender' => Gender::class,
+            'target_band' => 'decimal:1',
+            'exam_date' => 'date',
+            'study_purpose' => StudyPurpose::class,
+            'current_level' => CurrentLevel::class,
+            'onboarding_completed_at' => 'datetime',
         ];
     }
 
@@ -50,6 +62,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isAdmin(): bool
     {
         return $this->role === Role::ADMIN;
+    }
+
+    public function isOnboarded(): bool
+    {
+        return $this->onboarding_completed_at !== null;
     }
 
     public function orders(): HasMany

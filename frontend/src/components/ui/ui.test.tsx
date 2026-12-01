@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
+import { createRef, useState } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '../../theme'
@@ -145,8 +145,61 @@ describe('Modal', () => {
       </Modal>,
     )
     await userEvent.keyboard('{Escape}')
-    expect(screen.getByRole('button', { name: 'Close dialog', hidden: true })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Close', hidden: true })).toBeDisabled()
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('leaves the close button out with showClose={false}, and Escape still does nothing when not dismissible', async () => {
+    const onClose = vi.fn()
+    render(
+      <Modal open onClose={onClose} title="Required" dismissible={false} showClose={false}>
+        <button>Inside</button>
+      </Modal>,
+    )
+    expect(screen.queryByRole('button', { name: 'Close', hidden: true })).toBeNull()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByRole('dialog', { hidden: true }))
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('renders a back button before the title only when onBack is given', async () => {
+    const onBack = vi.fn()
+    const { rerender } = render(
+      <Modal open onClose={() => {}} title="Step two" onBack={onBack}>
+        body
+      </Modal>,
+    )
+    const back = screen.getByRole('button', { name: 'Back', hidden: true })
+    // Before the title heading (h2) in document order.
+    const heading = screen.getByRole('heading', { level: 2, name: 'Step two', hidden: true })
+    expect(back.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await userEvent.click(back)
+    expect(onBack).toHaveBeenCalledTimes(1)
+
+    rerender(
+      <Modal open onClose={() => {}} title="Step two" onBack={onBack} backLabel="Previous step">
+        body
+      </Modal>,
+    )
+    expect(screen.getByRole('button', { name: 'Previous step', hidden: true })).toBeInTheDocument()
+
+    rerender(
+      <Modal open onClose={() => {}} title="Step one">
+        body
+      </Modal>,
+    )
+    expect(screen.queryByRole('button', { name: 'Back', hidden: true })).toBeNull()
+  })
+
+  it('exposes the title heading through titleRef', () => {
+    const ref = createRef<HTMLHeadingElement>()
+    render(
+      <Modal open onClose={() => {}} title="Titled" titleRef={ref}>
+        body
+      </Modal>,
+    )
+    expect(ref.current).toBe(screen.getByRole('heading', { level: 2, name: 'Titled', hidden: true }))
+    expect(ref.current).toHaveAttribute('tabindex', '-1')
   })
 
   it('ConfirmDialog focuses Cancel and is an alertdialog', () => {

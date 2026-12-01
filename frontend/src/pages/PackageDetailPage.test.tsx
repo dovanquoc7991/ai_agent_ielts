@@ -81,7 +81,7 @@ describe('PackageDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Frequently asked questions' })).toBeNull()
   })
 
-  it('offers Buy now only (no cart, no "not open yet" note); a guest goes to log in, then checkout for this package', async () => {
+  it('offers Buy now only (no cart, no "not open yet" note); a guest gets the sign-in dialog over the page, then checkout for this package', async () => {
     const user = userEvent.setup()
     window.localStorage.clear()
     mockFetch(api())
@@ -97,8 +97,10 @@ describe('PackageDetailPage', () => {
     expect(within(card).queryByRole('link', { name: 'Go to cart' })).toBeNull()
 
     await user.click(within(card).getByRole('button', { name: 'Buy now' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
-    expect(router.state.location.search).toBe('?next=%2Fcheckout%3Fpackage%3Dapi-pack')
+    // The sign-in dialog opens over this page; checkout follows after sign-in.
+    await waitFor(() => expect(router.state.location.search).toBe('?auth=login&next=%2Fcheckout%3Fpackage%3Dapi-pack'))
+    expect(router.state.location.pathname).toBe('/packages/api-pack')
+    expect(await screen.findByRole('dialog', { name: 'Sign In' })).toBeInTheDocument()
     expect(window.localStorage.getItem('cart.v1')).toBeNull()
   })
 

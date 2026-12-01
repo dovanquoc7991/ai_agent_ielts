@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { getPackages, queryKeys } from '../../api'
+import { withAuthDialogParams } from '../auth/authDialogUrl'
 import {
   activeFilterCount,
   parseFilters,
@@ -29,24 +30,26 @@ export function usePackageFilters() {
   const filters = useMemo(() => parseFilters(new URLSearchParams(raw)), [raw])
 
   useEffect(() => {
-    const canonical = serializeFilters(filters).toString()
+    // The auth dialog's parameters (`?auth=` over the catalog) are not filters but must survive.
+    const canonical = withAuthDialogParams(serializeFilters(filters), new URLSearchParams(raw)).toString()
     if (canonical !== raw) setParams(canonical, { replace: true })
   }, [filters, raw, setParams])
 
   const update = useCallback(
     (partial: Partial<PackageFilters>, options: UpdateOptions = {}) => {
       const next = normalize({ ...filters, ...partial, page: partial.page ?? 1 })
-      setParams(serializeFilters(next), { replace: options.replace })
+      setParams((prev) => withAuthDialogParams(serializeFilters(next), prev), { replace: options.replace })
     },
     [filters, setParams],
   )
 
   /** Clears every param, including q and sort. */
-  const clear = useCallback(() => setParams(new URLSearchParams()), [setParams])
+  const clear = useCallback(() => setParams((prev) => withAuthDialogParams(new URLSearchParams(), prev)), [setParams])
 
   /** Replaces the URL without pushing (used to clamp the page). */
   const replacePage = useCallback(
-    (page: number) => setParams(serializeFilters({ ...filters, page }), { replace: true }),
+    (page: number) =>
+      setParams((prev) => withAuthDialogParams(serializeFilters({ ...filters, page }), prev), { replace: true }),
     [filters, setParams],
   )
 

@@ -66,6 +66,25 @@ Add: `role` string(16) default `CUSTOMER` (CUSTOMER|ADMIN), `status` string(16) 
 Decision: a single `role` column rather than a roles/permissions table, since the spec has exactly two roles. If more roles appear, a `roles` table + pivot can replace it additively (keep access through `User::isAdmin()` only).
 Also uses Sanctum `personal_access_tokens` only if token mode is chosen (see architecture; SPA cookie mode does not need it).
 
+Onboarding profile columns were added by `2026_12_01_100000_add_onboarding_profile_columns_to_users_table` (after `last_login_at`) and `2026_12_02_100000_add_avatar_image_columns_to_users_table` (avatar columns after `avatar_emoji`). All are nullable, with no indexes since no query filters or sorts on them; reads are by the authenticated user's own row.
+
+| column | type | notes |
+|---|---|---|
+| date_of_birth | date null | personal data |
+| gender | string(24) null | `App\Enums\Gender`: `male`, `female`, `other`, `prefer_not_to_say`. Personal data |
+| avatar_emoji | string(32) null | legacy emoji avatar (utf8mb4); retained for existing accounts |
+| avatar_id | string(32) null | selected bundled portrait ID (`portrait-01` through `portrait-10`) |
+| avatar_image_path | string(255) null | owner-specific path on Laravel's private local disk; never returned in API resources |
+| target_band | decimal(2,1) null | target IELTS band, e.g. `6.5`; range/step validated in the app |
+| exam_date | date null | planned exam date |
+| study_purpose | string(24) null | `App\Enums\StudyPurpose`: `study_abroad`, `immigration`, `work`, `school`, `other` |
+| current_level | string(24) null | `App\Enums\CurrentLevel`: `beginner`, `band_4_5`, `band_5_6`, `band_7_plus` |
+| onboarding_completed_at | timestamp null | null = onboarding not completed (`User::isOnboarded()`) |
+
+Enum values are lowercase strings validated in the app (no DB ENUM). The columns are not mass assignable; they are written with `forceFill()` from validated input.
+Backfill: the migration sets `onboarding_completed_at = COALESCE(created_at, CURRENT_TIMESTAMP)` for every existing row (soft-deleted included), so accounts that existed before onboarding shipped are never gated. Their other profile fields stay null.
+Personal data: `date_of_birth` and `gender` are personal data. Return them only to the account owner (and admins where required), do not log them, and do not send them to external AI services. Uploaded avatars are sanitized, kept on the private local disk, and served only through the authenticated `/api/v1/me/avatar` endpoint for the owner.
+
 ### social_accounts (added by `2026_11_30_110000`)
 OAuth sign-in identities (Google/Facebook) linked to a user. id, `user_id` FK users cascadeOnDelete (pure child row), `provider` string(20) (`google`|`facebook`, lowercase), `provider_user_id` string(191) (the provider's stable subject id), `email` string(254) null (the email the provider reported when the account was linked; informational, `users.email` stays authoritative), timestamps.
 Constraints: unique(provider, provider_user_id) (one local owner per provider identity; sign-in lookup), unique(user_id, provider) (at most one account per provider per user; its leftmost `user_id` also serves the FK and "list my linked providers", so there is no separate user_id index). `users` is unchanged: social-only users get a random unusable password hash. Soft-deleting a user keeps its rows; the FK cascade only fires on a hard delete.

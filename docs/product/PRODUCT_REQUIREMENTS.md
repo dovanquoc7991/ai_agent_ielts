@@ -15,7 +15,7 @@ The approved Phase 1 scope (2026-11-28) defined the product as an e-commerce pla
 Source: the former `docs/REQUIREMENTS.md` (approved), verified against code on 2026-11-29. Sprint 6 QA sign-off is still pending.
 
 - **Design system:** Light, Dark and System themes; tokens; shared UI components; responsive from 320px; motion that respects reduced-motion preferences.
-- **Public site:** home, package listing (filters, sort, search), package detail, About, Contact, FAQ content, legal draft pages, SEO Tier 1.
+- **Public site:** home, Free/Plus/Premium pricing page (monthly/yearly prices, browser-locale VND/USD display, comparison table and FAQ), legacy package detail, About, Contact, legal draft pages, SEO Tier 1. Paid plan actions are disabled until recurring billing is integrated.
 - **Social sign-in:** sign in or sign up with Google or Facebook (ADR-012). A provider-confirmed email links to an existing account (never an admin account); a Facebook account without an email is refused. Users can connect or disconnect providers from their profile.
 - **Contact:** the Contact page and the overview "Get advice today" panel send messages (name, email, optional phone, message) protected by a honeypot, rate limit and Cloudflare Turnstile (ADR-011). Public pages show a floating Zalo chat button linked to the site phone.
 - **Authentication:** register, login, logout, email verification, password reset, session management, roles `CUSTOMER` and `ADMIN`.
@@ -31,8 +31,8 @@ Details: `docs/api/API_CONTRACT.md`, `docs/database/SCHEMA.md`, `docs/architectu
 
 - **Guests:** `/` shows the **overview page**, together with the introductory pages (packages, about, contact, legal). The overview page is temporary and will be redesigned when the full feature set exists.
 - **Signed-in users:** `/` sends customers to their dashboard (`/dashboard`) and admins to the admin dashboard (`/admin`). The introductory pages remain reachable.
-- **Theme toggle:** sits at the bottom of the page — the footer, the bottom of the auth layout, or the dashboard sidebar/rail (the account menu on mobile).
-- **Language switcher:** English / Tiếng Việt, in the header.
+- **Theme toggle:** public pages: the footer or the bottom of the auth layout. Signed-in area (user decision 2026-12-01): the right rail mini header, or the compact bar at the top of the content column below 1280px.
+- **Language switcher:** English / Tiếng Việt, in the public header; in the signed-in area next to the theme toggle.
 
 The functional requirements below are **proposed for Phase 2+** unless the baseline above already covers them.
 

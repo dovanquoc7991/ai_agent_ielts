@@ -103,15 +103,15 @@ describe('Social sign-in buttons', () => {
   })
 })
 
-describe('social_error on the auth pages', () => {
+describe('social_error in the auth dialog (old /login and /register URLs open it over the home page)', () => {
   it('shows the no_email message on /login and removes the parameter from the URL', async () => {
     mockServer({ ...guest })
     const { router } = renderApp('/login?social_error=no_email&next=%2Fpackages')
     expect(
       await screen.findByText('Your Facebook account has no email. Sign up with email or Google instead.'),
     ).toBeInTheDocument()
-    await waitFor(() => expect(router.state.location.search).toBe('?next=%2Fpackages'))
-    expect(router.state.location.pathname).toBe('/login')
+    await waitFor(() => expect(router.state.location.search).toBe('?auth=login&next=%2Fpackages'))
+    expect(router.state.location.pathname).toBe('/')
     // The message stays after the URL is cleaned.
     expect(screen.getByText('Your Facebook account has no email. Sign up with email or Google instead.')).toBeInTheDocument()
   })
@@ -133,7 +133,7 @@ describe('social_error on the auth pages', () => {
     mockServer({ ...guest })
     const { router } = renderApp(`/login?social_error=${code}`)
     expect(await screen.findByText(text)).toBeInTheDocument()
-    await waitFor(() => expect(router.state.location.search).toBe(''))
+    await waitFor(() => expect(router.state.location.search).toBe('?auth=login'))
   })
 
   it('shows the message in Vietnamese on /register', async () => {
@@ -143,7 +143,7 @@ describe('social_error on the auth pages', () => {
     expect(
       await screen.findByText('Tài khoản Facebook của bạn không có email. Hãy đăng ký bằng email hoặc Google.'),
     ).toBeInTheDocument()
-    await waitFor(() => expect(router.state.location.search).toBe(''))
+    await waitFor(() => expect(router.state.location.search).toBe('?auth=register'))
   })
 
   it('can be dismissed', async () => {
@@ -159,7 +159,7 @@ describe('social_error on the auth pages', () => {
 describe('social_error focus and next (desktop)', () => {
   beforeEach(() => setViewport(1280))
 
-  it('focuses the alert on /login instead of the email field, keeps a safe next and follows it after sign-in', async () => {
+  it('focuses the alert in the sign-in dialog instead of the email field, keeps a safe next and follows it after sign-in', async () => {
     let signedInNow = false
     mockServer({
       'GET /api/v1/me': () => (signedInNow ? { body: { data: makeUser() } } : guest['GET /api/v1/me']),
@@ -170,17 +170,20 @@ describe('social_error focus and next (desktop)', () => {
       },
       'GET /api/v1/packages': { body: { data: [], links: {}, meta: { current_page: 1, last_page: 1, per_page: 15, total: 0 } } },
     })
-    const { router } = renderApp('/login?social_error=link_required&next=%2Fpackages')
-    const text = await screen.findByText(/An account with this email already exists/)
+    // The API redirects to /login?social_error=…, which opens this URL. The test starts here because
+    // jsdom does not make the page under a modal inert (the route-change focus on <main> would win).
+    const { router } = renderApp('/?auth=login&social_error=link_required&next=%2Fpackages')
+    const dialog = await screen.findByRole('dialog', { name: 'Sign In' })
+    const text = await within(dialog).findByText(/An account with this email already exists/)
     await waitFor(() => expect(text.closest('.auth-alert')).toHaveFocus())
-    expect(screen.getByLabelText('Email')).not.toHaveFocus()
-    await waitFor(() => expect(router.state.location.search).toBe('?next=%2Fpackages'))
-    expect(screen.getByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', redirect('google', '/packages'))
+    expect(within(dialog).getByLabelText('Email')).not.toHaveFocus()
+    await waitFor(() => expect(router.state.location.search).toBe('?auth=login&next=%2Fpackages'))
+    expect(within(dialog).getByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', redirect('google', '/packages'))
 
     const user = userEvent.setup()
-    await user.type(screen.getByLabelText('Email'), 'ann@example.test')
-    await user.type(screen.getByLabelText('Password'), 'Secret-pass-1')
-    await user.click(screen.getByRole('button', { name: 'Sign In' }))
+    await user.type(within(dialog).getByLabelText('Email'), 'ann@example.test')
+    await user.type(within(dialog).getByLabelText('Password'), 'Secret-pass-1')
+    await user.click(within(dialog).getByRole('button', { name: 'Sign In' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/packages'))
   })
 
@@ -196,27 +199,29 @@ describe('social_error focus and next (desktop)', () => {
       'GET /api/v1/account/overview': { status: 500, body: { message: 'x', code: 'server_error' } },
     })
     const { router } = renderApp('/login?social_error=failed&next=%2F%2Fevil.example')
-    await screen.findByText("We couldn't complete the request with that provider. Please try again.")
-    await waitFor(() => expect(router.state.location.search).toBe('?next=%2F%2Fevil.example'))
-    expect(await screen.findByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', redirect('google'))
+    const dialog = await screen.findByRole('dialog', { name: 'Sign In' })
+    await within(dialog).findByText("We couldn't complete the request with that provider. Please try again.")
+    await waitFor(() => expect(router.state.location.search).toBe('?auth=login&next=%2F%2Fevil.example'))
+    expect(await within(dialog).findByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', redirect('google'))
 
     const user = userEvent.setup()
-    await user.type(screen.getByLabelText('Email'), 'ann@example.test')
-    await user.type(screen.getByLabelText('Password'), 'Secret-pass-1')
-    await user.click(screen.getByRole('button', { name: 'Sign In' }))
+    await user.type(within(dialog).getByLabelText('Email'), 'ann@example.test')
+    await user.type(within(dialog).getByLabelText('Password'), 'Secret-pass-1')
+    await user.click(within(dialog).getByRole('button', { name: 'Sign In' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'))
   })
 
-  it('still autofocuses the email field on /login without a provider error', async () => {
+  it('without a provider error, focus starts on the dialog heading (design: focus moves to the step heading)', async () => {
     mockServer({ ...guest })
-    renderApp('/login')
-    const email = await screen.findByLabelText('Email')
-    await waitFor(() => expect(email).toHaveFocus())
+    renderApp('/?auth=login')
+    const dialog = await screen.findByRole('dialog', { name: 'Sign In' })
+    const heading = await within(dialog).findByRole('heading', { level: 2, name: 'Sign In' })
+    await waitFor(() => expect(heading).toHaveFocus())
   })
 
-  it('focuses the alert on /register', async () => {
+  it('focuses the alert in the sign-up dialog', async () => {
     mockServer({ ...guest })
-    renderApp('/register?social_error=unverified_email')
+    renderApp('/?auth=register&social_error=unverified_email')
     const text = await screen.findByText(/Google hasn't verified this email/)
     await waitFor(() => expect(text.closest('.auth-alert')).toHaveFocus())
   })

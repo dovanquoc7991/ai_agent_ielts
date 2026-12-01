@@ -26,6 +26,14 @@ async function chooseLanguage(user: ReturnType<typeof userEvent.setup>, current:
   await user.click(await screen.findByRole('menuitemradio', { name: endonym }))
 }
 
+/** The page under the modal dialog is inert: change the language the way another tab does. */
+function switchLocaleFromAnotherTab(locale: string) {
+  window.localStorage.setItem('locale', locale)
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key: 'locale', newValue: locale }))
+  })
+}
+
 beforeEach(() => {
   setXsrfCookie()
   polyfillDialog()
@@ -191,17 +199,19 @@ describe('LanguageSwitcher', () => {
     expect(within(hero).getByRole('link', { name: 'Xem các gói' })).toHaveAttribute('href', '/packages')
   })
 
-  it('localizes the login page labels', async () => {
+  it('localizes the sign-in dialog labels, including the close button', async () => {
     mockServer(guest)
-    const user = userEvent.setup()
-    renderApp('/login')
-    await screen.findByRole('heading', { level: 1, name: 'Sign In' })
-    expect(screen.getByLabelText('Password')).toBeInTheDocument()
-    await chooseLanguage(user, /^EN – Language:/, 'Tiếng Việt')
-    expect(screen.getByRole('heading', { level: 1, name: 'Đăng nhập' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Mật khẩu')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Đăng nhập' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Quên mật khẩu?' })).toBeInTheDocument()
+    renderApp('/?auth=login')
+    const dialog = await screen.findByRole('dialog', { name: 'Sign In' })
+    expect(within(dialog).getByLabelText('Password')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument()
+    // The page under the modal dialog is inert, so the language changes from another tab here.
+    switchLocaleFromAnotherTab('vi')
+    expect(await within(dialog).findByRole('heading', { level: 2, name: 'Đăng nhập' })).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Mật khẩu')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Đăng nhập' })).toHaveAttribute('type', 'submit')
+    expect(within(dialog).getByRole('button', { name: 'Quên mật khẩu?' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Đóng' })).toBeInTheDocument()
   })
 
   it('syncs from a storage event (another tab) and ignores unrelated or invalid values', async () => {
@@ -273,35 +283,35 @@ describe('localized auth validation', () => {
   it('shows English messages for an empty login submit by default', async () => {
     mockServer(guest)
     const user = userEvent.setup()
-    renderApp('/login')
-    await screen.findByRole('heading', { level: 1, name: 'Sign In' })
-    await user.click(screen.getByRole('button', { name: 'Sign In' }))
-    expect((await screen.findAllByText('Enter your email address.')).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Enter your password.').length).toBeGreaterThan(0)
-    expect(screen.getByText('Please fix the following')).toBeInTheDocument()
+    renderApp('/?auth=login')
+    const dialog = await screen.findByRole('dialog', { name: 'Sign In' })
+    await user.click(within(dialog).getByRole('button', { name: 'Sign In' }))
+    expect((await within(dialog).findAllByText('Enter your email address.')).length).toBeGreaterThan(0)
+    expect(within(dialog).getAllByText('Enter your password.').length).toBeGreaterThan(0)
+    expect(within(dialog).getByText('Please fix the following')).toBeInTheDocument()
   })
 
   it('shows Vietnamese messages for an empty login submit when the locale is vi', async () => {
     window.localStorage.setItem('locale', 'vi')
     mockServer(guest)
     const user = userEvent.setup()
-    renderApp('/login')
-    await screen.findByRole('heading', { level: 1, name: 'Đăng nhập' })
-    await user.click(screen.getByRole('button', { name: 'Đăng nhập' }))
-    expect((await screen.findAllByText('Hãy nhập địa chỉ email của bạn.')).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Hãy nhập mật khẩu của bạn.').length).toBeGreaterThan(0)
-    expect(screen.getByText('Vui lòng sửa các lỗi sau')).toBeInTheDocument()
+    renderApp('/?auth=login')
+    const dialog = await screen.findByRole('dialog', { name: 'Đăng nhập' })
+    await user.click(within(dialog).getByRole('button', { name: 'Đăng nhập' }))
+    expect((await within(dialog).findAllByText('Hãy nhập địa chỉ email của bạn.')).length).toBeGreaterThan(0)
+    expect(within(dialog).getAllByText('Hãy nhập mật khẩu của bạn.').length).toBeGreaterThan(0)
+    expect(within(dialog).getByText('Vui lòng sửa các lỗi sau')).toBeInTheDocument()
     expect(screen.queryByText('Enter your email address.')).toBeNull()
   })
 
   it('re-validates visible errors in the new language when the locale changes', async () => {
     mockServer(guest)
     const user = userEvent.setup()
-    renderApp('/login')
-    await screen.findByRole('heading', { level: 1, name: 'Sign In' })
-    await user.click(screen.getByRole('button', { name: 'Sign In' }))
+    renderApp('/?auth=login')
+    const dialog = await screen.findByRole('dialog', { name: 'Sign In' })
+    await user.click(within(dialog).getByRole('button', { name: 'Sign In' }))
     expect((await screen.findAllByText('Enter your email address.')).length).toBeGreaterThan(0)
-    await chooseLanguage(user, /^EN – Language:/, 'Tiếng Việt')
+    switchLocaleFromAnotherTab('vi')
     expect((await screen.findAllByText('Hãy nhập địa chỉ email của bạn.')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Hãy nhập mật khẩu của bạn.').length).toBeGreaterThan(0)
     expect(screen.queryByText('Enter your email address.')).toBeNull()

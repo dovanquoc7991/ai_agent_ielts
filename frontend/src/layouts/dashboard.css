@@ -3,10 +3,14 @@
  * main with an off-canvas sidebar drawer (< 1024).
  */
 .dash {
+  --dash-bg: color-mix(in srgb, var(--accent) 4%, var(--bg));
+  --dash-card-bg: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  --dash-sidebar-bg: color-mix(in srgb, var(--accent) 2%, var(--surface));
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 100dvh;
+  background: var(--dash-bg);
 }
 /* Admin accent: a fixed top line, so it never adds height to the 100dvh columns. */
 .dash--admin::before {
@@ -26,7 +30,7 @@
   gap: var(--space-2);
   height: 100dvh;
   padding: var(--space-4) var(--space-3) var(--space-3);
-  background: var(--surface);
+  background: var(--dash-sidebar-bg);
   border-right: 1px solid var(--border);
   /* < 1024: off-canvas drawer, hidden (and out of the tab order) until opened. */
   position: fixed;
@@ -92,6 +96,7 @@
 .snav {
   flex: 1;
   min-height: 0;
+  margin-top: var(--space-2);
   display: flex;
   flex-direction: column;
 }
@@ -102,23 +107,10 @@
   min-height: 0;
   overflow: hidden;
 }
-.snav__group + .snav__group {
-  margin-top: var(--space-4);
-}
-.snav__heading {
-  margin: 0;
-  padding: var(--space-2) var(--space-3) var(--space-1);
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-  line-height: var(--lh-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
 .snav__list,
 .snav__sub {
   display: grid;
-  gap: 2px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -179,6 +171,10 @@
   border-radius: 0 3px 3px 0;
   background: var(--accent-text);
 }
+.snav__item > svg {
+  flex: none;
+}
+/* Sub-tabs sit under the parent label: indented by the parent icon (20px) plus the row gap. */
 .snav__item--sub {
   padding-left: calc(var(--space-3) + 20px + var(--space-3));
   font-size: var(--fs-sm);
@@ -247,17 +243,74 @@
 
 /* ---------- Sidebar user panel ---------- */
 .sidebar-user {
-  display: flex;
-  align-items: center;
+  display: grid;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-2) 0;
-  border-top: 1px solid var(--border);
+  padding: var(--space-2) 0 0;
 }
-.sidebar-user__who {
+.sidebar-upgrade {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+  background: var(--accent-soft);
+}
+.sidebar-upgrade__intro {
+  display: grid;
+  gap: var(--space-2);
+}
+.sidebar-upgrade__title-row {
   display: flex;
-  flex: 1;
   align-items: center;
   gap: var(--space-2);
+}
+.sidebar-upgrade__icon {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: var(--r-md);
+  color: var(--accent-text);
+  background: var(--surface);
+}
+.sidebar-upgrade__title {
+  width: fit-content;
+  color: var(--accent-text);
+  background-image: linear-gradient(100deg, var(--accent-text), var(--primary));
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  font-weight: 800;
+}
+.sidebar-upgrade__description {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-sm);
+}
+.sidebar-upgrade .sidebar-upgrade__action,
+.sidebar-upgrade .sidebar-upgrade__action:hover,
+.sidebar-upgrade .sidebar-upgrade__action:active {
+  border-radius: var(--r-full);
+  box-shadow: none;
+  transform: none;
+}
+.sidebar-user__card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.sidebar-user__who {
+  display: grid;
+  flex: 1;
+  gap: 2px;
   min-width: 0;
 }
 .sidebar-user__name {
@@ -268,14 +321,13 @@
   font-size: var(--fs-sm);
   font-weight: 600;
 }
-.sidebar-user__badge {
-  flex: none;
-  max-width: 50%;
-}
-.sidebar-user__badge > span {
+.sidebar-user__plan {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
 }
 
 /* ---------- Main column ---------- */
@@ -294,7 +346,7 @@
   gap: var(--space-2);
   min-height: var(--header-h);
   padding: var(--space-2) var(--gutter);
-  background: var(--surface);
+  background: var(--dash-bg);
   border-bottom: 1px solid var(--border);
 }
 .dash__bar-right {
@@ -309,9 +361,15 @@
   max-width: var(--container-wide);
   margin-inline: auto;
   padding: var(--space-6) var(--gutter) var(--space-8);
+  background: var(--dash-bg);
 }
 .dash__main:focus {
   outline: none;
+}
+
+/* Dashboard cards use a stronger tint; featured and glass cards keep their own surface treatment. */
+.dash .card:not(.card--featured):not(.card--glass) {
+  background: var(--dash-card-bg);
 }
 
 /* ---------- Right rail ---------- */
@@ -324,7 +382,7 @@
   height: 100dvh;
   padding: var(--space-4);
   overflow-y: auto;
-  background: var(--surface);
+  background: var(--dash-bg);
   border-left: 1px solid var(--border);
 }
 .dash__rail-top {

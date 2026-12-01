@@ -42,7 +42,8 @@ test.beforeAll(async () => {
 });
 
 const PUBLIC = ['/', '/packages', '/packages/sample-20-tests', '/about', '/contact', '/terms', '/privacy', '/refund-policy', '/status', '/does-not-exist'];
-const AUTH = ['/login', '/register', '/forgot-password', '/reset-password?token=abc&email=a%40b.test', '/verify-email'];
+// Sign in / sign up / forgot password are dialog steps over the home page; reset and verify are pages.
+const AUTH = ['/?auth=login', '/?auth=register', '/?auth=forgot', '/reset-password?token=abc&email=a%40b.test', '/verify-email'];
 const customerRoutes = () => ['/checkout', '/dashboard', '/dashboard/packages', '/dashboard/orders', `/dashboard/orders/${orderId}`, `/dashboard/orders/${pendingOrderId}`, `/orders/${pendingOrderId}/confirmation`, '/dashboard/payments', '/dashboard/profile'];
 const adminRoutes = () => ['/admin', '/admin/packages', '/admin/packages/new', `/admin/packages/${packageId}`, '/admin/users', `/admin/users/${userId}`, '/admin/orders', `/admin/orders/${adminOrderId}`, '/admin/payments', '/admin/coupons', '/admin/coupons/new', `/admin/coupons/${couponId}`, '/admin/messages', '/admin/faq', '/admin/settings', '/admin/audit'];
 

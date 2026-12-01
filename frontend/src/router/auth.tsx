@@ -4,6 +4,7 @@ import { Button } from '../components/ui/Button'
 import { ErrorState } from '../components/ui/ErrorState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useAuth } from '../features/auth/authContext'
+import { homeAuthHref, withoutAuthParams, type AuthKind } from '../features/auth/authDialogUrl'
 import { defaultLanding, resolveLanding, withNext } from '../features/auth/redirect'
 import { sessionProblemKey } from '../features/auth/sessionProblem'
 import { useT } from '../i18n/i18nContext'
@@ -44,7 +45,12 @@ function SessionUnavailable() {
   )
 }
 
-/** Customer routes: guests go to /login?next=<current path>. */
+/** Guests on a protected page: the sign-in dialog over the home page, coming back afterwards. */
+function signInHref(location: { pathname: string; search: string }): string {
+  return homeAuthHref('login', withoutAuthParams(location))
+}
+
+/** Customer routes: guests get the sign-in dialog (`/?auth=login&next=<current path>`). */
 export function RequireAuth() {
   const { status, sessionExpired, signedOut, sessionProblem } = useAuth()
   const location = useLocation()
@@ -53,13 +59,7 @@ export function RequireAuth() {
   // skeleton instead of redirecting to /login under it.
   if (status === 'loading' || (status === 'guest' && (sessionExpired || signedOut))) return <GuardSkeleton />
   if (status === 'guest') {
-    return (
-      <Navigate
-        to={withNext('/login', location.pathname + location.search)}
-        replace
-        state={{ notice: 'required' }}
-      />
-    )
+    return <Navigate to={signInHref(location)} replace state={{ notice: 'required' }} />
   }
   return <Outlet />
 }
@@ -72,13 +72,7 @@ export function RequireAdmin() {
   if (status === 'loading' && sessionProblem) return <SessionUnavailable />
   if (status === 'loading' || (status === 'guest' && (sessionExpired || signedOut))) return <GuardSkeleton />
   if (status === 'guest') {
-    return (
-      <Navigate
-        to={withNext('/login', location.pathname + location.search)}
-        replace
-        state={{ notice: 'required' }}
-      />
-    )
+    return <Navigate to={signInHref(location)} replace state={{ notice: 'required' }} />
   }
   if (user?.role !== 'ADMIN') {
     return (
@@ -104,8 +98,11 @@ export function RequireAdmin() {
  */
 export function HomeRoute() {
   const { status, user, sessionProblem } = useAuth()
+  const [params] = useSearchParams()
   if (status === 'loading' && !sessionProblem) return <GuardSkeleton />
-  if (status === 'authenticated' && user) return <Navigate to={defaultLanding(user)} replace />
+  // With the auth dialog open (`?auth=`), the dialog decides where a fresh sign-in goes (or keeps a
+  // new account here for onboarding).
+  if (status === 'authenticated' && user && !params.has('auth')) return <Navigate to={defaultLanding(user)} replace />
   return <Outlet />
 }
 
@@ -120,13 +117,7 @@ export function RequireVerified() {
   if (status === 'loading' && sessionProblem) return <SessionUnavailable />
   if (status === 'loading' || settings.isPending) return <GuardSkeleton />
   if (status === 'guest') {
-    return (
-      <Navigate
-        to={withNext('/login', location.pathname + location.search)}
-        replace
-        state={{ notice: 'required' }}
-      />
-    )
+    return <Navigate to={signInHref(location)} replace state={{ notice: 'required' }} />
   }
   const required = settings.data?.email_verification_required_for_checkout !== false
   if (!required || user?.email_verified) return <Outlet />
@@ -134,21 +125,29 @@ export function RequireVerified() {
 }
 
 /**
- * Login, register and forgot-password are for guests. A signed-in visitor is sent on to the
- * validated `next` (or the role default) without the form rendering. After registering, the
- * next stop is the verification notice (carrying `next` in router state).
+ * The former /login, /register and /forgot-password pages are for guests: a signed-in visitor is
+ * sent on to the validated `next` (or the role default) without the dialog opening.
  */
-export function GuestOnly({ after = 'landing' }: { after?: 'landing' | 'verify' }) {
+export function GuestOnly() {
   const { status, user, sessionProblem } = useAuth()
   const [params] = useSearchParams()
-  // Session check failed transiently: show the form (the banner offers a retry) rather than hang.
+  // Session check failed transiently: carry on to the dialog (the banner offers a retry) rather than hang.
   if (status === 'loading' && !sessionProblem) return <GuardSkeleton />
-  if (status === 'authenticated' && user) {
-    const next = params.get('next')
-    if (after === 'verify' && !user.email_verified) {
-      return <Navigate to="/verify-email" replace state={{ next }} />
-    }
-    return <Navigate to={resolveLanding(next, user)} replace />
-  }
+  if (status === 'authenticated' && user) return <Navigate to={resolveLanding(params.get('next'), user)} replace />
   return <Outlet />
+}
+
+/**
+ * Old auth URLs (bookmarks, emails, the API's social sign-in error redirects to /login) open the
+ * auth dialog over the home page, keeping `next`, `notice` and `social_error` (and router state).
+ */
+export function AuthRedirect({ kind }: { kind: AuthKind }) {
+  const location = useLocation()
+  const from = new URLSearchParams(location.search)
+  const params = new URLSearchParams({ auth: kind })
+  for (const key of ['next', 'notice', 'social_error']) {
+    const value = from.get(key)
+    if (value) params.set(key, value)
+  }
+  return <Navigate to={`/?${params.toString()}`} replace state={location.state} />
 }

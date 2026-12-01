@@ -31,7 +31,7 @@ Versioning: all product endpoints live under `/api/v1`. `/api/health` stays unve
 { "message": "Human readable summary", "code": "validation_failed", "errors": { "field": ["..."] }, "request_id": "01J..." }
 ```
 
-`errors` is present only for 422. `code` values: `validation_failed` (422), `unauthenticated` (401), `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `conflict` (409), `csrf_token_mismatch` (419), `rate_limited` (429), `server_error` (5xx, no internals unless APP_DEBUG), `http_error` (other).
+`errors` is present only for 422. `code` values: `validation_failed` (422), `unauthenticated` (401), `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `conflict` (409), `onboarding_required` (403, see onboarding), `csrf_token_mismatch` (419), `rate_limited` (429), `server_error` (5xx, no internals unless APP_DEBUG), `http_error` (other).
 
 ## GET /api/health
 
@@ -142,15 +142,23 @@ User object (`data` of register/login/me/profile):
 
 ```json
 { "id": 1, "name": "Ann Lee", "email": "ann@example.test", "phone": null, "locale": null,
-  "role": "CUSTOMER", "email_verified": false, "email_verified_at": null, "created_at": "2026-11-28T10:00:00+00:00" }
+  "role": "CUSTOMER", "email_verified": false, "email_verified_at": null, "created_at": "2026-11-28T10:00:00+00:00",
+  "avatar_emoji": null, "avatar_id": "portrait-03", "avatar_image_url": null,
+  "date_of_birth": "2004-05-17", "gender": "female",
+  "learning_goals": { "target_band": 7.5, "exam_date": "2027-03-15", "study_purpose": "study_abroad", "current_level": "band_5_6" },
+  "onboarding_completed": true }
 ```
+
+Profile fields (ADR-014): `avatar_emoji` (legacy allow-list value or null), `avatar_id` (`portrait-01` through `portrait-10` or null), `avatar_image_url` (owner-only `/api/v1/me/avatar` URL or null), `date_of_birth` (`YYYY-MM-DD` or null), `gender` (`male|female|other|prefer_not_to_say` or null), `learning_goals` (all keys always present, values nullable; `target_band` is a JSON number 4–9 in 0.5 steps (whole bands serialise without a decimal, e.g. `7`), `exam_date` `YYYY-MM-DD`, `study_purpose` `study_abroad|immigration|work|school|other`, `current_level` `beginner|band_4_5|band_5_6|band_7_plus`). `onboarding_completed` is always true for `ADMIN` accounts and false for customer accounts created after 2026-12-01 until `POST /me/onboarding` succeeds (accounts that existed before were backfilled as completed; admins are never gated). When a Google sign-in claims an unverified local account, profile fields, avatar image and onboarding completion are reset. Existing emoji values remain readable for compatibility but are no longer offered.
+
+`GET /api/v1/me/avatar` (auth) streams the caller's image from private local storage; it returns 404 if the caller has no image. It uses `Cache-Control: no-store, private`, `Pragma: no-cache` and `X-Content-Type-Options: nosniff`. The URL does not expose a storage path and cannot be used by another account.
 
 No password, tokens, status or internal fields are ever returned. `role` is `CUSTOMER` or `ADMIN` and can never be set through any request.
 
 Password policy (register, reset, change): min 10 characters, max 72 BYTES (bcrypt limit; accented characters count 2–4 bytes), at least one lowercase, one uppercase, one letter and one number, must match `password_confirmation`; must differ from the email (register/reset) and from the current password (change).
 
 ## POST /api/v1/auth/register
-Body: `name` (2..120, tags stripped), `email` (valid, max 254, stored lowercase, unique), `password`, `password_confirmation`. `role`/`status`/other keys are ignored; the account is always an unverified `CUSTOMER`. Queues a verification email and logs the user in (session regenerated).
+Body: `name` (2..120, tags stripped), `email` (valid, max 254, stored lowercase, unique), `password`, `password_confirmation`. `role`/`status`/other keys are ignored; the account is always an unverified `CUSTOMER` with `onboarding_completed: false` (Google/Facebook sign-ups too). Queues a verification email and logs the user in (session regenerated).
 - 201 `{ "data": User }`. 422 (e.g. `errors.email` when already registered: register can reveal existence, mitigated by throttling). Throttle `register`: 5/min and 10/hour per IP.
 
 ## POST /api/v1/auth/login
@@ -193,7 +201,12 @@ Server-side gating for later sprints: middleware `ensure.verified` returns 403 `
 200 `{ "data": User }`.
 
 ## PATCH /api/v1/me (auth)
-Body (all optional, `sometimes`): `name` (2..120), `phone` (nullable, 6..32 chars of digits, `+()-. ` and spaces), `locale` (nullable, `en` or `en-US` form), `email`, `current_password`. Changing `email` requires `current_password` (422 `errors.current_password` if missing/wrong), resets `email_verified` to false and queues a new verification email. 200 `{ "data": User }`. Throttle `profile`: 20/min per user.
+Body (all optional, `sometimes`): `name` (2..120), `phone` (nullable, 6..32 chars of digits, `+()-. ` and spaces), `locale` (nullable, `en` or `en-US` form), the profile fields of `POST /me/onboarding` with the same rules except that each is optional (`date_of_birth`, avatar choice, `target_band`, `study_purpose`, `current_level` cannot be cleared once onboarding is complete), `avatar_image` (PNG/JPEG, 64–2048 px each side, max 2 MB), `email`, `current_password`. A photo upload is sent as multipart POST with `_method=PATCH`; it replaces any preset/legacy avatar. Changing `email` requires `current_password` (422 `errors.current_password` if missing/wrong), resets `email_verified` to false and queues a new verification email. 200 `{ "data": User }`. Throttle `profile`: 20/min per user.
+
+## POST /api/v1/me/onboarding (auth)
+Completes the five-page post-sign-up survey (preferred name; avatar, date of birth and gender; study purpose; current level; target band and exam date). Body: `name` (2..120, tags stripped), `date_of_birth` (required, `YYYY-MM-DD`, on or before today minus 10 years and after today minus 101 years), `gender` (optional, nullable, enum above), one of `avatar_id` (`portrait-01` through `portrait-10`), `avatar_image` (PNG/JPEG, 64–2048 px each side, max 2 MB), or a legacy `avatar_emoji` allow-list value, `target_band` (required, number 4–9, multiple of 0.5, written as one digit with an optional single decimal: `7`, `7.5`, `"9.0"`; `"7.50"` or `"7e0"` are 422), `exam_date` (optional, nullable, `YYYY-MM-DD`, today .. today + 3 years), `study_purpose` (required, enum), `current_level` (required, enum). Uploaded files are sanitized and stored privately; their path is never returned. Saves the values, sets the completion time on the first success and writes audit `user.onboarded` with `after = {"first": true|false}` only (no field values). Re-submitting updates the values (idempotent). 200 `{ "data": User }`. 422 `validation_failed`. Throttle `profile`: 20/min per user.
+
+Gate: for every non-admin account with `onboarding_completed: false`, the `account/*`, `cart`, `checkout` and `payments/{publicId}/test-complete` endpoints answer 403 `{ "message": "Please complete your profile to continue.", "code": "onboarding_required" }`. `/auth/*`, `GET/PATCH /me`, `/me/onboarding`, `/me/password`, `/me/sessions` and public endpoints are not gated; `ADMIN` accounts are never gated.
 
 ## PUT or PATCH /api/v1/me/password (auth)
 Body: `current_password`, `password`, `password_confirmation`. 200 `{ "message": "..." }`. 422 `errors.current_password` when wrong. Every other session of the user is revoked; the current one stays. Throttle `password-change`: 5/min per user.
@@ -494,7 +507,7 @@ AdminPackage: the public package item fields plus `description, usage_restrictio
 
 ## Users
 - `GET /admin/users` filters `q` (name or email), `role`, `status`, `verified` (0/1), `from`/`to` (registration date). Item: `{ id, name, email, phone, role, status, email_verified, orders_count, last_login_at, created_at }`.
-- `GET /admin/users/{id}`: item plus `locale`, `orders_summary { count, by_status, total_paid }`, `entitlements` (customer Entitlement shape, latest 50) and `recent_orders` (latest 5).
+- `GET /admin/users/{id}`: item plus `locale`, `avatar_emoji`, `learning_goals`, `onboarding_completed` (date of birth and gender are never exposed to admins, ADR-014), `orders_summary { count, by_status, total_paid }`, `entitlements` (customer Entitlement shape, latest 50) and `recent_orders` (latest 5).
 - `PATCH /admin/users/{id}/status` body `{ status: ACTIVE|SUSPENDED, reason }` (`reason` 3..500, required when suspending). Suspending revokes every session of the user and rotates its remember token ("remember me" cookies stop working). 409 `cannot_suspend_self`; 409 `last_admin` when no other ACTIVE admin would remain. Same status again is a no-op. Audit `user.suspended|activated` (`after.reason`).
 - `PATCH /admin/users/{id}/role` body `{ role: CUSTOMER|ADMIN, current_password }`: re-authenticates the acting admin (422 `errors.current_password`). 409 `cannot_change_own_role`, `last_admin` (demotion), `role_requires_verified_active` (promotion needs an ACTIVE user with a verified email). Throttle `admin-sensitive` 5/min. Audit `user.role_changed`.
 - There is no other user write endpoint: roles and statuses can never be set through mass assignment.

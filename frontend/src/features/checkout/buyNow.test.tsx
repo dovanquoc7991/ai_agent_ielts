@@ -72,13 +72,15 @@ describe('Buy now as a guest: log in, then checkout for exactly that package', (
     const aside = await screen.findByRole('complementary', { name: 'Price and purchase' })
     await user.click(within(aside).getByRole('button', { name: 'Buy now' }))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
-    expect(router.state.location.search).toBe('?next=%2Fcheckout%3Fpackage%3Dapi-pack')
+    // The sign-in dialog opens over the package page.
+    await waitFor(() => expect(router.state.location.search).toBe('?auth=login&next=%2Fcheckout%3Fpackage%3Dapi-pack'))
+    expect(router.state.location.pathname).toBe('/packages/api-pack')
     expect(server.cartCalls()).toEqual([])
 
-    await user.type(await screen.findByLabelText('Email'), 'ann@example.test')
-    await user.type(screen.getByLabelText('Password'), 'Secret-pass-1')
-    await user.click(screen.getByRole('button', { name: 'Sign In' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Sign In' })
+    await user.type(within(dialog).getByLabelText('Email'), 'ann@example.test')
+    await user.type(within(dialog).getByLabelText('Password'), 'Secret-pass-1')
+    await user.click(within(dialog).getByRole('button', { name: 'Sign In' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/checkout'))
     expect(await placeOrder()).toHaveAccessibleName('Place order - $59.00')
@@ -288,8 +290,9 @@ describe('no cart UI anywhere', () => {
     mockServer({ 'GET /api/v1/me': unauthenticated, ...publicApi })
     renderApp(path)
     await screen.findByRole('link', { name: 'Sign In' })
-    // The overview page has no package cards (no featured section), so wait for its steps instead.
+    // The overview page has no package cards; the pricing page has no checkout while subscriptions are unavailable.
     if (path === '/') await screen.findByRole('heading', { name: '4 steps to master IELTS with us' })
+    else if (path === '/packages') await screen.findByRole('heading', { name: 'The right plan for your IELTS journey' })
     else await screen.findAllByRole('button', { name: 'Buy now' })
     expectNoCartUi()
   })
@@ -303,6 +306,7 @@ describe('no cart UI anywhere', () => {
     })
     renderApp(path)
     if (path === '/checkout') await placeOrder()
+    else if (path === '/packages') await screen.findByRole('heading', { name: 'The right plan for your IELTS journey' })
     else await screen.findAllByRole('button', { name: 'Buy now' })
     expectNoCartUi()
   })

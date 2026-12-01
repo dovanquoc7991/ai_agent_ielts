@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1\Admin;
 
 use App\Enums\OrderStatus;
 use App\Http\Resources\Api\V1\EntitlementResource;
+use App\Http\Resources\Api\V1\UserResource;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -45,6 +46,10 @@ class AdminUserResource extends JsonResource
             }
             $currency = $orders->first()?->currency ?? 'USD';
             $out['locale'] = $u->locale;
+            // Date of birth and gender are never exposed to admins (ADR-014).
+            $out['avatar_emoji'] = $u->avatar_emoji;
+            $out['learning_goals'] = UserResource::learningGoals($u);
+            $out['onboarding_completed'] = $u->isOnboarded() || $u->isAdmin();
             $out['orders_summary'] = [
                 'count' => $orders->count(),
                 'by_status' => $byStatus,

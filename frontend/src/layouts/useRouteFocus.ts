@@ -8,6 +8,8 @@ export function useRouteFocus() {
   useEffect(() => {
     if (previous.current === pathname) return
     previous.current = pathname
+    // A dialog that opened with the navigation (the auth dialog over the home page) keeps focus.
+    if (document.querySelector('dialog[open]')) return
     document.getElementById('main')?.focus({ preventScroll: true })
   }, [pathname])
 }

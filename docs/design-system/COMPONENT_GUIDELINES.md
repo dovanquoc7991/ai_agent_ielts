@@ -171,7 +171,7 @@ A top-level `ErrorBoundary` renders `variant="page"` with `onRetry = reset`.
 - entitlement: active success check "Active"; expiring (<= 7 days) warning hourglass "Expiring soon"; expired neutral clock "Expired"; exhausted neutral minus-circle "No tests left".
 - package (admin): draft neutral pencil "Draft"; active success check "Active"; inactive warning pause "Inactive"; archived neutral archive "Archived".
 Unknown status: neutral, label = status title-cased. Non-interactive; no focus. Inside tables the chip text is in the DOM (not a tooltip).
-`ScoreChip` props: `value: number|'unlimited'`, `label?`: pill `--r-full`, `--accent-soft` bg, `--accent-text`, tabular Plus Jakarta numerals 700, e.g. "10 tests", unlimited shows infinity glyph with `aria-label="Unlimited tests"`.
+`ScoreChip` props: `value: number|'unlimited'`, `label?`: pill `--r-full`, `--accent-soft` bg, `--accent-text`, tabular Inter numerals 700, e.g. "10 tests", unlimited shows infinity glyph with `aria-label="Unlimited tests"`.
 
 ### 11. Navigation: Header, MobileMenu, ThemeToggle, user menu (`layout/Header.tsx`)
 

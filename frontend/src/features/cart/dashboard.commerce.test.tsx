@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyList, makeUser, mockServer, setXsrfCookie } from '../../test/authHelpers'
@@ -131,7 +131,18 @@ describe('dashboard with real commerce data', () => {
     expect(router.state.location.pathname).toBe('/dashboard/packages')
   })
 
-  it('Overview: notes that bank transfers stay pending until confirmed', async () => {
+  it('Payments: notes that bank transfers stay pending until confirmed (no longer on the dashboard home)', async () => {
+    const pendingTransfer = {
+      id: '01JPAY00000000000000000001',
+      order_id: '01JORDER0000000000000000A1',
+      provider: 'manual',
+      method: 'bank_transfer',
+      status: 'PENDING',
+      amount: { amount: 5900, currency: 'USD' },
+      is_test: false,
+      paid_at: null,
+      created_at: '2026-11-20T10:05:00+00:00',
+    }
     mockServer({
       ...me,
       'GET /api/v1/account/overview': {
@@ -142,25 +153,18 @@ describe('dashboard with real commerce data', () => {
             tests_remaining: { limited: 0, has_unlimited: false },
             nearest_expiry: null,
             total_orders: 1,
-            recent_transactions: [
-              {
-                id: '01JPAY00000000000000000001',
-                order_id: '01JORDER0000000000000000A1',
-                provider: 'manual',
-                method: 'bank_transfer',
-                status: 'PENDING',
-                amount: { amount: 5900, currency: 'USD' },
-                is_test: false,
-                paid_at: null,
-                created_at: '2026-11-20T10:05:00+00:00',
-              },
-            ],
+            recent_transactions: [pendingTransfer],
           },
         },
       },
+      'GET /api/v1/account/payments': list([pendingTransfer]),
       'GET /api/v1/account/orders': { body: emptyList() },
     })
-    renderApp('/dashboard')
+    const { router } = renderApp('/dashboard')
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(screen.queryByText('Bank transfer payments stay pending until we confirm them.')).toBeNull()
+
+    await act(() => router.navigate('/dashboard/payments'))
     expect(await screen.findByText('Bank transfer payments stay pending until we confirm them.')).toBeInTheDocument()
   })
 })

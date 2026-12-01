@@ -1,4 +1,12 @@
-import { forwardRef, type ButtonHTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react'
+import {
+  forwardRef,
+  type ButtonHTMLAttributes,
+  type FocusEventHandler,
+  type MouseEvent,
+  type MouseEventHandler,
+  type ReactNode,
+  type Ref,
+} from 'react'
 import { Link } from 'react-router'
 import { cx } from './cx'
 import './button.css'
@@ -15,6 +23,8 @@ interface BaseProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'child
   fullWidth?: boolean
   /** Router link target; renders an anchor. */
   to?: string
+  /** Router links only: keep the scroll position (e.g. links that open a dialog over the page). */
+  preventScrollReset?: boolean
   /** External link; renders an anchor with rel="noopener noreferrer". */
   href?: string
   children?: ReactNode
@@ -36,6 +46,7 @@ export const Button = forwardRef<HTMLElement, ButtonProps>(function Button(
     fullWidth,
     iconOnly,
     to,
+    preventScrollReset,
     href,
     className,
     children,
@@ -96,10 +107,13 @@ export const Button = forwardRef<HTMLElement, ButtonProps>(function Button(
       'aria-busy': loading || undefined,
       'aria-disabled': loading || disabled || undefined,
       onClick: anchorClick,
+      // Hover/focus handlers (e.g. prefetching what the link opens).
+      onMouseEnter: rest.onMouseEnter as unknown as MouseEventHandler<HTMLAnchorElement> | undefined,
+      onFocus: rest.onFocus as unknown as FocusEventHandler<HTMLAnchorElement> | undefined,
     }
     if (to !== undefined) {
       return (
-        <Link ref={ref as Ref<HTMLAnchorElement>} to={to} {...common}>
+        <Link ref={ref as Ref<HTMLAnchorElement>} to={to} preventScrollReset={preventScrollReset} {...common}>
           {content}
         </Link>
       )

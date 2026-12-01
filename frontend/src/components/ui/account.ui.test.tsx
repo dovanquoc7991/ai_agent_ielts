@@ -162,6 +162,27 @@ describe('RelativeTime and Avatar', () => {
     const { container } = render(<Avatar name="Ann Lee" />)
     expect(container.firstChild).toHaveAttribute('aria-hidden', 'true')
   })
+
+  it('shows the chosen emoji instead of initials, decorative, and falls back to initials', () => {
+    const { container, rerender } = render(<Avatar name="Ann Lee" emoji="fox" size={64} />)
+    const root = container.firstChild as HTMLElement
+    expect(root).toHaveAttribute('aria-hidden', 'true')
+    const img = root.querySelector('img')
+    expect(img).not.toBeNull()
+    expect(img).toHaveAttribute('alt', '')
+    // About 60% of the avatar size.
+    expect(img).toHaveAttribute('width', '38')
+    expect(root).not.toHaveTextContent('AL')
+
+    rerender(<Avatar name="Ann Lee" emoji={null} />)
+    expect((container.firstChild as HTMLElement).querySelector('img')).toBeNull()
+    expect(container.firstChild).toHaveTextContent('AL')
+
+    // An unknown value from an older or newer API shows the initials.
+    rerender(<Avatar name="Ann Lee" emoji={'dragon' as never} />)
+    expect((container.firstChild as HTMLElement).querySelector('img')).toBeNull()
+    expect(container.firstChild).toHaveTextContent('AL')
+  })
 })
 
 describe('StatusChip additions', () => {

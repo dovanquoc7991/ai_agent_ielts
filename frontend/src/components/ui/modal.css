@@ -37,7 +37,21 @@
   gap: 12px;
   padding: 20px 20px 8px 24px;
 }
+.modal__header.has-back {
+  padding-left: 12px;
+}
+.modal__back {
+  /* 40px target. */
+  --btn-h: 40px;
+  flex: none;
+}
+.modal__close {
+  flex: none;
+  margin-left: auto;
+}
 .modal__title {
+  flex: 1;
+  min-width: 0;
   font-size: var(--fs-h3);
   line-height: var(--lh-h3);
   padding-top: 6px;

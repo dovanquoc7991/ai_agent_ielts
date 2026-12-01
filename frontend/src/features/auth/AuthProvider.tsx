@@ -10,6 +10,7 @@ import {
   logout as apiLogout,
   queryKeys,
   register as apiRegister,
+  setOnboardingRequiredHandler,
   setUnauthorizedHandler,
   type LoginPayload,
   type RegisterPayload,
@@ -191,6 +192,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return userRef.current
     }
   }, [apply, expireSession])
+
+  // A 403 onboarding_required means the cached user is stale (onboarding not finished): re-read it,
+  // which opens the onboarding survey (AuthDialog).
+  // A burst of refused requests triggers a single re-read.
+  const onboardingCheck = useRef<Promise<unknown> | null>(null)
+  useEffect(
+    () =>
+      setOnboardingRequiredHandler(() => {
+        if (onboardingCheck.current) return
+        if (statusRef.current !== 'authenticated' || userRef.current?.onboarding_completed === false) return
+        onboardingCheck.current = refresh().finally(() => {
+          onboardingCheck.current = null
+        })
+      }),
+    [refresh],
+  )
 
   const dismissSessionExpired = useCallback(() => setSessionExpired(false), [])
   const setUser = useCallback((user: User) => apply({ status: 'authenticated', user }), [apply])

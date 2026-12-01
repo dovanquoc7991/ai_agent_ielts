@@ -24,7 +24,8 @@ async function cachedApi(page: Page) {
   });
 }
 
-const PAGES = ['/', '/packages', '/packages/sample-5-tests', '/about', '/contact', '/login', '/register', '/dashboard', '/status', '/nope-404'];
+// /?auth=login|register: the sign-in / sign-up dialog over the home page (the old /login and /register redirect there).
+const PAGES = ['/', '/packages', '/packages/sample-5-tests', '/about', '/contact', '/?auth=login', '/?auth=register', '/dashboard', '/status', '/nope-404'];
 const WIDTHS = [320, 375, 768, 1024, 1280, 1920];
 
 test.describe('responsive overflow', () => {
@@ -259,7 +260,7 @@ test.describe('screenshots light/dark', () => {
 
 test.describe('axe', () => {
   for (const scheme of ['light', 'dark'] as const)
-    for (const p of ['/', '/packages', '/packages/sample-5-tests', '/about', '/contact', '/login', '/register', '/dashboard', '/status']) {
+    for (const p of ['/', '/packages', '/packages/sample-5-tests', '/about', '/contact', '/?auth=login', '/?auth=register', '/dashboard', '/status']) {
       test(`axe ${p} ${scheme}`, async ({ browser }) => {
         const ctx = await browser.newContext({ colorScheme: scheme });
         const page = await ctx.newPage();

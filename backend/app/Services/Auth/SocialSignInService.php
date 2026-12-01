@@ -5,8 +5,10 @@ namespace App\Services\Auth;
 use App\Enums\Role;
 use App\Enums\SocialProvider;
 use App\Enums\UserStatus;
+use App\Http\Requests\Api\V1\ProfileFieldRules;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Services\Account\AvatarImageService;
 use App\Support\AuditLogger;
 use App\Support\UserSessions;
 use Illuminate\Auth\Events\Registered;
@@ -192,15 +194,20 @@ class SocialSignInService
     /**
      * The provider proved ownership of an email that the local account never confirmed. Whoever registered it
      * (possibly a pre-hijacker) loses every credential: password, remember token, other links, reset tokens and
-     * sessions. The provider identity becomes the account's only way in until the owner sets a password.
+     * sessions, and their onboarding answers. The provider identity becomes the account's only way in until the owner sets a password.
      */
     private function claimUnverified(SocialProvider $provider, string $providerUserId, string $email, User $user, Request $request): User
     {
+        $avatarImagePath = $user->avatar_image_path;
         DB::transaction(function () use ($provider, $providerUserId, $email, $user) {
             $user->forceFill([
                 'password' => Str::random(64), // unusable; "Forgot password" sets a real one
                 'remember_token' => Str::random(60),
                 'email_verified_at' => now(),
+                // The onboarding answers were given by whoever registered the email: the owner starts over (ADR-014).
+                ...array_fill_keys(ProfileFieldRules::FIELDS, null),
+                'avatar_image_path' => null,
+                'onboarding_completed_at' => null,
             ])->save();
             $user->socialAccounts()->delete();
             DB::table(config('auth.passwords.users.table', 'password_reset_tokens'))->where('email', $email)->delete();
@@ -211,6 +218,7 @@ class SocialSignInService
             ]);
         });
 
+        app(AvatarImageService::class)->delete($user, $avatarImagePath);
         UserSessions::revokeOthers($user, null); // the visitor is not signed in yet: every existing session ends
         AuditLogger::record('auth.social_claimed_unverified', $user, $request, ['via' => $provider->value], $user);
 

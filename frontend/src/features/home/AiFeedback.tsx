@@ -6,6 +6,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { cx } from '../../components/ui/cx'
 import { useT } from '../../i18n/i18nContext'
+import { useAuthHref } from '../auth/authDialogUrl'
 import { useReducedMotion } from '../../theme/useReducedMotion'
 import { AnalyseStepArt, ReportStepArt, SubmitStepArt } from './aiArt/AiStepArt'
 import { EssayReviewArt } from './aiArt/EssayReviewArt'
@@ -37,6 +38,7 @@ const STEPS: Array<{ id: StepId; Art: ComponentType }> = [
  */
 export function AiFeedback() {
   const { t } = useT()
+  const authHref = useAuthHref()
   const reduced = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
   const inView = useInView(ref)
@@ -109,7 +111,7 @@ export function AiFeedback() {
         </p>
 
         <div className="ai__cta">
-          <Button size="lg" to="/register">
+          <Button size="lg" to={authHref('register')} preventScrollReset>
             {t('home.ai.cta.register')}
           </Button>
           <Button size="lg" variant="secondary" to="/packages">

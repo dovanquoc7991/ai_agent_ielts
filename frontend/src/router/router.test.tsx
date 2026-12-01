@@ -55,36 +55,25 @@ describe('router', () => {
     expect(screen.getByRole('contentinfo')).toBeInTheDocument()
   })
 
-  it('lists packages from the API', async () => {
+  it('renders the Free, Plus and Premium pricing plans', async () => {
     renderApp('/packages')
-    expect(await screen.findByRole('link', { name: 'API Pack' })).toHaveAttribute('href', '/packages/api-pack')
-    expect(screen.getByText('Valid for 1 month')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View details' })).toHaveAttribute('href', '/packages/api-pack')
-    expect(screen.getByText('$59.00')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'The right plan for your IELTS journey' })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Free' })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Plus' })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Premium' })).toBeInTheDocument()
   })
 
-  it('shows the empty state when there are no packages', async () => {
+  it('renders plans independently of the legacy package catalog', async () => {
     mockApi({
       '/api/v1/settings/public': { body: { data: {} } },
-      '/api/v1/packages': { body: { data: [], meta: { current_page: 1, per_page: 12, total: 0, last_page: 1 } } },
-    })
-    renderApp('/packages')
-    expect(await screen.findByText('No packages available yet')).toBeInTheDocument()
-  })
-
-  it('shows an error state with request id and retries', async () => {
-    const fetchMock = mockApi({
-      '/api/v1/settings/public': { body: settings },
       '/api/v1/packages': {
         status: 500,
-        body: { message: 'Server Error', code: 'server_error', request_id: 'req-500-abcd' },
+        body: { message: 'Server Error', code: 'server_error', request_id: 'req-legacy-catalog' },
       },
     })
     renderApp('/packages')
-    expect(await screen.findByText('req-500-abcd', undefined, { timeout: 5000 })).toBeInTheDocument()
-    const before = fetchMock.mock.calls.length
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(before))
+    expect(await screen.findByRole('article', { name: 'Premium' })).toBeInTheDocument()
+    expect(screen.queryByText('req-legacy-catalog')).toBeNull()
   })
 
   it('renders package detail and a not-found state for unknown slugs', async () => {
@@ -130,10 +119,9 @@ describe('router', () => {
     expect(await screen.findByText('No orders yet')).toBeInTheDocument()
   })
 
-  it('from the dashboard "Account actions" menu, "Browse packages" reaches the public packages page', async () => {
+  it('from the dashboard account menu, "Browse packages" opens the pricing dialog', async () => {
     mockApi({
       '/api/v1/settings/public': { body: settings },
-      '/api/v1/packages': { body: list },
       '/api/v1/me': { body: { data: { ...signedInUser, role: 'CUSTOMER' } } },
       '/api/v1/account/orders': {
         body: { data: [], links: {}, meta: { current_page: 1, per_page: 15, total: 0, last_page: 1 } },
@@ -148,8 +136,8 @@ describe('router', () => {
     const item = await screen.findByRole('menuitem', { name: 'Browse packages' })
     expect(screen.queryByRole('menuitem', { name: 'Back to site' })).toBeNull()
     await userEvent.click(item)
-    await waitFor(() => expect(app.router.state.location.pathname).toBe('/packages'))
-    expect(await screen.findByRole('link', { name: 'API Pack' })).toHaveAttribute('href', '/packages/api-pack')
+    expect(await screen.findByRole('dialog', { name: 'Choose a plan' })).toBeInTheDocument()
+    expect(app.router.state.location.pathname).toBe('/dashboard/orders')
   })
 
   it.each([
