@@ -34,7 +34,8 @@ function translateItem(t: Translate, { labelKey, children, ...item }: NavItemDef
 
 /**
  * Signed-in shell (customer and admin): sidebar | main | right rail.
- * - >= 1280px: three columns; the rail holds language, theme and the mini footer.
+ * - >= 1280px: three columns; the rail holds language, theme, page-specific widgets and the mini
+ *   footer.
  * - 1024-1279px: no rail; a compact bar at the top of the main column holds language and theme,
  *   and the mini footer sits at the bottom of the main column.
  * - < 1024px: the sidebar is an off-canvas drawer opened from the compact bar.
