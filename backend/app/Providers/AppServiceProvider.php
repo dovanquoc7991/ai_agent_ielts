@@ -44,6 +44,12 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(10)->by($r->ip()),
         ]);
         RateLimiter::for('reset', fn (Request $r) => Limit::perMinute(5)->by($r->ip()));
+        // Google / Facebook redirect + callback (ADR-012): a sign-in needs two hits. These are browser navigations,
+        // so a trip sends the browser back to the SPA login page instead of a raw JSON 429.
+        RateLimiter::for('social-auth', fn (Request $r) => Limit::perMinute(20)->by('social:'.$r->ip())
+            ->response(fn (Request $request, array $headers) => redirect()->away(
+                rtrim((string) config('site.frontend_url'), '/').'/login?social_error=rate_limited', 302, $headers,
+            )));
         RateLimiter::for('verification', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
         RateLimiter::for('resend', fn (Request $r) => Limit::perMinute(3)->by('u:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
         RateLimiter::for('password-change', fn (Request $r) => Limit::perMinute(5)->by('u:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));

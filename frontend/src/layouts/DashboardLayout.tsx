@@ -1,20 +1,26 @@
-import { NavLink, Outlet } from 'react-router'
-import { Avatar } from '../components/ui/Avatar'
-import { Badge } from '../components/ui/Badge'
-import { Button } from '../components/ui/Button'
-import { useAuth } from '../features/auth/authContext'
-import { useLogout } from '../features/auth/useLogout'
+import { useEffect, useRef, useState } from 'react'
+import { Menu as MenuIcon, X } from 'lucide-react'
+import { Outlet, useLocation } from 'react-router'
+import { useMediaQuery } from '../components/ui/useMediaQuery'
 import { VerifyEmailBanner } from '../features/auth/VerifyEmailBanner'
+import { useT } from '../i18n/i18nContext'
+import { LanguageSwitcher } from '../i18n/LanguageSwitcher'
+import type { Translate } from '../i18n/types'
 import { ThemeToggle } from '../theme'
 import { Brand } from './Brand'
-import { adminNav, customerNav } from './navItems'
+import { MiniFooter } from './MiniFooter'
+import { adminNav, customerNav, type NavItemDef } from './navItems'
+import { RightRail } from './RightRail'
+import { SidebarNav } from './SidebarNav'
+import { SidebarUserPanel } from './SidebarUserPanel'
 import {
   DashboardContext,
+  type DashboardNavItem,
   type DashboardVariant,
 } from './dashboardContext'
-import { UserMenu } from './UserMenu'
 import './dashboard.css'
-import './usermenu.css'
+
+const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 export interface DashboardLayoutProps {
   variant?: DashboardVariant
@@ -22,56 +28,134 @@ export interface DashboardLayoutProps {
   basePath?: string
 }
 
+function translateItem(t: Translate, { labelKey, children, ...item }: NavItemDef): DashboardNavItem {
+  return { ...item, id: labelKey, label: t(labelKey), children: children?.map((c) => translateItem(t, c)) }
+}
+
 /**
- * Dashboard shell. One <nav> restyled by CSS: sidebar (>=1280), icon rail (640-1279),
- * bottom tab bar (<640). The topbar carries the user menu; the wide sidebar a user card.
+ * Signed-in shell (customer and admin): sidebar | main | right rail.
+ * - >= 1280px: three columns; the rail holds language, theme and the mini footer.
+ * - 1024-1279px: no rail; a compact bar at the top of the main column holds language and theme,
+ *   and the mini footer sits at the bottom of the main column.
+ * - < 1024px: the sidebar is an off-canvas drawer opened from the compact bar.
  */
 export function DashboardLayout({ variant = 'customer', basePath }: DashboardLayoutProps) {
   const base = basePath ?? (variant === 'admin' ? '/admin' : '/dashboard')
-  const navItems = variant === 'admin' ? adminNav(base) : customerNav(base)
-  const { user } = useAuth()
-  const { logout, pending } = useLogout()
+  const { t } = useT()
+  const { pathname } = useLocation()
+  const wide = useMediaQuery('(min-width: 1280px)')
+  const drawerMode = !useMediaQuery('(min-width: 1024px)')
+
+  const navGroups = (variant === 'admin' ? adminNav(base) : customerNav(base)).map((g) => ({
+    id: g.labelKey,
+    label: t(g.labelKey),
+    items: g.items.map((item) => translateItem(t, item)),
+  }))
+  const navItems = navGroups
+    .flatMap((g) => g.items.flatMap((item) => [item, ...(item.children ?? [])]))
+    .filter((item) => item.to)
+
+  // Stores the pathname the drawer was opened on: navigating (or leaving drawer mode) closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null)
+  const open = drawerMode && openOn === pathname
+  // Closed implicitly (navigation, or leaving drawer mode): forget the stale pathname so the drawer
+  // cannot reopen by itself after a resize back or Back/Forward.
+  if (!open && openOn !== null) setOpenOn(null)
+  const sidebarRef = useRef<HTMLDivElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  // Set by Esc / backdrop / close button: focus returns to the menu button once the drawer closes.
+  // On a route change the focus goes to <main> instead (useRouteFocus).
+  const restoreFocus = useRef(false)
+
+  const closeDrawer = () => {
+    restoreFocus.current = true
+    setOpenOn(null)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    restoreFocus.current = false
+    const menuButton = menuButtonRef.current
+    // Everything outside the drawer (main column and the root skip link) is inert while it is open.
+    const inerted = [bodyRef.current, document.querySelector<HTMLElement>('.skip-link')].filter(
+      (el): el is HTMLElement => el !== null,
+    )
+    sidebarRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
+    inerted.forEach((el) => el.setAttribute('inert', ''))
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      restoreFocus.current = true
+      setOpenOn(null)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      inerted.forEach((el) => el.removeAttribute('inert'))
+      document.body.style.overflow = prevOverflow
+      if (restoreFocus.current) menuButton?.focus()
+      restoreFocus.current = false
+    }
+  }, [open])
+
   return (
-    <DashboardContext.Provider value={{ variant, navItems }}>
+    <DashboardContext.Provider value={{ variant, navGroups, navItems }}>
       <div className={`dash dash--${variant}`}>
-        <header className="dash__top">
-          <Brand />
-          {variant === 'admin' && <Badge tone="warning">Admin</Badge>}
-          <div className="dash__top-right">
-            <ThemeToggle variant="cycle" />
-            {user && <UserMenu user={user} context="dashboard" />}
+        {open && <div className="dash__backdrop" aria-hidden="true" onClick={closeDrawer} />}
+        <div
+          ref={sidebarRef}
+          id="dash-sidebar"
+          className={`dash__sidebar${open ? ' is-open' : ''}`}
+          role={open ? 'dialog' : undefined}
+          aria-modal={open ? true : undefined}
+          aria-label={open ? t('nav.shellNav') : undefined}
+        >
+          <div className="dash__sidebar-top">
+            <Brand />
+            {drawerMode && (
+              <button type="button" className="dash__icon-btn" aria-label={t('nav.closeSidebar')} onClick={closeDrawer}>
+                <X size={20} aria-hidden="true" />
+              </button>
+            )}
           </div>
-        </header>
-        <nav aria-label="Dashboard" className="dash__nav">
-          <ul>
-            {navItems.map(({ to, label, icon: Icon, end }) => (
-              <li key={to}>
-                <NavLink to={to} end={end} className="dash__item">
-                  <Icon size={24} aria-hidden="true" />
-                  <span className="dash__label">{label}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-          {user && (
-            <div className="dash__usercard">
-              <div className="dash__usercard-who">
-                <Avatar name={user.name} size={40} />
-                <div className="dash__usercard-text">
-                  <strong>{user.name}</strong>
-                  <span>{user.email}</span>
-                </div>
+          <SidebarNav groups={navGroups} onNavigate={drawerMode ? closeDrawer : undefined} />
+          <SidebarUserPanel variant={variant} />
+        </div>
+        <div ref={bodyRef} className="dash__body">
+          {!wide && (
+            <div className="dash__bar">
+              {drawerMode && (
+                <>
+                  <button
+                    ref={menuButtonRef}
+                    type="button"
+                    className="dash__icon-btn"
+                    aria-label={t('nav.openSidebar')}
+                    aria-expanded={open}
+                    aria-controls="dash-sidebar"
+                    onClick={() => setOpenOn(pathname)}
+                  >
+                    <MenuIcon size={20} aria-hidden="true" />
+                  </button>
+                  <Brand />
+                </>
+              )}
+              <div className="dash__bar-right">
+                <LanguageSwitcher />
+                <ThemeToggle />
               </div>
-              <Button variant="ghost" size="sm" loading={pending} onClick={() => void logout()}>
-                Log out
-              </Button>
             </div>
           )}
-        </nav>
-        <main id="main" tabIndex={-1} className="dash__main">
-          <VerifyEmailBanner />
-          <Outlet />
-        </main>
+          <main id="main" tabIndex={-1} className="dash__main">
+            <VerifyEmailBanner />
+            <Outlet />
+          </main>
+          {!wide && <MiniFooter />}
+        </div>
+        {wide && <RightRail />}
       </div>
     </DashboardContext.Provider>
   )

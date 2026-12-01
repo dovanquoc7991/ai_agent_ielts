@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { AlertCircle, CheckCircle2 } from 'lucide-react'
 import { Controller, useForm, type FieldErrors } from 'react-hook-form'
 import { Link } from 'react-router'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Textarea, TextField } from '../../components/ui/fields'
+import { Turnstile, turnstileSiteKey, type TurnstileHandle } from '../../components/ui/Turnstile'
 import { useToast } from '../../components/ui/toastContext'
-import { CONTACT_FIELDS, classifyContactError, postContact, type ContactField } from './api'
+import { CONTACT_FIELDS, GENERIC_ERROR, classifyContactError, postContact, type ContactField } from './api'
 import {
   CONTACT_DRAFT_KEY as DRAFT_KEY,
   CONTACT_LIMITS,
@@ -25,6 +26,16 @@ const FIELD_IDS: Record<ContactField, string> = {
   subject: 'contact-subject',
   message: 'contact-message',
 }
+const ROBOT_ID = 'contact-robot'
+const ROBOT_ERROR_ID = 'contact-robot-error'
+const ROBOT_REQUIRED = 'Please complete the robot check.'
+const ROBOT_UNAVAILABLE = "The robot check didn't complete. Please try again."
+
+/**
+ * A robot-check error. `live`: announce it (role="alert") because it arrived on its own (widget
+ * error); errors after a submit are announced by the error summary, which always lists them here.
+ */
+type RobotError = { text: string; live: boolean }
 
 function loadDraft(): ContactValues {
   try {
@@ -53,23 +64,24 @@ function saveDraft(values: Partial<ContactValues>) {
   }
 }
 
-function ErrorSummary({ errors }: { errors: FieldErrors<ContactValues> }) {
-  const items = CONTACT_FIELDS.filter((f) => errors[f]?.message)
+function ErrorSummary({ errors, robotError }: { errors: FieldErrors<ContactValues>; robotError: RobotError | null }) {
+  const items = CONTACT_FIELDS.filter((f) => errors[f]?.message).map((f) => ({ id: FIELD_IDS[f], message: errors[f]?.message }))
+  if (robotError) items.push({ id: ROBOT_ID, message: robotError.text })
   if (items.length === 0) return null
   return (
     <div role="alert" className="form-summary">
       <p className="form-summary__title">Please fix the following</p>
       <ul>
-        {items.map((f) => (
-          <li key={f}>
+        {items.map((item) => (
+          <li key={item.id}>
             <a
-              href={`#${FIELD_IDS[f]}`}
+              href={`#${item.id}`}
               onClick={(e) => {
                 e.preventDefault()
-                document.getElementById(FIELD_IDS[f])?.focus()
+                document.getElementById(item.id)?.focus()
               }}
             >
-              {errors[f]?.message}
+              {item.message}
             </a>
           </li>
         ))}
@@ -84,6 +96,12 @@ export function ContactForm() {
   const [serverError, setServerError] = useState<string | null>(null)
   const alertRef = useRef<HTMLDivElement>(null)
   const successRef = useRef<HTMLHeadingElement>(null)
+  // Cloudflare Turnstile (ADR-011): rendered only when a site key is configured; tokens are single use.
+  const hasRobotCheck = Boolean(turnstileSiteKey())
+  const turnstile = useRef<TurnstileHandle>(null)
+  const [token, setToken] = useState<string | null>(null)
+  const [robotError, setRobotError] = useState<RobotError | null>(null)
+  const missingToken = hasRobotCheck && !token
 
   const {
     register,
@@ -117,6 +135,11 @@ export function ContactForm() {
 
   const onValid = async (values: ContactValues) => {
     setServerError(null)
+    if (missingToken) {
+      setRobotError({ text: ROBOT_REQUIRED, live: false })
+      document.getElementById(ROBOT_ID)?.focus()
+      return
+    }
     setStatus('submitting')
     try {
       await postContact({
@@ -124,6 +147,7 @@ export function ContactForm() {
         email: values.email,
         ...(values.subject ? { subject: values.subject } : {}),
         message: values.message,
+        ...(token ? { turnstile_token: token } : {}),
         ...(values.website ? { website: values.website } : {}),
       })
       reset(EMPTY_CONTACT)
@@ -142,11 +166,18 @@ export function ContactForm() {
             first ??= f
           }
         }
+        const robot = failure.fields.turnstile_token
+        if (robot && hasRobotCheck) setRobotError({ text: robot, live: false })
         if (first) setFocus(first)
+        else if (robot && hasRobotCheck) document.getElementById(ROBOT_ID)?.focus()
+        else setServerError(robot ?? GENERIC_ERROR)
         return
       }
       setServerError(failure.message)
       toast.error(failure.message)
+    } finally {
+      // Every attempt that reached the server used up the token.
+      turnstile.current?.reset()
     }
   }
 
@@ -155,7 +186,9 @@ export function ContactForm() {
       e.preventDefault()
       return
     }
-    void handleSubmit(onValid)(e)
+    void handleSubmit(onValid, () => {
+      if (missingToken) setRobotError({ text: ROBOT_REQUIRED, live: false })
+    })(e)
   }
 
   if (status === 'success') {
@@ -171,6 +204,7 @@ export function ContactForm() {
           onClick={() => {
             setStatus('idle')
             setServerError(null)
+            setRobotError(null)
             window.setTimeout(() => setFocus('name'), 0)
           }}
         >
@@ -195,7 +229,7 @@ export function ContactForm() {
           <Alert tone="error">{serverError}</Alert>
         </div>
       )}
-      {submitCount > 0 && <ErrorSummary errors={errors} />}
+      {submitCount > 0 && <ErrorSummary errors={errors} robotError={robotError} />}
 
       <TextField
         label="Full name"
@@ -252,6 +286,32 @@ export function ContactForm() {
           <input type="text" tabIndex={-1} autoComplete="off" {...register('website')} />
         </label>
       </div>
+
+      {hasRobotCheck && (
+        // The group is the focus target (error summary link, failed submit): named, and described by the error.
+        <div
+          id={ROBOT_ID}
+          tabIndex={-1}
+          className="contact-form__robot"
+          role="group"
+          aria-label="Robot check"
+          aria-describedby={robotError ? ROBOT_ERROR_ID : undefined}>
+          <Turnstile
+            ref={turnstile}
+            onToken={(next) => {
+              setToken(next)
+              if (next) setRobotError(null)
+            }}
+            onError={() => setRobotError({ text: ROBOT_UNAVAILABLE, live: true })}
+          />
+          {robotError && (
+            <p id={ROBOT_ERROR_ID} className="field__error" role={robotError.live ? 'alert' : undefined}>
+              <AlertCircle size={16} aria-hidden="true" />
+              <span>{robotError.text}</span>
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="contact-form__actions">
         <Button type="submit" size="lg" loading={submitting}>

@@ -1,42 +1,45 @@
-.theme-seg {
+/* Press-to-cycle theme button (Light -> Dark -> Auto). The icon shows the current mode.
+   Square ghost button matching the language trigger (Button ghost sm): same height, radius, border. */
+.theme-btn {
+  position: relative;
   display: inline-flex;
-  padding: 2px;
-  gap: 2px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-full);
-  background: var(--surface);
-}
-.theme-seg__btn,
-.theme-cycle {
-  display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: var(--r-full);
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
   background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-.theme-seg__btn[aria-checked='true'] {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-.theme-cycle {
-  width: 44px;
-  height: 44px;
   color: var(--text);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 @media (hover: hover) {
-  .theme-seg__btn:hover,
-  .theme-cycle:hover {
+  .theme-btn:hover {
     background: var(--bg-subtle);
   }
 }
 @media (pointer: coarse) {
-  .theme-seg__btn {
-    width: 44px;
-    height: 44px;
+  .theme-btn {
+    width: var(--control-h-md);
+    height: var(--control-h-md);
+  }
+}
+.theme-btn__icon {
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .theme-btn__icon {
+    animation: theme-btn-in var(--dur-slow) var(--ease-out);
+  }
+}
+@keyframes theme-btn-in {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
   }
 }

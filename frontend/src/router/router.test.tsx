@@ -22,6 +22,16 @@ const pkg = {
 }
 
 const settings = { data: { site_name: 'Test Site' } }
+const signedInUser = {
+  id: 1,
+  name: 'Ann Lee',
+  email: 'ann@example.test',
+  phone: null,
+  locale: null,
+  email_verified: true,
+  email_verified_at: '2026-11-28T10:00:00+00:00',
+  created_at: '2026-11-28T10:00:00+00:00',
+}
 const list = { data: [pkg], links: {}, meta: { current_page: 1, per_page: 12, total: 1, last_page: 1 } }
 
 beforeEach(() => {
@@ -116,16 +126,61 @@ describe('router', () => {
     })
     renderApp('/dashboard/orders')
     expect(await screen.findByRole('heading', { level: 1, name: 'Orders' })).toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: 'Dashboard' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Dashboard navigation' })).toBeInTheDocument()
     expect(await screen.findByText('No orders yet')).toBeInTheDocument()
+  })
+
+  it('from the dashboard "Account actions" menu, "Browse packages" reaches the public packages page', async () => {
+    mockApi({
+      '/api/v1/settings/public': { body: settings },
+      '/api/v1/packages': { body: list },
+      '/api/v1/me': { body: { data: { ...signedInUser, role: 'CUSTOMER' } } },
+      '/api/v1/account/orders': {
+        body: { data: [], links: {}, meta: { current_page: 1, per_page: 15, total: 0, last_page: 1 } },
+      },
+    })
+    const app = renderApp('/dashboard/orders')
+    await screen.findByRole('heading', { level: 1, name: 'Orders' })
+    // jsdom has no matchMedia, so the shell is in drawer mode: open the sidebar first.
+    await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Dashboard navigation' })
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Account actions' }))
+    const item = await screen.findByRole('menuitem', { name: 'Browse packages' })
+    expect(screen.queryByRole('menuitem', { name: 'Back to site' })).toBeNull()
+    await userEvent.click(item)
+    await waitFor(() => expect(app.router.state.location.pathname).toBe('/packages'))
+    expect(await screen.findByRole('link', { name: 'API Pack' })).toHaveAttribute('href', '/packages/api-pack')
+  })
+
+  it.each([
+    ['CUSTOMER', 'Dashboard', '/dashboard'],
+    ['ADMIN', 'Admin', '/admin'],
+  ])('the public header nav replaces Home with the %s landing for signed-in users', async (role, label, href) => {
+    mockApi({
+      '/api/v1/settings/public': { body: settings },
+      '/api/v1/me': { body: { data: { ...signedInUser, role } } },
+    })
+    renderApp('/about')
+    await screen.findByRole('button', { name: 'Ann, account menu' })
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: label })).toHaveAttribute('href', href)
+    expect(within(nav).queryByRole('link', { name: 'Home' })).toBeNull()
+  })
+
+  it('the public header nav shows Home for guests', async () => {
+    mockApi({ '/api/v1/settings/public': { body: settings }, '/api/v1/me': { status: 401, body: { message: 'x' } } })
+    renderApp('/about')
+    await screen.findByRole('link', { name: 'Sign In' })
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
   })
 
   it('moves focus to main after client-side navigation', async () => {
     renderApp('/')
     await screen.findByRole('heading', { level: 1, name: 'Test Site' })
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    await userEvent.click(within(nav).getByRole('link', { name: 'About' }))
-    await screen.findByRole('heading', { level: 1, name: /^About/  })
+    await userEvent.click(within(nav).getByRole('link', { name: 'Contact' }))
+    await screen.findByRole('heading', { level: 1, name: 'Contact us' })
     await waitFor(() => expect(screen.getByRole('main')).toHaveFocus())
   })
 

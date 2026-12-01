@@ -124,7 +124,7 @@ Mobile: sort/filter selects use native `<select>` or the Modal sheet; menus (use
 ### 6. Toast (`ToastProvider`, `useToast`)
 
 API: `const toast = useToast(); toast.success(msg, opts?)`, `.error`, `.info`, `.warning`; `opts: { id?, title?, action?: {label, onClick}, duration?: number }`. Provider mounts two regions: polite `role="status" aria-live="polite"` (success/info/warning) and assertive `role="alert"` (error); regions exist in DOM from first render (empty), messages inserted later so SRs announce.
-Layout: desktop top-right below header (`top: calc(var(--header-h) + 12px)`, right 16px, width 360px). Mobile: bottom, `left/right: 12px`, `bottom: calc(12px + env(safe-area-inset-bottom) + var(--tabbar-h) when dashboard tab bar visible)`. Max 3 visible, newest closest to the anchor; extras queue.
+Layout: desktop top-right below header (`top: calc(var(--header-h) + 12px)`, right 16px, width 360px). Mobile: bottom, `left/right: 12px`, `bottom: calc(12px + env(safe-area-inset-bottom))`. Max 3 visible, newest closest to the anchor; extras queue.
 Card: glass, radius `--r-md`, 4px left bar in the semantic color, 20px icon (check-circle, alert-circle, info, alert-triangle) + text (`--fs-sm`, `--text`) + optional action (ghost sm Button) + close icon button `aria-label="Dismiss notification"`. Color is never the only signal (icon + bar + text).
 Timing: success/info 5s, warning 6s, error 8s, with action 10s. Pauses on hover, focus-within, and while tab hidden. Swipe right (desktop) / swipe down (mobile) dismisses on touch. Esc while focus is in a toast dismisses it.
 Motion: enter 200ms translateX(16px)/translateY(16px) + fade, exit 150ms fade. RM: fade only.
@@ -196,18 +196,9 @@ Desktop (>= 1024): 4 columns (Brand + blurb | Product: "IELTS Packages", "FAQ" |
 Content: all from `website_settings` (site name, blurb, links, social, contact email); social items and contact render only if set, no placeholders. Copyright "© {year} {site_name}. All rights reserved." Social links `aria-label="{Network} (opens in new tab)"`. If settings failed to load: footer shows only copyright with site name fallback "IELTS Practice" and no error UI.
 Text color `--text-muted`, links underline on hover/focus, ruler-motif divider above the bottom row (decorative SVG, `aria-hidden`).
 
-### 13. Dashboard shell (`layout/DashboardShell.tsx`)
+### 13. Dashboard shell (`layouts/DashboardLayout.tsx`)
 
-Used by `/dashboard/*` (customer) and `/admin/*` (admin variant `variant="admin"` adds a slim "Admin" Badge (warning tone) in the topbar and a 3px `--warning` top border).
-Props: `variant: 'customer'|'admin'`, `navItems: {to, label, icon, badge?}[]`, `title?`, `children` (via `<Outlet/>`).
-Regions: topbar (56px: product logo/title, user Menu, ThemeToggle), nav, `<main id="main" tabIndex={-1}>` (focused on route change), content container `--container-wide`, padding `--gutter`.
-Customer nav items: Overview, My packages, Orders, Payments, Profile. Admin: Overview, Packages, Users, Orders, Payments, Coupons, Website settings.
-Breakpoints:
-- < 640px: customer: fixed bottom tab bar (`--tabbar-h` 56px + safe-area, 5 items, icon 22px + label 11px min... use label `--fs-xs` 12px, active item `--primary` + 3px top indicator, `aria-current="page"`, glass NOT used: solid `--surface` + top border). Content bottom padding = tab bar height + 16px. Admin: hamburger in topbar opens left drawer (modal, 280px, same focus rules as MobileMenu, items 48px).
-- 640-1279px: icon rail `--rail-w` 72px fixed left; icons 24px, label via accessible name and a tooltip on hover/focus (appears after 300ms; also shown on focus); active item has `--accent-soft` bg pill + `aria-current`. Content margin-left rail width. iPad landscape (1024-1279) uses the rail.
-- >= 1280px: full sidebar `--sidebar-w` 248px: logo, nav items with icon + label (44px rows), bottom: user card (avatar, name, email truncated, "Log out"). Sticky, `100dvh`, own scroll.
-Sidebar surface: `--surface`, right border `--border`; item hover `--bg-subtle`; active `--accent-soft` + `--accent-text` text and 3px left indicator.
-Optional collapse toggle at >= 1280 ("Collapse sidebar"/"Expand sidebar", `aria-expanded`), persisted `localStorage['sidebar']` (`full|rail`); default full.
+Superseded by the 3-column signed-in shell: see "Signed-in app shell (3-column)" in `README.md` (sidebar `--sidebar-w` 264px, right rail `--aside-w` 320px, no topbar, no bottom tab bar, drawer below 1024px). Used by `/dashboard/*` and `/admin/*` (admin keeps a 3px `--warning` top accent).
 Landmarks: `<nav aria-label="Dashboard">` (bottom bar and rail/sidebar are the same nav, rendered once, restyled by CSS to avoid duplicate landmarks).
 States: auth loading shows full-page skeleton (never flash login); 403 renders ErrorState 403 inside shell; page-level loading uses Skeletons in content only (shell stays).
 Motion: drawer 260ms slide, rail/sidebar collapse width 200ms (RM: instant).

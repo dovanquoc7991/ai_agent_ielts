@@ -2,16 +2,13 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api'
-import { makeUser, mockServer, renderRoutes, setXsrfCookie } from '../../test/authHelpers'
-import { cartBody, cartItem, makeCart, manualMethod, money, testMethod } from '../../test/commerceHelpers'
+import { makeUser, mockServer, setXsrfCookie } from '../../test/authHelpers'
+import { cartBody, cartItem, manualMethod, money, testMethod } from '../../test/commerceHelpers'
 import { makePackage, polyfillDialog } from '../../test/helpers'
 import { renderApp } from '../../test/renderApp'
-import { useAuth } from '../auth/authContext'
 import { resetThrottlesForTests } from '../auth/throttle'
-import { useCart } from './cartContext'
 import { CouponForm, couponErrorText } from './CouponForm'
 import { QuantityStepper } from './QuantityStepper'
-import { GUEST_CART_KEY, readGuestCart, writeGuestCart } from './guestCart'
 
 const me = { 'GET /api/v1/me': { body: { data: makeUser() } } }
 const pkgReply = (over: Record<string, unknown> = {}) => ({ body: { data: makePackage(over), related: [] } })
@@ -26,50 +23,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   window.localStorage.clear()
-})
-
-describe('guest cart storage (cart.v1)', () => {
-  it('round-trips ids and quantities only', () => {
-    writeGuestCart([{ package_id: 1, slug: 'a', quantity: 2 }])
-    const raw = JSON.parse(window.localStorage.getItem(GUEST_CART_KEY)!)
-    expect(raw.v).toBe(1)
-    expect(raw.items).toEqual([{ package_id: 1, slug: 'a', quantity: 2 }])
-    expect(JSON.stringify(raw)).not.toMatch(/price|amount|name/)
-    expect(readGuestCart()).toEqual([{ package_id: 1, slug: 'a', quantity: 2 }])
-  })
-
-  it('discards corrupt JSON, unknown versions and malformed lines silently', () => {
-    window.localStorage.setItem(GUEST_CART_KEY, '{not json')
-    expect(readGuestCart()).toEqual([])
-    window.localStorage.setItem(GUEST_CART_KEY, JSON.stringify({ v: 2, items: [{ package_id: 1, slug: 'a', quantity: 1 }] }))
-    expect(readGuestCart()).toEqual([])
-    window.localStorage.setItem(
-      GUEST_CART_KEY,
-      JSON.stringify({
-        v: 1,
-        items: [
-          { package_id: 1, slug: 'a', quantity: 0 },
-          { package_id: 'x', slug: 'b', quantity: 1 },
-          { package_id: 3, slug: 'c', quantity: 2 },
-          { package_id: 3, slug: 'c', quantity: 9 },
-        ],
-      }),
-    )
-    expect(readGuestCart()).toEqual([{ package_id: 3, slug: 'c', quantity: 2 }])
-  })
-
-  it('never throws when storage is unavailable', () => {
-    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('denied')
-    })
-    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('full')
-    })
-    expect(readGuestCart()).toEqual([])
-    expect(() => writeGuestCart([{ package_id: 1, slug: 'a', quantity: 1 }])).not.toThrow()
-    get.mockRestore()
-    set.mockRestore()
-  })
 })
 
 describe('QuantityStepper', () => {
@@ -140,9 +93,9 @@ describe('CouponForm states', () => {
     expect(onApply).toHaveBeenCalledTimes(1)
   })
 
-  it('shows the applied chip with a labelled Remove, and the guest hint instead of the field', async () => {
+  it('shows the applied chip with a labelled Remove', async () => {
     const onRemove = vi.fn().mockResolvedValue(undefined)
-    const { rerender } = render(
+    render(
       <CouponForm
         coupon={{ code: 'SAVE10', label: '10% off', discount_type: 'PERCENT', discount_value: 10 }}
         discount={money(1180)}
@@ -154,71 +107,45 @@ describe('CouponForm states', () => {
     expect(screen.getByText('10% off')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Remove coupon SAVE10' }))
     expect(onRemove).toHaveBeenCalled()
-    rerender(<CouponForm guest coupon={null} onApply={vi.fn()} onRemove={vi.fn()} />)
-    expect(screen.getByText('Log in at checkout to use a coupon code.')).toBeInTheDocument()
-    expect(screen.queryByLabelText('Coupon code')).toBeNull()
   })
 })
 
-describe('guest cart page', () => {
-  it('lists lines from live package data, shows the stepper only when max_quantity > 1, and hints at login for coupons', async () => {
-    writeGuestCart([
-      { package_id: 1, slug: 'api-pack', quantity: 2 },
-      { package_id: 2, slug: 'monthly', quantity: 1 },
-    ])
-    mockServer({
-      'GET /api/v1/packages/api-pack': pkgReply({ max_quantity_per_order: 5 }),
-      'GET /api/v1/packages/monthly': pkgReply({ id: 2, slug: 'monthly', name: 'Monthly Plan', type: 'MONTHLY', max_quantity_per_order: null }),
-      'GET /api/v1/payment-methods': { body: { data: [manualMethod] } },
-    })
-    renderApp('/cart')
-    expect(await screen.findByRole('link', { name: 'API Pack' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Monthly Plan' })).toBeInTheDocument()
-    // Quantity packages get a stepper; subscriptions only show the fixed quantity.
-    expect(screen.getAllByRole('group', { name: /Quantity for/ })).toHaveLength(1)
-    expect(screen.getByText('Quantity: 1')).toBeInTheDocument()
-    expect(screen.getByText('Log in at checkout to use a coupon code.')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Cart (3 items)')
-    const checkout = screen.getAllByRole('link', { name: 'Checkout' })[0]
-    expect(checkout).toHaveAttribute('href', '/login?next=%2Fcheckout')
-  })
-
-  it('removes a line and offers Undo that restores the quantity', async () => {
-    const user = userEvent.setup()
-    writeGuestCart([{ package_id: 1, slug: 'api-pack', quantity: 3 }])
-    mockServer({ 'GET /api/v1/packages/api-pack': pkgReply({ max_quantity_per_order: 5 }) })
-    renderApp('/cart')
-    await user.click(await screen.findByRole('button', { name: 'Remove API Pack from cart' }))
-    expect(await screen.findByText('Your cart is empty')).toBeInTheDocument()
-    expect(readGuestCart()).toEqual([])
-    await user.click(await screen.findByRole('button', { name: 'Undo' }))
-    await waitFor(() => expect(readGuestCart()).toEqual([{ package_id: 1, slug: 'api-pack', quantity: 3 }]))
-  })
-
-  it('Buy now as a guest keeps the cart and goes to /login?next=%2Fcheckout', async () => {
+describe('Buy now', () => {
+  it('as a guest goes to /login with next=/checkout?package=<slug> and stores nothing locally', async () => {
     const user = userEvent.setup()
     mockServer({ 'GET /api/v1/packages/api-pack': pkgReply() })
     const { router } = renderApp('/packages/api-pack')
     const aside = await screen.findByRole('complementary', { name: 'Price and purchase' })
+    expect(within(aside).queryByRole('button', { name: 'Add to cart' })).toBeNull()
     await user.click(within(aside).getByRole('button', { name: 'Buy now' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
-    expect(router.state.location.search).toBe('?next=%2Fcheckout')
-    expect(readGuestCart()).toEqual([{ package_id: 1, slug: 'api-pack', quantity: 1 }])
+    expect(router.state.location.search).toBe('?next=%2Fcheckout%3Fpackage%3Dapi-pack')
+    expect(window.localStorage.getItem('cart.v1')).toBeNull()
   })
 
-  it('Add to cart increments quantity packages up to the max, and is a no-op for max 1', async () => {
+  it('signed in goes straight to /checkout?package=<slug>', async () => {
     const user = userEvent.setup()
-    mockServer({ 'GET /api/v1/packages/api-pack': pkgReply({ max_quantity_per_order: 2 }) })
-    renderApp('/packages/api-pack')
+    mockServer({
+      ...me,
+      'GET /api/v1/packages/api-pack': pkgReply(),
+      'DELETE /api/v1/cart': cartBody({ items: [] }),
+      'POST /api/v1/cart/items': cartBody(),
+      'GET /api/v1/payment-methods': { body: { data: [manualMethod] } },
+    })
+    const { router } = renderApp('/packages/api-pack')
     const aside = await screen.findByRole('complementary', { name: 'Price and purchase' })
-    await user.click(within(aside).getByRole('button', { name: 'Add to cart' }))
-    await waitFor(() => expect(readGuestCart()[0]?.quantity).toBe(1))
-    // The panel now offers "In cart"; the stored cart is clamped by max when written by older tabs.
-    expect(await within(aside).findByRole('button', { name: 'In cart' })).toBeDisabled()
+    await user.click(within(aside).getByRole('button', { name: 'Buy now' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/checkout'))
+  })
+
+  it('/cart redirects to the package catalog', async () => {
+    mockServer({})
+    const { router } = renderApp('/cart')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/packages'))
   })
 })
 
-describe('server cart', () => {
+describe('server cart on checkout', () => {
   it('shows totals exactly as the server returned them (never recomputed)', async () => {
     mockServer({
       ...me,
@@ -230,13 +157,14 @@ describe('server cart', () => {
       }),
       'GET /api/v1/payment-methods': { body: { data: [manualMethod] } },
     })
-    renderApp('/cart')
+    renderApp('/checkout')
     const summary = await screen.findByRole('region', { name: 'Order summary' })
     expect(within(summary).getByText('$777.77')).toBeInTheDocument()
-    expect(within(summary).getByText('$118.00')).toBeInTheDocument()
+    // Subtotal (and the line total) from the server.
+    expect(within(summary).getAllByText('$118.00').length).toBeGreaterThan(0)
     expect(within(summary).getByText(/Discount \(SAVE10\)/)).toBeInTheDocument()
     expect(within(summary).getByText('-$11.80')).toBeInTheDocument()
-    expect(screen.getByText('You pay by bank transfer. Access activates after your payment is confirmed.')).toBeInTheDocument()
+    expect(screen.getByText("You won't be charged online. You pay by bank transfer after this step.")).toBeInTheDocument()
     // The aria-live totals region exists from first render.
     expect(screen.getByTestId('totals-live')).toHaveAttribute('aria-live', 'polite')
   })
@@ -247,10 +175,10 @@ describe('server cart', () => {
       'GET /api/v1/cart': cartBody({ items: [cartItem({ quantity: 1, max_quantity: 1, line_total: money(5900) })] }),
       'GET /api/v1/payment-methods': { body: { data: [manualMethod] } },
     })
-    renderApp('/cart')
-    await screen.findByRole('link', { name: 'API Pack' })
+    renderApp('/checkout')
+    await screen.findByText('API Pack')
     expect(screen.queryByRole('group', { name: /Quantity for/ })).toBeNull()
-    expect(screen.getByText('Quantity: 1')).toBeInTheDocument()
+    expect(screen.getByText('x1')).toBeInTheDocument()
   })
 
   it('PATCHes the clamped quantity and replaces the cart with the server response', async () => {
@@ -265,7 +193,7 @@ describe('server cart', () => {
       }),
       'GET /api/v1/payment-methods': { body: { data: [manualMethod] } },
     })
-    renderApp('/cart')
+    renderApp('/checkout')
     await user.click(await screen.findByRole('button', { name: 'Increase quantity' }))
     const summary = screen.getByRole('region', { name: 'Order summary' })
     await waitFor(() => expect(within(summary).getAllByText('$177.00').length).toBeGreaterThan(0))
@@ -273,7 +201,7 @@ describe('server cart', () => {
     expect(patch?.body).toEqual({ quantity: 3 })
   })
 
-  it('applies a coupon through the server and toasts when it is later removed', async () => {
+  it('applies a coupon through the server and shows its error inline', async () => {
     const user = userEvent.setup()
     mockServer({
       ...me,
@@ -284,8 +212,8 @@ describe('server cart', () => {
       }),
       'GET /api/v1/payment-methods': { body: { data: [manualMethod] } },
     })
-    renderApp('/cart')
-    await user.type(await screen.findByLabelText('Coupon code'), 'nope')
+    renderApp('/checkout')
+    await user.type(await screen.findByRole('textbox', { name: 'Coupon code' }), 'nope')
     await user.click(screen.getByRole('button', { name: 'Apply' }))
     expect((await screen.findAllByText("This code isn't valid or has expired.")).length).toBeGreaterThan(0)
   })
@@ -296,181 +224,26 @@ describe('server cart', () => {
       'GET /api/v1/cart': cartBody(),
       'GET /api/v1/payment-methods': { body: { data: [manualMethod, testMethod] } },
     })
-    renderApp('/cart')
+    renderApp('/checkout')
     expect(await screen.findByText('No real payment is taken in test mode.')).toBeInTheDocument()
   })
 
-  it('blocks Checkout and explains why when a line is unavailable', async () => {
-    mockServer({
+  it('blocks Place order and explains why when a line is unavailable', async () => {
+    const user = userEvent.setup()
+    const server = mockServer({
       ...me,
       'GET /api/v1/cart': cartBody({ items: [cartItem({ available: false })], has_unavailable_items: true }),
       'GET /api/v1/payment-methods': { body: { data: [manualMethod] } },
     })
-    renderApp('/cart')
-    expect((await screen.findAllByText('This package is no longer available. Remove it to continue.')).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: 'Checkout' })[0]).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByText('Remove unavailable items to continue.')).toBeInTheDocument()
-  })
-})
-
-describe('merge at login', () => {
-  it('posts the guest cart once, clears cart.v1, and toasts adjusted and dropped items', async () => {
-    writeGuestCart([
-      { package_id: 1, slug: 'api-pack', quantity: 9 },
-      { package_id: 2, slug: 'gone', quantity: 1 },
-    ])
-    const server = mockServer({
-      ...me,
-      'GET /api/v1/cart': cartBody(),
-      'POST /api/v1/cart/merge': {
-        body: {
-          data: makeCart(),
-          adjusted: [{ package_id: 1, name: 'API Pack', requested: 9, applied: 5, max: 5 }],
-          dropped: [{ package_id: 2, slug: 'gone', reason: 'unavailable' }],
-        },
-      },
-      'GET /api/v1/payment-methods': { body: { data: [manualMethod] } },
-    })
-    renderApp('/cart')
-    expect(await screen.findByText('Your cart was saved to your account.')).toBeInTheDocument()
-    expect(await screen.findByText(/API Pack was reduced to 5 \(the most you can order\)\./)).toBeInTheDocument()
-    expect(screen.getByText(/gone is no longer available and was removed\./)).toBeInTheDocument()
-    expect(readGuestCart()).toEqual([])
-    const merges = server.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/cart/merge')
-    expect(merges).toHaveLength(1)
-    expect(merges[0].body).toEqual({
-      items: [
-        { package_id: 1, quantity: 9 },
-        { package_id: 2, quantity: 1 },
-      ],
-    })
-  })
-
-  it('keeps cart.v1 when the merge fails, so a later retry can run (the merge is idempotent)', async () => {
-    writeGuestCart([{ package_id: 1, slug: 'api-pack', quantity: 1 }])
-    mockServer({
-      ...me,
-      'GET /api/v1/cart': cartBody(),
-      'POST /api/v1/cart/merge': { status: 500, body: { message: 'x', code: 'server_error' } },
-      'GET /api/v1/payment-methods': { body: { data: [manualMethod] } },
-    })
-    renderApp('/cart')
-    expect(await screen.findByText("We couldn't save your cart to your account. We'll try again.")).toBeInTheDocument()
-    expect(readGuestCart()).toHaveLength(1)
-  })
-
-  it('after a merge failure /cart shows the error alert with Try again, not the "still being added" note', async () => {
-    const user = userEvent.setup()
-    writeGuestCart([{ package_id: 1, slug: 'api-pack', quantity: 1 }])
-    const server = mockServer({
-      ...me,
-      'GET /api/v1/cart': cartBody(),
-      'POST /api/v1/cart/merge': { status: 500, body: { message: 'x', code: 'server_error' } },
-      'GET /api/v1/payment-methods': { body: { data: [manualMethod] } },
-    })
-    renderApp('/cart')
-    expect(await screen.findByText("We couldn't add the items from before you logged in")).toBeInTheDocument()
-    expect(screen.queryByText('Items from before you logged in are still being added.')).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Try again' }))
-    await waitFor(() => expect(server.count('POST', '/api/v1/cart/merge')).toBe(2))
-  })
-
-  it('Discard these items on /cart removes cart.v1 and clears the failure', async () => {
-    const user = userEvent.setup()
-    writeGuestCart([{ package_id: 1, slug: 'api-pack', quantity: 1 }])
-    const server = mockServer({
-      ...me,
-      'GET /api/v1/cart': cartBody(),
-      'POST /api/v1/cart/merge': { status: 500, body: { message: 'x', code: 'server_error' } },
-      'GET /api/v1/payment-methods': { body: { data: [manualMethod] } },
-    })
-    renderApp('/cart')
-    expect(await screen.findByText("We couldn't add the items from before you logged in")).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Discard these items' }))
-    await waitFor(() => expect(screen.queryByText("We couldn't add the items from before you logged in")).toBeNull())
-    expect(window.localStorage.getItem(GUEST_CART_KEY)).toBeNull()
-    expect(server.count('POST', '/api/v1/cart/merge')).toBe(1)
-  })
-
-  it('a merge failure does not survive logout: logging back in with an empty guest cart is not gated', async () => {
-    const user = userEvent.setup()
-    writeGuestCart([{ package_id: 1, slug: 'api-pack', quantity: 1 }])
-    const server = mockServer({
-      'GET /api/v1/auth/session': { body: { data: makeUser() } },
-      'GET /api/v1/cart': cartBody(),
-      'POST /api/v1/cart/merge': { status: 500, body: { message: 'x', code: 'server_error' } },
-      'POST /api/v1/auth/logout': { status: 204 },
-      'POST /api/v1/auth/login': { body: { data: makeUser() } },
-    })
-    function Probe() {
-      const { status, login, logout } = useAuth()
-      const cart = useCart()
-      return (
-        <>
-          <p>auth:{status}</p>
-          <p>{cart.mergePending ? 'gated' : 'open'}</p>
-          <button type="button" onClick={() => void logout()}>
-            logout
-          </button>
-          <button type="button" onClick={() => void login({ email: 'ann@example.test', password: 'secret-pass-1' })}>
-            login
-          </button>
-        </>
-      )
-    }
-    renderRoutes([{ path: 'probe', element: <Probe /> }], '/probe')
-    await waitFor(() => expect(server.count('POST', '/api/v1/cart/merge')).toBe(1))
-    expect(await screen.findByText('gated')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'logout' }))
-    expect(await screen.findByText('auth:guest')).toBeInTheDocument()
-    // The guest empties the cart before logging back in.
-    writeGuestCart([])
-    await user.click(screen.getByRole('button', { name: 'login' }))
-    expect(await screen.findByText('auth:authenticated')).toBeInTheDocument()
-    expect(await screen.findByText('open')).toBeInTheDocument()
-    expect(server.count('POST', '/api/v1/cart/merge')).toBe(1)
-  })
-})
-
-describe('remove with Undo: each toast restores its own line (F4)', () => {
-  it('remove A, remove B, Undo on A restores A (not B); Undo on B still restores B', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    try {
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-      writeGuestCart([
-        { package_id: 1, slug: 'api-pack', quantity: 3 },
-        { package_id: 2, slug: 'monthly', quantity: 1 },
-      ])
-      mockServer({
-        'GET /api/v1/packages/api-pack': pkgReply({ max_quantity_per_order: 5 }),
-        'GET /api/v1/packages/monthly': pkgReply({ id: 2, slug: 'monthly', name: 'Monthly Plan', type: 'MONTHLY', max_quantity_per_order: null }),
-      })
-      renderApp('/cart')
-      await user.click(await screen.findByRole('button', { name: 'Remove API Pack from cart' }))
-      await user.click(await screen.findByRole('button', { name: 'Remove Monthly Plan from cart' }))
-      expect(await screen.findByText('Your cart is empty')).toBeInTheDocument()
-
-      const toastFor = (text: string) => screen.getByText(text).closest('.toast') as HTMLElement
-      const undoA = within(toastFor('API Pack removed from cart.')).getByRole('button', { name: 'Undo' })
-      const undoB = within(toastFor('Monthly Plan removed from cart.')).getByRole('button', { name: 'Undo' })
-
-      await user.click(undoA)
-      await waitFor(() => expect(readGuestCart()).toEqual([{ package_id: 1, slug: 'api-pack', quantity: 3 }]))
-
-      await user.click(undoB)
-      await waitFor(() =>
-        expect(readGuestCart()).toEqual(
-          expect.arrayContaining([
-            { package_id: 1, slug: 'api-pack', quantity: 3 },
-            { package_id: 2, slug: 'monthly', quantity: 1 },
-          ]),
-        ),
-      )
-      expect(readGuestCart()).toHaveLength(2)
-    } finally {
-      vi.useRealTimers()
-    }
+    renderApp('/checkout')
+    expect(await screen.findByText('This package is no longer available. Choose another package to continue.')).toBeInTheDocument()
+    // Unavailable lines get no stepper.
+    expect(screen.queryByRole('group', { name: /Quantity for/ })).toBeNull()
+    const btn = await screen.findByRole('button', { name: /^Place order/ })
+    expect(btn).toHaveAttribute('aria-disabled', 'true')
+    await user.click(screen.getByRole('checkbox', { name: /I agree/ }))
+    await user.click(btn)
+    expect(server.count('POST', '/api/v1/checkout')).toBe(0)
   })
 })
 

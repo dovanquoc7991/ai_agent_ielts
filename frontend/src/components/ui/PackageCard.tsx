@@ -14,22 +14,17 @@ import './card.css'
 export interface PackageCardProps {
   /** Package in the API shape (docs/api-contract.md). Related items work too. */
   pkg: ApiPackage
-  /** False until the cart exists: the only action is "View details". */
+  /** False hides Buy now: the only action is "View details". */
   purchaseEnabled?: boolean
   /** Compact trims padding and shows at most 3 features (use below 640px). */
   density?: 'comfortable' | 'compact'
   /** Forces the recommended look even when the data is not featured. */
   highlight?: boolean
-  inCart?: boolean
   loading?: boolean
-  /** Which purchase request is in flight (the other button is aria-disabled). */
-  pending?: 'add' | 'buy' | null
   /** Only used when purchaseEnabled. */
-  onAddToCart?: (pkg: ApiPackage) => void
   onBuyNow?: (pkg: ApiPackage) => void
   /** Detail route for a package. Defaults to /packages/{slug}. */
   detailHref?: (pkg: ApiPackage) => string
-  cartHref?: string
 }
 
 const MAX_FEATURES = 4
@@ -40,13 +35,9 @@ export function PackageCard({
   purchaseEnabled = false,
   density = 'comfortable',
   highlight,
-  inCart,
   loading,
-  pending = null,
-  onAddToCart,
   onBuyNow,
   detailHref = (p) => `/packages/${p.slug}`,
-  cartHref = '/cart',
 }: PackageCardProps) {
   const nameId = useId()
   if (loading) {
@@ -124,34 +115,9 @@ export function PackageCard({
       <div className="pkg__actions">
         {purchaseEnabled ? (
           <>
-            <Button
-              fullWidth
-              loading={pending === 'buy'}
-              aria-disabled={pending === 'add' || undefined}
-              onClick={() => (pending ? undefined : onBuyNow?.(pkg))}
-            >
+            <Button fullWidth aria-describedby={nameId} onClick={() => onBuyNow?.(pkg)}>
               Buy now
             </Button>
-            {inCart ? (
-              <>
-                <Button variant="secondary" fullWidth disabled leftIcon={<Check size={16} />}>
-                  In cart
-                </Button>
-                <Link className="pkg__link" to={cartHref}>
-                  Go to cart
-                </Link>
-              </>
-            ) : (
-              <Button
-                variant="secondary"
-                fullWidth
-                loading={pending === 'add'}
-                aria-disabled={pending === 'buy' || undefined}
-                onClick={() => (pending ? undefined : onAddToCart?.(pkg))}
-              >
-                Add to cart
-              </Button>
-            )}
             <Link className="pkg__link" to={href}>
               View details
             </Link>

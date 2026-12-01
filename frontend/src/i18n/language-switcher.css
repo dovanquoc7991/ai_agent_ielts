@@ -1,0 +1,50 @@
+.langsw {
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  flex: none;
+  /* Flag and code share one box: both centred on the same line height. */
+  line-height: 1;
+}
+/* Same height as the theme button: 36px, 44px on touch screens. */
+@media (pointer: coarse) {
+  .langsw.btn {
+    --btn-h: var(--control-h-md);
+  }
+}
+.langsw .btn__label,
+.langsw .btn__icon {
+  display: inline-flex;
+  align-items: center;
+}
+.langsw__chevron {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.langsw[aria-expanded='true'] .langsw__chevron {
+  transform: rotate(180deg);
+}
+.langsw__code {
+  display: block;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+/* Inline flags (Flag.tsx): circular, sized to the surrounding text. The SVG clips itself to a circle. */
+.flag {
+  display: block;
+  flex: none;
+  width: 1.125em;
+  height: 1.125em;
+  border-radius: 50%;
+}
+.flag__ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 22%, transparent);
+  stroke-width: 1px;
+}
+.langsw .flag {
+  font-size: var(--fs-sm);
+}
+.menu__icon .flag {
+  font-size: var(--fs-body);
+}

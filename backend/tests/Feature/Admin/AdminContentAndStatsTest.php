@@ -69,18 +69,18 @@ class AdminContentAndStatsTest extends AdminTestCase
     public function test_contact_messages_list_show_and_mark_handled(): void
     {
         $url = '/api/v1/admin/contact-messages';
-        $m1 = ContactMessage::factory()->create(['name' => 'Zed Reader', 'email' => 'zed@example.test', 'subject' => 'Refund question']);
+        $m1 = ContactMessage::factory()->create(['name' => 'Zed Reader', 'email' => 'zed@example.test', 'subject' => 'Refund question', 'phone' => '+84 912 345 678']);
         ContactMessage::factory()->create(['status' => 'REPLIED']);
         ContactMessage::factory()->create(['status' => 'SPAM']);
         $this->asAdmin();
 
         $this->getJson($url)->assertOk()->assertJsonPath('meta.total', 3);
-        $this->getJson("$url?status=NEW")->assertJsonCount(1, 'data')->assertJsonPath('data.0.handled', false);
+        $this->getJson("$url?status=NEW")->assertJsonCount(1, 'data')->assertJsonPath('data.0.handled', false)->assertJsonPath('data.0.phone', '+84 912 345 678');
         $this->getJson("$url?q=zed@")->assertJsonCount(1, 'data');
         $this->getJson("$url?q=Refund")->assertJsonCount(1, 'data');
         $this->getJson("$url?per_page=2")->assertJsonCount(2, 'data');
         $this->getJson("$url?status=DONE")->assertStatus(422);
-        $this->getJson("$url/{$m1->id}")->assertOk()->assertJsonPath('data.email', 'zed@example.test')->assertJsonPath('data.status', 'NEW');
+        $this->getJson("$url/{$m1->id}")->assertOk()->assertJsonPath('data.email', 'zed@example.test')->assertJsonPath('data.phone', '+84 912 345 678')->assertJsonPath('data.status', 'NEW');
 
         $this->patchJson("$url/{$m1->id}", ['status' => 'REPLIED'])->assertOk()->assertJsonPath('data.status', 'REPLIED')->assertJsonPath('data.handled', true);
         $log = $this->audit('contact_message.status_changed', $m1->id);

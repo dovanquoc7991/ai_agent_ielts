@@ -3,6 +3,7 @@ import { render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router'
 import { ToastProvider } from '../components/ui'
 import { RootLayout } from '../layouts/RootLayout'
+import { I18nProvider } from '../i18n'
 import { ThemeProvider } from '../theme'
 import { mockFetch, type MockReply } from './helpers'
 
@@ -69,11 +70,13 @@ export function renderRoutes(children: RouteObject[], path: string, client?: Que
   const router = createMemoryRouter([{ element: <RootLayout />, children }], { initialEntries: [path] })
   const utils = render(
     <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
-      </QueryClientProvider>
+      <I18nProvider>
+        <QueryClientProvider client={queryClient}>
+          <ToastProvider>
+            <RouterProvider router={router} />
+          </ToastProvider>
+        </QueryClientProvider>
+      </I18nProvider>
     </ThemeProvider>,
   )
   return { ...utils, router, queryClient }

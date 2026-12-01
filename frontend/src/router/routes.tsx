@@ -1,10 +1,10 @@
 import type { ComponentType } from 'react'
-import type { RouteObject } from 'react-router'
+import { Navigate, type RouteObject } from 'react-router'
 import { DashboardLayout } from '../layouts/DashboardLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { PublicLayout } from '../layouts/PublicLayout'
 import { RootLayout } from '../layouts/RootLayout'
-import { GuestOnly, RequireAdmin, RequireAuth } from './auth'
+import { GuestOnly, HomeRoute, RequireAdmin, RequireAuth } from './auth'
 import { RouteErrorBoundary } from './ErrorBoundaries'
 
 /** Route-level code splitting: `lazy: page(() => import('../pages/X'))` (default export). */
@@ -48,10 +48,14 @@ export const routes: RouteObject[] = [
           {
             errorElement: <RouteErrorBoundary />,
             children: [
-              { index: true, lazy: page(() => import('../pages/HomePage')) },
+              {
+                element: <HomeRoute />,
+                children: [{ index: true, lazy: page(() => import('../pages/OverviewPage')) }],
+              },
               { path: 'packages', lazy: page(() => import('../pages/PackagesPage')) },
               { path: 'packages/:slug', lazy: page(() => import('../pages/PackageDetailPage')) },
-              { path: 'cart', lazy: page(() => import('../pages/commerce/CartPage')) },
+              // The cart page was replaced by single-package Buy now: old links land on the catalog.
+              { path: 'cart', element: <Navigate to="/packages" replace /> },
               {
                 element: <RequireAuth />,
                 children: [

@@ -12,6 +12,7 @@ import {
   type TextareaHTMLAttributes,
 } from 'react'
 import { AlertCircle, Check, Eye, EyeOff, Search, X } from 'lucide-react'
+import { useT } from '../../i18n/i18nContext'
 import { cx } from './cx'
 import './fields.css'
 
@@ -135,6 +136,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
 export const PasswordField = forwardRef<HTMLInputElement, Omit<TextFieldProps, 'type' | 'rightSlot'>>(
   function PasswordField({ autoComplete = 'current-password', ...props }, ref) {
     const [shown, setShown] = useState(false)
+    const { t } = useT()
     return (
       <TextField
         ref={ref}
@@ -146,7 +148,7 @@ export const PasswordField = forwardRef<HTMLInputElement, Omit<TextFieldProps, '
             type="button"
             className="field__icon-btn"
             aria-pressed={shown}
-            aria-label={shown ? 'Hide password' : 'Show password'}
+            aria-label={shown ? t('password.hide') : t('password.show')}
             onClick={() => setShown((s) => !s)}
             onMouseDown={(e) => e.preventDefault()}
           >

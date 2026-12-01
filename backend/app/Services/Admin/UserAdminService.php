@@ -10,6 +10,7 @@ use App\Support\AuditLogger;
 use App\Support\UserSessions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class UserAdminService
 {
@@ -42,6 +43,8 @@ class UserAdminService
             $revoked = 0;
             if ($status === UserStatus::SUSPENDED) {
                 $revoked = UserSessions::revokeOthers($target, null);
+                // Also end "remember me", so a remember cookie cannot re-create a session on public routes.
+                $target->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
             }
 
             AuditLogger::recordFor(

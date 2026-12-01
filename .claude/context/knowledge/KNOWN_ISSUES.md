@@ -17,7 +17,7 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
 - **Severity:** High (deployment)
 - **Discovered:** 2026-11-28
 - **Affected Area:** `backend/config/session.php`, `sanctum.php`, `cors.php`
-- **Description:** The session cookie is not `Secure` unless `SESSION_SECURE_COOKIE` is set, and the stateful and CORS defaults trust localhost origins.
+- **Description:** The session cookie (and, since 2026-12-01, the 30-day "remember me" cookie) is not `Secure` unless `SESSION_SECURE_COOKIE` is set, and the stateful and CORS defaults trust localhost origins.
 - **Impact:** Sessions can be exposed, or login fails in production if the environment is incomplete.
 - **Root Cause:** Development-oriented defaults.
 - **Resolution:** Production environment settings are listed in `docs/qa/security-review.md` SEC-01 and `docs/operations/RUNBOOK.md`.
@@ -112,7 +112,7 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
 - **Description:**
   - TypeScript `strict` is not enabled in `frontend/tsconfig.app.json`.
   - Dead files: `src/App.css`, `src/index.css`, unused assets.
-  - Unused code: `RequireVerified` and `FEATURES.accountArea`.
+  - Unused code: `RequireVerified` (`FEATURES.accountArea` was removed from `features/constants.ts`).
   - Admin has a second UI kit (`features/admin/ui.tsx`).
   - Breakpoint outliers (768/1023px).
   - `robots.txt` does not disallow `/admin`, `/cart` or `/checkout`.
@@ -163,12 +163,31 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
 - **Description:**
   - **Deployment headers** are not set on whatever serves `frontend/dist/` (same as SEC-04 and SEC-11): CSP, `frame-ancestors`, Referrer-Policy, HSTS, nosniff. A CSP needs the hash of the inline theme script in `index.html`.
   - **Reset and verify tokens** stay in the URL and in browser history. Remove them from the URL after reading.
-  - **Guest cart:** `cart.v1` is not cleared on logout, so on a shared device the next person to log in gets the previous guest's items merged in. This is a product decision.
-  - **"Discard these items"** deletes the guest cart with no confirmation step. Needs product/UX confirmation.
+  - The guest-cart items (logout, discard confirmation, merge) are moot: the guest cart was removed on 2026-11-29 (DEC-009).
   - **FAQ reorder** is limited by the backend to 200 ids per scope.
   - **`robots.txt`** does not list `/reset-password` or `/verify-email`.
   - **`npm audit`** is not run in CI.
+  - **Cart merge (Low, from the final re-review):**
+    - When the cart is empty, `runMerge` lifts the gate but keeps stale in-memory guest items.
+    - Logout then login while a merge is still in flight can skip the merge with no message.
+    - Focus is lost when the merge alert unmounts on "Try again".
 - **References:** `docs/qa/security-review.md`
+
+### ISSUE-015 - Overview redesign (UI-001) review: deferred items
+
+- **Status:** Open
+- **Severity:** Low
+- **Discovered:** 2026-11-30 (code review of UI-001)
+- **Affected Area:** Guest Overview page, public header.
+- **Description:**
+  - **Copy claim:** the Latest IELTS tests subtitle says "real questions" / "bộ câu hỏi thật" (user-provided wording) while the cards are static samples and the site elsewhere says "IELTS-style". Product owner to confirm or reword.
+  - **Sample data:** `features/home/latestTestsConfig.ts` cards (periods "November/October 2026", question counts, minutes) are placeholders and will go stale; the "Explore the test library" button is Coming soon until the library ships.
+  - **CTA fade-in:** hero CTAs are at opacity 0 for up to ~1.8s after a slide change while still focusable, so a Tab in that window lands on an invisible button and focus ring.
+  - **Header fit:** 1024px Vietnamese header fits by estimate (~940 of ~960px); no e2e overflow check at 1024px (guest and signed in) or 320px; a wide admin logo or long account name relies on logo shrinking.
+  - **Intro fallback copy:** without `hero_title` / `site_name` settings the intro overline equals the fallback title.
+  - **Logo contrast:** a dark admin-uploaded logo would be hard to see on the navy header.
+  - **Pre-existing:** the hero backdrop drift (`hslider-drift`) still loops indefinitely (reduced-motion users excluded).
+- **References:** `docs/design-system/README.md`, `.claude/context/execution/PROGRESS.md` (2026-11-30)
 
 ## Resolved Issues
 
@@ -223,3 +242,38 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
 - Update issue status when its state changes.
 - Remove or archive stale information only when its disposition
   is clear.
+
+### ISSUE-016 - Turnstile keys and site phone not configured yet
+
+- **Status:** Open
+- **Severity:** Medium (before production)
+- **Discovered:** 2026-11-30
+- **Description:** The contact forms use Cloudflare Turnstile (ADR-011). Until `TURNSTILE_SECRET_KEY` (backend) and `VITE_TURNSTILE_SITE_KEY` (frontend build) are set, the widget is hidden and the server does not require a token, so only the honeypot and rate limit protect the form. Production must set both (see `docs/operations/RUNBOOK.md`). The Zalo button stays hidden until a site phone is set in Admin → Settings. The privacy policy draft should mention Cloudflare Turnstile. The site phone is no longer displayed on pages (user decision 2026-11-30), but it is still readable in the Zalo button link (`zalo.me/<phone>`) and in the public settings API; the user accepted this. The Facebook/TikTok/YouTube icons (footer, overview contact card, contact page) are styled as round icons but are not links yet; wire them to the `social_*` settings (add a TikTok setting) when the URLs exist.
+
+### ISSUE-017 - Google/Facebook OAuth not configured yet
+
+- **Status:** Open
+- **Severity:** Medium (before production)
+- **Discovered:** 2026-12-01
+- **Description:** Social sign-in (ADR-012) needs OAuth apps in Google Cloud and Meta for Developers with the callback URLs registered and `GOOGLE_CLIENT_ID/SECRET`, `FACEBOOK_CLIENT_ID/SECRET` set in `backend/.env` (see `docs/operations/RUNBOOK.md`). Until then the buttons are shown but answer "This provider is not available right now", and the real round trip is untested. The privacy policy draft must mention Google and Facebook sign-in. Vietnamese social-sign-in copy needs native review.
+
+### ISSUE-018 - "Remember me" shares one token per user
+
+- **Status:** Open (accepted trade-off, pending product confirmation)
+- **Severity:** Low (UX)
+- **Discovered:** 2026-12-01
+- **Description:** Laravel keeps one `remember_token` per user. Logout, password change/reset, suspension and revoking sessions rotate it, which ends "remember me" on every device, including the device that revoked other sessions (it stays signed in only until its session expires). Email change does not rotate it.
+- **Impact:** Remembered users may be asked to sign in again sooner than 30 days after signing out elsewhere.
+- **Resolution:** Accept, or later move to per-device remember tokens if product needs it.
+
+### ISSUE-019 - Signed-in shell (UI-002): open items
+
+- **Status:** Open
+- **Severity:** Low-Medium
+- **Discovered:** 2026-12-01
+- **Description:**
+  - **Orders entry point:** removing the old customer tabs left `/dashboard/orders` without an in-shell link (Payments only via the overview's recent transactions). Product decision: add Orders/Payments/My packages to the user panel menu or to a future Settings page.
+  - **Right rail body:** empty slot; per-tab content to be designed.
+  - **Not covered:** e2e specs updated but not run; hover timing and popover positioning only checked manually; when the active tab is hidden in "More" the More button shows no active state.
+  - **Cleanup:** `nav.customer.*` and `nav.dashboardNav` i18n keys are now unused.
+- **References:** `docs/design-system/README.md`, `.claude/context/execution/PROGRESS.md` (2026-12-01 UI-002)

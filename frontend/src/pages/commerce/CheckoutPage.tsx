@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from 'react-router'
-import { checkout, isApiError, usePublicSettings, type Money } from '../../api'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { checkout, getPackage, isApiError, usePublicSettings, type Money } from '../../api'
 import { PageTransition } from '../../components/motion/PageTransition'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -14,10 +14,10 @@ import { useAuth } from '../../features/auth/authContext'
 import { ResendButton } from '../../features/auth/ResendButton'
 import { useResendVerification } from '../../features/auth/useResendVerification'
 import { CartLine } from '../../features/cart/CartLine'
-import { useCart } from '../../features/cart/cartContext'
 import { CouponForm } from '../../features/cart/CouponForm'
-import { MergeFailedAlert } from '../../features/cart/MergeFailedAlert'
 import { TotalsAnnouncer } from '../../features/cart/TotalsAnnouncer'
+import { addErrorText } from '../../features/cart/usePurchase'
+import { useCheckoutCart } from '../../features/cart/useCheckoutCart'
 import { mapCheckoutError, type CheckoutAlert } from '../../features/checkout/checkoutErrors'
 import { clearIdempotencyKey, fingerprintOf, getIdempotencyKey } from '../../features/checkout/idempotency'
 import { PaymentMethodPicker } from '../../features/checkout/PaymentMethodPicker'
@@ -32,7 +32,11 @@ import '../../features/commerce/commerce.css'
 const fmt = (m: Money) => formatMoney(m.amount, m.currency)
 
 export default function CheckoutPage() {
-  const cart = useCart()
+  const [params] = useSearchParams()
+  // Buy now lands here with ?package=<slug>: the server cart is replaced with that one package.
+  const slug = params.get('package')
+  const cart = useCheckoutCart({ enabled: !slug })
+  const { replaceWith } = cart
   const auth = useAuth()
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -48,6 +52,12 @@ export default function CheckoutPage() {
   const [lockedUntil, setLockedUntil] = useState(0)
   const [now, setNow] = useState(() => Date.now())
   const [verifiedNote, setVerifiedNote] = useState('')
+  const [prepFailure, setPrepFailure] = useState<{ slug: string; text: string; retry: boolean } | null>(null)
+  const [prepAttempt, setPrepAttempt] = useState(0)
+  const [prepDone, setPrepDone] = useState<number | null>(null)
+  const [lineErrors, setLineErrors] = useState<Record<number, string>>({})
+  const prepStarted = useRef<string | null>(null)
+  const prepRun = useRef(0)
   const lock = useRef(false)
   const alertRef = useRef<HTMLDivElement>(null)
   const termsRef = useRef<HTMLInputElement>(null)
@@ -61,11 +71,42 @@ export default function CheckoutPage() {
   const user = auth.user
   const verificationRequired = settings.data?.email_verification_required_for_checkout !== false
   const unverified = Boolean(user && !user.email_verified && verificationRequired)
-  const empty = cart.status === 'ready' && cart.lines.length === 0
-  const noMethods = cart.requiresPayment && methodsQuery.isSuccess && methods.length === 0
+  const items = cart.items
+  const requiresPayment = cart.cart?.requires_payment ?? true
+  const coupon = cart.cart?.coupon ?? null
+  const empty = cart.status === 'ready' && items.length === 0
+  const noMethods = requiresPayment && methodsQuery.isSuccess && methods.length === 0
   const locked = lockedUntil > now
-  const gated = unverified || cart.mergePending || cart.hasUnavailable || noMethods || cart.lines.some((l) => l.quantityExceeded)
-  const total = cart.total
+  const gated =
+    unverified || cart.hasUnavailable || noMethods || cart.pendingLines.size > 0 || items.some((i) => i.quantity_exceeded)
+  const total = cart.cart?.total ?? null
+  const prepError = slug && prepFailure?.slug === slug ? prepFailure : null
+
+  // Replace the cart once per slug and attempt (the ref survives StrictMode's effect re-run).
+  useEffect(() => {
+    if (!slug) return
+    const key = `${slug}#${prepAttempt}`
+    if (prepStarted.current === key) return
+    prepStarted.current = key
+    const run = ++prepRun.current
+    void (async () => {
+      try {
+        const { data: pkg } = await getPackage(slug)
+        await replaceWith(pkg.id)
+        setPrepDone(run)
+      } catch (err) {
+        const unavailable =
+          isApiError(err) && (err.status === 404 || err.status === 409 || err.reason === 'item_unavailable')
+        setPrepFailure({ slug, text: addErrorText(err), retry: !unavailable })
+      }
+    })()
+  }, [slug, prepAttempt, replaceWith])
+
+  // Then drop the param, but only if this page is still showing that run: a user who navigated away
+  // mid-request (page unmounted, or another ?package started a newer run) is not dragged back.
+  useEffect(() => {
+    if (slug && prepDone !== null && prepDone === prepRun.current) void navigate('/checkout', { replace: true })
+  }, [slug, prepDone, navigate])
 
   // Focus the form-level alert when it appears.
   useEffect(() => {
@@ -110,7 +151,7 @@ export default function CheckoutPage() {
     if (lock.current || submitting || locked) return
     if (gated || !total || empty) return
     const errs: { method?: string; terms?: string } = {}
-    if (cart.requiresPayment && !selected) errs.method = 'Select a payment method.'
+    if (requiresPayment && !selected) errs.method = 'Select a payment method.'
     if (!terms) errs.terms = 'You must accept the terms to place your order.'
     setFieldErrors(errs)
     if (errs.terms) {
@@ -122,9 +163,9 @@ export default function CheckoutPage() {
     lock.current = true
     setSubmitting(true)
     setAlert(null)
-    const chosen = cart.requiresPayment ? selected : undefined
-    const key = getIdempotencyKey(fingerprintOf(cart.lines, cart.coupon?.code, chosen))
-    const prevCouponCode = cart.coupon?.code
+    const chosen = requiresPayment ? selected : undefined
+    const key = getIdempotencyKey(fingerprintOf(items, coupon?.code, chosen))
+    const prevCouponCode = coupon?.code
     try {
       const order = await checkout(
         { payment_method: chosen, accept_terms: true, expected_total: total },
@@ -132,7 +173,7 @@ export default function CheckoutPage() {
       )
       clearIdempotencyKey()
       const zero: Money = { amount: 0, currency: total.currency }
-      cart.replaceServerCart({
+      cart.replaceCached({
         items: [],
         item_count: 0,
         currency: total.currency,
@@ -148,7 +189,8 @@ export default function CheckoutPage() {
       void navigate(`/orders/${encodeURIComponent(order.id)}/confirmation`, { replace: true, state: { placed: true } })
     } catch (err) {
       const failure = mapCheckoutError(err, { prevCouponCode, formatMoney: fmt, emailVerified: user?.email_verified })
-      if (failure.cart) cart.replaceServerCart(failure.cart)
+      if (failure.cart) cart.replaceCached(failure.cart)
+      else if (isApiError(err) && err.status === 409) void cart.refetch()
       if (failure.resetKey) clearIdempotencyKey()
       if (failure.fieldErrors) {
         setFieldErrors({ method: failure.fieldErrors.payment_method, terms: failure.fieldErrors.accept_terms })
@@ -166,12 +208,44 @@ export default function CheckoutPage() {
     }
   }
 
-  const label = cart.requiresPayment ? `Place order - ${total ? fmt(total) : '--'}` : 'Place order'
+  const onQuantity = async (id: number, quantity: number) => {
+    setLineErrors((e) => ({ ...e, [id]: '' }))
+    try {
+      await cart.setQuantity(id, quantity)
+    } catch {
+      setLineErrors((e) => ({ ...e, [id]: "We couldn't update the quantity. Try again." }))
+      void cart.refetch()
+    }
+  }
+
+  const label = requiresPayment ? `Place order - ${total ? fmt(total) : '--'}` : 'Place order'
   const selectedIsTest = methods.find((m) => m.id === selected)?.is_test ?? false
 
   let body
-  // While the guest cart is merging the server cart is incomplete: never show it (or "empty").
-  if (cart.status === 'loading' || (cart.mergePending && !cart.mergeFailed)) {
+  if (prepError) {
+    body = (
+      <Alert
+        tone="error"
+        role="alert"
+        action={
+          prepError.retry ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setPrepFailure(null)
+                setPrepAttempt((n) => n + 1)
+              }}
+            >
+              Try again
+            </Button>
+          ) : undefined
+        }
+      >
+        {prepError.text} <Link to="/packages">Browse packages</Link>
+      </Alert>
+    )
+  } else if (slug || cart.status === 'loading') {
     body = (
       <SkeletonRegion
         loading
@@ -187,13 +261,13 @@ export default function CheckoutPage() {
       </SkeletonRegion>
     )
   } else if (cart.status === 'error') {
-    body = <ErrorState variant="inline" title="We couldn't load your cart" onRetry={cart.refetch} />
+    body = <ErrorState variant="inline" title="We couldn't load your order" onRetry={() => void cart.refetch()} />
   } else if (empty) {
     body = (
       <EmptyState
-        title="Your cart is empty"
-        description="Add a package to get started."
-        action={<Button to="/packages">Explore packages</Button>}
+        title="Nothing to check out yet"
+        description="Choose a package to get started."
+        action={<Button to="/packages">Browse packages</Button>}
       />
     )
   } else {
@@ -203,8 +277,8 @@ export default function CheckoutPage() {
           <section className="csection" aria-labelledby="co-coupon">
             <h2 id="co-coupon">Coupon code</h2>
             <CouponForm
-              coupon={cart.coupon}
-              discount={cart.discount}
+              coupon={coupon}
+              discount={cart.cart?.discount}
               disabled={submitting}
               onApply={cart.applyCoupon}
               onRemove={cart.removeCoupon}
@@ -216,10 +290,10 @@ export default function CheckoutPage() {
                 <Alert tone={alert.tone} role="alert">
                   {alert.text}
                   {alert.requestId && <> Reference: {alert.requestId}</>}
-                  {alert.reviewCart && (
+                  {alert.browsePackages && (
                     <>
                       {' '}
-                      <Link to="/cart">Review cart</Link>
+                      <Link to="/packages">Browse packages</Link>
                     </>
                   )}
                   {alert.viewOrders && (
@@ -231,7 +305,7 @@ export default function CheckoutPage() {
                 </Alert>
               </div>
             )}
-            {cart.requiresPayment ? (
+            {requiresPayment ? (
               methodsQuery.isPending ? (
                 <Skeleton variant="card" height={120} />
               ) : methodsQuery.isError ? (
@@ -302,7 +376,7 @@ export default function CheckoutPage() {
                   Verify your email to place your order.
                 </p>
               )}
-              {!unverified && cart.requiresPayment && !selectedIsTest && methods.length > 0 && (
+              {!unverified && requiresPayment && !selectedIsTest && methods.length > 0 && (
                 <p className="muted">You won&apos;t be charged online. You pay by bank transfer after this step.</p>
               )}
             </section>
@@ -311,22 +385,21 @@ export default function CheckoutPage() {
         <aside className="cgrid__aside" aria-label="Order summary">
           <OrderSummary
             variant="checkout"
-            subtotal={cart.subtotal}
-            discount={cart.discount}
-            couponCode={cart.coupon?.code}
-            total={cart.total}
-            busy={submitting}
+            subtotal={cart.cart?.subtotal ?? null}
+            discount={cart.cart?.discount ?? null}
+            couponCode={coupon?.code}
+            total={total}
+            busy={submitting || cart.pendingLines.size > 0}
           >
-            <p className="muted">
-              {submitting ? (
-                'Edit cart'
-              ) : (
-                <Link to="/cart">Edit cart</Link>
-              )}
-            </p>
             <ul className="clines" aria-label="Items in this order">
-              {cart.lines.map((line) => (
-                <CartLine key={line.id} line={line} variant="checkout" />
+              {items.map((item) => (
+                <CartLine
+                  key={item.id}
+                  item={item}
+                  pending={cart.pendingLines.has(item.id)}
+                  error={lineErrors[item.id]}
+                  onQuantity={submitting ? undefined : (id, q) => void onQuantity(id, q)}
+                />
               ))}
             </ul>
           </OrderSummary>
@@ -361,11 +434,8 @@ export default function CheckoutPage() {
           {verifiedNote}
         </p>
         {hasTest && <TestModeNotice />}
-        {cart.mergeFailed && (
-          <MergeFailedAlert>Your order can be placed once your cart is saved to your account.</MergeFailedAlert>
-        )}
         {body}
-        <TotalsAnnouncer count={cart.count} total={cart.total} ready={cart.status === 'ready'} />
+        <TotalsAnnouncer count={cart.count} total={total} ready={cart.status === 'ready' && !slug} />
       </div>
     </PageTransition>
   )

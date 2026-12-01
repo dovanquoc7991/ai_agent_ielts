@@ -21,7 +21,7 @@ Backend variables live in `backend/.env` (template: `backend/.env.example`; some
 | `APP_ENV` | yes | `production` in Laravel | `local`, `production` | `production` disables the test payment provider and demo seeders. | no |
 | `APP_KEY` | yes | none | `base64:...` | Encryption key; generate with `php artisan key:generate`. Changing it logs everyone out. | yes |
 | `APP_DEBUG` | yes | `true` in the skeleton | `false` | Must be `false` in production (no stack traces to clients). | no |
-| `APP_URL` | yes | `http://localhost` | `https://api.example.com` | Base of the `public` disk URL config. | no |
+| `APP_URL` | yes | `http://localhost` | `https://api.example.com` | Base of the `public` disk URL config. Also the base of the Google/Facebook OAuth callback URL (ADR-012), so it must be the API's public origin with the same host as `VITE_API_URL`. | no |
 | `DB_CONNECTION` | yes | `mysql` | `mysql` | Database driver. MySQL 8.4 is the only supported engine (ADR-007). | no |
 | `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | yes | `127.0.0.1`, `3306`, `ielts`, `root`, empty | `db.internal`, `3306`, `ielts`, `ielts_app` | Standard Laravel connection settings. | username: yes |
 | `DB_PASSWORD` | for MySQL/PostgreSQL | none | | Database password. | yes |
@@ -35,9 +35,9 @@ Backend variables live in `backend/.env` (template: `backend/.env.example`; some
 | `SANCTUM_STATEFUL_DOMAINS` | yes | `localhost:5173,127.0.0.1:5173` (plus app host) | `www.example.com` | Hosts (with port) whose requests use cookie sessions. Without a match, login returns 403. | no |
 | `CORS_ALLOWED_ORIGINS` | yes | `http://localhost:5173,http://127.0.0.1:5173` | `https://www.example.com` | Comma-separated exact origins. Never a wildcard (credentials are allowed). | no |
 | `SESSION_DRIVER` | yes | `database` | `database` | Must stay `database` (session list and revoke, revoke on suspend use the `sessions` table). | no |
-| `SESSION_SECURE_COOKIE` | yes in production | unset | `true` | Send the session cookie only over HTTPS. | no |
+| `SESSION_SECURE_COOKIE` | yes in production | unset | `true` | Send the session cookie only over HTTPS. Must be `true` in production (the session also carries the Google/Facebook sign-in `state`). | no |
 | `SESSION_DOMAIN` | when API and SPA are on different subdomains | unset | `.example.com` | Cookie domain for the shared registrable domain. | no |
-| `SESSION_SAME_SITE` | no | `lax` | `lax` | Cookie SameSite policy. | no |
+| `SESSION_SAME_SITE` | no | `lax` | `lax` | Cookie SameSite policy. Must stay `lax`: `strict` drops the cookie on the provider's redirect back and every Google/Facebook sign-in fails with `social_error=failed`; `none` weakens CSRF protection. | no |
 | `SESSION_LIFETIME` | no | `120` | `120` | Session lifetime in minutes. | no |
 
 ### Backend: mail and queue
@@ -70,12 +70,42 @@ Backend variables live in `backend/.env` (template: `backend/.env.example`; some
 | `PAYMENTS_WEBHOOK_TOLERANCE` | no | `300` | `300` | Allowed clock skew (seconds) for `X-Webhook-Timestamp`. | no |
 | `LOGO_MAX_KB` | no | `2048` | `2048` | Maximum logo upload size in KB. | no |
 
+### Backend: contact form robot check (ADR-011)
+
+| Name | Required | Default | Example | Purpose | Secret |
+|---|---|---|---|---|---|
+| `TURNSTILE_SECRET_KEY` | yes in production | unset | from the Cloudflare Turnstile dashboard | Server-side secret used to verify `turnstile_token` on `POST /api/v1/contact`. Unset means no token is required (local development and automated tests only). Fail closed: if Cloudflare is unreachable, contact messages are rejected with 422. | yes |
+| `TURNSTILE_SITE_KEY` | no (reference) | unset | from the same Turnstile widget | Public site key, read into `services.turnstile.site_key` for reference. The frontend uses `VITE_TURNSTILE_SITE_KEY`; set both to the same value. | no (public) |
+
+Development: use Cloudflare's published test keys, never real keys. Always-pass pair: site key `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`. The always-fail secret `2x0000000000000000000000000000000AA` exercises the 422 path. To develop without the widget at all, leave both unset on both sides.
+
+### Backend: Google and Facebook sign-in (ADR-012)
+
+| Name | Required | Default | Example | Purpose | Secret |
+|---|---|---|---|---|---|
+| `GOOGLE_CLIENT_ID` | no (feature off when unset) | unset | `1234-abc.apps.googleusercontent.com` | OAuth client id of the Google Cloud "Web application" client. | no |
+| `GOOGLE_CLIENT_SECRET` | with `GOOGLE_CLIENT_ID` | unset | from Google Cloud | OAuth client secret. | yes |
+| `FACEBOOK_CLIENT_ID` | no (feature off when unset) | unset | Meta App ID | Facebook Login app id. | no |
+| `FACEBOOK_CLIENT_SECRET` | with `FACEBOOK_CLIENT_ID` | unset | Meta App Secret | Facebook Login app secret. | yes |
+
+A provider is enabled only when BOTH its id and secret are set; otherwise its button is hidden (`social_providers` in `GET /api/v1/settings/public`) and its routes redirect to `/login?social_error=unavailable`. After changing them run `php artisan config:clear` (or re-cache). The OAuth callback (redirect URI) is built by the code as the absolute `{APP_URL}/api/v1/auth/{provider}/callback` (trailing `/` of `APP_URL` removed; never taken from the request `Host` header), so `APP_URL` must be exactly the API's public origin and that exact URI must be registered at the provider.
+
+Setup:
+- **Google** (Google Cloud Console > APIs & Services > Credentials > Create OAuth client ID > Web application). Configure the OAuth consent screen (app name, support email, privacy policy URL; scopes `openid`, `email`, `profile`). Authorised redirect URIs: development `http://127.0.0.1:8000/api/v1/auth/google/callback` (or `http://localhost:8000/...`, whichever host `APP_URL` and `VITE_API_URL` use), production `https://<api host>/api/v1/auth/google/callback`. Publish the consent screen (or add test users) before real users can sign in.
+- **Facebook** (Meta for Developers > Create app > add the "Facebook Login" product). Valid OAuth Redirect URIs: development `http://127.0.0.1:8000/api/v1/auth/facebook/callback` (Facebook accepts `http` only for localhost-style development), production `https://<api host>/api/v1/auth/facebook/callback`. The app requests ONLY the `email` permission (default for Facebook Login; no App Review needed for it). Fill in the privacy policy URL and switch the app to Live mode for real users. Facebook accounts without a confirmed email return no email and are refused (`social_error=no_email`).
+- The callback reads the Socialite `state` from the web session, so the API session cookie must survive the provider's redirect: keep `SESSION_SAME_SITE=lax` (not `strict`), and use the same host in `APP_URL`, `VITE_API_URL` and the registered redirect URI (`localhost` and `127.0.0.1` are different cookie hosts; a mismatch gives `social_error=failed`).
+- Production: `SESSION_SECURE_COOKIE=true` and `SESSION_SAME_SITE=lax`.
+- The routes are throttled at 20/min per IP; a visitor over the limit lands on `/login?social_error=rate_limited`.
+- Account rules support staff may be asked about: Facebook never links to an existing account by email (the user signs in with the password and uses Connect on the profile page); a Google sign-in whose confirmed email matches a local account that was never verified takes that account over (password reset to unusable, other sessions and linked identities removed; audit `auth.social_claimed_unverified`), and the owner then sets a password with "Forgot password".
+- The privacy policy must mention sign-in through Google and Facebook (ADR-012).
+
 ### Frontend (build time, public)
 
 | Name | Required | Default | Example | Purpose | Secret |
 |---|---|---|---|---|---|
 | `VITE_API_URL` | yes for production builds | `http://localhost:8000` | `https://api.example.com` | Backend origin, no trailing slash. Also used for `robots.txt` and the sitemap link. | no (public) |
 | `VITE_SITE_URL` | yes for production builds | `window.location.origin` at runtime | `https://www.example.com` | Public origin for canonical URLs, Open Graph and JSON-LD. Keep equal to `FRONTEND_URL`. | no (public) |
+| `VITE_TURNSTILE_SITE_KEY` | yes for production builds | unset | Turnstile site key | Cloudflare Turnstile site key for the contact forms (ADR-011). Unset means the widget is not rendered; that works only if the server has no `TURNSTILE_SECRET_KEY`. Same value as backend `TURNSTILE_SITE_KEY`. | no (public) |
 
 Values are baked into the bundle at `npm run build`; changing them requires a rebuild. Other variables not listed (`REDIS_*`, `AWS_*`, `SQS_*`, `BEANSTALKD_*`, `SANCTUM_TOKEN_PREFIX`, `SESSION_*` extras) exist in the framework config but are not used by this project.
 
@@ -90,6 +120,8 @@ Environment
 - Real mail transport and `MAIL_FROM_*`, `MAIL_SUPPORT_ADDRESS`.
 - `PAYMENTS_TEST_PROVIDER_ENABLED=false` and `PAYMENTS_TEST_WEBHOOK_SECRET` unset. The test provider is hard-blocked in production, but do not rely on that alone.
 - No `ADMIN_PASSWORD` or `DEMO_CUSTOMER_*` left in the environment.
+- Google / Facebook sign-in (ADR-012), if offered: production OAuth clients with the production redirect URIs `https://<api host>/api/v1/auth/{google|facebook}/callback`, `GOOGLE_*` / `FACEBOOK_*` set from the secret store, the Google consent screen published and the Facebook app in Live mode, and the privacy policy updated.
+- Cloudflare Turnstile (ADR-011): `TURNSTILE_SECRET_KEY` (and `TURNSTILE_SITE_KEY`) set on the server, and the frontend built with `VITE_TURNSTILE_SITE_KEY` from the same widget. Real keys, not the test keys. In production the server also requires the token's `hostname` to equal the host of `FRONTEND_URL`, so `FRONTEND_URL` must be the exact public SPA origin (e.g. `www.` vs apex matters). Without the secret the contact form has no robot check; with the secret but no site key in the build, every contact message is rejected.
 
 Database
 - Database: MySQL 8.4 (ADR-007). Create the database with `utf8mb4` / `utf8mb4_unicode_ci`, then run `php artisan migrate --force` (forward-only, back up first, no rollback). The code avoids engine-specific SQL, and row locking is exercised by the test suite, which runs on MySQL.
@@ -129,6 +161,7 @@ Logging and monitoring
 Security headers and CSP (guidance, set at the proxy or frontend host; not implemented in the repository)
 - `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `frame-ancestors 'none'` (or `X-Frame-Options: DENY`).
 - CSP: `default-src 'self'`; `script-src 'self'`; `style-src 'self'`; `img-src 'self' data:` plus the logo origin; `connect-src 'self'` plus the API origin if different; `font-src 'self'` (fonts are self-hosted). The theme script in `index.html` is inline: either allow its hash or move it to a file before enforcing CSP. Test in report-only mode first.
+- Cloudflare Turnstile (ADR-011): the contact forms load the widget script and render it in an iframe, so add `https://challenges.cloudflare.com` to both `script-src` and `frame-src`. Cloudflare's CSP guidance needs no `connect-src` entry for the widget itself (the server-side `siteverify` call is made by the backend, not the browser). If `frame-src` is not set, `child-src`/`default-src` apply instead and must allow that origin.
 
 Before go-live also run `composer audit` and `npm audit`, and confirm the legal pages have been reviewed by the business (see section 6).
 
@@ -170,6 +203,9 @@ Test payment provider: shows a "test" label, takes no money and is not available
 | Orders stay Pending after paying | Expected for bank transfer: an admin must confirm. For the test provider, it must be enabled (non-production only). |
 | Access is not expiring in reports | The scheduler is not running. Access itself is still enforced live. Check the cron entry or `schedule:work`. |
 | Blank pages or old data after deploy | Run `php artisan config:clear` and the cache commands again; rebuild the frontend if `VITE_*` values changed. |
+| Contact form always answers 422 on `turnstile_token` | Missing token: the frontend was built without `VITE_TURNSTILE_SITE_KEY` while the server has `TURNSTILE_SECRET_KEY` (rebuild, or unset the secret in dev). "Robot check failed": the site key and secret come from different widgets, the domain is not allowed in the widget settings, the token's hostname differs from the host of `FRONTEND_URL` (production only), or the server cannot reach `challenges.cloudflare.com` (look for the "Turnstile verification unavailable" warning in the log; the check fails closed). A "Turnstile secret rejected by Cloudflare" warning (logged with the error codes only) means `TURNSTILE_SECRET_KEY` is wrong or empty. |
+| Google/Facebook sign-in returns `social_error=failed` | The session cookie did not survive the round trip: `APP_URL`, `VITE_API_URL` and the registered redirect URI must use the same host, and `SESSION_SAME_SITE` must be `lax`. Also check that the redirect URI registered at the provider is exactly `{APP_URL}/api/v1/auth/{provider}/callback` and that the client secret is right (a provider error is logged as "Social sign-in provider error." with the exception class only). |
+| Google/Facebook button missing | Both the client id and the secret must be set for that provider; run `php artisan config:clear` after changing them. |
 | Cannot create an admin | There is no create-admin command. See the seeder instructions in section 2. |
 
 ## 5. Intentionally not built in Phase 1

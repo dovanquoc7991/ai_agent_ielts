@@ -30,9 +30,144 @@ None recorded.
 
 ## Recent Changes
 
+### 2026-12-01 - UI-002 Signed-in 3-column shell
+
+- **Status:** Completed (not committed)
+- **Summary:** `/dashboard` and `/admin` now use a header-less 3-column shell: left sidebar (logo, "My desk"/"Menu" tab groups with icons, Library disclosure with skill/full-test sub-tabs, "More" overflow popover opening on hover/keyboard, user panel with avatar, name, plan badge from `/account/overview` and a kebab actions menu), unchanged content column, right rail (language + theme mini header, empty per-tab body slot, mini footer). 1024–1279: rail hidden, compact bar + footer in main; <1024: sidebar drawer. Customer tabs other than Dashboard are Coming soon; old customer tabs (packages/orders/payments/profile) removed from the nav, routes kept. Tokens: `--sidebar-w` 264px, `--aside-w` 320px, `--tabbar-h` and `--rail-w` removed. Spec in `docs/design-system/README.md`.
+- **Verification:** Vitest 891/891, tsc, lint, build; browser check at 1440/1300/375 (overflow + hover popover, drawer, rail footer); code review findings fixed. Playwright e2e specs updated but not run (Playwright not installed).
+- **Open:** see KNOWN_ISSUES ISSUE-019.
+
+### 2026-12-01 - "Remember me" on sign in
+
+- **Status:** Completed (not committed)
+- **Summary:** optional `remember` on `POST /auth/login` (30-day recaller cookie via `auth.guards.web.remember`); "Remember me" checkbox on the login page (en/vi). Revoking one or all other sessions, and admin suspension, now rotate the remember token so a revoked device cannot sign back in. Verification: backend 370/370, Vitest 861/861, tsc, lint, build; real API sets a 30-day HttpOnly `remember_web_*` cookie only when ticked; code + security review (no blocking findings). Pint fails only on pre-existing files.
+- **Trade-off:** one remember token per user (Laravel), so logout or revoking sessions ends "remember me" on every device (KNOWN_ISSUES ISSUE-018). Dev DB has a QA account `qa-remember@example.test` from the cookie check.
+
+### 2026-12-01 - Google and Facebook sign-in (ADR-012)
+
+- **Status:** Completed (not committed); real OAuth round trip untested (no credentials yet)
+- **Summary:** Laravel Socialite, `social_accounts` table, redirect/callback routes with safe `next`, account linking rules, connected-accounts API; social buttons on sign in / sign up, `social_error` alerts, Profile → Connected accounts.
+- **Hardening (2026-12-01, ADR-012 amendment):** unverified local accounts are claimed by a verified Google sign-in (password rotated, sessions revoked, other links removed); Facebook never auto-links; unverified Google emails cannot sign up; Connect needs a verified email; admins cannot use a linked identity; throttle redirects with `rate_limited`.
+- **Verification:** backend 367/367; frontend tsc, Vitest 855/855, lint, build passed; browser: buttons hidden without credentials, `social_error` alert shown and removed.
+
+### 2026-11-30 - UI-001 Overview page redesign
+
+- **Status:** Completed (not committed)
+- **Summary:** Logo + language/theme/Sign In/Sign Up moved into the navy header (64px); info bar is now a full-width centred text banner (`config/banner.ts`, image removed); hero slides get richer copy, no checklists, slow 48px fade-up CTAs, animated mock-test and AI art (finite loops), flashcard arc removed; Benefits replaced by "Latest IELTS tests" (4 static sample cards to /packages, bold Coming-soon library button, plain background). Duplicate mobile-menu language switcher removed.
+- **Verification:** `npx tsc -b` ok, `npm run lint` 0 errors, `npx vitest run` 40 files / 731 tests passed, `npm run build` ok; browser preview checked at 1440 (light), 1024 (vi), 375 (dark). Independent code review: approved; M1, M2, L1, L2, L3, L6 fixed; rest in ISSUE-015. Playwright e2e not run (needs backend).
+
+### 2026-11-30 - Auth pages simplified
+
+- **Status:** Completed (not committed)
+- **Summary:** Auth layout: left decorative panel removed; header with logo left and language + theme right; form centred. `BandScaleArt.tsx` deleted (no longer used).
+- **Verification:** tsc, Vitest 819/819, lint and build passed; checked /login (1440 light) and /register (375 dark, vi) in the browser.
+
+### 2026-11-30 - Site phone hidden, footer first column, contact card, About tab removed
+
+- **Status:** Completed (not committed)
+- **Summary:** The site phone is no longer displayed (only the Zalo link uses it). Footer first column: logo, contact email, Facebook/TikTok/YouTube icons (not linked). A shared "Contact us" card (email + social icons) sits beside the overview form and replaces the contact page's info column (address, hours and settings-driven social links no longer shown there). Header tabs: Home, Library, Courses, Pricing, Contact. AI feedback cards made more compact.
+- **Verification:** see the final report for this change.
+
+### 2026-11-30 - Overview: contact panel with Turnstile, Zalo button, AI cards and timeline
+
+- **Status:** Completed (not committed)
+- **Summary:** Only panel 2 keeps staggered cards. AI feedback: two cards (no checklists) plus one timeline card. "Get advice today" contact panel replaces the final CTA (left-aligned title, normal tone, form with optional phone and Cloudflare Turnstile; ADR-011). Contact messages store an optional phone (migration `2026_11_30_100000`); Turnstile verified server-side (fail closed, hostname check in production). Floating Zalo button on public pages from the site phone. Dev DB site phone set to the placeholder `000000000` to show the button.
+- **Verification:** see the final report for this change.
+
+### 2026-11-30 - Overview: AI feedback panel (panel 5)
+
+- **Status:** Completed (not committed)
+- **Summary:** New "Coming soon" AI feedback panel between the flashcards/games panel and the FAQ: Writing and Speaking feedback cards with animated art, a three-step flow and an estimates disclaimer. Tones now alternate through FAQ (default).
+- **Verification:** see the final report for this change.
+
+### 2026-11-30 - Overview: flashcards and games panel replaces "Why choose us"
+
+- **Status:** Completed (not committed)
+- **Summary:** New PlayLearn panel (Coming soon) with Flashcards, Leaderboard and four animated game cards; "Why choose us" removed. Section title redesigned (number badge, gradient highlight, lined subtitle) and shared via `.section__hl` / `.section__tagline`.
+- **Verification:** see the final report for this change.
+
+### 2026-11-30 - Overview: alternating section tones, simpler step cards, cleaner test covers
+
+- **Status:** Completed (not committed)
+- **Summary:** Section backgrounds alternate (default/subtle). Step cards lost their background decoration (gradient only), show the illustration below the text and rise in on scroll (each card on its own reveal; 150ms steps keep the order 1-4 from 768px). Test-card covers keep only the circle and the square.
+- **Verification:** see the final report for this change.
+
+### 2026-11-30 - Overview page order and "How it works" step cards
+
+- **Status:** Completed (not committed)
+- **Summary:** Featured-packages section removed. Order is now hero slider, How it works, Latest IELTS tests. The four steps are 2×2 cards (number top-left, title top-right, text and illustration below, decorated background) with alternating `--step-a`/`--step-b` colours.
+- **Verification:** see the final report for this change.
+
+### 2026-11-29 - Header nav restructure, Sign In / Sign Up, slider refinements
+
+- **Status:** Completed (not committed)
+- **Summary:** Header tabs: Home (bigger), Library (coming-soon drop-down), Courses (coming soon), Pricing, About, Contact. Language button chevron. English labels Sign In / Sign Up (vi Đăng nhập / Đăng ký, register page aligned). Slider cut to 4 slides on a tinted band, no Pause button (tap stops autoplay on touch), floating edge arrows, rise-in content, livelier flashcard art; "Active packages" strip removed.
+- **Verification:** see the final report for this change.
+
+### 2026-11-29 - Overview hero slider (7 slides) and full-height header tabs
+
+- **Status:** Completed (not committed)
+- **Summary:** The guest overview page opens with a 7-slide WAI-ARIA carousel (introduction; AI feedback, flashcards and game practice marked "Coming soon"; commitment; at a glance; available now). Header tabs are full-height rectangles.
+- **Files or Areas:** `frontend/src/features/home/` (HeroSlider, useCarousel, heroSlides, slideArt), `pages/OverviewPage.tsx`, `layouts/layout.css`, i18n `home.slides.*`; docs (design system, feature catalog note).
+- **Verification:** see the final report for this change.
+
+### 2026-11-29 - Buy now replaces the cart; actions in the info bar; dark 48px header
+
+- **Status:** Completed (not committed)
+- **Summary:** Cart UX removed in favour of single-package "Buy now" (`/checkout?package=<slug>`; guests go through login with `next`). `/cart` redirects to `/packages`. Info bar: logo left, banner centred, language/theme/Log in/Register (or account menu) on the right. Header: tabs only, 48px, dark band tokens. Theme button matches the language button; Auto uses the SunMoon icon.
+- **Files or Areas:** `frontend/src/features/cart/` (useCheckoutCart, usePurchase), `pages/commerce/CheckoutPage.tsx`, `layouts/InfoBar.tsx`, `Header.tsx`, `layout.css`, `styles/tokens.css`, `theme/`, `i18n/language-switcher.css`; docs (product, design system, API contract note).
+- **Verification:** see the final report for this change (tsc, Vitest, lint, build, browser at 320/768/1024/1440).
+- **Remaining Work:** signed-in Buy now not checked in the browser (demo credentials live in `.env`); Playwright specs edited but not run.
+
+### 2026-11-29 - Header actions and theme button rework
+
+- **Status:** Completed
+- **Summary:**
+  - The header cart button is removed. Guests get a "Cart" nav tab with a count; signed-in users get a Cart item in the account menu; the mobile menu has a Cart link; and "View cart" on the toast opens the drawer.
+  - The theme control is now a single press-to-cycle button (Light → Dark → Auto) in the header, the auth layout and the dashboard nav. The sliding switch and the info-bar control are removed.
+  - The banner is right-aligned and 56px tall: a dummy "Spring sale -20%" promo with a periodic shine animation.
+  - Log in / Register buttons are slimmer (36px). The header has a background, and the active tab is a filled pill. Flags are circular.
+- **Verification:**
+  - `npx vitest run`: 674 passed.
+  - `tsc`, lint (0 errors) and build: clean.
+  - Checked in a browser at 1440 / 1024 (vi) / 320 px, light and dark: no overflow.
+  - `code-reviewer`: 1 High finding (guests had no way to reach the cart on desktop; fixed with a nav tab, user decision) and 1 Medium (drawer focus fell back to `<body>`; now goes to the origin or `#main`). Both fixed.
+- **Git:** the user finished the rebase and merged PR #1 into `main`. Work continues on branch `improve-ui`, uncommitted.
+
+### 2026-11-29 - Overview layout: info bar, sliding theme switch, header with flags
+
+- **Status:** Completed. All 7 review findings and 2 QA notes fixed by `frontend-engineer` (657 tests).
+- **Summary:**
+  - New info bar above the header on the public pages. It scrolls away and holds:
+    - a placeholder logo image;
+    - a single static placeholder banner;
+    - a sliding Light/Dark/Auto switch.
+  - The same switch is used on the auth pages and the dashboard nav, and has been removed from the footer.
+  - Header: tabs on the left with a Home icon; on the right, the language button (UK/VN flags), Log in and Register.
+  - How to replace the logo and banner: `docs/design-system/README.md`.
+- **Verification:**
+  - `npx vitest run`: 653 passed.
+  - Checked in a browser at 1440, 1024 (vi) and 320 px, light and dark: no horizontal overflow; slide transition 0.26 s.
+  - `code-reviewer`: APPROVE, with 1 Medium accessibility issue and 6 Low.
+
+### 2026-11-29 - Overview page, role-based home, theme toggle move, en/vi switcher
+
+- **Status:** Completed. `code-reviewer` found 2 High issues (header auth buttons hidden at ≥1280px; "Back to site" looping back to the dashboard) plus 4 smaller ones; all were fixed by `frontend-engineer` and checked in a browser.
+- **Summary:**
+  - Public home renamed to `OverviewPage`; it is temporary until the Phase 2+ features ship.
+  - `/` sends customers to `/dashboard` and admins to `/admin`.
+  - Theme toggle moved to the footer, the bottom of the auth layout, and the bottom of the dashboard nav (mobile: the account menu).
+  - In-house en/vi i18n with a header switcher; the shared shell is translated (ADR-010).
+  - Delegated to 2× `frontend-engineer` (sequential), `qa-engineer` and `code-reviewer`.
+- **Verification:**
+  - `npx vitest run`: 622 passed (60 new).
+  - `npx tsc -b`: clean. `npm run lint`: 0 errors. `npm run build`: OK.
+  - Manual check in the browser: Vietnamese at 1024 px and 320 px with no horizontal overflow, `lang="vi"`, and the theme toggle in the footer.
+- **Remaining Work:** native review of the Vietnamese copy; migrating the remaining pages to i18n.
+
 ### 2026-11-29 - Frontend code review and fixes
 
-- **Status:** Completed (pending final targeted re-review)
+- **Status:** Completed (final `code-reviewer` re-review: APPROVE)
 - **Summary:**
   - Delegated per CLAUDE.md §4. Reviews: 2× `code-reviewer` + `security-reviewer`, which found 1 High, 6 Medium and about 13 Low issues.
   - Fixes: 2× `frontend-engineer` (storefront and admin, files kept separate). Tests: `qa-engineer`.

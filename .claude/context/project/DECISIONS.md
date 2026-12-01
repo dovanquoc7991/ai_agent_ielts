@@ -33,7 +33,7 @@ Do not use this file as a substitute for formal decision records.
 
 - Support English and Vietnamese application UI.
 - Application UI language is separate from IELTS learning-content language.
-- Status: Confirmed as direction. It supersedes the accepted Phase 1 decision #4 ("English only, i18n-ready"). Implementation has not started: the current UI is English-only with hardcoded strings. The i18n library choice needs approval (ADR-009).
+- Status: Confirmed. Implemented with an in-house module (ADR-010, user decision 2026-11-29), which supersedes decision #4. The first step covers the shared shell; other pages are migrated incrementally.
 
 ### DEC-004: Application Themes
 
@@ -79,6 +79,23 @@ The user approved 22 Phase 1 decisions (#0–#21) on 2026-11-28. They are record
 | Approved dependencies; Laravel Boost not approved | ADR-009 |
 | Brand, SEO Tier 1, legal drafts, contact info from settings | `docs/decisions/README.md` |
 
+- Status: Confirmed.
+
+### DEC-009: Web checkout is single-package "Buy now" (2026-11-29)
+
+- The user removed the cart from the web UX: no cart page, mini cart, guest cart or cart links. "Buy now" opens checkout for one package; guests sign in first.
+- The backend cart API is unchanged and still used internally (checkout empties the cart, then adds the package). `POST /cart/merge` is no longer called by the web client.
+- Recorded in `docs/product/PRODUCT_REQUIREMENTS.md` and `FEATURE_CATALOG.md` (F18).
+- Status: Confirmed.
+
+### DEC-010: Cloudflare Turnstile on the contact form (2026-11-30)
+
+- The user chose Cloudflare Turnstile as the robot check for contact messages; verified server-side, required when the secret is configured, fails closed. Recorded in ADR-011.
+- Status: Confirmed.
+
+### DEC-011: Google and Facebook sign-in (2026-11-30)
+
+- The user approved Laravel Socialite and social sign-in: provider-confirmed emails auto-link to existing accounts (never admin accounts); Facebook accounts without an email are refused. Recorded in ADR-012.
 - Status: Confirmed.
 
 ## Decisions Not Yet Confirmed

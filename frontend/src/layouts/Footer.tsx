@@ -1,109 +1,82 @@
 import { useState } from 'react'
+import { Mail } from 'lucide-react'
 import { Link } from 'react-router'
-import { settingString, settingUrl } from '../api'
+import { settingString } from '../api'
+import { SocialIcons } from '../components/ui/SocialIcons'
+import { useT } from '../i18n/i18nContext'
+import { Brand } from './Brand'
 import { useSiteInfo } from './siteInfo'
 import './layout.css'
 
-const SOCIALS = [
-  { key: 'social_facebook', label: 'Facebook' },
-  { key: 'social_instagram', label: 'Instagram' },
-  { key: 'social_youtube', label: 'YouTube' },
-  { key: 'social_x', label: 'X' },
-] as const
-
-/** Keeps only characters valid in a tel: URI. */
-function telHref(phone: string): string {
-  return `tel:${phone.replace(/[^+\d]/g, '')}`
-}
-
 export function Footer() {
   const { settings, siteName, tagline } = useSiteInfo()
+  const { t } = useT()
   const [year] = useState(() => new Date().getFullYear())
+  // The site phone is deliberately not shown (only the Zalo button uses it).
   const email = settingString(settings, 'contact_email')
-  const phone = settingString(settings, 'phone')
   const address = settingString(settings, 'address')
-  const socials = SOCIALS.map((s) => ({ ...s, url: settingUrl(settings, s.key) })).filter(
-    (s): s is (typeof SOCIALS)[number] & { url: string } => s.url !== undefined,
-  )
-  const hasContact = Boolean(email || phone || address)
+  const hasContact = Boolean(email || address)
 
   return (
     <footer className="ftr">
       <div className="ftr__inner">
         <div className="ftr__grid">
           <div className="ftr__brand">
-            <p className="ftr__name">{siteName}</p>
+            <Brand />
             {tagline && <p className="ftr__blurb">{tagline}</p>}
             {hasContact && (
-              <ul className="ftr__contact" aria-label="Contact details">
+              <ul className="ftr__contact" aria-label={t('footer.contactDetails')}>
                 {email && (
                   <li>
-                    <a href={`mailto:${email}`}>{email}</a>
-                  </li>
-                )}
-                {phone && (
-                  <li>
-                    <a href={telHref(phone)}>{phone}</a>
+                    <a href={`mailto:${email}`} className="ftr__email">
+                      <Mail size={18} aria-hidden="true" />
+                      <span>{email}</span>
+                    </a>
                   </li>
                 )}
                 {address && <li className="ftr__address">{address}</li>}
               </ul>
             )}
+            <SocialIcons className="ftr__social" />
           </div>
-          <nav aria-label="Product" className="ftr__group">
-            <h2 className="ftr__heading">Product</h2>
+          <nav aria-label={t('footer.product')} className="ftr__group">
+            <h2 className="ftr__heading">{t('footer.product')}</h2>
             <ul>
               <li>
-                <Link to="/packages">IELTS Packages</Link>
+                <Link to="/packages">{t('footer.packages')}</Link>
               </li>
             </ul>
           </nav>
-          <nav aria-label="Company" className="ftr__group">
-            <h2 className="ftr__heading">Company</h2>
+          <nav aria-label={t('footer.company')} className="ftr__group">
+            <h2 className="ftr__heading">{t('footer.company')}</h2>
             <ul>
               <li>
-                <Link to="/about">About</Link>
+                <Link to="/about">{t('footer.about')}</Link>
               </li>
               <li>
-                <Link to="/contact">Contact</Link>
+                <Link to="/contact">{t('footer.contact')}</Link>
               </li>
             </ul>
           </nav>
-          <nav aria-label="Legal" className="ftr__group">
-            <h2 className="ftr__heading">Legal</h2>
+          <nav aria-label={t('footer.legal')} className="ftr__group">
+            <h2 className="ftr__heading">{t('footer.legal')}</h2>
             <ul>
               <li>
-                <Link to="/terms">Terms</Link>
+                <Link to="/terms">{t('footer.terms')}</Link>
               </li>
               <li>
-                <Link to="/privacy">Privacy</Link>
+                <Link to="/privacy">{t('footer.privacy')}</Link>
               </li>
               <li>
-                <Link to="/refund-policy">Refund policy</Link>
+                <Link to="/refund-policy">{t('footer.refund')}</Link>
               </li>
             </ul>
           </nav>
         </div>
         <div className="ftr__bottom">
           <p className="ftr__copy">
-            &copy; {year} {siteName}. All rights reserved.
+            {t('footer.copyright', { year, siteName })}
           </p>
-          {socials.length > 0 && (
-            <ul className="ftr__social" aria-label="Social media">
-              {socials.map((s) => (
-                <li key={s.key}>
-                  <a
-                    href={s.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${s.label} (opens in new tab)`}
-                  >
-                    {s.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       </div>
     </footer>

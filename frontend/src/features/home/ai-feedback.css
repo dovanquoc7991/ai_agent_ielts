@@ -1,0 +1,689 @@
+/* ---------- AI feedback (overview panel 5): Writing and Speaking cards, 3-step timeline card ---------- */
+/* Two boxed cards (side by side from 1024px), then one full-width card holding the numbered timeline.
+   The cards and the timeline card share a compact content width (max 960px, centred). The highlight
+   uses .section__hl. */
+.ai__head {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-12);
+  text-align: center;
+}
+.ai__title {
+  margin: 0;
+  text-wrap: balance;
+}
+
+/* Tones: Writing and steps 1 and 3 use step tone a, Speaking and step 2 tone b. */
+.ai-card,
+.ai-step {
+  --ai-fg: var(--step-a-fg);
+  --ai-bg: var(--step-a-bg);
+  min-width: 0;
+}
+.ai-card--b,
+.ai-step--b {
+  --ai-fg: var(--step-b-fg);
+  --ai-bg: var(--step-b-bg);
+}
+
+/* ---------- Cards: stacked, side by side from 1024px; the timeline card spans the full width ---------- */
+.ai__cards,
+.ai__timeline {
+  max-width: 960px;
+  margin-inline: auto;
+}
+.ai__cards {
+  display: grid;
+  gap: var(--space-5);
+}
+@media (min-width: 1024px) {
+  .ai__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ai-card,
+.ai__timeline {
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.ai-card {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+@media (min-width: 640px) {
+  .ai-card {
+    padding: var(--space-5);
+  }
+}
+/* The tinted stage behind the art (decorative). */
+.ai-card__art {
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-1);
+  padding: clamp(var(--space-3), 3vw, var(--space-5));
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(
+      120% 90% at 25% 15%,
+      color-mix(in srgb, var(--ai-fg) 16%, var(--surface)),
+      transparent 70%
+    ),
+    var(--ai-bg);
+}
+.ai-card__art .aia {
+  max-width: 260px;
+}
+.ai-card__title,
+.ai-step__title {
+  margin: 0;
+  color: var(--ai-fg);
+  font-size: var(--fs-h4);
+  line-height: var(--lh-h4);
+}
+.ai-card__text,
+.ai-step__text {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.ai__timeline {
+  margin-top: var(--space-5);
+  padding: var(--space-5) var(--space-4);
+}
+@media (min-width: 640px) {
+  .ai__timeline {
+    padding: var(--space-6);
+  }
+}
+
+/* ---------- Timeline: vertical with the line on the left, horizontal from 768px ---------- */
+/* Each step but the last draws the line segment to the next node (::after), so the segments join into
+   one line through the numbered nodes. */
+.ai__steps {
+  --ai-node: 40px;
+  --ai-line: 3px;
+  --ai-line-gap: var(--space-2);
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ai-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--ai-node) minmax(0, 1fr);
+  column-gap: var(--space-4);
+  align-items: start;
+}
+.ai-step:not(:last-child) {
+  padding-bottom: var(--space-6);
+}
+.ai-step:not(:last-child)::after {
+  --ai-draw-from: scaleY(0);
+  content: '';
+  position: absolute;
+  top: calc(var(--ai-node) + var(--ai-line-gap));
+  bottom: var(--ai-line-gap);
+  left: calc(var(--ai-node) / 2 - var(--ai-line) / 2);
+  width: var(--ai-line);
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--accent) 45%, var(--border));
+  transform-origin: top center;
+}
+/* Step order numeral in the node (decorative; the ordered list carries the order for screen readers). */
+.ai-step__num {
+  display: grid;
+  place-items: center;
+  width: var(--ai-node);
+  height: var(--ai-node);
+  border-radius: var(--r-full);
+  border: 2px solid var(--ai-fg);
+  background: var(--ai-bg);
+  color: var(--ai-fg);
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ai-step__content {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ai-step__art .aia {
+  max-width: 120px;
+}
+@media (min-width: 768px) {
+  .ai__steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ai-step {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    row-gap: var(--space-3);
+    padding-inline: var(--space-3);
+    text-align: center;
+  }
+  .ai-step:not(:last-child) {
+    padding-bottom: 0;
+  }
+  /* From this node's right edge to the next node's left edge (the columns have no gap). */
+  .ai-step:not(:last-child)::after {
+    --ai-draw-from: scaleX(0);
+    top: calc(var(--ai-node) / 2 - var(--ai-line) / 2);
+    bottom: auto;
+    left: calc(50% + var(--ai-node) / 2 + var(--ai-line-gap));
+    width: calc(100% - var(--ai-node) - 2 * var(--ai-line-gap));
+    height: var(--ai-line);
+    transform-origin: left center;
+  }
+  .ai-step__art .aia {
+    max-width: 130px;
+    margin-inline: auto;
+  }
+}
+
+/* ---------- Note and CTA ---------- */
+.ai__note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-2);
+  max-width: 60ch;
+  margin: var(--space-10) auto 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  text-align: center;
+}
+.ai__note svg {
+  flex: none;
+  margin-top: 0.15em;
+}
+.ai__cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+/* ---------- Art (aiArt/): tokens only, tinted by the card's --ai-fg ---------- */
+/* Every rule below is the static frame shown under reduced motion; the keyframes start from it. */
+.aia {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.aia__panel {
+  fill: var(--surface);
+  stroke: color-mix(in srgb, var(--ai-fg) 30%, var(--border));
+  stroke-width: 1.5;
+}
+.aia__panel--tray {
+  fill: color-mix(in srgb, var(--ai-fg) 12%, var(--surface));
+}
+.aia__panel--front {
+  stroke: var(--ai-fg);
+  stroke-width: 2;
+}
+.aia__fill {
+  fill: var(--ai-fg);
+}
+.aia__stroke {
+  fill: none;
+  stroke: var(--ai-fg);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.aia__line {
+  fill: var(--border);
+}
+.aia__line--strong {
+  fill: color-mix(in srgb, var(--text-muted) 45%, var(--surface));
+}
+.aia__track {
+  fill: color-mix(in srgb, var(--ai-fg) 14%, var(--surface));
+}
+.aia__bar {
+  fill: var(--ai-fg);
+}
+.aia__dot {
+  fill: color-mix(in srgb, var(--ai-fg) 25%, var(--surface));
+}
+.aia__track-ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ai-fg) 16%, var(--surface));
+  stroke-width: 5;
+}
+.aia__ring {
+  fill: none;
+  stroke: var(--ai-fg);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: var(--ai-off, 0.3);
+  rotate: -90deg;
+}
+.aia__chip {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.aia__text {
+  fill: var(--text);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+}
+.aia__text--label {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.aia__text--chip {
+  fill: var(--accent-text);
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 800;
+}
+.aia__text--chip-sm {
+  fill: var(--accent-text);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* Writing: highlighted phrases (error, suggestion, good phrase) and their comment bubbles. */
+.aiw__mark--error,
+.aiw__bubble--error {
+  --ai-tone: var(--error);
+  --ai-tone-soft: var(--error-soft);
+}
+.aiw__mark--warning,
+.aiw__bubble--warning {
+  --ai-tone: var(--warning);
+  --ai-tone-soft: var(--warning-soft);
+}
+.aiw__mark--success,
+.aiw__bubble--success {
+  --ai-tone: var(--success);
+  --ai-tone-soft: var(--success-soft);
+}
+.aiw__mark-bg {
+  fill: var(--ai-tone-soft);
+  stroke: color-mix(in srgb, var(--ai-tone) 40%, transparent);
+}
+.aiw__mark-line {
+  fill: none;
+  stroke: var(--ai-tone);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.aiw__bubble-bg {
+  fill: var(--surface);
+  stroke: var(--ai-tone);
+  stroke-width: 1.5;
+}
+.aiw__bubble-dot {
+  fill: var(--ai-tone);
+}
+.aiw__scan {
+  fill: var(--accent);
+  opacity: 0;
+}
+
+/* Speaking: mic disc and rings, the tip word. */
+.aisp__disc {
+  fill: color-mix(in srgb, var(--ai-fg) 14%, var(--surface));
+  stroke: var(--ai-fg);
+  stroke-width: 1.5;
+}
+.aisp__ring {
+  fill: none;
+  stroke: var(--ai-fg);
+  stroke-width: 1.5;
+  opacity: 0;
+}
+.aisp__word--tip,
+.aisp__tip-line {
+  fill: var(--warning);
+}
+
+/* Step 2: orbit dots and sparkle. */
+.aian__dot {
+  fill: var(--accent);
+}
+.aian__dot--alt {
+  fill: var(--success);
+}
+.aian__sparkle {
+  fill: var(--warning);
+}
+.aian__ring {
+  --ai-off: 0.7;
+}
+
+.aiw__mark,
+.aiw__bubble,
+.aiw__chip,
+.aia__bar,
+.aisp__ring,
+.aisp__wave,
+.aisp__mic,
+.aia__ring,
+.aian__orbit,
+.aian__sparkle,
+.aisu__page,
+.aisu__arrow,
+.aire__card,
+.aire__chip,
+.aiw__sheet {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.aia__bar {
+  transform-origin: left center;
+}
+/* The orbit group rotates around the ring's centre (80, 50), not its own box. */
+.aian__orbit {
+  transform-box: view-box;
+  transform-origin: 80px 50px;
+}
+
+/* ---------- Art animation: CSS only, 3-6s loops, staggered ---------- */
+/* `.ai--animated` is never added under reduced motion (AiFeedback.tsx), and the loops pause while the
+   panel is off screen (data-in-view="false"). The one-time entrances wait for the panel's first view
+   (data-seen on .ai__body), and the timeline line draws once when the steps are first seen (data-seen
+   on .ai__steps). */
+@media (prefers-reduced-motion: no-preference) {
+  .ai--animated[data-in-view='false'] .aia,
+  .ai--animated[data-in-view='false'] .aia * {
+    animation-play-state: paused;
+  }
+
+  /* Entrances, once. */
+  .ai--animated[data-seen] .ai-card--writing .aiw__sheet {
+    animation: ai-enter 600ms var(--ease-out) both;
+  }
+  .ai--animated[data-seen] .ai-card--speaking .aisp__mic {
+    animation: ai-pop-in 500ms var(--ease-out) both;
+  }
+
+  /* Timeline: hidden until the steps are seen, then 1 to 2 draws, then 2 to 3. */
+  .ai--animated .ai__steps:not([data-seen]) .ai-step::after {
+    transform: var(--ai-draw-from);
+  }
+  .ai--animated .ai__steps[data-seen] .ai-step::after {
+    animation: ai-draw 600ms var(--ease-out) both;
+  }
+  .ai--animated .ai__steps[data-seen] .ai-step:nth-child(2)::after {
+    animation-delay: 600ms;
+  }
+
+  /* Writing: scan sweeps, phrases light up, bubbles pop, bars fill, the chip pops. 6s loop. */
+  .ai--animated .aiw__scan {
+    animation: aiw-scan 6s var(--ease-inout) infinite;
+  }
+  .ai--animated .aiw__mark {
+    animation: ai-show 6s var(--ease-out) infinite both;
+  }
+  .ai--animated .aiw__bubble {
+    animation: ai-pop 6s var(--ease-out) infinite both;
+  }
+  .ai--animated .aiw__bar {
+    animation: ai-fill 6s var(--ease-out) infinite both;
+  }
+  .ai--animated .aiw__chip {
+    animation: ai-pop 6s var(--ease-out) 3300ms infinite both;
+  }
+
+  /* Speaking: rings pulse, the waveform bounces, words appear, gauges sweep. */
+  .ai--animated .aisp__ring {
+    animation: aisp-ring 2s var(--ease-out) infinite;
+  }
+  .ai--animated .aisp__wave {
+    animation: aisp-wave 3s var(--ease-inout) infinite both;
+  }
+  .ai--animated .aisp__word {
+    animation: aisp-word 6s var(--ease-out) infinite both;
+  }
+  .ai--animated .aisp__gauge {
+    animation: aisp-gauge 6s var(--ease-out) infinite both;
+  }
+
+  /* Step 1: page drops into the tray, the bar fills, the arrow bobs. 4s loop. */
+  .ai--animated .aisu__page {
+    animation: aisu-page 4s var(--ease-out) infinite both;
+  }
+  .ai--animated .aisu__fill {
+    animation: ai-fill 4s var(--ease-out) 900ms infinite both;
+  }
+  .ai--animated .aisu__arrow {
+    animation: aisu-arrow 2s var(--ease-inout) infinite alternate;
+  }
+
+  /* Step 2: the ring spins, the dots orbit, the sparkle twinkles. */
+  .ai--animated .aian__ring {
+    animation: ai-spin 3s linear infinite;
+  }
+  .ai--animated .aian__orbit {
+    animation: ai-spin 6s linear infinite reverse;
+  }
+  .ai--animated .aian__sparkle {
+    animation: aian-sparkle 3s var(--ease-inout) infinite;
+  }
+
+  /* Step 3: the card slides up, its bars fill and the chip pops. 5s loop. */
+  .ai--animated .aire__card {
+    animation: aire-card 5s var(--ease-out) infinite both;
+  }
+  .ai--animated .aire__bar {
+    animation: ai-fill 5s var(--ease-out) infinite both;
+  }
+  .ai--animated .aire__chip {
+    animation: ai-pop 5s var(--ease-out) 1300ms infinite both;
+  }
+}
+
+@keyframes ai-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes ai-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes aiw-scan {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  4% {
+    opacity: 0.8;
+  }
+  36% {
+    opacity: 0.8;
+    transform: translateY(128px);
+  }
+  40%,
+  100% {
+    opacity: 0;
+    transform: translateY(128px);
+  }
+}
+@keyframes ai-show {
+  0% {
+    opacity: 0;
+  }
+  6%,
+  80% {
+    opacity: 1;
+  }
+  88%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ai-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  6% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  10%,
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  88%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes ai-fill {
+  0% {
+    transform: scaleX(0);
+  }
+  14%,
+  82% {
+    transform: scaleX(1);
+  }
+  92%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+@keyframes aisp-ring {
+  0% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+@keyframes aisp-wave {
+  0%,
+  100% {
+    transform: scaleY(0.4);
+  }
+  15% {
+    transform: scaleY(1);
+  }
+  30% {
+    transform: scaleY(0.55);
+  }
+  45% {
+    transform: scaleY(0.9);
+  }
+  60% {
+    transform: scaleY(0.3);
+  }
+  78% {
+    transform: scaleY(1);
+  }
+}
+@keyframes aisp-word {
+  0% {
+    fill-opacity: 0;
+  }
+  5%,
+  82% {
+    fill-opacity: 1;
+  }
+  90%,
+  100% {
+    fill-opacity: 0;
+  }
+}
+@keyframes aisp-gauge {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  20%,
+  82% {
+    stroke-dashoffset: var(--ai-off);
+  }
+  92%,
+  100% {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes aisu-page {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  20%,
+  80% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+@keyframes aisu-arrow {
+  to {
+    transform: translateY(-6px);
+  }
+}
+@keyframes ai-spin {
+  from {
+    rotate: -90deg;
+  }
+  to {
+    rotate: 270deg;
+  }
+}
+@keyframes aian-sparkle {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.7) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(45deg);
+  }
+}
+@keyframes aire-card {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  12%,
+  86% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+@keyframes ai-draw {
+  from {
+    transform: var(--ai-draw-from);
+  }
+}

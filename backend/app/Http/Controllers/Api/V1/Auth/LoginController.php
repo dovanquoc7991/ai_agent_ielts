@@ -44,7 +44,7 @@ class LoginController extends Controller
             abort(403, 'This account is currently unavailable. Please contact support.');
         }
 
-        Auth::guard('web')->login($user);
+        Auth::guard('web')->login($user, $request->boolean('remember'));
         $request->session()->regenerate(); // session fixation guard
         $user->forceFill(['last_login_at' => now()])->saveQuietly();
         AuditLogger::record('auth.login', $user, $request, [], $user);

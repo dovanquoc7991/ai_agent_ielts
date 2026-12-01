@@ -9,7 +9,7 @@ export function couponErrorText(err: unknown): string {
   if (isApiError(err)) {
     if (err.status === 429) return 'Too many attempts. Try again in a moment.'
     if (err.reason === 'coupon_already_used') return "You've already used this code."
-    if (err.reason === 'empty_cart') return 'Add a package to your cart before using a coupon.'
+    if (err.reason === 'empty_cart') return 'Choose a package before using a coupon.'
     if (err.status === 422) return "This code isn't valid or has expired."
   }
   return "We couldn't check this code. Try again."
@@ -21,10 +21,9 @@ export interface CouponFormProps {
   onApply: (code: string) => Promise<void>
   onRemove: () => Promise<void>
   disabled?: boolean
-  guest?: boolean
 }
 
-export function CouponForm({ coupon, discount, onApply, onRemove, disabled, guest }: CouponFormProps) {
+export function CouponForm({ coupon, discount, onApply, onRemove, disabled }: CouponFormProps) {
   const [code, setCode] = useState('')
   const [applying, setApplying] = useState(false)
   const [error, setError] = useState('')
@@ -41,10 +40,6 @@ export function CouponForm({ coupon, discount, onApply, onRemove, disabled, gues
     }, 500)
     return () => window.clearInterval(t)
   }, [lockedUntil])
-
-  if (guest) {
-    return <p className="coupon__guest">Log in at checkout to use a coupon code.</p>
-  }
 
   const locked = lockedUntil > now
 

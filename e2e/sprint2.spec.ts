@@ -36,16 +36,16 @@ const PUBLIC = ['/', '/packages', '/packages/sample-20-tests', '/about', '/conta
 const WIDTHS = [320, 375, 768, 1024, 1280, 1920];
 const slug = (p: string) => (p === '/' ? 'home' : p.slice(1).replace(/\//g, '-'));
 
-test('home: featured from API, FAQ accordion keyboard, no invented content', async ({ page }) => {
+test('home: no featured section, FAQ accordion keyboard, no invented content', async ({ page }) => {
   await cachedApi(page);
   const errs: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
   page.on('pageerror', (e) => errs.push(String(e)));
   await page.goto('/');
   await page.waitForLoadState('networkidle');
-  const feat = (await api('/packages?featured=1')).data as any[];
-  expect(feat.length).toBeGreaterThan(0);
-  for (const f of feat.slice(0, 3)) await expect(page.locator('main')).toContainText(f.name);
+  // The featured-packages section was removed from the overview page.
+  await expect(page.locator('#featured')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 2, name: '4 steps to master IELTS with us' })).toBeVisible();
   const faqs = await api('/faqs?scope=home');
   const btn = page.getByRole('button', { name: faqs.data[0].question });
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
@@ -158,19 +158,19 @@ test.describe('packages list', () => {
 });
 
 test.describe('detail', () => {
-  test('add to cart is live since Sprint 4 (enabled, adds to the cart), related', async ({ page }) => {
+  test('Buy now is live (no cart): a guest goes to log in with next=/checkout?package=<slug>, related', async ({ page }) => {
     await cachedApi(page);
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/packages/sample-20-tests');
     await page.waitForLoadState('networkidle');
-    const add = page.getByRole('button', { name: 'Add to cart' }).first();
-    await expect(add).not.toHaveAttribute('aria-disabled', 'true');
-    const before = page.url();
-    await add.click();
-    await expect(page.locator('[role=status],[role=alert]').filter({ hasText: /cart|added/i }).first()).toBeVisible();
-    expect(page.url()).toBe(before);
+    await expect(page.getByRole('button', { name: 'Add to cart' })).toHaveCount(0);
     await expect(page.locator('main')).toContainText(/related|other packages|you may also|similar/i);
     await page.screenshot({ path: path.join(shots, 'detail-375-viewport.png') });
+    const buy = page.getByRole('button', { name: 'Buy now' }).first();
+    await expect(buy).not.toHaveAttribute('aria-disabled', 'true');
+    await buy.click();
+    await page.waitForURL(/\/login\?next=/);
+    expect(new URL(page.url()).searchParams.get('next')).toBe('/checkout?package=sample-20-tests');
   });
   for (const s of ['no-such-slug', 'sample-draft', 'sample-inactive'])
     test(`in-page 404 ${s}`, async ({ page }) => {

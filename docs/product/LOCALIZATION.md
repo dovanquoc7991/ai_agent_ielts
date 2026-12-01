@@ -7,13 +7,29 @@ Status: DRAFT
 - English: en
 - Vietnamese: vi
 
-## Current Implementation (verified 2026-11-29)
+## Current Implementation (2026-11-29, ADR-010)
 
-- Accepted Phase 1 decision #4: English-only UI with an i18n-ready structure. This document proposes superseding it with English and Vietnamese.
-- The frontend has no i18n library, no translation resources and no language switcher. All user-facing strings are inline in components, and `index.html` sets `lang="en"`.
-- `Intl` formatters use the browser locale in some places and `'en'` in others.
-- The backend has a nullable `users.locale` column, editable through `PATCH /api/v1/me` but never read. There is no `Accept-Language` handling and there are no translated content columns.
-- Gap: every requirement below is unmet. Choosing an i18n library is a new dependency and needs approval (ADR-009).
+- **Module:** in-house `frontend/src/i18n/`, with no dependency.
+  - `messages/en.ts` is the source of truth (typed keys; a misspelled key fails `tsc`).
+  - `messages/vi.ts` is a partial dictionary; any missing key falls back to English.
+  - `useT()` provides `t`, `{var}` interpolation, and `Intl` formatters for numbers, money and dates.
+- **Language switcher (English / Tiếng Việt)** appears in:
+  - the public header (desktop, plus the mobile menu);
+  - the top of the auth layout;
+  - the dashboard and admin topbar.
+- **Locale resolution, in order:**
+  1. the explicit choice saved on the device (`localStorage`);
+  2. the account's `users.locale`;
+  3. a browser language starting with `vi`;
+  4. English.
+- **Persistence:** a signed-in user's change is saved to `users.locale` (`PATCH /api/v1/me`, best effort, failures ignored silently).
+- **Sync:** `<html lang>` follows the locale, and a change in one tab applies to the others.
+- **Translated (shared shell):** header, footer, navigation (public, dashboard and admin nav labels), user menu, theme toggle, the overview page (`/`), the auth pages (login, register, forgot, reset, verify email) and their validation messages, the session dialogs and banners, password strength, and the show/hide password control.
+- **Still English** (to migrate incrementally): the dashboard, account, cart, checkout, order and admin page content, plus the internal text of generic UI components (loading, dismiss, close).
+- **Kept as entered or as sent:**
+  - Admin-entered content (site name, tagline, SEO text, hero text) is shown as entered.
+  - Server validation messages are shown in English, because the backend has no `Accept-Language` handling.
+- **Review needed:** the Vietnamese copy needs native review.
 
 ## Requirements
 

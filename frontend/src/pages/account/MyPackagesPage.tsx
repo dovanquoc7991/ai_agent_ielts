@@ -1,6 +1,5 @@
-import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
-import { getPackage, type Entitlement } from '../../api'
+import { useSearchParams } from 'react-router'
+import type { Entitlement } from '../../api'
 import { Alert } from '../../components/ui/Alert'
 import { StatusChip } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -13,9 +12,7 @@ import { Skeleton } from '../../components/ui/Skeleton'
 import { TabPanel, Tabs } from '../../components/ui/Tabs'
 import { chipStatus } from '../../features/account/entitlement'
 import { useAccountPackages, usePendingOrders } from '../../features/account/hooks'
-import { useCart } from '../../features/cart/cartContext'
-import { addErrorText } from '../../features/cart/usePurchase'
-import { useToast } from '../../components/ui/toastContext'
+import { checkoutHref } from '../../features/cart/usePurchase'
 import { FEATURES } from '../../features/constants'
 import { Seo } from '../../seo'
 import '../pages.css'
@@ -23,32 +20,6 @@ import '../../features/account/account.css'
 
 type Tab = 'active' | 'expired'
 const PREFIX = 'pkgs'
-
-/** Adds the package to the cart (never straight to checkout) and opens the cart. */
-function BuyAgainButton({ slug }: { slug: string }) {
-  const cart = useCart()
-  const toast = useToast()
-  const navigate = useNavigate()
-  const [busy, setBusy] = useState(false)
-  const run = async () => {
-    if (busy) return
-    setBusy(true)
-    try {
-      const { data: pkg } = await getPackage(slug)
-      await cart.add(pkg)
-      void navigate('/cart')
-    } catch (err) {
-      toast.error(addErrorText(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <Button variant="secondary" size="sm" loading={busy} onClick={() => void run()}>
-      Buy again
-    </Button>
-  )
-}
 
 function EntitlementCard({ item, tab }: { item: Entitlement; tab: Tab }) {
   const headingId = `ent-${item.id}`
@@ -114,8 +85,10 @@ function EntitlementCard({ item, tab }: { item: Entitlement; tab: Tab }) {
               Buy more
             </Button>
           ) : (
-            item.package_slug && FEATURES.cartEnabled ? (
-              <BuyAgainButton slug={item.package_slug} />
+            item.package_slug && FEATURES.purchaseEnabled ? (
+              <Button variant="secondary" size="sm" to={checkoutHref(item.package_slug)} aria-describedby={headingId}>
+                Buy again
+              </Button>
             ) : (
               <Button variant="secondary" size="sm" to="/packages">
                 Browse packages

@@ -91,16 +91,13 @@ export const addCartItem = (body: { package_id: number; quantity?: number }, sig
 export const setCartItemQuantity = (itemId: number, quantity: number, signal?: AbortSignal) =>
   api.patch<CartResponse>(`${CART}/items/${itemId}`, { quantity }, { signal })
 
-export const removeCartItem = (itemId: number, signal?: AbortSignal) =>
-  api.delete<CartResponse>(`${CART}/items/${itemId}`, { signal })
-
 export const applyCartCoupon = (code: string, signal?: AbortSignal) =>
   api.post<CartResponse>(`${CART}/coupon`, { code }, { signal })
 
-export const removeCartCoupon = (signal?: AbortSignal) => api.delete<CartResponse>(`${CART}/coupon`, { signal })
+/** Empties the cart and detaches the coupon (Buy now replaces the cart with one package). */
+export const clearCart = (signal?: AbortSignal) => api.delete<CartResponse>(CART, { signal })
 
-export const mergeCart = (items: { package_id: number; quantity: number }[], signal?: AbortSignal) =>
-  api.post<CartResponse>(`${CART}/merge`, { items }, { signal })
+export const removeCartCoupon = (signal?: AbortSignal) => api.delete<CartResponse>(`${CART}/coupon`, { signal })
 
 export const getPaymentMethods = (signal?: AbortSignal) =>
   api.get<{ data: PaymentMethod[] }>('/api/v1/payment-methods', { signal })

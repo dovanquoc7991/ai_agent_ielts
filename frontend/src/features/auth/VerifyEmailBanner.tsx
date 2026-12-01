@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePublicSettings } from '../../api'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
+import { useT } from '../../i18n/i18nContext'
 import { useAuth } from './authContext'
 import { ResendButton } from './ResendButton'
 import { useResendVerification } from './useResendVerification'
@@ -26,6 +27,7 @@ export function VerifyEmailBanner() {
   const { status, user } = useAuth()
   const settings = usePublicSettings()
   const resend = useResendVerification()
+  const { t } = useT()
   const [dismissed, setDismissed] = useState(wasDismissed)
   const [justSent, setJustSent] = useState(false)
   const prev = useRef(resend.status)
@@ -57,21 +59,19 @@ export function VerifyEmailBanner() {
       <Alert
         tone="warning"
         role="status"
-        title="Verify your email to check out"
+        title={t('auth.banner.title')}
         onDismiss={dismiss}
         action={
           <div className="verify-banner__actions">
-            <ResendButton resend={resend} label="Resend email" variant="secondary" size="sm" />
+            <ResendButton resend={resend} label={t('auth.banner.resend')} variant="secondary" size="sm" />
             <Button variant="link" size="sm" to="/verify-email">
-              Open verification page
+              {t('auth.banner.open')}
             </Button>
           </div>
         }
       >
-        {justSent
-          ? 'Verification email sent. Check your inbox.'
-          : `We sent a link to ${user.email}. You can keep browsing until you are ready to buy.`}
-        {resend.status === 'error' && <> We couldn&apos;t send the email. Please try again.</>}
+        {justSent ? t('auth.banner.sent') : t('auth.banner.body', { email: user.email })}
+        {resend.status === 'error' && <> {t('auth.verify.sendFailed')}</>}
       </Alert>
     </div>
   )

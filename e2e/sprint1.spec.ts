@@ -134,8 +134,8 @@ test.describe('header & a11y behaviour', () => {
     await expect(skip).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(page.locator('#main')).toBeFocused();
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'About' }).click();
-    await expect(page).toHaveURL(/\/about/);
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Contact' }).click();
+    await expect(page).toHaveURL(/\/contact/);
     await expect(page.locator('#main')).toBeFocused();
   });
 });
@@ -211,7 +211,8 @@ test('route error boundary on malformed payload', async ({ page }) => {
 });
 
 test.describe('dashboard shell', () => {
-  for (const [w, kind] of [[375, 'bottom tab bar'], [768, 'icon rail'], [1280, 'sidebar']] as const) {
+  // 3-column shell: <1024 off-canvas drawer, 1024-1279 sidebar + compact bar, >=1280 sidebar + right rail.
+  for (const [w, kind] of [[375, 'drawer'], [1100, 'sidebar + compact bar'], [1280, 'sidebar + right rail']] as const) {
     test(`dashboard @${w} ${kind}`, async ({ page }) => {
       resetThrottle();
       await page.setViewportSize({ width: w, height: 800 });
@@ -219,20 +220,23 @@ test.describe('dashboard shell', () => {
       await loggedIn(page);
       await page.goto('/dashboard');
       await page.waitForLoadState('networkidle');
-      const info = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('nav')).map((n) => {
-          const r = n.getBoundingClientRect();
-          const cs = getComputedStyle(n);
-          return { label: n.getAttribute('aria-label'), x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), vis: cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0, pos: cs.position };
-        }),
-      );
-      console.log(w, JSON.stringify(info));
+      await expect(page.locator('header')).toHaveCount(0); // no top header in the shell
+      const nav = page.getByRole('navigation', { name: 'Dashboard navigation' });
+      const theme = page.getByRole('button', { name: /^Theme:/ }).filter({ visible: true });
+      await expect(theme).toHaveCount(1);
+      if (w === 375) {
+        await expect(nav).toBeHidden();
+        await page.getByRole('button', { name: 'Open navigation' }).click();
+        await expect(page.getByRole('dialog', { name: 'Dashboard navigation' })).toBeVisible();
+      }
+      await expect(nav).toBeVisible();
+      const box = (await nav.boundingBox())!;
+      console.log(w, JSON.stringify(box));
       await page.screenshot({ path: path.join(shots, `dashboard-${w}.png`) });
-      const nav = info.find((n) => n.vis && n.label !== 'Main');
-      expect(nav, JSON.stringify(info)).toBeTruthy();
-      if (w === 375) { expect(nav!.y + nav!.h).toBeGreaterThan(700); expect(nav!.w).toBeGreaterThanOrEqual(370); }
-      if (w === 768) { expect(nav!.w).toBeLessThan(120); expect(nav!.x).toBe(0); }
-      if (w === 1280) { expect(nav!.w).toBeGreaterThan(180); expect(nav!.x).toBe(0); }
+      expect(Math.round(box.x)).toBeLessThanOrEqual(16); // left edge (sidebar padding allowed)
+      expect(box.width).toBeGreaterThan(180);
+      if (w === 1280) await expect(page.getByRole('complementary')).toContainText(/About/);
+      else await expect(page.getByRole('complementary')).toHaveCount(0);
     });
   }
 });

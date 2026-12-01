@@ -1,0 +1,747 @@
+/* ---------- Play and learn (overview panel 4): flashcards, mini games, leaderboard ---------- */
+/* Heading: centred like How it works; the highlight uses the shared .section__hl (section.css). */
+.play__head {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-10);
+  text-align: center;
+}
+.play__title {
+  margin: 0;
+  text-wrap: balance;
+}
+
+/* Tones: flashcards and games 1 and 3 use step tone a, the leaderboard and games 2 and 4 tone b. */
+.play-card,
+.play-game {
+  --play-fg: var(--step-a-fg);
+  --play-bg: var(--step-a-bg);
+  min-width: 0;
+  border-radius: var(--r-lg);
+  border: 1px solid color-mix(in srgb, var(--play-fg) 22%, var(--border));
+  background: linear-gradient(160deg, var(--play-bg), color-mix(in srgb, var(--play-bg) 60%, var(--surface)));
+}
+.play-card--board,
+.play-game--b {
+  --play-fg: var(--step-b-fg);
+  --play-bg: var(--step-b-bg);
+}
+
+/* ---------- Row 1: flashcards (wide) and leaderboard; stacked below 1024px ---------- */
+.play__bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+@media (min-width: 1024px) {
+  .play__bento {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+.play-card {
+  container-type: inline-size;
+  padding: var(--space-6);
+}
+.play-card__body {
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+}
+.play-card__copy {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+.play-card__title,
+.play-game__title {
+  margin: 0;
+  color: var(--play-fg);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+.play-card__text,
+.play-game__text {
+  margin: 0;
+  color: var(--text-muted);
+}
+.play-card__points {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+.play-card__points li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.play-card__points svg {
+  flex: none;
+  margin-top: 0.15em;
+  color: var(--success);
+}
+.play-card__art {
+  justify-self: center;
+  width: min(100%, 320px);
+}
+/* Wide flashcards card: copy on the left, the deck on the right. */
+@container (min-width: 560px) {
+  .play-card--flash .play-card__body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+    align-items: center;
+    column-gap: var(--space-8);
+  }
+}
+
+/* ---------- Row 2: game cards (1 / 2 / 4 columns) ---------- */
+.play__games {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .play__games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .play__games {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.play-game {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+.play-game__art {
+  margin-bottom: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--play-fg) 16%, var(--border));
+}
+.play-game__art .pa {
+  max-width: 220px;
+  margin-inline: auto;
+}
+.play-game__skill {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+/* ---------- CTA ---------- */
+.play__cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-10);
+}
+
+/* ---------- Hover lift ---------- */
+/* No staggered entrance here: the cards render in place (only How it works staggers, home.css). */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .play-card,
+  .play-game {
+    transition:
+      translate var(--dur-base) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out);
+  }
+  .play-card:hover,
+  .play-game:hover {
+    translate: 0 -4px;
+    box-shadow: var(--shadow-md);
+  }
+}
+
+/* ---------- Art (playArt/): tokens only, tinted by the card's --play-fg ---------- */
+/* Every rule below is the static frame shown under reduced motion; the keyframes start from it. */
+.pa {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.pa__panel {
+  fill: var(--surface);
+  stroke: color-mix(in srgb, var(--play-fg) 30%, var(--border));
+  stroke-width: 1.5;
+}
+.pa__panel--back {
+  fill: color-mix(in srgb, var(--play-fg) 10%, var(--surface));
+}
+.pa__panel--mid {
+  fill: color-mix(in srgb, var(--play-fg) 18%, var(--surface));
+}
+/* No filter here: it sits inside the turning .pfa__flip, and a drop-shadow would repaint every frame. */
+.pa__panel--front {
+  stroke: var(--play-fg);
+  stroke-width: 2;
+}
+.pa__fill {
+  fill: var(--play-fg);
+}
+.pa__stroke {
+  fill: none;
+  stroke: var(--play-fg);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.pa__text {
+  fill: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pa__text--word {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 700;
+}
+.pa__text--meaning {
+  fill: var(--play-fg);
+  font-size: 18px;
+}
+.pa__text--pill {
+  font-size: 12px;
+  font-weight: 700;
+}
+.pa__text--success {
+  fill: var(--success);
+}
+.pa__text--warning {
+  fill: var(--warning);
+}
+.pa__text--accent {
+  fill: var(--accent-text);
+}
+.pa__text--rank {
+  fill: var(--surface);
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 800;
+}
+.pa__text--num {
+  fill: var(--text-muted);
+  font-size: 12px;
+}
+.pa__text--letter {
+  fill: var(--play-fg);
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+}
+.pa__text--score {
+  fill: var(--success);
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 800;
+}
+.pa__pill--success {
+  fill: var(--success-soft);
+  stroke: color-mix(in srgb, var(--success) 35%, transparent);
+}
+.pa__pill--warning {
+  fill: var(--warning-soft);
+  stroke: color-mix(in srgb, var(--warning) 35%, transparent);
+}
+.pa__pill--accent {
+  fill: var(--accent-soft);
+  stroke: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.pa__track {
+  fill: color-mix(in srgb, var(--play-fg) 14%, var(--surface));
+}
+.pa__bar {
+  fill: var(--play-fg);
+}
+.pa__line {
+  fill: var(--border);
+}
+.pa__line--strong {
+  fill: color-mix(in srgb, var(--text-muted) 45%, var(--surface));
+}
+.pa__base {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.pa__avatar {
+  fill: color-mix(in srgb, var(--play-fg) 20%, var(--surface));
+  stroke: var(--play-fg);
+  stroke-width: 1.5;
+}
+.pa__avatar--1 {
+  stroke: var(--warning);
+  stroke-width: 2.5;
+}
+.pa__avatar--you {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.pa__avatar-head {
+  fill: var(--play-fg);
+}
+.pa__row {
+  fill: var(--surface);
+  stroke: var(--border);
+}
+.pa__row--you {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
+.plb__bar--1 {
+  fill: var(--warning);
+}
+.plb__bar--3 {
+  fill: var(--accent);
+}
+.plb__crown {
+  fill: var(--warning);
+}
+.pa__track-ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--play-fg) 18%, var(--surface));
+  stroke-width: 3;
+}
+.pa__ring {
+  fill: none;
+  stroke: var(--warning);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0.35;
+  rotate: -90deg;
+}
+.pa__link {
+  fill: none;
+  stroke: var(--play-fg);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+.pa__slot {
+  fill: color-mix(in srgb, var(--play-fg) 8%, var(--surface));
+  stroke: color-mix(in srgb, var(--play-fg) 40%, var(--border));
+  stroke-dasharray: 4 3;
+}
+.pa__chip {
+  fill: var(--play-fg);
+}
+.pa__chip-line {
+  fill: var(--surface);
+  opacity: 0.7;
+}
+.pa__ok {
+  fill: var(--success);
+}
+.pa__ok-mark {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pa__dot {
+  fill: color-mix(in srgb, var(--play-fg) 25%, var(--surface));
+}
+.pa__scan {
+  fill: color-mix(in srgb, var(--accent) 16%, transparent);
+  stroke: var(--accent);
+  opacity: 0;
+}
+.pa__correct {
+  fill: var(--success-soft);
+  stroke: var(--success);
+  stroke-width: 1.5;
+}
+.psq__flame {
+  fill: var(--warning);
+}
+.pfa__face--back {
+  opacity: 0;
+}
+.pfa__flip,
+.pfa__pill,
+.pa__ring,
+.pa__bar,
+.plb__avatar,
+.plb__crown,
+.plb__xp,
+.psi__letter,
+.psb__check,
+.psq__flame,
+.psq__score {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pa__bar {
+  transform-origin: left center;
+}
+.plb__bar,
+.psq__flame {
+  transform-origin: center bottom;
+}
+.pfa__progress {
+  transform: scaleX(0.65);
+}
+
+/* ---------- Art animation: CSS only, 3-6s loops, staggered ---------- */
+/* `.play--animated` is never added under reduced motion (PlayLearn.tsx), and the loops pause while the
+   panel is off screen (data-in-view="false"). */
+@media (prefers-reduced-motion: no-preference) {
+  .play--animated[data-in-view='false'] .pa,
+  .play--animated[data-in-view='false'] .pa * {
+    animation-play-state: paused;
+  }
+
+  /* Flashcards: turn to the meaning and back, "Know it" pops, the bar fills. */
+  .play--animated .pfa__flip {
+    animation: pfa-flip 6s var(--ease-inout) infinite;
+  }
+  .play--animated .pfa__face--front {
+    animation: pfa-face-front 6s linear infinite;
+  }
+  .play--animated .pfa__face--back {
+    animation: pfa-face-back 6s linear infinite;
+  }
+  .play--animated .pfa__pill--know {
+    animation: pa-pop 6s var(--ease-out) infinite;
+  }
+  .play--animated .pfa__progress {
+    animation: pfa-progress 6s var(--ease-out) infinite;
+  }
+
+  /* Leaderboard: podium and avatars enter once, the crown bobs, XP floats, the rows swap once. The
+     one-time entrance waits for the panel's first view (data-seen, PlayLearn.tsx). */
+  .play--animated[data-seen] .play-card--board .plb__bar {
+    animation: plb-rise 700ms var(--ease-out) both;
+  }
+  .play--animated[data-seen] .play-card--board .plb__avatar {
+    animation: plb-avatar 400ms var(--ease-out) both;
+  }
+  .play--animated .plb__crown {
+    animation: plb-bob 2.4s var(--ease-inout) infinite alternate;
+  }
+  .play--animated .plb__xp {
+    animation: plb-xp 4s var(--ease-out) 800ms infinite both;
+  }
+  .play--animated[data-seen] .play-card--board .plb__row--up {
+    animation: plb-row-up 700ms var(--ease-inout) 1400ms both;
+  }
+  .play--animated[data-seen] .play-card--board .plb__row--down {
+    animation: plb-row-down 700ms var(--ease-inout) 1400ms both;
+  }
+
+  /* Word Match */
+  .play--animated .pwm__link {
+    animation: pwm-draw 5s var(--ease-out) infinite both;
+  }
+  .play--animated .pwm__ring {
+    animation: pwm-count 5s linear infinite;
+  }
+
+  /* Spell It */
+  .play--animated .psi__wave {
+    animation: psi-wave 3s var(--ease-inout) infinite both;
+  }
+  .play--animated .psi__letter {
+    animation: psi-drop 4s var(--ease-out) infinite both;
+  }
+
+  /* Sentence Builder */
+  .play--animated .psb__chip {
+    animation: psb-chip 5s var(--ease-out) infinite both;
+  }
+  .play--animated .psb__check {
+    animation: psb-check 5s var(--ease-out) infinite;
+  }
+
+  /* Speed Quiz */
+  .play--animated .psq__scan {
+    animation: psq-scan 5s linear infinite both;
+  }
+  /* The correct option's green dot fades in with its flash (a neutral dot shows during the scan). */
+  .play--animated .psq__correct,
+  .play--animated .psq__ok {
+    animation: psq-correct 5s linear infinite;
+  }
+  .play--animated .psq__flame {
+    animation: psq-flame 5s var(--ease-out) infinite;
+  }
+  .play--animated .psq__streak {
+    animation: psq-streak 5s var(--ease-out) infinite;
+  }
+  .play--animated .psq__score {
+    animation: psq-score 5s var(--ease-out) infinite;
+  }
+}
+
+@keyframes pfa-flip {
+  0%,
+  25%,
+  85%,
+  100% {
+    transform: perspective(800px) rotateY(0deg);
+  }
+  40%,
+  70% {
+    transform: perspective(800px) rotateY(180deg);
+  }
+}
+/* Faces swap while the card is edge-on: 32.5% and 77.5% of pfa-flip. */
+@keyframes pfa-face-front {
+  0%,
+  32.4%,
+  77.5%,
+  100% {
+    opacity: 1;
+  }
+  32.5%,
+  77.4% {
+    opacity: 0;
+  }
+}
+@keyframes pfa-face-back {
+  0%,
+  32.4%,
+  77.5%,
+  100% {
+    opacity: 0;
+  }
+  32.5%,
+  77.4% {
+    opacity: 1;
+  }
+}
+@keyframes pa-pop {
+  0%,
+  60%,
+  72%,
+  100% {
+    transform: scale(1);
+  }
+  66% {
+    transform: scale(1.1);
+  }
+}
+@keyframes pfa-progress {
+  0%,
+  62% {
+    transform: scaleX(0.4);
+  }
+  72%,
+  100% {
+    transform: scaleX(0.65);
+  }
+}
+@keyframes plb-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes plb-avatar {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.6);
+  }
+}
+@keyframes plb-bob {
+  to {
+    transform: translateY(-5px) rotate(-4deg);
+  }
+}
+@keyframes plb-xp {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes plb-row-up {
+  from {
+    transform: translateY(30px);
+  }
+}
+@keyframes plb-row-down {
+  from {
+    transform: translateY(-30px);
+  }
+}
+@keyframes pwm-draw {
+  0%,
+  5% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  22%,
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  92%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes pwm-count {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes psi-wave {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes psi-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+  12%,
+  85% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+@keyframes psb-chip {
+  0% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy));
+  }
+  6% {
+    opacity: 1;
+  }
+  22%,
+  88% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+@keyframes psb-check {
+  0%,
+  42% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  56%,
+  88% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes psq-scan {
+  0%,
+  10%,
+  100% {
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+}
+@keyframes psq-correct {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  34%,
+  46%,
+  85% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes psq-flame {
+  0%,
+  30%,
+  100% {
+    transform: scale(0.7);
+  }
+  45% {
+    transform: scale(1.15);
+  }
+  55%,
+  90% {
+    transform: scale(1);
+  }
+}
+@keyframes psq-streak {
+  0%,
+  30%,
+  100% {
+    transform: scaleX(0.5);
+  }
+  45%,
+  90% {
+    transform: scaleX(1);
+  }
+}
+@keyframes psq-score {
+  0%,
+  32% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  42% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+  85%,
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}

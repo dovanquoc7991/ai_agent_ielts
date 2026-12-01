@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\SocialProvider;
 use App\Http\Controllers\Api\V1\Account\DashboardController;
 use App\Http\Controllers\Api\V1\Account\OrderController as AccountOrderController;
 use App\Http\Controllers\Api\V1\Account\ProfileController;
 use App\Http\Controllers\Api\V1\Account\SessionController;
+use App\Http\Controllers\Api\V1\Account\SocialAccountController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\Api\V1\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Api\V1\Admin\CouponController as AdminCouponController;
@@ -22,6 +24,7 @@ use App\Http\Controllers\Api\V1\Auth\LoginController;
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
+use App\Http\Controllers\Api\V1\Auth\SocialAuthController;
 use App\Http\Controllers\Api\V1\Commerce\CartController;
 use App\Http\Controllers\Api\V1\Commerce\CheckoutController;
 use App\Http\Controllers\Api\V1\Commerce\TestPaymentController;
@@ -76,6 +79,17 @@ Route::prefix('v1')->group(function () {
             ->name('verification.verify');
         Route::post('/email/resend', [EmailVerificationController::class, 'resend'])
             ->middleware(['auth:sanctum', 'account.active', 'throttle:resend']);
+
+        // Google / Facebook sign-in (ADR-012): top-level browser navigations, so they always use the web session
+        // (the provider callback carries no SPA Origin/Referer for Sanctum's stateful check). GET only; always redirect.
+        Route::get('/{provider}/redirect', [SocialAuthController::class, 'redirect'])
+            ->where('provider', SocialProvider::routePattern())
+            ->withoutMiddleware([EnsureFrontendRequestsAreStateful::class])
+            ->middleware(['web', 'throttle:social-auth']);
+        Route::get('/{provider}/callback', [SocialAuthController::class, 'callback'])
+            ->where('provider', SocialProvider::routePattern())
+            ->withoutMiddleware([EnsureFrontendRequestsAreStateful::class])
+            ->middleware(['web', 'throttle:social-auth']);
     });
 
     // --- Authenticated customer area ---
@@ -86,6 +100,9 @@ Route::prefix('v1')->group(function () {
         Route::get('/me/sessions', [SessionController::class, 'index']);
         Route::delete('/me/sessions', [SessionController::class, 'destroyOthers']);
         Route::delete('/me/sessions/{id}', [SessionController::class, 'destroy'])->where('id', '[a-f0-9]{64}');
+        Route::get('/me/social-accounts', [SocialAccountController::class, 'index']);
+        Route::delete('/me/social-accounts/{provider}', [SocialAccountController::class, 'destroy'])
+            ->where('provider', SocialProvider::routePattern())->middleware('throttle:profile');
 
         Route::prefix('account')->group(function () {
             Route::get('/overview', [DashboardController::class, 'overview']);

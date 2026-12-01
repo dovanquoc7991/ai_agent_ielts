@@ -11,7 +11,7 @@ class ContactMessage extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['user_id', 'name', 'email', 'subject', 'message', 'ip_address', 'user_agent'];
+    protected $fillable = ['user_id', 'name', 'email', 'phone', 'subject', 'message', 'ip_address', 'user_agent'];
 
     protected function casts(): array
     {

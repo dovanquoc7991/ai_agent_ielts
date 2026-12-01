@@ -34,7 +34,7 @@ test.beforeAll(async () => {
     if (slug !== 'sample-hybrid-10-1m') { await a.post(`/api/v1/admin/payments/${o.payment.id}/confirm`, {}); orderId = o.id; }
     else pendingOrderId = o.id;
   }
-  await c.post('/api/v1/cart/items', { package_id: pk[1].id }); // leave something in the cart
+  await c.post('/api/v1/cart/items', { package_id: pk[1].id }); // leave something to check out
   adminOrderId = orderId;
   couponId = (await a.get('/api/v1/admin/coupons')).body.data[0].id;
   userId = (await a.get(`/api/v1/admin/users?q=${custEmail}`)).body.data[0].id;
@@ -43,7 +43,7 @@ test.beforeAll(async () => {
 
 const PUBLIC = ['/', '/packages', '/packages/sample-20-tests', '/about', '/contact', '/terms', '/privacy', '/refund-policy', '/status', '/does-not-exist'];
 const AUTH = ['/login', '/register', '/forgot-password', '/reset-password?token=abc&email=a%40b.test', '/verify-email'];
-const customerRoutes = () => ['/cart', '/checkout', '/dashboard', '/dashboard/packages', '/dashboard/orders', `/dashboard/orders/${orderId}`, `/dashboard/orders/${pendingOrderId}`, `/orders/${pendingOrderId}/confirmation`, '/dashboard/payments', '/dashboard/profile'];
+const customerRoutes = () => ['/checkout', '/dashboard', '/dashboard/packages', '/dashboard/orders', `/dashboard/orders/${orderId}`, `/dashboard/orders/${pendingOrderId}`, `/orders/${pendingOrderId}/confirmation`, '/dashboard/payments', '/dashboard/profile'];
 const adminRoutes = () => ['/admin', '/admin/packages', '/admin/packages/new', `/admin/packages/${packageId}`, '/admin/users', `/admin/users/${userId}`, '/admin/orders', `/admin/orders/${adminOrderId}`, '/admin/payments', '/admin/coupons', '/admin/coupons/new', `/admin/coupons/${couponId}`, '/admin/messages', '/admin/faq', '/admin/settings', '/admin/audit'];
 
 const overflow = (page: Page) => page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, bw: document.body.scrollWidth }));

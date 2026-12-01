@@ -382,10 +382,6 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-.purchase__back {
-  justify-self: center;
-  font-size: var(--fs-sm);
-}
 .sticky-bar {
   position: fixed;
   inset: auto 0 0 0;

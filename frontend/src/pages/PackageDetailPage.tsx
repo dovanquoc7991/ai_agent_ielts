@@ -78,7 +78,7 @@ function PackageDetail({ pkg, related }: { pkg: ApiPackageDetail; related: ApiPa
         <aside className="detail2__aside" aria-label="Price and purchase">
           <div id={PRICE_BLOCK_ID} className="price-card">
             <PriceBlock pkg={pkg} variant="card" />
-            <PurchasePanel pkg={pkg} variant="card" cartEnabled={FEATURES.cartEnabled} />
+            <PurchasePanel pkg={pkg} variant="card" purchaseEnabled={FEATURES.purchaseEnabled} />
           </div>
         </aside>
 
@@ -126,7 +126,7 @@ function PackageDetail({ pkg, related }: { pkg: ApiPackageDetail; related: ApiPa
         </section>
       )}
 
-      <StickyPurchaseBar pkg={pkg} cartEnabled={FEATURES.cartEnabled} targetId={PRICE_BLOCK_ID} />
+      <StickyPurchaseBar pkg={pkg} purchaseEnabled={FEATURES.purchaseEnabled} targetId={PRICE_BLOCK_ID} />
     </>
   )
 }

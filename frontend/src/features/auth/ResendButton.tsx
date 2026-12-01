@@ -1,4 +1,5 @@
 import { Button, type ButtonProps } from '../../components/ui/Button'
+import { useT } from '../../i18n/i18nContext'
 import { RESEND_COOLDOWN_SECONDS, type ResendVerification } from './useResendVerification'
 
 interface ResendButtonProps {
@@ -13,14 +14,16 @@ interface ResendButtonProps {
  * Resend button with a visual countdown. Ticks are aria-hidden; only the start and the end of
  * the cooldown are announced, through one polite status region.
  */
-export function ResendButton({ resend, label = 'Resend verification email', variant, size, fullWidth }: ResendButtonProps) {
+export function ResendButton({ resend, label: labelProp, variant, size, fullWidth }: ResendButtonProps) {
   const { status, cooldown, send } = resend
+  const { t } = useT()
+  const label = labelProp ?? t('auth.resend.label')
   const announcement = cooldown.active
     ? cooldown.started
-      ? `Email sent. You can resend in ${RESEND_COOLDOWN_SECONDS} seconds.`
+      ? t('auth.resend.started', { seconds: RESEND_COOLDOWN_SECONDS })
       : ''
     : cooldown.ended
-      ? 'You can resend now.'
+      ? t('auth.resend.ended')
       : ''
   return (
     <>
@@ -34,7 +37,7 @@ export function ResendButton({ resend, label = 'Resend verification email', vari
       >
         {cooldown.active ? (
           <>
-            <span aria-hidden="true">Resend in {cooldown.secondsLeft}s</span>
+            <span aria-hidden="true">{t('auth.resend.resendIn', { seconds: cooldown.secondsLeft })}</span>
             <span className="visually-hidden">{label}</span>
           </>
         ) : (

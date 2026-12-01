@@ -54,7 +54,8 @@ describe('PackagesPage: URL query sync', () => {
     const card = await screen.findByRole('article', { name: 'API Pack' })
     expect(within(card).getByText('Recommended')).toBeInTheDocument()
     expect(within(card).getByRole('link', { name: 'View details' })).toBeInTheDocument()
-    expect(within(card).getByRole('button', { name: 'Add to cart' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Buy now' })).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Add to cart' })).toBeNull()
     expect(within(card).getByRole('button', { name: 'Buy now' })).toBeInTheDocument()
     expect(lastListCall(fn)).toBe('/api/v1/packages?per_page=12')
   })
@@ -236,7 +237,8 @@ describe('PackagesPage: responsive filters', () => {
     renderApp('/packages')
     await screen.findByRole('article', { name: 'API Pack' })
     expect(screen.getByLabelText('Type')).toBeInstanceOf(HTMLSelectElement)
-    expect(screen.queryByRole('radio')).toBeNull()
+    // The footer theme toggle is a radiogroup; the filters live in <main>.
+    expect(within(screen.getByRole('main')).queryByRole('radio')).toBeNull()
   })
 
   it('mobile filter sheet edits a draft and applies only on "Show results"', async () => {
@@ -283,5 +285,19 @@ describe('PackagesPage: FAQ', () => {
     renderApp('/packages')
     expect(await screen.findByRole('heading', { name: 'Frequently asked questions' })).toBeInTheDocument()
     expect(requested(fn)).toContain('/api/v1/faqs?scope=packages')
+  })
+
+  it('renders the detail variant FAQ, never as a subtle (or any) section band', async () => {
+    mockFetch((url, init) =>
+      url.pathname === '/api/v1/faqs'
+        ? { body: { data: [{ id: 1, question: 'How do packages work?', answer: 'Answer.', scope: 'packages', sort_order: 1 }] } }
+        : api()(url, init),
+    )
+    renderApp('/packages')
+    const section = (await screen.findByRole('heading', { name: 'Frequently asked questions' })).closest('section')!
+    expect(section).toHaveAttribute('id', 'faq')
+    expect(section).toHaveClass('faq-detail')
+    expect(section).not.toHaveClass('section--subtle')
+    expect([...section.classList].filter((c) => c.startsWith('section'))).toEqual([])
   })
 })

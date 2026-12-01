@@ -1,0 +1,192 @@
+/* Overview "Latest IELTS tests" section (LatestTests.tsx). Tokens only; all motion is opt-in below. */
+
+/* ---------- Heading ---------- */
+.lt__head {
+  margin-bottom: var(--space-10);
+  text-align: center;
+}
+.lt__title {
+  margin-bottom: var(--space-4);
+}
+/* ---------- Grid: 1 / 2 / 4 columns ---------- */
+.lt__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lt__grid > li {
+  display: flex;
+}
+@media (min-width: 640px) {
+  .lt__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .lt__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Card ---------- */
+.lt-card {
+  --lt-tone: var(--primary);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
+  text-decoration: none;
+}
+.lt-card--violet {
+  --lt-tone: var(--accent);
+}
+.lt-card--teal {
+  --lt-tone: var(--info);
+}
+.lt-card--coral {
+  --lt-tone: var(--error);
+}
+.lt-card:hover {
+  box-shadow: var(--shadow-lg);
+}
+.lt-card:focus-visible {
+  outline-offset: 3px;
+}
+.lt-card__art {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-1);
+  aspect-ratio: 16 / 9;
+  padding: var(--space-4) var(--space-5);
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--lt-tone) 22%, var(--surface)) 0%,
+    color-mix(in srgb, var(--lt-tone) 8%, var(--surface)) 100%
+  );
+  color: var(--lt-tone);
+}
+.lt-card__shapes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lt-card__orb {
+  fill: color-mix(in srgb, var(--lt-tone) 18%, transparent);
+}
+.lt-card__tile {
+  fill: none;
+  stroke: color-mix(in srgb, var(--lt-tone) 35%, transparent);
+  stroke-width: 2;
+}
+.lt-card__period,
+.lt-card__brand,
+.lt-card__kind {
+  position: relative;
+}
+.lt-card__period {
+  margin-bottom: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: var(--lh-xs);
+}
+.lt-card__brand {
+  font-family: var(--font-heading);
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.lt-card__kind {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.lt-card__body {
+  display: grid;
+  gap: var(--space-3);
+  flex: 1;
+  align-content: space-between;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+.lt-card__title {
+  margin: 0;
+  font-size: var(--fs-h4);
+  line-height: var(--lh-h4);
+}
+.lt-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+.lt-card__meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.lt-card__meta svg {
+  flex: none;
+  color: var(--accent-text);
+}
+
+/* ---------- Coming-soon button ---------- */
+.lt__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-10);
+}
+/* Not available yet, but shown at full strength (not the faded shared disabled style): the badge and
+   the hidden description say it is coming soon. A bold pill on the brand gradient. */
+.lt__cta.btn[aria-disabled='true'] {
+  opacity: 1;
+  min-height: 56px;
+  padding-inline: var(--space-8);
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--grad-aurora);
+  color: var(--header-fg);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  box-shadow: var(--shadow-md);
+}
+
+/* ---------- Motion (only when the user has not asked for less) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .lt-card {
+    transition:
+      transform var(--dur-slow) var(--ease-out),
+      box-shadow var(--dur-slow) var(--ease-out);
+  }
+  .lt-card__shapes {
+    transition: transform var(--dur-emph) var(--ease-out);
+  }
+  .lt-card:hover {
+    transform: translateY(-4px);
+  }
+  .lt-card:hover .lt-card__shapes {
+    transform: scale(1.06);
+  }
+}

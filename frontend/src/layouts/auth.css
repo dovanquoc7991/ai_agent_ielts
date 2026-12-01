@@ -1,54 +1,24 @@
 .authl {
-  --auth-card-w: 420px;
-  --auth-panel-w: 41.666%;
+  --auth-card-w: 520px;
   flex: 1;
   display: flex;
+  flex-direction: column;
   min-height: 100dvh;
   background: var(--bg);
-}
-.authl__panel {
-  position: sticky;
-  top: 0;
-  align-self: flex-start;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-8);
-  flex: 0 0 var(--auth-panel-w);
-  height: 100dvh;
-  padding: var(--space-8);
-  background: var(--grad-aurora);
-  color: #fff;
-}
-/* The panel is always dark: its text is white in both themes. */
-.authl__panel .brand,
-.authl__panel .brand__name {
-  color: #fff;
-}
-.authl__art {
-  max-width: 440px;
-  margin-inline: auto;
-}
-.authl__tagline {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: var(--fs-h3);
-  color: #fff;
-}
-.authl__col {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
 }
 .authl__bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 56px;
+  gap: var(--space-4);
+  height: var(--header-h);
   padding-inline: var(--gutter);
 }
-.authl__bar-right {
+.authl__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
   margin-left: auto;
 }
 .authl__main {
@@ -61,14 +31,15 @@
 .authl__main:focus {
   outline: none;
 }
+/* Centred vertically when there is room: auto margins split the free space above the form and below the legal links. */
 .authl__main > :first-child {
-  margin-block: auto 0;
+  margin-top: auto;
 }
 .authl__legal {
   display: flex;
   justify-content: center;
   gap: var(--space-4);
-  margin: var(--space-6) 0 0;
+  margin: var(--space-6) 0 auto;
   font-size: var(--fs-sm);
 }
 .authl__legal a {
@@ -81,14 +52,13 @@
 /* AuthCard: no chrome on phones, a card from 640px up. */
 .authcard {
   width: 100%;
-  max-width: var(--auth-card-w, 420px);
+  max-width: var(--auth-card-w, 520px);
   display: grid;
   gap: var(--space-4);
 }
 @media (min-width: 640px) {
   .authcard {
     padding: var(--space-6);
-    margin-top: var(--space-8);
     border: 1px solid var(--border);
     border-radius: var(--r-lg);
     background: var(--surface);
@@ -112,13 +82,18 @@
 }
 .authcard__row {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
   margin-top: calc(var(--space-2) * -1);
 }
 .authcard__links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+  /* Text and link on one baseline row: centre them vertically (the link is a 44px tap target). */
+  align-items: center;
+  gap: 0 var(--space-2);
   justify-content: center;
   margin: 0;
   padding-top: var(--space-4);
@@ -129,6 +104,25 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+.social-signin {
+  display: grid;
+  gap: var(--space-3);
+}
+/* "or" between two rules. */
+.social-signin__or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.social-signin__or::before,
+.social-signin__or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
 }
 .authcard__status {
   display: grid;

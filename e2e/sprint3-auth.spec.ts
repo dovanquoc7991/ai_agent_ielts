@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { DEMO, PW, collectErrors, loggedIn, logSize, mailLink, makeUser, resetThrottle, uiLogin, killSessions, setStatus } from './s3-helpers';
+import { DEMO, PW, collectErrors, loggedIn, logSize, mailLink, makeUser, resetThrottle, uiLogin, killSessions, setStatus, openAccountActions } from './s3-helpers';
 
 test.beforeEach(() => resetThrottle());
 
@@ -8,12 +8,13 @@ test('register -> pending verify page -> link from log mail -> verified', async 
   const email = `reg${Date.now()}@example.test`;
   const off = logSize();
   await page.goto('/register');
-  await page.getByLabel('Full name').fill('Reggie Tester');
   await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Sign Up' }).click();
+  await page.getByLabel('Full name').fill('Reggie Tester');
   await page.getByLabel(/^Password/).fill(PW);
   await page.getByLabel('Confirm password').fill(PW);
   await page.getByText('I agree to the Terms of Service and Privacy Policy').click();
-  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('button', { name: 'Sign Up' }).click();
   await expect(page).toHaveURL(/\/verify-email/);
   await expect(page.getByRole('heading', { name: 'Verify your email' })).toBeVisible();
   await expect(page.getByText(email).first()).toBeVisible();
@@ -35,18 +36,25 @@ test('register -> pending verify page -> link from log mail -> verified', async 
 test('register: validation errors map to fields, duplicate email, weak password', async ({ page }) => {
   makeUser('dupe@example.test');
   await page.goto('/register');
-  await page.getByRole('button', { name: 'Create account' }).click();
+  // step 1: an empty email stays on the email step
+  await page.getByRole('button', { name: 'Sign Up' }).click();
+  await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Full name')).toHaveCount(0);
+  await page.getByLabel('Email').fill('dupe@example.test');
+  await page.getByRole('button', { name: 'Sign Up' }).click();
+  await expect(page.getByLabel('Full name')).toBeFocused();
+  await expect(page.getByLabel('Email')).toHaveValue('dupe@example.test');
+  await page.getByRole('button', { name: 'Sign Up' }).click();
   await expect(page.getByLabel('Full name')).toHaveAttribute('aria-invalid', 'true');
   await page.getByLabel('Full name').fill('Dup Licate');
-  await page.getByLabel('Email').fill('dupe@example.test');
   await page.getByLabel(/^Password/).fill('weakpass');
   await page.getByLabel('Confirm password').fill('weakpass');
   await page.getByText('I agree to the Terms of Service and Privacy Policy').click();
-  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('button', { name: 'Sign Up' }).click();
   await expect(page.getByLabel(/^Password/)).toHaveAttribute('aria-invalid', 'true');
   await page.getByLabel(/^Password/).fill(PW);
   await page.getByLabel('Confirm password').fill(PW);
-  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('button', { name: 'Sign Up' }).click();
   await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true'); // server 422 errors.email mapped to the field
   await expect(page).toHaveURL(/\/register/);
 });
@@ -61,18 +69,18 @@ test('login + logout; wrong credentials give one generic message and highlight n
   const wrongPwText = await alert.innerText();
   await expect(page.getByLabel(/^Password/)).toHaveValue('WrongPassword1!x'); // password kept
   await page.getByLabel('Email').fill('nobody@example.test');
-  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(alert).toBeVisible();
   expect(await alert.innerText()).toBe(wrongPwText);
   await page.getByLabel('Email').fill(DEMO.email);
   await page.getByLabel(/^Password/).fill(DEMO.password);
-  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await loggedIn(page);
   await page.goto('/');
   await page.getByRole('button', { name: /account menu/i }).first().click();
   await page.getByRole('menuitem', { name: 'Log out' }).click();
-  await expect(page.getByRole('link', { name: 'Register' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign Up' }).first()).toBeVisible();
   await expect(page.getByText('You have been logged out.')).toBeVisible();
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/);
@@ -85,7 +93,7 @@ test('429 lock: message, countdown not announced per tick, submit aria-disabled,
   await page.getByLabel('Email').fill('lock@example.test');
   await page.getByLabel(/^Password/).fill('BadBadBad123');
   for (let i = 0; i < 6; i++) {
-    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
     await page.waitForTimeout(500);
   }
   const lock = page.getByRole('alert').filter({ hasText: /Too many attempts/ });
@@ -98,17 +106,17 @@ test('429 lock: message, countdown not announced per tick, submit aria-disabled,
   const t2 = await clock.innerText();
   expect(t1).not.toBe(t2); // ticking
   // role=alert is the container; ticking node is aria-hidden so it never announces
-  await expect(page.getByRole('button', { name: 'Log in', exact: true })).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toHaveAttribute('aria-disabled', 'true');
   // correct password is also refused during lock (server says 429)
   await page.getByLabel(/^Password/).fill(PW);
-  await page.getByRole('button', { name: 'Log in', exact: true }).click({ force: true });
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click({ force: true });
   await expect(page).toHaveURL(/\/login/);
   // lock survives navigation to forgot-password and back
   await page.getByRole('link', { name: 'Forgot password?' }).click();
   await expect(page).toHaveURL(/forgot-password/);
   await page.goBack();
   await expect(page).toHaveURL(/login/);
-  await expect(page.getByRole('button', { name: 'Log in', exact: true })).toHaveAttribute('aria-disabled', 'true'); // lock persisted
+  await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toHaveAttribute('aria-disabled', 'true'); // lock persisted
   await page.screenshot({ path: __dirname + '/../docs/qa/sprint-3/login-lock-after-back-1280.png' });
   expect.soft(await page.getByRole('alert').filter({ hasText: /Too many attempts/ }).count(), 'BUG-S3-04: locked button without any explanation after back-navigation').toBeGreaterThan(0);
 });
@@ -160,7 +168,7 @@ test('guard redirects and open-redirect protection', async ({ page }) => {
   await expect(page).toHaveURL(/\/login\?next=%2Fdashboard%2Forders%3Fx%3D1/);
   await page.getByLabel('Email').fill(DEMO.email);
   await page.getByLabel(/^Password/).fill(DEMO.password);
-  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/orders\?x=1$/);
   // signed-in user visiting /login is bounced
   await page.goto('/login');
@@ -196,10 +204,12 @@ test('session expired dialog when the session is invalidated server-side', async
   await uiLogin(page, 'expire@example.test', PW);
   await loggedIn(page);
   expect(Number(killSessions('expire@example.test'))).toBeGreaterThan(0);
-  await page.getByRole('link', { name: 'Orders' }).first().click();
+  // client-side navigation to an authenticated page (Orders is no longer a sidebar tab)
+  await openAccountActions(page);
+  await page.getByRole('menuitem', { name: 'Profile' }).click();
   const dlg = page.getByRole('alertdialog', { name: /session expired/i });
   await expect(dlg).toBeVisible({ timeout: 15000 });
-  await dlg.getByRole('button', { name: /log in/i }).click();
+  await dlg.getByRole('button', { name: /sign in/i }).click();
   await expect(page).toHaveURL(/\/login/);
 });
 
@@ -209,7 +219,9 @@ test('suspended user: blocked at login and on an existing session', async ({ pag
   await loggedIn(page);
   setStatus('susp@example.test', 'SUSPENDED');
   await page.goto('/dashboard/orders');
-  await expect(page.getByRole('button', { name: /account menu/i })).toHaveCount(0, { timeout: 15000 });
+  // neither the dashboard shell (kebab / drawer button) nor the public account menu is shown
+  await expect(page.getByRole('button', { name: 'Account actions' })).toHaveCount(0, { timeout: 15000 });
+  await expect(page.getByRole('button', { name: /account menu/i })).toHaveCount(0);
   await page.context().clearCookies();
   await uiLogin(page, 'susp@example.test', PW);
   await expect(page.getByRole('alert').filter({ hasText: /can't be used right now/ })).toBeVisible();

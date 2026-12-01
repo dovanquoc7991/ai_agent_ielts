@@ -1,8 +1,9 @@
 import { useLocation } from 'react-router'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
+import { useT } from '../../i18n/i18nContext'
 import { useAuth } from './authContext'
-import { sessionProblemText } from './sessionProblem'
+import { sessionProblemKey } from './sessionProblem'
 import { isProtectedPath } from './SessionExpiredDialog'
 import './session-banner.css'
 
@@ -13,6 +14,7 @@ import './session-banner.css'
 export function SessionCheckBanner() {
   const { sessionProblem, sessionRetrying, retrySession } = useAuth()
   const { pathname, search } = useLocation()
+  const { t } = useT()
   if (!sessionProblem || isProtectedPath(pathname, search)) return null
   return (
     <div className="session-banner">
@@ -21,11 +23,11 @@ export function SessionCheckBanner() {
         role="status"
         action={
           <Button size="sm" variant="secondary" loading={sessionRetrying} onClick={retrySession}>
-            Try again
+            {t('common.tryAgain')}
           </Button>
         }
       >
-        {sessionProblemText(sessionProblem)}
+        {t(sessionProblemKey(sessionProblem))}
       </Alert>
     </div>
   )

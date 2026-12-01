@@ -18,6 +18,12 @@
     var m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute('content', dark ? '#0A0E24' : '#FFFFFF');
   } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
+  try {
+    var l = null;
+    try { l = localStorage.getItem('locale'); } catch (e) {}
+    if (l !== 'en' && l !== 'vi') l = /^vi/i.test(navigator.language || '') ? 'vi' : 'en';
+    document.documentElement.lang = l;
+  } catch (e) {}
 })();
 </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

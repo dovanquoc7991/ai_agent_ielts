@@ -8,14 +8,14 @@ test.setTimeout(240000);
 const shots = path.resolve(__dirname, '../docs/qa/sprint-6');
 fs.mkdirSync(shots, { recursive: true });
 
-async function addFromPackages(page: Page, name: RegExp) {
+async function buyNowFromPackages(page: Page, name: RegExp) {
   await page.goto('/packages');
   const card = page.locator('article').filter({ hasText: name }).first();
   await expect(card).toBeVisible({ timeout: 30000 });
-  await card.getByRole('button', { name: /add to cart/i }).click();
+  await card.getByRole('button', { name: /buy now/i }).click();
 }
 
-test('CORE: guest cart -> register -> verify -> merge -> coupon -> manual checkout -> admin confirm -> My Packages', async ({ page, browser }) => {
+test('CORE: guest Buy now -> register -> Buy now -> verify -> coupon -> manual checkout -> admin confirm -> My Packages', async ({ page, browser }) => {
   resetThrottle();
   const errs = collectErrors(page);
   const a = await admin();
@@ -24,45 +24,47 @@ test('CORE: guest cart -> register -> verify -> merge -> coupon -> manual checko
   const setPriv = await a.patch('/api/v1/admin/settings', { settings: { payment_manual_instructions: 'Transfer to QA bank and quote the order number.', payment_manual_instruction_fields: [{ label: 'IBAN', value: 'QA00 1234' }] } });
   expect(setPriv.status).toBe(200);
 
-  // 1. guest browses and adds
-  await addFromPackages(page, /20 Tests Pack/);
-  await page.goto('/cart');
-  await expect(page.getByText('20 Tests Pack').first()).toBeVisible();
-  await page.screenshot({ path: path.join(shots, 'core-1-guest-cart.png'), fullPage: true });
+  // 1. guest Buy now goes to log in first, keeping the package in next
+  await buyNowFromPackages(page, /20 Tests Pack/);
+  await page.waitForURL(/\/login\?next=/, { timeout: 30000 });
+  expect(new URL(page.url()).searchParams.get('next')).toMatch(/^\/checkout\?package=/);
+  await page.screenshot({ path: path.join(shots, 'core-1-guest-buy-now.png'), fullPage: true });
 
   // 2. register (unverified)
   const email = `${uniq('core')}@example.test`;
   const off = logSize();
   await page.goto('/register');
-  await page.getByLabel('Full name').fill('Core Flow');
+  // step 1: email only, then the full form
   await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Sign Up' }).click();
+  await page.getByLabel('Full name').fill('Core Flow');
   await page.getByLabel('Password', { exact: true }).fill(PW);
   await page.getByLabel('Confirm password').fill(PW);
   await page.getByLabel(/I agree to the Terms/).check();
-  await page.getByRole('button', { name: /create account/i }).click();
+  await page.getByRole('button', { name: /^sign up$/i }).click();
   await loggedIn(page);
   await page.screenshot({ path: path.join(shots, 'core-2-registered.png') });
 
-  // 3. cart merged into the server cart
-  await page.goto('/cart');
+  // 3. signed in, Buy now goes straight to checkout with exactly that package
+  await buyNowFromPackages(page, /20 Tests Pack/);
+  await page.waitForURL(/\/checkout$/, { timeout: 30000 });
   await expect(page.getByText('20 Tests Pack').first()).toBeVisible();
 
   // 4. unverified checkout is blocked, then verify via the mail link
   const link = await mailLink('verify-email', off);
-  await page.goto('/checkout');
   await page.screenshot({ path: path.join(shots, 'core-3-unverified-checkout.png') });
   await page.goto(link);
   await page.waitForLoadState('networkidle');
   await expect(page.getByText(/verified|confirmed/i).first()).toBeVisible({ timeout: 20000 });
 
-  // 5. coupon + checkout
-  await page.goto('/cart');
-  await page.getByLabel('Coupon code').fill(code.toLowerCase());
+  // 5. coupon + checkout (the server cart still holds the package)
+  await page.goto('/checkout');
+  await expect(page.getByRole('heading', { name: /checkout/i }).first()).toBeVisible();
+  await expect(page.getByText('20 Tests Pack').first()).toBeVisible();
+  await page.getByRole('textbox', { name: 'Coupon code' }).fill(code.toLowerCase());
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect(page.getByText(/25% off/i).first()).toBeVisible({ timeout: 15000 });
   await page.screenshot({ path: path.join(shots, 'core-4-coupon.png'), fullPage: true });
-  await page.goto('/checkout');
-  await expect(page.getByRole('heading', { name: /checkout/i }).first()).toBeVisible();
   await page.getByRole('radio', { name: /bank transfer/i }).check();
   await page.getByRole('checkbox', { name: /terms|agree/i }).check();
   await page.screenshot({ path: path.join(shots, 'core-5-checkout.png'), fullPage: true });

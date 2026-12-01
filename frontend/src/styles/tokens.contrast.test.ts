@@ -94,7 +94,18 @@ const pairs = (t: Record<string, string>, dark: boolean): Pair[] => {
     add(`text/${k}-soft`, 'text', `${k}-soft`, 4.5)
   }
   add('text-muted/neutral-soft', 'text-muted', 'neutral-soft', 4.5)
+  // "How it works" step cards: numeral and title in --step-*-fg, body text in --text-muted.
+  for (const k of ['step-a', 'step-b']) {
+    add(`${k}-fg/${k}-bg`, `${k}-fg`, `${k}-bg`, 4.5)
+    add(`text/${k}-bg`, 'text', `${k}-bg`, 4.5)
+    add(`text-muted/${k}-bg`, 'text-muted', `${k}-bg`, 4.5)
+  }
   add('on-error/error', 'on-error', 'error', 4.5)
+  // Dark public header: tabs, active pill and the light focus ring (the header uses --header-fg as its ring).
+  add('header-fg/header-bg', 'header-fg', 'header-bg', 4.5)
+  add('header-fg-muted/header-bg', 'header-fg-muted', 'header-bg', 4.5)
+  add('header-fg/header-active-bg', 'header-fg', 'header-active-bg', 4.5)
+  add('header-active-bg/header-bg', 'header-active-bg', 'header-bg', 3)
   if (dark) {
     add('text-muted/surface-raised', 'text-muted', 'surface-raised', 4.5)
     add('text/surface-raised', 'text', 'surface-raised', 4.5)

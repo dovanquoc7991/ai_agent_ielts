@@ -81,11 +81,11 @@ describe('PackageDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Frequently asked questions' })).toBeNull()
   })
 
-  it('offers Buy now and Add to cart (no "not open yet" note); Add to cart adds to the guest cart', async () => {
+  it('offers Buy now only (no cart, no "not open yet" note); a guest goes to log in, then checkout for this package', async () => {
     const user = userEvent.setup()
     window.localStorage.clear()
     mockFetch(api())
-    renderApp('/packages/api-pack')
+    const { router } = renderApp('/packages/api-pack')
     await screen.findByRole('heading', { level: 1, name: 'API Pack' })
     const card = screen.getByRole('complementary', { name: 'Price and purchase' })
     expect(within(card).getByRole('button', { name: 'Buy now' })).toBeInTheDocument()
@@ -93,13 +93,13 @@ describe('PackageDetailPage', () => {
     expect(within(card).getByText(/Access activates once your payment is confirmed/)).toBeInTheDocument()
     expect(within(card).getByRole('link', { name: 'Refund policy' })).toHaveAttribute('href', '/refund-policy')
 
-    await user.click(within(card).getByRole('button', { name: 'Add to cart' }))
-    expect(await within(card).findByRole('button', { name: 'In cart' })).toBeDisabled()
-    expect(within(card).getByRole('link', { name: 'Go to cart' })).toHaveAttribute('href', '/cart')
-    expect(JSON.parse(window.localStorage.getItem('cart.v1') ?? '{}').items).toEqual([
-      { package_id: 1, slug: 'api-pack', quantity: 1 },
-    ])
-    window.localStorage.clear()
+    expect(within(card).queryByRole('button', { name: 'Add to cart' })).toBeNull()
+    expect(within(card).queryByRole('link', { name: 'Go to cart' })).toBeNull()
+
+    await user.click(within(card).getByRole('button', { name: 'Buy now' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    expect(router.state.location.search).toBe('?next=%2Fcheckout%3Fpackage%3Dapi-pack')
+    expect(window.localStorage.getItem('cart.v1')).toBeNull()
   })
 
   it('renders the sticky bar markup hidden until the price block scrolls away', async () => {

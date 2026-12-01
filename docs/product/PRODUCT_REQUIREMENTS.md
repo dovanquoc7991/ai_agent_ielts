@@ -16,14 +16,23 @@ Source: the former `docs/REQUIREMENTS.md` (approved), verified against code on 2
 
 - **Design system:** Light, Dark and System themes; tokens; shared UI components; responsive from 320px; motion that respects reduced-motion preferences.
 - **Public site:** home, package listing (filters, sort, search), package detail, About, Contact, FAQ content, legal draft pages, SEO Tier 1.
+- **Social sign-in:** sign in or sign up with Google or Facebook (ADR-012). A provider-confirmed email links to an existing account (never an admin account); a Facebook account without an email is refused. Users can connect or disconnect providers from their profile.
+- **Contact:** the Contact page and the overview "Get advice today" panel send messages (name, email, optional phone, message) protected by a honeypot, rate limit and Cloudflare Turnstile (ADR-011). Public pages show a floating Zalo chat button linked to the site phone.
 - **Authentication:** register, login, logout, email verification, password reset, session management, roles `CUSTOMER` and `ADMIN`.
 - **Customer dashboard:** overview, My Packages (entitlements), orders, payments, profile.
-- **Cart and checkout:** server-side cart, guest cart merge, coupons, server-side pricing, idempotent checkout, price snapshots.
+- **Checkout ("Buy now"):** one package per order. "Buy now" on a package opens checkout for that package (guests sign in first and return to it); there is no cart page, mini cart or guest cart in the web app. Coupons, quantity (for packages that allow more than one), server-side pricing, idempotent checkout and price snapshots are kept. Internally checkout still uses the server cart API: opening checkout for a package empties the cart and adds that package.
 - **Payments:** `manual` (bank transfer) and `test` providers, signed webhooks, idempotent confirmation (ADR-006).
 - **Entitlements:** test credits and time-limited access, plus the `access-feature` gate for future modules (ADR-005).
 - **Admin:** overview, packages, users, orders (cancel, refund), payments, coupons, website settings, FAQ, contact messages, audit log.
 
 Details: `docs/api/API_CONTRACT.md`, `docs/database/SCHEMA.md`, `docs/architecture/SYSTEM_ARCHITECTURE.md`.
+
+### Home Page by Authentication State (user decision, 2026-11-29)
+
+- **Guests:** `/` shows the **overview page**, together with the introductory pages (packages, about, contact, legal). The overview page is temporary and will be redesigned when the full feature set exists.
+- **Signed-in users:** `/` sends customers to their dashboard (`/dashboard`) and admins to the admin dashboard (`/admin`). The introductory pages remain reachable.
+- **Theme toggle:** sits at the bottom of the page — the footer, the bottom of the auth layout, or the dashboard sidebar/rail (the account menu on mobile).
+- **Language switcher:** English / Tiếng Việt, in the header.
 
 The functional requirements below are **proposed for Phase 2+** unless the baseline above already covers them.
 

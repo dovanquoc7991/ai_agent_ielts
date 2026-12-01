@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { enT } from '../../i18n/translate'
+import type { Translate } from '../../i18n/types'
 
 /** Lock-out deadlines (epoch ms) per action key. Module state on purpose: never persisted. */
 const deadlines = new Map<string, number>()
@@ -82,9 +84,9 @@ export function formatClock(totalSeconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
-/** "42 seconds", "about 2 minutes" (rounded up). */
-export function describeWait(seconds: number): string {
-  if (seconds < 60) return `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`
+/** "42 seconds", "about 2 minutes" (rounded up). English unless a translator is passed. */
+export function describeWait(seconds: number, t: Translate = enT): string {
+  if (seconds < 60) return t(seconds === 1 ? 'auth.wait.second' : 'auth.wait.seconds', { count: seconds })
   const minutes = Math.ceil(seconds / 60)
-  return `about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`
+  return t(minutes === 1 ? 'auth.wait.minute' : 'auth.wait.minutes', { count: minutes })
 }

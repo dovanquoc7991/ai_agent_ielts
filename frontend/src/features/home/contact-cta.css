@@ -1,0 +1,108 @@
+/* Overview closing panel "Get advice today" (subtle band): left-aligned title and subtitle on top, then
+   the form card and the contact card (ContactInfo, contact-info.css): stacked, two columns from 1024px. */
+.contact-cta__head {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-8);
+}
+.contact-cta__title {
+  margin: 0;
+  text-wrap: balance;
+}
+/* .section__tagline without its accent lines: plain muted text, left-aligned. */
+.contact-cta__tagline {
+  display: block;
+  margin: 0;
+}
+.contact-cta__tagline::before,
+.contact-cta__tagline::after {
+  content: none;
+}
+
+/* Stacked (form card first) and centred up to 640px; from 1024px the contact card sits to the right. */
+.contact-cta__layout {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+  max-width: 640px;
+  margin-inline: auto;
+}
+@media (min-width: 1024px) {
+  .contact-cta__layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    max-width: 1040px;
+  }
+}
+/* The form card uses the surface tokens so fields keep their theme (white in light, navy in dark). */
+.contact-cta__card {
+  min-width: 0;
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--r-xl);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+}
+@media (min-width: 640px) {
+  .contact-cta__card {
+    padding: var(--space-8);
+  }
+}
+.contact-cta__form {
+  display: grid;
+  gap: var(--space-4);
+}
+.contact-cta__form-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+}
+.contact-cta__alert:focus {
+  outline: none;
+}
+.contact-cta__robot {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* The group is a programmatic focus target (summary link, failed submit); ring only for keyboard users. */
+.contact-cta__robot:focus {
+  outline: none;
+}
+.contact-cta__robot:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+  border-radius: var(--r-sm);
+}
+.contact-cta__legal {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.contact-cta__hp {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.contact-cta__success {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.contact-cta__success h3 {
+  margin: 0;
+  font-size: var(--fs-h3);
+}
+.contact-cta__success h3:focus {
+  outline: none;
+}
+.contact-cta__success p {
+  margin: 0;
+  color: var(--text-muted);
+}
+.contact-cta__success-icon {
+  color: var(--success);
+}

@@ -1,12 +1,5 @@
 import { isApiError } from '../../api'
 
-export const MSG = {
-  credentials: 'Email or password is incorrect.',
-  network: "We couldn't reach the server. Check your connection and try again.",
-  server: 'Something went wrong on our side. Please try again.',
-  suspended: "This account can't be used right now. Contact support.",
-} as const
-
 export type FormFailure =
   /** Field-level messages (first per field) plus texts for keys the form does not render. */
   | { kind: 'fields'; fields: Record<string, string>; unmapped: string[] }

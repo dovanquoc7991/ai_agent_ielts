@@ -34,6 +34,9 @@ Do not silently overwrite accepted decisions. Supersede them with new ADRs.
 | ADR-007 | Database engine: MySQL everywhere | Accepted (user decision 2026-11-29) |
 | ADR-008 | Styling with plain CSS and design tokens | Accepted (migrated) |
 | ADR-009 | Dependency policy | Accepted (migrated) |
+| ADR-010 | In-house localization module (en/vi) | Accepted (user decision 2026-11-29) |
+| ADR-011 | Cloudflare Turnstile robot check on the contact form | Accepted (user decision 2026-11-30) |
+| ADR-012 | Sign in and sign up with Google and Facebook (Laravel Socialite) | Accepted (user decision 2026-11-30) |
 
 "Accepted (migrated)" records decisions the user approved on 2026-11-28 (former `docs/DECISIONS.md` / `docs/DECISIONS_RECORD.md`, recoverable from git history at commit `53f32c0`).
 
@@ -42,7 +45,7 @@ Do not silently overwrite accepted decisions. Supersede them with new ADRs.
 | # | Decision | Note |
 |---|---|---|
 | 1 | Neutral working brand name from website settings; no invented testimonials or statistics | Final brand is an open input |
-| 4 | English-only UI with an i18n-ready structure | Superseding proposal: English + Vietnamese (`docs/product/LOCALIZATION.md`, DRAFT). Until approved, #4 stands; the frontend has no i18n layer yet |
+| 4 | English-only UI with an i18n-ready structure | Superseded by ADR-010 (English + Vietnamese, in-house module) on 2026-11-29 |
 | 16 | SEO Tier 1 only (meta, sitemap, JSON-LD); no prerender/SSR unless requested | |
 | 18 | Legal pages are neutral drafts marked for business review | `LEGAL_REVIEWED=false` in the frontend |
 | 19 | Contact info and social links come from settings; empty if unset | |

@@ -408,8 +408,9 @@ describe('Profile', () => {
     const call = server.calls.find((c) => c.method === 'PATCH' && c.path === '/api/v1/me')
     expect(call?.body).toEqual({ name: 'Ann Marie Lee', phone: '+1 555 0100' })
     await waitFor(() => expect(save).toBeDisabled())
-    // The header menu now carries the new name.
-    expect(screen.getByRole('button', { name: 'Ann, account menu' })).toBeInTheDocument()
+    // The sidebar user panel now carries the new name.
+    const panel = document.querySelector<HTMLElement>('.dash__sidebar .sidebar-user')!
+    expect(await within(panel).findByText('Ann Marie Lee')).toBeInTheDocument()
   })
 
   it('maps a 422 to the phone field', async () => {
@@ -533,7 +534,8 @@ describe('Profile', () => {
     const { router } = renderApp('/dashboard/profile')
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText('Phone'), '12345678')
-    await user.click(screen.getByRole('link', { name: 'Orders' }))
+    const nav = screen.getByRole('navigation', { name: 'Dashboard navigation' })
+    await user.click(within(nav).getByRole('link', { name: 'Dashboard' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })
     expect(router.state.location.pathname).toBe('/dashboard/profile')
     await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }))

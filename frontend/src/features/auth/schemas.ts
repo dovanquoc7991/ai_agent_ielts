@@ -1,97 +1,123 @@
 import type { FieldErrors, FieldValues, Resolver } from 'react-hook-form'
 import { z } from 'zod'
+import { enT } from '../../i18n/translate'
+import type { Translate } from '../../i18n/types'
 
 /** Mirrors docs/api-contract.md. The server stays authoritative and its 422 text wins. */
 export const PASSWORD_RULES = { min: 10, max: 72 } as const
 
-const emailField = z
-  .string()
-  .trim()
-  .min(1, 'Enter your email address.')
-  .max(254, 'Use 254 characters or fewer.')
-  .pipe(z.email('Enter a valid email address.'))
+/**
+ * Field rules shared by the schemas. Messages come from `t` so they follow the active locale:
+ * pages build their schema with `useMemo(() => createLoginSchema(t), [t])`.
+ */
+function fields(t: Translate) {
+  const email = z
+    .string()
+    .trim()
+    .min(1, t('validation.emailRequired'))
+    .max(254, t('validation.maxChars', { max: 254 }))
+    .pipe(z.email(t('validation.emailInvalid')))
 
-const newPassword = z
-  .string()
-  .min(1, 'Enter a password.')
-  .min(PASSWORD_RULES.min, `Use at least ${PASSWORD_RULES.min} characters.`)
-  // The server limit is in UTF-8 bytes (bcrypt), so accented letters count as 2 or more.
-  .refine(
-    (v) => new TextEncoder().encode(v).length <= PASSWORD_RULES.max,
-    `Use ${PASSWORD_RULES.max} bytes or fewer (accented characters count as more than one).`,
-  )
-  .refine((v) => /\p{Ll}/u.test(v), 'Include a lowercase letter.')
-  .refine((v) => /\p{Lu}/u.test(v), 'Include an uppercase letter.')
-  .refine((v) => /\d/.test(v), 'Include a number.')
+  const newPassword = z
+    .string()
+    .min(1, t('validation.passwordRequired'))
+    .min(PASSWORD_RULES.min, t('validation.minChars', { min: PASSWORD_RULES.min }))
+    // The server limit is in UTF-8 bytes (bcrypt), so accented letters count as 2 or more.
+    .refine(
+      (v) => new TextEncoder().encode(v).length <= PASSWORD_RULES.max,
+      t('validation.passwordMaxBytes', { max: PASSWORD_RULES.max }),
+    )
+    .refine((v) => /\p{Ll}/u.test(v), t('validation.passwordLower'))
+    .refine((v) => /\p{Lu}/u.test(v), t('validation.passwordUpper'))
+    .refine((v) => /\d/.test(v), t('validation.passwordDigit'))
 
-const nameField = z
-  .string()
-  .trim()
-  .min(1, 'Enter your full name.')
-  .min(2, 'Use at least 2 characters.')
-  .max(120, 'Use 120 characters or fewer.')
+  const name = z
+    .string()
+    .trim()
+    .min(1, t('validation.nameRequired'))
+    .min(2, t('validation.minChars', { min: 2 }))
+    .max(120, t('validation.maxChars', { max: 120 }))
 
-export const loginSchema = z.object({
-  email: emailField,
-  // No length or composition rule on login: never reveal policy, and old passwords keep working.
-  password: z.string().min(1, 'Enter your password.'),
-})
-export type LoginValues = z.infer<typeof loginSchema>
+  return { email, newPassword, name }
+}
 
-export const registerSchema = z
-  .object({
-    name: nameField,
-    email: emailField,
-    password: newPassword,
-    password_confirmation: z.string().min(1, 'Confirm your password.'),
-    terms: z.boolean().refine((v) => v, 'You must accept the terms to create an account.'),
+export function createLoginSchema(t: Translate) {
+  return z.object({
+    email: fields(t).email,
+    // No length or composition rule on login: never reveal policy, and old passwords keep working.
+    password: z.string().min(1, t('validation.loginPasswordRequired')),
+    remember: z.boolean(),
   })
-  .superRefine((v, ctx) => {
-    if (v.password_confirmation && v.password !== v.password_confirmation) {
-      ctx.addIssue({ code: 'custom', path: ['password_confirmation'], message: 'Passwords do not match.' })
-    }
-    if (v.password && v.email && v.password.toLowerCase() === v.email.trim().toLowerCase()) {
-      ctx.addIssue({ code: 'custom', path: ['password'], message: 'Choose a password different from your email.' })
-    }
-  })
-export type RegisterValues = z.infer<typeof registerSchema>
+}
+export type LoginValues = z.infer<ReturnType<typeof createLoginSchema>>
 
-export const forgotSchema = z.object({ email: emailField })
-export type ForgotValues = z.infer<typeof forgotSchema>
+export function createRegisterSchema(t: Translate) {
+  const f = fields(t)
+  return z
+    .object({
+      name: f.name,
+      email: f.email,
+      password: f.newPassword,
+      password_confirmation: z.string().min(1, t('validation.confirmRequired')),
+      terms: z.boolean().refine((v) => v, t('validation.termsRequired')),
+    })
+    .superRefine((v, ctx) => {
+      if (v.password_confirmation && v.password !== v.password_confirmation) {
+        ctx.addIssue({ code: 'custom', path: ['password_confirmation'], message: t('validation.passwordMismatch') })
+      }
+      if (v.password && v.email && v.password.toLowerCase() === v.email.trim().toLowerCase()) {
+        ctx.addIssue({ code: 'custom', path: ['password'], message: t('validation.passwordSameAsEmail') })
+      }
+    })
+}
+export type RegisterValues = z.infer<ReturnType<typeof createRegisterSchema>>
 
-export const resetSchema = z
-  .object({ password: newPassword, password_confirmation: z.string().min(1, 'Confirm your password.') })
-  .superRefine((v, ctx) => {
-    if (v.password_confirmation && v.password !== v.password_confirmation) {
-      ctx.addIssue({ code: 'custom', path: ['password_confirmation'], message: 'Passwords do not match.' })
-    }
-  })
-export type ResetValues = z.infer<typeof resetSchema>
+export function createForgotSchema(t: Translate) {
+  return z.object({ email: fields(t).email })
+}
+export type ForgotValues = z.infer<ReturnType<typeof createForgotSchema>>
+
+export function createResetSchema(t: Translate) {
+  return z
+    .object({
+      password: fields(t).newPassword,
+      password_confirmation: z.string().min(1, t('validation.confirmRequired')),
+    })
+    .superRefine((v, ctx) => {
+      if (v.password_confirmation && v.password !== v.password_confirmation) {
+        ctx.addIssue({ code: 'custom', path: ['password_confirmation'], message: t('validation.passwordMismatch') })
+      }
+    })
+}
+export type ResetValues = z.infer<ReturnType<typeof createResetSchema>>
+
+/* Account forms are not localized yet (ADR-010 first step): English messages. */
+const enFields = fields(enT)
 
 export const profileSchema = z.object({
-  name: nameField,
+  name: enFields.name,
   phone: z
     .string()
     .trim()
-    .refine((v) => v === '' || /^[0-9+()\-. ]{6,32}$/.test(v), 'Use 6 to 32 digits, spaces or + ( ) - .'),
+    .refine((v) => v === '' || /^[0-9+()\-. ]{6,32}$/.test(v), enT('validation.phoneFormat')),
 })
 export type ProfileValues = z.infer<typeof profileSchema>
 
 export const passwordChangeSchema = z
   .object({
-    current_password: z.string().min(1, 'Enter your current password.'),
-    password: newPassword,
-    password_confirmation: z.string().min(1, 'Confirm your new password.'),
+    current_password: z.string().min(1, enT('validation.currentPasswordRequired')),
+    password: enFields.newPassword,
+    password_confirmation: z.string().min(1, enT('validation.confirmNewRequired')),
   })
   .superRefine((v, ctx) => {
     if (v.password_confirmation && v.password !== v.password_confirmation) {
-      ctx.addIssue({ code: 'custom', path: ['password_confirmation'], message: 'Passwords do not match.' })
+      ctx.addIssue({ code: 'custom', path: ['password_confirmation'], message: enT('validation.passwordMismatch') })
     }
     if (v.password && v.current_password && v.password === v.current_password) {
       ctx.addIssue({
         code: 'custom',
         path: ['password'],
-        message: 'Choose a password different from your current one.',
+        message: enT('validation.passwordSameAsCurrent'),
       })
     }
   })

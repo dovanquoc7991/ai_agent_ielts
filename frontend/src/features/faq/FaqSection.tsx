@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Section, SectionHeading } from '../../components/layout/Section'
+import { Section, SectionHeading, type SectionProps } from '../../components/layout/Section'
 import { Reveal } from '../../components/motion/Reveal'
 import { Accordion, type AccordionItem } from '../../components/ui/Accordion'
 import { JsonLd, faqLd } from '../../seo'
@@ -31,7 +31,16 @@ function toAccordionItems(faqs: Faq[]): AccordionItem[] {
  * FAQ block. Renders nothing while loading, on error, or when the list is empty,
  * so neither the section nor any structured data is ever emitted for no content.
  */
-export function FaqSection({ scope, variant }: { scope: FaqScope; variant: 'home' | 'detail' }) {
+export function FaqSection({
+  scope,
+  variant,
+  tone,
+}: {
+  scope: FaqScope
+  variant: 'home' | 'detail'
+  /** Band tone of the home variant; the detail variant ignores it. */
+  tone?: SectionProps['tone']
+}) {
   const query = useFaqs(scope)
   const faqs = usableFaqs(query.data?.data)
   if (faqs.length === 0) return null
@@ -52,7 +61,7 @@ export function FaqSection({ scope, variant }: { scope: FaqScope; variant: 'home
   )
   if (variant === 'home') {
     return (
-      <Section id="faq" labelledBy={headingId}>
+      <Section id="faq" tone={tone} labelledBy={headingId}>
         {body}
       </Section>
     )

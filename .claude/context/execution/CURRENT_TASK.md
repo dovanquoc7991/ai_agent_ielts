@@ -2,54 +2,47 @@
 
 ## Status
 
-`COMPLETED`
+`COMPLETED` (not committed)
 
 ## Task Information
 
-- **Task ID:** ALIGN-001
-- **Task:** Project audit and context alignment
-- **Started At:** 2026-11-29
-- **Last Updated:** 2026-11-29
-- **Priority:** High
+- **Task ID:** UI-001
+- **Task:** Overview page redesign (header, info bar banner, hero slider, Latest IELTS tests section)
+- **Started At:** 2026-11-30
+- **Last Updated:** 2026-11-30
+- **Priority:** Medium
 
 ## Objective
 
-Align the AI-development context and documentation with the actual implementation while keeping the approved decisions and recording the new scope as DRAFT.
+Redesign the guest Overview page per the user's requests: logo and site actions in the header, a full-width text banner, calmer slide CTA motion, livelier slide art, richer slide copy without checklists, and a "Latest IELTS tests" section (static sample cards, Coming-soon library button, no decorative background) replacing Benefits.
 
 ## Scope
 
 ### Included
 
-`CLAUDE.md`, `README.md`, `docs/**`, `.claude/{context,rules,agents,hooks}/**`, `backend/CLAUDE.md`, `backend/AGENTS.md`.
+`frontend/src/layouts/{Header,InfoBar}.tsx`, `layout.css`, `config/banner.ts`, `styles/tokens.css` (`--header-h` 64px), `features/home/**` (HeroSlider, slide art, LatestTests, latestTestsConfig), `pages/OverviewPage.tsx`, i18n messages, related tests, `docs/design-system/README.md`.
 
 ### Excluded
 
-Application source code, migrations, configuration and git operations (the in-progress rebase is left to the user).
+Backend, API contract, database, git commits.
 
 ## Requirements and References
 
-The audit plan approved by the user on 2026-11-29. It accepted the recommended defaults for decisions D1–D7:
-- D1: the learning scope is the Phase 2+ DRAFT direction.
-- D2: keep packages.
-- D3: MySQL proposed for production.
-- D4: React Native planned, not approved.
-- D5: keep `docs/qa` and add a runbook.
-- D6: remove the empty hooks and replace the Boost stubs.
-- D7: no git commits.
+User requests in session 2026-11-30; `docs/design-system/README.md` (Header, Info bar, Overview hero slider, Latest IELTS tests).
 
 ## Assigned Work
 
-Main Session. Read-only Explore audits covered the backend, frontend and tooling.
+Main Session; `frontend-engineer` (implementation), `code-reviewer` (independent review).
 
 ## Acceptance Criteria
 
-- No document references a missing `docs/` path.
-- No document conflicts with another on database, mobile or theme.
-- No source code changes.
+- Requested layout and visuals in place in en/vi, light/dark, desktop and mobile.
+- `npx tsc -b`, `npm run lint`, `npx vitest run`, `npm run build` pass.
+- Review findings fixed or recorded (KNOWN_ISSUES ISSUE-015).
 
 ## Current Status
 
-Completed. See `PROGRESS.md`.
+Completed and verified in the browser preview (1440px light, 1024px vi, 375px dark). Not committed.
 
 ## Blockers
 
@@ -57,7 +50,7 @@ None.
 
 ## Next Action
 
-Product Owner reviews the DRAFT documents and decides the open items in `.claude/context/project/DECISIONS.md`.
+User reviews in the browser; product owner decides the open copy items in ISSUE-015; then commit on `improve-ui`.
 
 ---
 

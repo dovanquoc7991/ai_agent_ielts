@@ -41,6 +41,8 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // "Remember me" cookie lifetime in minutes (30 days) instead of the framework's multi-year default.
+            'remember' => 43200,
         ],
     ],
 
