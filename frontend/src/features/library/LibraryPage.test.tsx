@@ -43,7 +43,7 @@ describe('Library page', () => {
     const pageTitle = await screen.findByRole('heading', { level: 1, name: 'Your learning library' })
     expect(pageTitle).toHaveClass('visually-hidden')
     const catalog = screen.getByRole('region', { name: 'Library resources' })
-    expect(within(catalog).getAllByRole('article')).toHaveLength(8)
+    expect(within(catalog).getAllByRole('article')).toHaveLength(9)
     expect(within(catalog).getByRole('article', { name: 'Cambridge IELTS Academic Practice 07' })).toBeInTheDocument()
     const premiumBadge = within(catalog).getByText('Premium').closest('.lib-cover-badge--premium')
     expect(premiumBadge).not.toBeNull()
@@ -87,7 +87,7 @@ describe('Library page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Courses' }))
     let catalog = screen.getByRole('region', { name: 'Library resources' })
-    expect(within(catalog).getAllByRole('article')).toHaveLength(2)
+    expect(within(catalog).getAllByRole('article')).toHaveLength(3)
     expect(within(catalog).queryByText('Cambridge IELTS Academic Practice 07')).toBeNull()
 
     await user.clear(screen.getByRole('searchbox', { name: 'Search library' }))

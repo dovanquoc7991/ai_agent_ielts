@@ -1,0 +1,112 @@
+.help-page {
+  width: 100%;
+  max-width: 920px;
+  margin-inline: auto;
+}
+
+.help-faq {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.help-faq > h1 {
+  margin: 0;
+  padding: var(--space-5) var(--space-5) var(--space-3);
+  font-size: var(--fs-h2);
+}
+
+.help-faq__item {
+  margin-inline: var(--space-5);
+  border-top: 1px solid var(--bg-subtle);
+}
+
+.help-faq__item h2 {
+  margin: 0;
+}
+
+.help-faq__item h2 button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-3) 2px;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+  text-align: left;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.help-faq__item h2 button svg {
+  flex: none;
+  color: var(--text-faint);
+  transition: transform var(--dur-fast), color var(--dur-fast);
+}
+
+.help-faq__item h2 button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+  color: var(--accent-text);
+}
+
+.help-faq__answer {
+  max-width: 720px;
+  padding: 0 var(--space-5) var(--space-4) 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.65;
+}
+
+.help-faq__answer[hidden] {
+  display: none;
+}
+
+.help-contact-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.help-contact-cta p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+
+.help-contact-modal .contact-form {
+  max-width: none;
+}
+
+@media (max-width: 640px) {
+  .help-faq > h1 {
+    padding: var(--space-4) var(--space-4) var(--space-2);
+    font-size: var(--fs-h3);
+  }
+
+  .help-faq__item {
+    margin-inline: var(--space-4);
+  }
+
+  .help-faq__item h2 button {
+    min-height: 48px;
+  }
+
+  .help-contact-cta {
+    align-items: stretch;
+    flex-direction: column;
+    text-align: center;
+  }
+}

@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { cx } from './cx'
 import './account.css'
 
@@ -14,13 +14,14 @@ export interface TabsProps {
   onChange: (id: string) => void
   ariaLabel: string
   idPrefix?: string
+  selectedTabRef?: RefObject<HTMLButtonElement | null>
 }
 
 export const tabId = (prefix: string, id: string) => `${prefix}-tab-${id}`
 export const panelId = (prefix: string, id: string) => `${prefix}-panel-${id}`
 
 /** Horizontal tabs with roving tabindex; arrows, Home and End move and activate. */
-export function Tabs({ tabs, value, onChange, ariaLabel, idPrefix = 'tabs' }: TabsProps) {
+export function Tabs({ tabs, value, onChange, ariaLabel, idPrefix = 'tabs', selectedTabRef }: TabsProps) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({})
 
   const move = (index: number) => {
@@ -54,6 +55,7 @@ export function Tabs({ tabs, value, onChange, ariaLabel, idPrefix = 'tabs' }: Ta
             key={t.id}
             ref={(el) => {
               refs.current[t.id] = el
+              if (selected && selectedTabRef) selectedTabRef.current = el
             }}
             type="button"
             role="tab"
