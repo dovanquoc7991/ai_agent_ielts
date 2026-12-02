@@ -479,31 +479,85 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
   })
 
-  it('Home and Library navigate; coming-soon tabs do not navigate', async () => {
+  it('Home, My schedule, Library, Progress and Help navigate; remaining coming-soon tabs do not', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
     const { router } = renderApp('/dashboard')
     await welcome()
     const links = within(sideNav()).getAllByRole('link')
-    expect(links).toHaveLength(2)
+    expect(links).toHaveLength(5)
     expect(links[0]).toHaveAccessibleName('Home')
     expect(links[0]).toHaveAttribute('href', '/dashboard')
     expect(links[0]).toHaveAttribute('aria-current', 'page')
-    expect(links[1]).toHaveAccessibleName('Library')
-    expect(links[1]).toHaveAttribute('href', '/dashboard/library')
-    for (const name of ['My schedule', 'Learn', 'Practice', 'Progress', 'Help', 'Settings']) {
+    expect(links[1]).toHaveAccessibleName('My schedule')
+    expect(links[1]).toHaveAttribute('href', '/dashboard/schedule')
+    expect(links[2]).toHaveAccessibleName('Library')
+    expect(links[2]).toHaveAttribute('href', '/dashboard/library')
+    expect(links[3]).toHaveAccessibleName('Progress')
+    expect(links[3]).toHaveAttribute('href', '/dashboard/progress')
+    expect(links[4]).toHaveAccessibleName('Help')
+    expect(links[4]).toHaveAttribute('href', '/dashboard/help')
+    for (const name of ['Learn', 'Practice', 'Settings']) {
       const item = within(sideNav()).getByRole('button', { name: new RegExp(`^${name}$`) })
       expect(item).toHaveAttribute('aria-disabled', 'true')
       expect(item).toHaveAccessibleDescription('Coming soon')
       expect(item.closest('a')).toBeNull()
       expect(item).not.toBeDisabled() // still focusable so it can be discovered
     }
-    await user.click(within(sideNav()).getByRole('button', { name: /^Help/ }))
-    expect(router.state.location.pathname).toBe('/dashboard')
+    await user.click(within(sideNav()).getByRole('link', { name: 'My schedule' }))
+    await screen.findByRole('heading', { level: 1, name: 'My Schedule' })
+    expect(router.state.location.pathname).toBe('/dashboard/schedule')
+    await user.click(within(sideNav()).getByRole('link', { name: 'Help' }))
+    await screen.findByRole('heading', { level: 1, name: 'Frequently asked questions' })
+    expect(router.state.location.pathname).toBe('/dashboard/help')
     await user.click(within(sideNav()).getByRole('link', { name: 'Library' }))
     await screen.findByRole('heading', { level: 1, name: 'Your learning library' })
     expect(router.state.location.pathname).toBe('/dashboard/library')
+    await user.click(within(sideNav()).getByRole('link', { name: 'Progress' }))
+    await screen.findByRole('heading', { name: 'Performance' })
+    expect(router.state.location.pathname).toBe('/dashboard/progress')
+  })
+
+  it('adds, edits, and deletes a persisted personal study session', async () => {
+    setViewport(1280)
+    customerShell()
+    const user = userEvent.setup()
+    renderApp('/dashboard/schedule')
+    await screen.findByRole('heading', { level: 1, name: 'My Schedule' })
+
+    const addScheduleButton = screen.getByRole('button', { name: 'Add schedule' })
+    expect(addScheduleButton.parentElement).toHaveClass('schedule-page__topbar')
+    expect(document.querySelector('.schedule-calendar__tools')).not.toContainElement(addScheduleButton)
+    await user.click(addScheduleButton)
+    const nameInput = screen.getByRole('textbox', { name: 'Session name' })
+    await user.type(nameInput, 'Custom session')
+    await user.click(screen.getByRole('button', { name: 'Save session' }))
+
+    const savedSession = await screen.findByRole('button', { name: /Custom session/ })
+    const stored = JSON.parse(localStorage.getItem('my-schedule.v1') ?? '{}')
+    expect(stored.studySessions).toEqual(expect.arrayContaining([
+      expect.objectContaining({ title: 'Custom session', kind: 'study' }),
+    ]))
+
+    await user.click(savedSession)
+    const editInput = screen.getByRole('textbox', { name: 'Session name' })
+    await user.clear(editInput)
+    await user.type(editInput, 'Updated session')
+    await user.click(screen.getByRole('button', { name: 'Save session' }))
+    await screen.findByRole('button', { name: /Updated session/ })
+
+    await user.click(screen.getByRole('button', { name: /Updated session/ }))
+    await user.click(screen.getByRole('button', { name: 'Delete session' }))
+    const confirmDialog = await screen.findByRole('alertdialog', { name: 'Delete this study session?' })
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Delete session' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /Updated session/ })).toBeNull()
+      const current = JSON.parse(localStorage.getItem('my-schedule.v1') ?? '{}')
+      expect(current.studySessions).not.toEqual(expect.arrayContaining([
+        expect.objectContaining({ title: 'Updated session' }),
+      ]))
+    })
   })
 
   it('Library is a direct link and Practice has no submenu or disclosure control', async () => {
@@ -936,7 +990,11 @@ describe('Dashboard shell: "More" overflow', () => {
       'Help',
       'Settings',
     ])
-    items.forEach((i) => {
+    const progressItem = items.find((item) => item.querySelector('.menu__label')?.textContent === 'Progress')!
+    expect(progressItem).toHaveAttribute('href', '/dashboard/progress')
+    const helpItem = items.find((item) => item.querySelector('.menu__label')?.textContent === 'Help')!
+    expect(helpItem).toHaveAttribute('href', '/dashboard/help')
+    items.filter((item) => item !== progressItem && item !== helpItem).forEach((i) => {
       expect(i).toHaveAttribute('aria-disabled', 'true')
       expect(i).toHaveTextContent('Coming soon')
       expect(i.tagName).not.toBe('A')

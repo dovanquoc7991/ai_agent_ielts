@@ -28,6 +28,7 @@ import penguin from '../../assets/fluent-emoji/penguin.svg?no-inline'
 import rabbitFace from '../../assets/fluent-emoji/rabbit-face.svg?no-inline'
 import scroll from '../../assets/fluent-emoji/scroll.svg?no-inline'
 import sparkles from '../../assets/fluent-emoji/sparkles.svg?no-inline'
+import stopwatch from '../../assets/fluent-emoji/stopwatch.svg?no-inline'
 import tigerFace from '../../assets/fluent-emoji/tiger-face.svg?no-inline'
 import trophy from '../../assets/fluent-emoji/trophy.svg?no-inline'
 import unicorn from '../../assets/fluent-emoji/unicorn.svg?no-inline'
@@ -58,6 +59,7 @@ export const EMOJI = {
   'rabbit-face': rabbitFace,
   scroll,
   sparkles,
+  stopwatch,
   'tiger-face': tigerFace,
   trophy,
   unicorn,

@@ -36,6 +36,7 @@ Rendered through `src/components/ui/Emoji.tsx`; the name-to-file map is `src/com
 | `Rabbit face/Flat/rabbit_face_flat.svg` | `rabbit-face.svg` |
 | `Scroll/Flat/scroll_flat.svg` | `scroll.svg` |
 | `Sparkles/Flat/sparkles_flat.svg` | `sparkles.svg` |
+| `Stopwatch/Flat/stopwatch_flat.svg` | `stopwatch.svg` |
 | `Tiger face/Flat/tiger_face_flat.svg` | `tiger-face.svg` |
 | `Trophy/Flat/trophy_flat.svg` | `trophy.svg` |
 | `Unicorn/Flat/unicorn_flat.svg` | `unicorn.svg` |

@@ -76,7 +76,7 @@ export function mainNav(user: Pick<ApiUser, 'role'> | null | undefined): MainNav
 }
 
 /**
- * Signed-in customer sidebar. Library is live; most other tabs are not available yet. My packages,
+ * Signed-in customer sidebar. Schedule, Library, Progress and Help are live; most other tabs are not available yet. My packages,
  * Orders, Payments and Profile are not tabs; their routes remain. Profile is in the user panel menu;
  * the overview links to My packages and Payments.
  */
@@ -86,12 +86,12 @@ export function customerNav(base = '/dashboard'): NavGroupDef[] {
       labelKey: 'nav.groups.myDesk',
       items: [
         { to: base, labelKey: 'nav.app.home', icon: House, end: true },
-        { labelKey: 'nav.app.schedule', icon: CalendarDays, comingSoon: true },
+        { to: `${base}/schedule`, labelKey: 'nav.app.schedule', icon: CalendarDays },
         { labelKey: 'nav.app.learn', icon: GraduationCap, comingSoon: true },
         { to: `${base}/library`, labelKey: 'nav.library', icon: Library },
         { labelKey: 'nav.app.practice', icon: Gamepad2, comingSoon: true },
-        { labelKey: 'nav.app.progress', icon: ChartNoAxesColumnIncreasing, comingSoon: true },
-        { labelKey: 'nav.app.help', icon: HelpCircle, comingSoon: true },
+        { to: `${base}/progress`, labelKey: 'nav.app.progress', icon: ChartNoAxesColumnIncreasing },
+        { to: `${base}/help`, labelKey: 'nav.app.help', icon: HelpCircle },
         { labelKey: 'nav.app.settings', icon: Settings, comingSoon: true },
       ],
     },

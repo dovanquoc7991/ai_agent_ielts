@@ -108,7 +108,10 @@ export const routes: RouteObject[] = [
             errorElement: <RouteErrorBoundary />,
             children: [
               { index: true, lazy: page(() => import('../pages/account/OverviewPage')) },
+              { path: 'schedule', lazy: page(() => import('../features/schedule/MySchedulePage')) },
               { path: 'library', lazy: page(() => import('../features/library/LibraryPage')) },
+              { path: 'progress', lazy: page(() => import('../features/progress/ProgressPage')) },
+              { path: 'help', lazy: page(() => import('../features/help/HelpPage')) },
               { path: 'packages', lazy: page(() => import('../pages/account/MyPackagesPage')) },
               { path: 'orders', lazy: page(() => import('../pages/account/OrdersPage')) },
               { path: 'orders/:orderId', lazy: page(() => import('../pages/commerce/OrderDetailPage')) },

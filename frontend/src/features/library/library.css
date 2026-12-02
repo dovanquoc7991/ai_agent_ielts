@@ -266,6 +266,37 @@
   background: rgba(255, 255, 255, 0.22);
   box-shadow: 0 8px 24px rgba(50, 35, 100, 0.12);
 }
+.lib-resource-thumb {
+  position: relative;
+  display: grid;
+  width: 58px;
+  height: 48px;
+  flex: none;
+  overflow: hidden;
+  place-items: center;
+  isolation: isolate;
+  border-radius: var(--r-sm);
+  color: #fff;
+}
+.lib-resource-thumb__image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lib-resource-thumb__art {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.22);
+}
 .lib-card__cover-badges {
   position: absolute;
   z-index: 1;
@@ -299,8 +330,8 @@
 }
 .lib-cover-badge--plus {
   border-color: transparent;
-  color: #fff;
-  background: #a16207;
+  color: #422006;
+  background: #facc15;
 }
 .lib-cover-badge--premium {
   border-color: transparent;
