@@ -404,9 +404,17 @@ The config runs one worker with Microsoft Edge (`channel: 'msedge'`). The Sprint
 
 ## Demo data and the admin account
 
-- Admin: set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env`, then `php artisan db:seed` (local) or `php artisan db:seed --class=AdminUserSeeder` (any environment; add `--force` in production). The seeder skips if either variable is empty and never changes an existing user.
-- Demo customer: `DEMO_CUSTOMER_EMAIL` and `DEMO_CUSTOMER_PASSWORD`, local only.
-- There is no `app:create-admin` command (the database design doc mentions one; it was not built).
+- Admin (local testing):
+  1. Open `backend/.env` and set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (use a password of at least 10 characters).
+  2. From the `backend` directory, run:
+
+     ```powershell
+     php artisan db:seed
+     ```
+
+  3. Open `http://localhost:5173/login` and sign in with those credentials. The account is created with role `ADMIN`, so it can open `/admin`, create/publish exams and test every exam without consuming customer entitlements.
+
+  The seeder skips admin creation if either variable is empty and never changes an existing user. To seed only the admin in another environment, run `php artisan db:seed --class=AdminUserSeeder` (add `--force` in production). There is no `app:create-admin` command.
 - Remove `ADMIN_PASSWORD` from the environment after seeding in any shared or production environment, and change the password from the profile page.
 
 ## The agent team and workflow
