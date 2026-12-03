@@ -8,6 +8,7 @@ import {
   type Ref,
 } from 'react'
 import { Link } from 'react-router'
+import { useT } from '../../i18n/i18nContext'
 import { cx } from './cx'
 import './button.css'
 
@@ -57,6 +58,7 @@ export const Button = forwardRef<HTMLElement, ButtonProps>(function Button(
   },
   ref,
 ) {
+  const { t } = useT()
   const classes = cx(
     'btn',
     `btn--${variant}`,
@@ -81,7 +83,7 @@ export const Button = forwardRef<HTMLElement, ButtonProps>(function Button(
       )}
       {children != null && <span className="btn__label">{children}</span>}
       {rightIcon && <span className="btn__icon" aria-hidden="true">{rightIcon}</span>}
-      {loading && <span className="visually-hidden">Loading</span>}
+      {loading && <span className="visually-hidden">{t('common.loading')}</span>}
     </>
   )
 

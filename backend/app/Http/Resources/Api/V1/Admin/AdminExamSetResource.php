@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Http\Resources\Api\V1\Admin;
+
+use App\Models\ExamSet;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin ExamSet */
+class AdminExamSetResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $s = $this->resource;
+        $summary = fn ($v) => ['version' => $v->version, 'status' => $v->status->value, 'published_at' => $v->published_at?->toIso8601String()];
+
+        return [
+            'id' => $s->public_id,
+            'slug' => $s->slug,
+            'title' => $s->title,
+            'kind' => $s->kind->value,
+            'skill' => $s->skill?->value,
+            'module' => $s->module->value,
+            'status' => $s->status->value,
+            'current_version' => $this->whenLoaded('currentVersion', fn () => $s->currentVersion ? $summary($s->currentVersion) : null),
+            'versions' => $this->whenLoaded('versions', fn () => $s->versions->map($summary)->values()->all()),
+            // Present when the controller counted attempts (list and detail): a set with attempts is "in use".
+            'attempts_count' => $this->whenCounted('attempts'),
+            'in_use' => $this->whenCounted('attempts', fn ($count) => $count > 0),
+            'created_at' => $s->created_at?->toIso8601String(),
+            'updated_at' => $s->updated_at?->toIso8601String(),
+        ];
+    }
+}

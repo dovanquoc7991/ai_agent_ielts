@@ -2,55 +2,53 @@
 
 ## Status
 
-`COMPLETED` (not committed)
+`IN_REVIEW` (implemented and verified by tests, not committed). Sprint 8 is done; the PO asked to STOP before Sprint 9.
 
 ## Task Information
 
-- **Task ID:** UI-001
-- **Task:** Overview page redesign (header, info bar banner, hero slider, Latest IELTS tests section)
-- **Started At:** 2026-11-30
-- **Last Updated:** 2026-11-30
-- **Priority:** Medium
+- **Task ID:** P2-S8
+- **Task:** Phase 2, Sprint 8: Listening Practice and Part Test (attempt engine, Exam Player shell, entitlement gating)
+- **Started At:** 2026-12-03
+- **Last Updated:** 2026-12-03
+- **Priority:** High
 
 ## Objective
 
-Redesign the guest Overview page per the user's requests: logo and site actions in the header, a full-width text banner, calmer slide CTA motion, livelier slide art, richer slide copy without checklists, and a "Latest IELTS tests" section (static sample cards, Coming-soon library button, no decorative background) replacing Benefits.
+Student-facing Listening: exam catalog and detail, idempotent attempt start with entitlement gating, the Exam Player (timer, autosave, navigator, submission summary, audio), server-side Listening scoring, attempt history and result pages.
 
 ## Scope
 
 ### Included
 
-`frontend/src/layouts/{Header,InfoBar}.tsx`, `layout.css`, `config/banner.ts`, `styles/tokens.css` (`--header-h` 64px), `features/home/**` (HeroSlider, slide art, LatestTests, latestTestsConfig), `pages/OverviewPage.tsx`, i18n messages, related tests, `docs/design-system/README.md`.
+Migrations `2026_12_03_100000` (exam_attempts, attempt_answers, scoring_records) and `2026_12_03_110000` (attempt_media_plays), applied to the dev DB `ielts`; `backend/app/Services/Exams/{AttemptStart,AttemptState,AnswerSave,AttemptSubmit,ListeningScoring,AudioGrant,AttemptContent}Service`, student exam/attempt/media routes, `attempts:expire` command (scheduler every minute); `frontend/src/features/exam-player/**`, `frontend/src/api/exams.ts`, student routes under `/dashboard/exams`, `/dashboard/attempts`, `/exam/attempts/:id`; i18n `exam` group (en, vi); `e2e/s8-listening.spec.ts` (not executed); docs: `docs/api/API_CONTRACT.md` (Student exam API), `docs/database/SCHEMA.md` section 12.
 
 ### Excluded
 
-Backend, API contract, database, git commits.
+Reading, Writing, Speaking, Full Mock, analytics, AI scoring (Sprints 9-14). Git commits.
 
 ## Requirements and References
 
-User requests in session 2026-11-30; `docs/design-system/README.md` (Header, Info bar, Overview hero slider, Latest IELTS tests).
+`docs/product/PHASE_2_ROADMAP.md` (Sprint 8), `docs/architecture/EXAM_ENGINE_ARCHITECTURE.md`, `SCORING_AND_ANALYTICS.md`, `docs/design-system/EXAM_PLAYER_UI_SPEC.md`, ADR-015/016/017.
 
 ## Assigned Work
 
-Main Session; `frontend-engineer` (implementation), `code-reviewer` (independent review).
-
-## Acceptance Criteria
-
-- Requested layout and visuals in place in en/vi, light/dark, desktop and mobile.
-- `npx tsc -b`, `npm run lint`, `npx vitest run`, `npm run build` pass.
-- Review findings fixed or recorded (KNOWN_ISSUES ISSUE-015).
+Main Session; `database-engineer`, `backend-engineer`, `frontend-engineer` (done); `security-reviewer`, `code-reviewer` (done; findings remediated in two rounds).
 
 ## Current Status
 
-Completed and verified in the browser preview (1440px light, 1024px vi, 375px dark). Not committed.
+Implemented, reviewed, remediated. Verified by the Main Session on 2026-12-03: backend `php artisan test` 679 tests, 676 passed, 2 errors (known: GD extension missing, OnboardingTest avatar), 1 skipped; frontend `npx tsc -b` and `npm run lint` exit 0, `npm run build` ok, `npm run test` 1215 passed, 3 failed (known, also fail on clean HEAD: 2 in `social.test.tsx`, 1 in `ProgressPage.test.tsx`).
+
+## Refinement after PO screenshots (2026-12-03)
+
+The PO supplied reference screenshots of a third-party player (never inspected, only the screenshots) and asked for an exact look. Done: player restyled (full-width layout, Arial, header, part box, inline gaps, drag/keyboard matching with column headings, map overlay with x/y, single/multi choice, footer with progress line and part cells, audio gate, Options panel with contrast and text size); backend accepts template HTML subset, map `x`/`y`, matching `items_heading`/`options_heading`; admin editors gained position picker, headings, template helpers with live preview, and "Preview as student" (real player, read-only, no save). Sample exam: `ListeningSampleSeeder` (3 parts, 28 questions, silent audio) published as version 3, trial entitlement for customers. Demo accounts (dev only): `student@example.com` / `Student12345`. Open the site on `http://localhost:5173` (the frontend calls the API on localhost; `127.0.0.1` gives 419). Scratch visual tools are outside the repo (Temp\claude\shots). Reading split pane, bell/notes icons and a pixel-exact match are not done; Vietnamese strings need native review.
 
 ## Blockers
 
-None.
+None. Not verified: Playwright e2e (s7/s8 specs not executed), real browser audio playback, visual/responsive/dark/vi checks, true parallel concurrency (only two-connection interleaving tested), GD image path, hosting capabilities, official IELTS timings (1800 s Listening fallback) and band tables.
 
 ## Next Action
 
-User reviews in the browser; product owner decides the open copy items in ISSUE-015; then commit on `improve-ui`.
+Wait for the PO. Sprint 9 (Reading) must not start until the PO says so. Before then the user should review the Sprint 7/8 UI in the browser and decide on a commit. See SESSION_HANDOFF.md.
 
 ---
 

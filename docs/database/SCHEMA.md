@@ -8,6 +8,8 @@ Owner: database-engineer. Keep consistent with migrations.
 
 - Engine: MySQL 8.4 in every environment (`docs/decisions/ADR-007-database-engine.md`); SQLite was removed on 2026-11-29. Mentions of SQLite in the original design below are historical. Enums stay string-stored (no DB ENUM types).
 - Migrations (9 project migrations after the framework `0001_*` ones): `2026_11_28_100000` users additions, `100100` packages/package_features/package_entitlement_rules, `100200` coupons/carts/orders/payments/payment_events/coupon_redemptions, `100300` user_entitlements/entitlement_features/entitlement_usages, `100400` contact_messages/website_settings/audit_logs, `110000` faqs, `120000` orders.number, refunded_at, order idempotency_key + fingerprint (unique per user), payment_events.result and read indexes. `2026_11_30_100000` contact_messages.phone (nullable). `2026_11_30_110000` social_accounts (Google/Facebook sign-in identities; forward-only).
+- Sprint 7 (Phase 2) added 11 content-side tables in `2026_12_02_110000` (question bank) and `2026_12_02_120000` (exam management); see section 11. Both are forward-only. No Phase 1 table was altered.
+- Sprint 8 (Phase 2) added the attempt-engine tables `exam_attempts`, `attempt_answers`, `scoring_records` (`2026_12_03_100000`) and `attempt_media_plays` (`2026_12_03_110000`); see section 12. Forward-only. No Phase 1 or Sprint 7 table was altered.
 - Project migrations up to `2026_11_28_120000` are forward-only (`down()` is empty). `2026_11_30_100000` has a reversible `down()` that drops `contact_messages.phone` (discarding stored phones). Never edit an applied migration; add a new one.
 - `package_entitlement_rules` shipped (described below as optional).
 - Added after the design: `user_entitlements.sequence` (unique with order_item), `orders.number`, order-level idempotency columns, the `faqs` table.
@@ -285,3 +287,100 @@ Listing: packages(status, deleted_at, display_order), (type,status), (price_amou
 
 ## 10. Assumptions and open decisions (need business confirmation)
 - A1 Pure test packages never expire unless admin sets validity. A2 Quantity >1 per package allowed only if `max_quantity_per_order>1`; each unit produces its own entitlement. A3 Validity starts at payment confirmation (not purchase and not first use). A4 Default feature scope is all modules. A5 Buying the same subscription again stacks a new entitlement (no extension of the old one); alternative is extending expiry. A6 Coupons apply to whole cart unless `applies_to_package_ids` set. A7 Consumption order: soonest-expiring first. A8 Refund revokes unused entitlement; consumed tests are not clawed back. A9 Single currency. A10 Free (0 price) packages: not allowed in Phase 1. A11 Unused tests expire with the package validity when hybrid; pure quantity packages keep them ("unused tests remain per package rules").
+
+## 11. Sprint 7: question bank and exam management (Phase 2, content side)
+
+Added by `2026_12_02_110000_create_question_bank_tables` and `2026_12_02_120000_create_exam_management_tables` (forward-only, empty `down()`). Design: `docs/architecture/QUESTION_BANK_DESIGN.md`, ADR-015. Only content tables were added in Sprint 7. The execution tables arrived in Sprint 8 (section 12); recording, examiner-feedback and band-conversion tables (`speaking_recordings`, `recording_segments`, `examiner_feedback`, `band_conversion_*`) belong to Sprints 10-13 and do NOT exist yet. Skills and question types are PHP enums (no tables). Eloquent models are not part of the migrations.
+
+Conventions: every table has `id` bigint and `created_at`/`updated_at`. Enum-like columns are strings (values below, validated in the app). JSON columns are validated in the app (per-question-type payload validators, config schema) and never filtered in SQL. FKs are `restrictOnDelete` unless stated. "Frozen" and "published is immutable" are enforced by services and tests, not by triggers.
+
+```mermaid
+erDiagram
+    media_assets ||--o{ passages : "audio_asset_id"
+    passages ||--o{ question_groups : "passage_id"
+    question_groups ||--|{ questions : contains
+    questions ||--o{ question_answers : "key rows"
+    questions ||--o| question_explanations : explains
+    exam_sets ||--o{ exam_versions : versions
+    exam_versions ||--o{ exam_sections : contains
+    exam_sections ||--o{ exam_parts : contains
+    exam_parts ||--o{ exam_items : contains
+    question_groups ||--o{ exam_items : "referenced by"
+    passages ||--o{ exam_parts : "bound to"
+    exam_versions ||--o| exam_sets : "current_version_id"
+```
+
+### Question bank (Sprint 7)
+
+| table | columns (beyond id/timestamps) | constraints and indexes |
+|---|---|---|
+| `media_assets` | `public_id` string(26) ULID; `kind` string(16) AUDIO/IMAGE/DIAGRAM; `disk` string(32); `path` string(255) (generated, never user input); `mime_type` string(100); `size_bytes` bigint unsigned; `duration_ms`, `width`, `height` unsigned int null; `sha256` char(64); `original_name` string(190) null (display only); `alt_text` json null (`{en, vi}`); `status` string(16) default UPLOADED (UPLOADED/READY/REJECTED); `source` string(190) null; `original_content_confirmed_at` timestamp null; `original_content_confirmed_by` FK users null; `uploaded_by` FK users | unique(public_id), unique(disk, path), index(sha256) (dedupe), index(kind, status). Immutable: replacing a file creates a new row. Bytes live on a filesystem disk, never in tables |
+| `passages` | `public_id`; `lineage_id` string(26); `revision` smallint default 1; `skill` string(16) LISTENING/READING; `module` string(24) ACADEMIC/GENERAL_TRAINING/BOTH; `title` string(190); `body` mediumtext null (Reading); `audio_asset_id` FK media_assets null (Listening); `transcript` mediumtext null (admin and post-result only); `status` string(16) default DRAFT (DRAFT/READY/ARCHIVED); `frozen_at` timestamp null; `source`, `original_content_confirmed_at/by` (as media_assets); `created_by` FK users | unique(public_id), unique(lineage_id, revision), index(skill, module, status) |
+| `question_groups` | `public_id`; `lineage_id`, `revision`; `skill` string(16) LISTENING/READING/WRITING/SPEAKING; `module`; `question_type` string(40) (PHP enum `QuestionType`); `passage_id` FK passages null; `title` string(190); `instruction` text null; `payload` json NOT NULL (group-level typed payload; never keys); `scoring_mode` string(24) default ORDERED (ORDERED/UNORDERED_SET); `status`; `frozen_at`; `source`, `original_content_confirmed_at/by`; `created_by` | unique(public_id), unique(lineage_id, revision), index(skill, question_type, module, status) (practice by type), FK index on passage_id. The group is the revision unit |
+| `questions` | `public_id`; `question_group_id` FK question_groups CASCADE; `position` smallint; `marks` tinyint unsigned default 1; `payload` json NOT NULL (prompt/options; never keys); `slot_label` string(20) null | unique(public_id), unique(question_group_id, position). The student-facing number is NOT stored here (it is per exam item) |
+| `question_answers` | `question_id` FK questions CASCADE; `value` string(500); `normalized` string(500); `position` smallint default 1; `is_primary` bool default false; `meta` json null | index(question_id, position). Several rows per question are alternative accepted answers. Answer keys exist only in this table; Writing/Speaking questions have no rows |
+| `question_explanations` | `question_id` FK questions CASCADE; `body` json NOT NULL (`{en, vi}`) | unique(question_id) (one row per question; this index also serves the FK) |
+
+Content origin (QB-10): `source`, `original_content_confirmed_at` and `original_content_confirmed_by` exist on `media_assets`, `passages` and `question_groups`. The publish check that rejects unconfirmed content is application logic, not a DB constraint; the platform records who declared and when, it does not verify originality.
+
+Revisions (copy-on-write): `lineage_id` holds the `public_id` of the first revision, so it is known at insert time and the lineage can be unique on (lineage_id, revision). Revision 1 has `lineage_id = public_id`.
+
+### Exam management (Sprint 7)
+
+| table | columns (beyond id/timestamps) | constraints and indexes |
+|---|---|---|
+| `exam_sets` | `public_id`; `slug` string(160); `title` string(190); `kind` string(16) FULL_MOCK/PART_TEST/PRACTICE; `skill` string(16) null (null for Full Mock); `module` string(24); `status` string(16) default DRAFT (DRAFT/PUBLISHED/ARCHIVED); `current_version_id` FK exam_versions null; `created_by` FK users; `deleted_at` (soft delete = archive, as `packages`) | unique(public_id), unique(slug), index(status, kind, skill, module) (catalog) |
+| `exam_versions` | `exam_set_id` FK exam_sets; `version` smallint; `status` string(16) default DRAFT; `config` json null (per-mode overrides; null = code defaults; schema in `EXAM_ENGINE_ARCHITECTURE.md` section 4); `allowed_modes` json NOT NULL (list of PRACTICE/PART_TEST/FULL_MOCK); `published_at` null; `published_by` FK users null; `content_hash` char(64) null (set at publish); `notes` text null | unique(exam_set_id, version). Once PUBLISHED only status -> ARCHIVED may change (service-enforced). The circular FK `exam_sets.current_version_id` is added after `exam_versions` is created |
+| `exam_sections` | `exam_version_id` FK exam_versions CASCADE; `skill` string(16); `position` smallint; `title` string(190); `config` json null (section overrides) | unique(exam_version_id, position) |
+| `exam_parts` | `exam_section_id` FK exam_sections CASCADE; `position` smallint; `label` string(100); `passage_id` FK passages null; `instruction` text null | unique(exam_section_id, position), FK index on passage_id |
+| `exam_items` | `exam_part_id` FK exam_parts CASCADE; `position` smallint; `question_group_id` FK question_groups (restrict); `number_start`, `number_end` smallint unsigned null (computed at publish; null in drafts) | unique(exam_part_id, position), FK index on question_group_id (usage lookup "where is this group used") |
+
+Per-mode configuration has no table of its own: it is `exam_versions.config` (keyed by mode) plus the optional `exam_sections.config`; the attempt snapshot (Sprint 8) copies the resolved result.
+
+Delete rules: `CASCADE` only for pure child rows (questions, answers, explanations, and sections/parts/items of a draft version). Everything else restricts: a bank row referenced by an exam item or part, a version referenced by a set, and any user referenced as author/uploader/confirmer cannot be deleted. Frozen or published rows must never be deleted or updated by services (archive instead).
+
+Index justification: composite indexes serve the catalog listing, practice-by-type and bank browsing filters (skill, module, type, status) and the usage lookup; unique constraints enforce revisions, ordering positions and slug. FK columns get MySQL's automatic index; no single-column index was added where a unique or composite index already has the column as its leftmost prefix.
+
+## 12. Sprint 8: attempt engine (Phase 2, execution side)
+
+Added by `2026_12_03_100000_create_exam_attempt_tables` (`exam_attempts`, `attempt_answers`, `scoring_records`) and `2026_12_03_110000_create_attempt_media_plays_table` (`attempt_media_plays`). Forward-only, empty `down()`. Design: `docs/architecture/EXAM_ENGINE_ARCHITECTURE.md` sections 4-9, `QUESTION_BANK_DESIGN.md` section 4, `SCORING_AND_ANALYTICS.md` sections 5-6. No Phase 1 or Sprint 7 table was altered. Eloquent models are not part of the migrations. Conventions as section 11: `id` bigint, `created_at`/`updated_at`, enum-like columns are strings validated in the app, every FK restricts deletion (attempt history is never cascaded away).
+
+```mermaid
+erDiagram
+    users ||--o{ exam_attempts : starts
+    exam_versions ||--o{ exam_attempts : "attempted version"
+    user_entitlements ||--o{ exam_attempts : "charged entitlement"
+    entitlement_usages ||--o| exam_attempts : "charge record"
+    exam_attempts ||--o{ attempt_answers : has
+    questions ||--o{ attempt_answers : answered
+    exam_attempts ||--o{ scoring_records : scored
+    scoring_records ||--o| scoring_records : supersedes
+    exam_attempts ||--o{ attempt_media_plays : "audio granted"
+    media_assets ||--o{ attempt_media_plays : played
+```
+
+| table | columns (beyond id/timestamps) | constraints and indexes |
+|---|---|---|
+| `exam_attempts` | `public_id` string(26) ULID; `user_id` FK users; `exam_version_id` FK exam_versions; `mode` string(16) PRACTICE/PART_TEST/FULL_MOCK; `status` string(16) default IN_PROGRESS (IN_PROGRESS/SUBMITTED/EXPIRED/ABANDONED/VOIDED); `result_status` string(16) default PENDING (PENDING/PARTIAL/COMPLETE); `config_snapshot` json NOT NULL; `start_key` string(100); `active_client_id` string(36) null; `entitlement_id` FK user_entitlements null; `entitlement_usage_id` FK entitlement_usages null; `started_at` timestamp NOT NULL; `deadline_at`, `submitted_at`, `expired_at`, `last_activity_at` timestamp null; `last_position` json null | unique(public_id); unique(user_id, start_key) (idempotent start; leftmost prefix also serves the user FK); index(user_id, status, started_at) (resume lookup, history); index(status, deadline_at) (`attempts:expire` sweep); FK index on exam_version_id (admin "attempts per exam", "exam in use") |
+| `attempt_answers` | `exam_attempt_id` FK exam_attempts; `question_id` FK questions; `answer` json null (typed value, null for a flag-only row); `client_seq` int unsigned default 0; `is_flagged` bool default false; `answered_at` timestamp null (server receipt time); `is_correct` bool null and `marks_awarded` decimal(4,1) null (set at grading) | unique(exam_attempt_id, question_id) (upsert target, duplicate-safe); FK index on question_id (item analysis). A row exists only after the first answer or flag |
+| `scoring_records` | `public_id` string(26); `exam_attempt_id` FK exam_attempts; `skill` string(16); `scope` string(16) SECTION/SKILL/OVERALL; `source` string(16) AUTO/AI/EXAMINER; `status` string(16) PENDING/ESTIMATED/VERIFIED/SUPERSEDED; `supersedes_id` FK scoring_records null; `raw_score` decimal(4,1) null; `raw_max` smallint unsigned null; `evaluated_at` timestamp null | unique(public_id); unique(supersedes_id) (a record has at most one successor, so the chain is linear; NULLs repeat freely); index(exam_attempt_id, skill, status) (latest non-superseded record per attempt and skill) |
+| `attempt_media_plays` | `exam_attempt_id` FK exam_attempts; `media_asset_id` FK media_assets; `created_at` = time of the first granted play | unique(exam_attempt_id, media_asset_id) (play-once: the second insert fails atomically, also across tabs); FK index on media_asset_id |
+
+### Snapshot strategy (as built)
+
+A published exam version and the frozen passages/groups/questions it references are immutable (copy-on-write revisions, ADR-015), so an attempt stores a reference, not a copy: `exam_version_id` plus `config_snapshot` (the effective configuration resolved once at start: code defaults, then `exam_versions.config[mode]`, then `exam_sections.config`). No content hash column is added: `exam_versions.content_hash` is set at publish and the version is immutable, so a copy on the attempt would be redundant. Immutability of published and frozen rows is enforced by services and tests, not by the database.
+
+### Entitlement link (no change to entitlement tables)
+
+The attempt row is the idempotency owner of a start. Charge link: `exam_attempts.entitlement_id` and `entitlement_usage_id` point to the consumed `user_entitlements` / `entitlement_usages` rows (null for cost-0 gate-only modes); the usage row points back with `reference_type = 'exam_attempt'` and `reference_id = exam_attempts.id`, and `idempotency_key = 'attempt:' + public_id` (server-derived). No schema change was needed: `TEST_REFUNDED` is a `usage_type` string value (refund finds the usage through `exam_attempts.entitlement_usage_id`), and the double-consumption race described in the engine doc section 8 is closed by `unique(user_id, start_key)` on the attempt, not by a new entitlement constraint. The optional `entitlement_usages(reference_type, reference_id)` index is NOT added: no Sprint 8 query looks usage up by reference.
+
+### Integrity notes
+
+- State machines (`status`, `result_status`, scoring `status`) and "terminal attempts are immutable" are enforced by enums, `SELECT ... FOR UPDATE` on the attempt row and services; the database holds no triggers.
+- `scoring_records` is append-only in application logic: corrections insert a new row with `supersedes_id`; the only permitted update of an existing row is flipping its `status` to SUPERSEDED. There is no unique key preventing two non-superseded records for one attempt and skill (MySQL has no partial unique index); the submit transaction under the attempt lock is the guard.
+- `exam_attempts.status` has no DB check that `submitted_at`/`expired_at` agree with it; the service sets them together.
+- Sprint 8 stores only raw scores (`raw_score`, `raw_max`) from `source = AUTO`. Band, criteria, feedback, rubric/band-table references, evaluator and AI metadata columns are added by additive migrations in Sprints 10 and 13.
+
+### Deliberately not created
+
+`attempt_sections` (Sprint 8 attempts are single-scope: the whole Practice or Part Test version, so `exam_attempts.deadline_at` is the one timer; the table is added with Full Mock sequencing and `scoring_records.attempt_section_id` then), `attempt_events` (no Sprint 8 requirement; the only need, play-once audio, is `attempt_media_plays`), recording tables (Sprint 11), `examiner_feedback`, band conversion tables (Sprint 13). Also omitted from the design columns: `exam_attempts.is_preview` (Sprint 7 preview never creates attempts), `attempt_answers.word_count` (Writing, Sprint 10), `scoring_records.scoring_rules_version`.

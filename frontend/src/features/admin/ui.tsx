@@ -6,6 +6,7 @@ import { Breadcrumb, type BreadcrumbItem } from '../../components/ui/Breadcrumb'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog, Modal } from '../../components/ui/Modal'
 import { Textarea } from '../../components/ui/fields'
+import { useT } from '../../i18n/i18nContext'
 import { Seo } from '../../seo'
 import { adminKeys } from './keys'
 import './admin.css'
@@ -195,6 +196,7 @@ function ReasonDialogInner({
  * navigation through).
  */
 export function useUnsavedChangesGuard(dirty: boolean): { node: ReactNode; allowNext: () => void } {
+  const { t } = useT()
   const live = useRef(dirty)
   // One-shot pass set by allowNext(): consumed by the next navigation, then the guard is armed again.
   const skipOnce = useRef(false)
@@ -219,10 +221,10 @@ export function useUnsavedChangesGuard(dirty: boolean): { node: ReactNode; allow
   const node = (
     <ConfirmDialog
       open={blocker.state === 'blocked'}
-      title="Discard changes?"
-      description="You have unsaved changes."
-      confirmLabel="Discard"
-      cancelLabel="Keep editing"
+      title={t('common.discardTitle')}
+      description={t('common.discardText')}
+      confirmLabel={t('common.discard')}
+      cancelLabel={t('common.keepEditing')}
       destructive
       onConfirm={() => blocker.proceed?.()}
       onCancel={() => blocker.reset?.()}

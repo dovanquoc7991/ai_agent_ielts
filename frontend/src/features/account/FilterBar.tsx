@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { SearchField, Select } from '../../components/ui/fields'
+import { useT } from '../../i18n/i18nContext'
 import './account.css'
 
 /** URL-synced list state: filters and `page` live in the query string (replace, no history spam). */
@@ -50,6 +51,7 @@ interface FilterBarProps {
 
 /** Selects (options come from the data, never invented) plus a debounced search and Clear. */
 export function FilterBar({ filters, searchKey, searchLabel, get, set }: FilterBarProps) {
+  const { t } = useT()
   const active = [...filters.map((f) => f.key), searchKey].some((k) => get(k) !== '')
   return (
     <div className="filters">
@@ -60,7 +62,7 @@ export function FilterBar({ filters, searchKey, searchLabel, get, set }: FilterB
             key={f.key}
             label={f.label}
             fieldClassName="filters__field"
-            options={[{ value: 'all', label: 'All' }, ...f.options]}
+            options={[{ value: 'all', label: t('common.all') }, ...f.options]}
             value={get(f.key) || 'all'}
             onChange={(e) => set({ [f.key]: e.target.value })}
           />
@@ -80,7 +82,7 @@ export function FilterBar({ filters, searchKey, searchLabel, get, set }: FilterB
           variant="ghost"
           onClick={() => set({ ...Object.fromEntries(filters.map((f) => [f.key, null])), [searchKey]: null })}
         >
-          Clear filters
+          {t('common.clearFilters')}
         </Button>
       )}
     </div>

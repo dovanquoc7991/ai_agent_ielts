@@ -1,12 +1,14 @@
 import {
   CalendarDays,
   ChartNoAxesColumnIncreasing,
+  ClipboardList,
   CreditCard,
   Gamepad2,
   GraduationCap,
   HelpCircle,
   House,
   Inbox,
+  LibraryBig,
   LayoutDashboard,
   Library,
   Package,
@@ -50,7 +52,7 @@ export interface MainNavItem {
 }
 
 const LIBRARY_ITEMS: MainNavItem[] = [
-  { labelKey: 'nav.libraryItems.listening', comingSoon: true },
+  { labelKey: 'nav.libraryItems.listening', to: '/dashboard/exams' },
   { labelKey: 'nav.libraryItems.reading', comingSoon: true },
   { labelKey: 'nav.libraryItems.writing', comingSoon: true },
   { labelKey: 'nav.libraryItems.speaking', comingSoon: true },
@@ -112,6 +114,8 @@ export function adminNav(base = '/admin'): NavGroupDef[] {
     {
       labelKey: 'nav.groups.menu',
       items: [
+        { to: `${base}/question-bank`, labelKey: 'nav.adminArea.questionBank', icon: LibraryBig },
+        { to: `${base}/exam-sets`, labelKey: 'nav.adminArea.examSets', icon: ClipboardList },
         { to: `${base}/packages`, labelKey: 'nav.adminArea.packages', icon: Package },
         { to: `${base}/coupons`, labelKey: 'nav.adminArea.coupons', icon: Ticket },
         { to: `${base}/messages`, labelKey: 'nav.adminArea.messages', icon: Inbox },

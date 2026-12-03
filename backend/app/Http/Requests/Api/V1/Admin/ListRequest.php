@@ -2,12 +2,21 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Enums\AttemptStatus;
 use App\Enums\ContactStatus;
+use App\Enums\ContentStatus;
+use App\Enums\ExamMode;
+use App\Enums\MediaKind;
+use App\Enums\MediaStatus;
+use App\Enums\Module;
 use App\Enums\OrderStatus;
 use App\Enums\PackageStatus;
 use App\Enums\PackageType;
 use App\Enums\PaymentStatus;
+use App\Enums\PublicationStatus;
+use App\Enums\QuestionType;
 use App\Enums\Role;
+use App\Enums\Skill;
 use App\Enums\UserStatus;
 use App\Models\Faq;
 use Illuminate\Validation\Rule;
@@ -57,6 +66,35 @@ class ListRequest extends AdminRequest
             'faqs' => [
                 'scope' => ['sometimes', Rule::in(Faq::SCOPES)],
                 'is_active' => ['sometimes', 'boolean'],
+            ],
+            'passages' => [
+                'skill' => ['sometimes', Rule::in([Skill::READING->value, Skill::LISTENING->value])],
+                'module' => ['sometimes', $enum(Module::class)],
+                'status' => ['sometimes', $enum(ContentStatus::class)],
+                'latest_only' => ['sometimes', 'boolean'],
+            ],
+            'question_groups' => [
+                'skill' => ['sometimes', $enum(Skill::class)],
+                'question_type' => ['sometimes', $enum(QuestionType::class)],
+                'module' => ['sometimes', $enum(Module::class)],
+                'status' => ['sometimes', $enum(ContentStatus::class)],
+                'passage_id' => ['sometimes', 'string', 'size:26'],
+                'latest_only' => ['sometimes', 'boolean'],
+            ],
+            'media' => [
+                'kind' => ['sometimes', $enum(MediaKind::class)],
+                'status' => ['sometimes', $enum(MediaStatus::class)],
+            ],
+            'exam_sets' => [
+                'status' => ['sometimes', $enum(PublicationStatus::class)],
+                'kind' => ['sometimes', $enum(ExamMode::class)],
+                'skill' => ['sometimes', $enum(Skill::class)],
+                'module' => ['sometimes', $enum(Module::class)],
+            ],
+            'exam_attempts' => [
+                'status' => ['sometimes', $enum(AttemptStatus::class)],
+                'mode' => ['sometimes', $enum(ExamMode::class)],
+                'version' => ['sometimes', 'integer', 'min:1'],
             ],
             'contact' => $dates + ['status' => ['sometimes', $enum(ContactStatus::class)]],
             'audit' => $dates + [

@@ -10,6 +10,12 @@ use App\Http\Controllers\Api\V1\Account\SocialAccountController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\Api\V1\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Api\V1\Admin\CouponController as AdminCouponController;
+use App\Http\Controllers\Api\V1\Admin\ExamAttemptController as AdminExamAttemptController;
+use App\Http\Controllers\Api\V1\Admin\ExamSetController as AdminExamSetController;
+use App\Http\Controllers\Api\V1\Admin\ExamVersionController as AdminExamVersionController;
+use App\Http\Controllers\Api\V1\Admin\MediaController as AdminMediaController;
+use App\Http\Controllers\Api\V1\Admin\PassageController as AdminPassageController;
+use App\Http\Controllers\Api\V1\Admin\QuestionGroupController as AdminQuestionGroupController;
 use App\Http\Controllers\Api\V1\Admin\FaqController as AdminFaqController;
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\OverviewController as AdminOverviewController;
@@ -29,6 +35,9 @@ use App\Http\Controllers\Api\V1\Auth\SocialAuthController;
 use App\Http\Controllers\Api\V1\Commerce\CartController;
 use App\Http\Controllers\Api\V1\Commerce\CheckoutController;
 use App\Http\Controllers\Api\V1\Commerce\TestPaymentController;
+use App\Http\Controllers\Api\V1\Exams\AttemptController;
+use App\Http\Controllers\Api\V1\Exams\AttemptMediaController;
+use App\Http\Controllers\Api\V1\Exams\ExamCatalogController;
 use App\Http\Controllers\Api\V1\Public\ContactController;
 use App\Http\Controllers\Api\V1\Public\FaqController;
 use App\Http\Controllers\Api\V1\Public\PackageController;
@@ -93,6 +102,14 @@ Route::prefix('v1')->group(function () {
             ->middleware(['web', 'throttle:social-auth']);
     });
 
+    // Signed media stream (Sprint 8): the signature, not a session, authorizes it (audio element and Range requests).
+    // Own limiter; the global 60/min would break seeking. Issued only by POST /attempts/{id}/media/{mediaId}/grant.
+    Route::get('/attempts/{id}/media/{mediaId}/stream', [AttemptMediaController::class, 'stream'])
+        ->where('id', '[A-Za-z0-9]{26}')->where('mediaId', '[A-Za-z0-9]{26}')
+        ->withoutMiddleware([ThrottleRequests::class.':api'])
+        ->middleware(['signed:relative', 'throttle:exam-stream'])
+        ->name('api.attempts.media.stream');
+
     // --- Authenticated customer area ---
     Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
         Route::get('/me/avatar', [ProfileController::class, 'avatar'])->name('me.avatar');
@@ -136,6 +153,26 @@ Route::prefix('v1')->group(function () {
         // Test provider simulation: 404 unless the test provider is enabled (never in production).
         Route::post('/payments/{publicId}/test-complete', [TestPaymentController::class, 'complete'])
             ->where('publicId', '[A-Za-z0-9]{26}')->middleware(['onboarded', 'throttle:test-payment']);
+
+        // --- Student exams (Sprint 8): Listening Practice and Part Test attempts, owner-scoped (404 for other users) ---
+        Route::middleware('onboarded')->group(function () {
+            $ulid = '[A-Za-z0-9]{26}';
+            $slug = '[a-z0-9]+(?:-[a-z0-9]+)*';
+
+            Route::get('/exams', [ExamCatalogController::class, 'index']);
+            Route::get('/exams/{slug}', [ExamCatalogController::class, 'show'])->where('slug', $slug);
+            Route::post('/exams/{slug}/attempts', [AttemptController::class, 'start'])->where('slug', $slug)->middleware('throttle:exam-start');
+
+            Route::get('/attempts', [AttemptController::class, 'index']);
+            Route::get('/attempts/{id}', [AttemptController::class, 'show'])->where('id', $ulid);
+            Route::post('/attempts/{id}/resume', [AttemptController::class, 'resume'])->where('id', $ulid);
+            Route::put('/attempts/{id}/answers', [AttemptController::class, 'answers'])->where('id', $ulid)
+                ->withoutMiddleware([ThrottleRequests::class.':api'])->middleware('throttle:exam-autosave');
+            Route::post('/attempts/{id}/submit', [AttemptController::class, 'submit'])->where('id', $ulid)->middleware('throttle:exam-submit');
+            Route::get('/attempts/{id}/result', [AttemptController::class, 'result'])->where('id', $ulid);
+            Route::post('/attempts/{id}/media/{mediaId}/grant', [AttemptMediaController::class, 'grant'])
+                ->where('id', $ulid)->where('mediaId', $ulid)->middleware('throttle:exam-media');
+        });
 
         // --- Admin (Sprint 5): EVERY route under /api/v1/admin lives in this one group
         // (auth:sanctum + account.active from the parent group, plus role:ADMIN). ---
@@ -197,6 +234,51 @@ Route::prefix('v1')->group(function () {
             // Read-only on purpose: no write route exists for the audit trail.
             Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->defaults('resource', 'audit');
             Route::get('/audit-logs/{id}', [AdminAuditLogController::class, 'show'])->where('id', '[0-9]{1,18}');
+
+            // --- Sprint 7: central question bank and exam management (admin only, no student endpoints) ---
+            $ver = '[0-9]{1,5}';
+
+            Route::get('/media', [AdminMediaController::class, 'index'])->defaults('resource', 'media');
+            Route::post('/media', [AdminMediaController::class, 'store'])->middleware('throttle:admin-upload');
+            Route::get('/media/{publicId}', [AdminMediaController::class, 'show'])->where('publicId', $ulid);
+            Route::get('/media/{publicId}/file', [AdminMediaController::class, 'file'])->where('publicId', $ulid);
+            Route::match(['put', 'patch'], '/media/{publicId}', [AdminMediaController::class, 'update'])->where('publicId', $ulid)->middleware($w);
+            Route::delete('/media/{publicId}', [AdminMediaController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
+
+            Route::get('/passages', [AdminPassageController::class, 'index'])->defaults('resource', 'passages');
+            Route::post('/passages', [AdminPassageController::class, 'store'])->middleware($w);
+            Route::get('/passages/{publicId}', [AdminPassageController::class, 'show'])->where('publicId', $ulid);
+            Route::match(['put', 'patch'], '/passages/{publicId}', [AdminPassageController::class, 'update'])->where('publicId', $ulid)->middleware($w);
+            Route::delete('/passages/{publicId}', [AdminPassageController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/passages/{publicId}/archive', [AdminPassageController::class, 'archive'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/passages/{publicId}/restore', [AdminPassageController::class, 'restore'])->where('publicId', $ulid)->middleware($w);
+
+            Route::get('/question-groups', [AdminQuestionGroupController::class, 'index'])->defaults('resource', 'question_groups');
+            Route::post('/question-groups', [AdminQuestionGroupController::class, 'store'])->middleware($w);
+            Route::get('/question-groups/{publicId}', [AdminQuestionGroupController::class, 'show'])->where('publicId', $ulid);
+            Route::match(['put', 'patch'], '/question-groups/{publicId}', [AdminQuestionGroupController::class, 'update'])->where('publicId', $ulid)->middleware($w);
+            Route::delete('/question-groups/{publicId}', [AdminQuestionGroupController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/question-groups/{publicId}/archive', [AdminQuestionGroupController::class, 'archive'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/question-groups/{publicId}/restore', [AdminQuestionGroupController::class, 'restore'])->where('publicId', $ulid)->middleware($w);
+
+            Route::get('/exam-sets', [AdminExamSetController::class, 'index'])->defaults('resource', 'exam_sets');
+            Route::post('/exam-sets', [AdminExamSetController::class, 'store'])->middleware($w);
+            Route::get('/exam-sets/{publicId}', [AdminExamSetController::class, 'show'])->where('publicId', $ulid);
+            Route::match(['put', 'patch'], '/exam-sets/{publicId}', [AdminExamSetController::class, 'update'])->where('publicId', $ulid)->middleware($w);
+            Route::delete('/exam-sets/{publicId}', [AdminExamSetController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/exam-sets/{publicId}/archive', [AdminExamSetController::class, 'archive'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/exam-sets/{publicId}/restore', [AdminExamSetController::class, 'restore'])->where('publicId', $ulid)->middleware($w);
+
+            Route::post('/exam-sets/{publicId}/versions', [AdminExamVersionController::class, 'store'])->where('publicId', $ulid)->middleware($w);
+            Route::get('/exam-sets/{publicId}/versions/{version}', [AdminExamVersionController::class, 'show'])->where('publicId', $ulid)->where('version', $ver);
+            Route::match(['put', 'patch'], '/exam-sets/{publicId}/versions/{version}', [AdminExamVersionController::class, 'update'])->where('publicId', $ulid)->where('version', $ver)->middleware($w);
+            Route::delete('/exam-sets/{publicId}/versions/{version}', [AdminExamVersionController::class, 'destroy'])->where('publicId', $ulid)->where('version', $ver)->middleware($w);
+            Route::get('/exam-sets/{publicId}/versions/{version}/validate', [AdminExamVersionController::class, 'validateVersion'])->where('publicId', $ulid)->where('version', $ver)->middleware('throttle:admin-exam-check');
+            Route::post('/exam-sets/{publicId}/versions/{version}/publish', [AdminExamVersionController::class, 'publish'])->where('publicId', $ulid)->where('version', $ver)->middleware('throttle:admin-publish');
+            Route::post('/exam-sets/{publicId}/versions/{version}/archive', [AdminExamVersionController::class, 'archive'])->where('publicId', $ulid)->where('version', $ver)->middleware($w);
+            // Sprint 8: read-only attempts of an exam set ("in use").
+            Route::get('/exam-sets/{publicId}/attempts', [AdminExamAttemptController::class, 'index'])->where('publicId', $ulid)->defaults('resource', 'exam_attempts');
+            Route::get('/exam-sets/{publicId}/versions/{version}/preview', [AdminExamVersionController::class, 'preview'])->where('publicId', $ulid)->where('version', $ver)->middleware('throttle:admin-exam-check');
         });
     });
 });

@@ -67,6 +67,15 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('admin-write', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
         RateLimiter::for('admin-upload', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('admin-sensitive', fn (Request $r) => Limit::perMinute(5)->by($uid($r)));
+        // Sprint 7 exam management: publish locks and re-validates a whole version; validate and preview compose one.
+        RateLimiter::for('admin-publish', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
+        RateLimiter::for('admin-exam-check', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
+        // Sprint 8 student attempts. Autosave and the media stream have their own buckets (the route removes the global 60/min).
+        RateLimiter::for('exam-start', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
+        RateLimiter::for('exam-autosave', fn (Request $r) => Limit::perMinute(90)->by($uid($r)));
+        RateLimiter::for('exam-submit', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
+        RateLimiter::for('exam-media', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
+        RateLimiter::for('exam-stream', fn (Request $r) => Limit::perMinute(120)->by('stream:'.$r->ip().':'.$r->route('id')));
         // Provider callbacks come from a few IPs; generous but bounded (signature checks cost CPU).
         RateLimiter::for('webhooks', fn (Request $r) => Limit::perMinute(120)->by('wh:'.$r->ip().':'.$r->route('provider')));
 

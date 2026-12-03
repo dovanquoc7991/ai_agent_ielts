@@ -6,7 +6,7 @@ Feature documentation is organized by business domain, not by individual feature
 
 | Document | Included Features |
 |---|---|
-| assessment.md | Full Practice Test, Full Mock Exam |
+| assessment.md | Full Practice Test, Full Mock Exam (Phase 2 draft: Practice, Part Test, Full Mock, central bank, integrated Speaking; see `docs/product/PHASE_2_REQUIREMENTS.md`) |
 | ai-learning.md | AI Feedback, Transcript |
 | vocabulary-learning.md | Vocabulary Builder, Flashcards |
 | gamification.md | Game Practices |

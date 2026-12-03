@@ -2,7 +2,7 @@
 
 Status: DRAFT (as-built record of the implemented Phase 1 API)
 Source: migrated from the former `docs/api-contract.md` (Sprints 1–5), re-checked on 2026-11-29 against `php artisan route:list --path=api` (82 routes; every route is described below).
-Owner: backend-engineer. Keep this document synchronized with `backend/routes/api.php`.
+Owner: backend-engineer. Keep this document synchronized with `backend/routes/api.php`. Sprint 7 (Phase 2) adds 35 admin routes (sections "Media" to "Exam versions"); Sprint 8 adds the student exam API (last section, "Student exam API (Sprint 8)").
 
 Related decisions: `docs/decisions/ADR-002-auth-sanctum-spa-cookie.md`, `ADR-003-api-v1-and-error-envelope.md`, `ADR-004-money-minor-units-single-currency.md`, `ADR-006-payment-providers-manual-test.md`.
 Future Mobile note: the API is cookie/SPA only; bearer-token auth for a mobile client is NOT implemented (see `.claude/context/knowledge/KNOWN_ISSUES.md`).
@@ -581,3 +581,252 @@ Admin audit actions added: `package.created|updated|archived|restored`, `user.su
 | `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` | unset | ADR-012. Facebook sign-in; enabled only when both are set. Callback: `{APP_URL}/api/v1/auth/facebook/callback`. See `docs/operations/RUNBOOK.md`. |
 
 No new migrations in Sprint 5 (all tables already existed). One-off step per environment: `php artisan storage:link`.
+
+---
+
+# Admin API (Sprint 7): central question bank and exam management
+
+Status: implemented (backend only; no frontend yet). Design: `docs/architecture/QUESTION_BANK_DESIGN.md`, `EXAM_ENGINE_ARCHITECTURE.md`, ADR-015. Tables: `docs/database/SCHEMA.md` section 11. There are NO student-facing endpoints, attempts, entitlement consumption or scoring in this sprint; Phase 1 behavior is unchanged.
+
+All routes live in the single `/api/v1/admin` group (see "Admin API (Sprint 5)": guest 401, customer 403, suspended admin 403; the router-wide authorization test covers every route below). Ids in paths and bodies are ULID `public_id` strings (`[A-Za-z0-9]{26}`), never internal ids; `{version}` is the 1-based version number of the set (`[0-9]{1,5}`). Lists are paginated with the standard `{data, links, meta}` envelope (`page`, `per_page` default 15, max 50; Laravel resource-collection `meta`). `q` is a `LIKE` search with `% _ \` removed. Invalid enum filters are 422. Writes use throttle `admin-write` (60/min), media upload `admin-upload` (10/min), publish `admin-publish` (10/min per admin), and `GET .../validate` plus `GET .../preview` share their own bucket `admin-exam-check` (30/min per admin); all in addition to the global 60/min, 429 `rate_limited`. Errors use the standard envelope; 409 conflicts add a `reason`, publish failures are 422 with `reason: publish_validation_failed`.
+
+Enumerations: `Skill` LISTENING, READING, WRITING, SPEAKING; `Module` ACADEMIC, GENERAL_TRAINING, BOTH; `ExamMode` PRACTICE, PART_TEST, FULL_MOCK (also the set `kind`); content status DRAFT, READY, ARCHIVED (passages, groups); publication status DRAFT, PUBLISHED, ARCHIVED (sets, versions); media kind AUDIO, IMAGE, DIAGRAM.
+
+Question types (22; the string is stored in a `string(40)` column): Reading and Listening `MULTIPLE_CHOICE_SINGLE`, `MULTIPLE_CHOICE_MULTI`, `SENTENCE_COMPLETION`, `SUMMARY_COMPLETION`, `NOTE_TABLE_FLOWCHART_COMPLETION`, `SHORT_ANSWER`; Reading only `TRUE_FALSE_NOT_GIVEN`, `YES_NO_NOT_GIVEN`, `MATCHING_HEADINGS`, `MATCHING_INFORMATION`, `MATCHING_FEATURES`, `MATCHING_SENTENCE_ENDINGS`, `DIAGRAM_LABEL_COMPLETION`; Listening only `MATCHING`, `PLAN_MAP_DIAGRAM_LABELLING`, `FORM_COMPLETION`; Writing `WRITING_TASK_1_ACADEMIC`, `WRITING_TASK_1_GENERAL`, `WRITING_TASK_2`; Speaking `SPEAKING_PART_1`, `SPEAKING_PART_2`, `SPEAKING_PART_3`. (Deviation from the design vocabulary: `FORM_NOTE_TABLE_FLOWCHART_SUMMARY_COMPLETION` has 44 characters and does not fit the column, so Listening completion reuses `SUMMARY_COMPLETION` / `NOTE_TABLE_FLOWCHART_COMPLETION` and adds `FORM_COMPLETION`.)
+
+New error `reason` values (409 unless noted): `bank_item_frozen`, `bank_item_in_use`, `newer_revision_exists` (extra `data.latest_revision_id`, `data.latest_revision`), `media_in_use`, `media_frozen`, `version_immutable`, `already_published`, `draft_exists`, `version_not_published`, `exam_set_published`, `exam_set_locked`, `exam_set_archived`, and 422 `publish_validation_failed`.
+
+## Media (QB-09, QB-10)
+
+| Method + path | Notes |
+|---|---|
+| `GET /admin/media` | Filters `kind`, `status` (UPLOADED, READY, REJECTED), `q` (original name, source, id). Newest first. |
+| `POST /admin/media` | Multipart: `kind` (required), `file` (required), `source` (max 190), `confirm_original` (bool), `alt_text {en, vi}` (max 255 each), `duration_ms` (optional integer, advisory). 201 `{data: AdminMedia}`. Throttle `admin-upload`. |
+| `GET /admin/media/{id}` | AdminMedia with `uploaded_by` and `original_content_confirmed_by` `{id, name, email}`. |
+| `GET /admin/media/{id}/file` | Authorized stream (admin only) with `Content-Type` = stored MIME, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store, private`, inline. HTTP `Range` (206) is supported on local disks; a remote disk (for example S3) streams without Range. 404 when the row or the file is missing. |
+| `PUT or PATCH /admin/media/{id}` | Metadata only: `source`, `alt_text`, `confirm_original`. The bytes, kind, path and hash never change (upload a new asset instead). `confirm_original: true` records the acting admin and time (kept if already set); `false` clears it. 409 `media_frozen` when the asset is used by a FROZEN passage or group (published exam version) and the request would change `source` or `alt_text` or clear the confirmation (re-sending the current values, or `confirm_original: true`, is allowed); assets that are unreferenced or used only by draft content stay editable. |
+| `DELETE /admin/media/{id}` | 204 and the file is deleted. 409 `media_in_use` while a passage (`audio`) or a group payload (`image_asset_id`) references it. |
+
+Upload rules: the type is detected from the file CONTENT, never from the client name or Content-Type. AUDIO accepts MP3 (`audio/mpeg`) and M4A/AAC (`audio/mp4`, stored as `audio/mp4`). Because libmagic reports many real `.m4a` files (brands `mp42`, `isom`) as `video/mp4`, such a file is accepted only when its name ends in `.m4a` AND the container is audio-only: the first box is `ftyp`, and the `moov` box has a sound handler (`hdlr` = `soun`) and no video handler (`vide`); a `.mp4` name, a video track, or a file without `moov` is 422. Audio size limit `EXAM_MEDIA_MAX_AUDIO_KB` (default 20480). IMAGE and DIAGRAM accept PNG and JPEG (SVG and WebP are rejected), 16..4096 px per side, up to `EXAM_MEDIA_MAX_IMAGE_KB` (default 5120); metadata is stripped with the same sanitizer as avatars (GD re-encode when loaded, otherwise byte-level stripping; in that fallback a JPEG is cut right after its end-of-image marker, so appended bytes are dropped, and a JPEG without an end-of-image marker is 422). Anything else, a kind/content mismatch, an empty or oversize file: 422 `errors.file`. PHP limits (`upload_max_filesize`, `post_max_size`) apply before the application sees the file; a rejected transfer is reported as 422 `errors.file` naming those limits. Files are stored on the PRIVATE disk `EXAM_MEDIA_DISK` (default `local` = `storage/app/private`; a public disk is refused by the service) at `exam-media/<kind>/<yyyy>/<mm>/<40 random chars>.<ext>`; the client file name is kept only as display metadata (`original_name`). The response never exposes `disk` or `path`. Duration cannot be measured without ffmpeg (no new dependency), so `duration_ms` is null unless the admin supplies it. Audio is stored as uploaded (no transcoding). Virus scanning is out of scope.
+
+AdminMedia: `{ id, kind, status, mime_type, size_bytes, duration_ms, width, height, sha256, original_name, alt_text, source, original_content_confirmed_at, original_content_confirmed_by?, uploaded_by?, file_url, created_at, updated_at }`. Audit `media.uploaded|updated|deleted`.
+
+## Passages
+
+| Method + path | Notes |
+|---|---|
+| `GET /admin/passages` | Filters `skill` (READING, LISTENING), `module`, `status`, `latest_only` (bool: only the newest revision of each lineage), `q` (title, source, id). Includes `groups_count`. |
+| `POST /admin/passages` | 201 `{data: AdminPassage}`. |
+| `GET /admin/passages/{id}` | |
+| `PUT or PATCH /admin/passages/{id}` | Partial update. Unfrozen: edited in place (200, `meta.revised: false`). FROZEN: the row is never changed; a new revision is created (201, `meta.revised: true`, `meta.revised_from`, `data.status` is always `DRAFT` even when `READY` is sent; mark it READY again), see "Revisions". |
+| `DELETE /admin/passages/{id}` | 204. 409 `bank_item_frozen` (published) or `bank_item_in_use` (groups or exam parts reference it). |
+| `POST /admin/passages/{id}/archive`, `.../restore` | Status only (allowed on frozen rows). Restore gives DRAFT (READY when frozen). Idempotent. |
+
+Body: `skill` (READING or LISTENING), `module`, `title` (1..190), `body` (Reading text), `audio_asset_id` (id of an AUDIO media asset, Listening only), `transcript` (admin and post-result only), `status` (DRAFT default, or READY), `source` (max 190), `confirm_original` (bool). READY needs `body` for Reading and `audio_asset_id` for Listening. `body` is PARSED as HTML and rebuilt from the parsed tree: only `p br strong em b i u sup sub ul ol li h3 h4 blockquote` survive, always without attributes; other tags are unwrapped to their text, `script style iframe object embed svg math` and similar are dropped with their content, comments are dropped and text is escaped. Titles and sources are tag-stripped. Changing the `skill` of a passage that is used by a question group or an exam part is 422 `errors.skill` (create a new passage); a frozen passage never changes its skill (a revision is a new row).
+
+AdminPassage: `{ id, lineage_id, revision, skill, module, title, body, audio?, transcript, status, is_frozen, frozen_at, source, original_content_confirmed_at, groups_count?, created_at, updated_at }`. Audit `passage.created|updated|revised|deleted|archived|restored`.
+
+## Question groups (with questions, keys and explanations)
+
+| Method + path | Notes |
+|---|---|
+| `GET /admin/question-groups` | Filters `skill`, `question_type`, `module`, `status`, `passage_id`, `latest_only`, `q` (title, instruction, id). Includes `questions_count` and the passage summary. |
+| `POST /admin/question-groups` | 201 `{data: AdminQuestionGroup}`. |
+| `GET /admin/question-groups/{id}` | Full group with questions, answers and explanations; `meta.usage` lists the exam versions that reference it `[{exam_set_id, title, version, status}]`. |
+| `PUT or PATCH /admin/question-groups/{id}` | FULL replacement of the group and its questions (same body as create; `skill` and `question_type` cannot change, 422). Unfrozen: in place, 200. Frozen: a new revision, 201, `meta.revised_from`, `data.status` is always `DRAFT` even when `READY` is sent (mark it READY again with a second update). |
+| `DELETE /admin/question-groups/{id}` | 204. 409 `bank_item_frozen` or `bank_item_in_use` (an exam version, draft or published, references it). |
+| `POST /admin/question-groups/{id}/archive`, `.../restore` | As for passages. |
+
+Body: `skill`, `module`, `question_type` (the skill must be valid for the type), `passage_id` (optional; same skill, compatible module, not archived; Writing/Speaking have none), `title`, `instruction`, `payload` (group-level, per family below), `status` (DRAFT default or READY), `source`, `confirm_original`, and `questions: [ { payload, answers: [ { value, is_primary? } ], marks? (1..10, default 1), slot_label?, explanation?: { en, vi } } ]` (max 60; array order = `position` 1..n). `scoring_mode` is derived, not accepted: UNORDERED_SET for `MULTIPLE_CHOICE_MULTI`, otherwise ORDERED.
+
+Payload rules (validated per FAMILY by one validator; every payload is a strict whitelist, unknown keys are 422, `schema_version` 1 is stamped on save). Answer keys travel ONLY in `answers` and are stored ONLY in `question_answers`; a payload can never carry a key. Option labels are 1..4 letters or digits, unique case-insensitively (`A`, `B`, `iv`); an answer refers to a label. READY additionally requires complete keys and counts; a DRAFT only needs a valid structure. Error paths look like `questions.1.answers`, `payload.template`, `questions.0.payload.options.1.label`.
+
+| Family (types) | Group `payload` | Question `payload` | Answers |
+|---|---|---|---|
+| single choice (`MULTIPLE_CHOICE_SINGLE`) | `{}` | `{prompt, options:[{label,text}] (2..8)}` | exactly 1 label of that question's options |
+| multi choice (`MULTIPLE_CHOICE_MULTI`) | `{prompt, options (3..10), select_count (2..n-1)}` | `{}` | exactly `select_count` questions, one distinct option label each (any order) |
+| true/false/not given, yes/no/not given | `{}` | `{statement}` | exactly 1 of `TRUE FALSE NOT_GIVEN` / `YES NO NOT_GIVEN` (case and spaces tolerated, stored canonical) |
+| matching (`MATCHING_HEADINGS`, `_INFORMATION`, `_FEATURES`, `_SENTENCE_ENDINGS`, `MATCHING`) | `{options (2..26), options_reusable (default true), items_heading?, options_heading? (plain text, max 60: column headings above the stems and above the options)}` | `{prompt}` | exactly 1 option label; distinct across questions when `options_reusable` is false |
+| completion (`SENTENCE_`, `SUMMARY_`, `NOTE_TABLE_FLOWCHART_`, `FORM_COMPLETION`, `SHORT_ANSWER`) | `{max_words (1..10, required without a word bank), template? (up to 20000 characters: text with [[n]] placeholders, n = question position, each once, optionally with the HTML subset below), word_bank? (2..30 options)}` | `{prompt}` (optional when the group has a `template`) | 1..10 accepted answers (alternatives), normalized and de-duplicated, each within `max_words`; with a `word_bank` exactly 1 bank label |
+| diagram (`DIAGRAM_LABEL_COMPLETION`, `PLAN_MAP_DIAGRAM_LABELLING`) | `{image_asset_id (IMAGE or DIAGRAM media, required), max_words?, options?}` | `{prompt?, marker?, x?, y?}` (prompt or marker required; `x`/`y` = position of the gap box as a percent of the image width/height, numbers 0..100, both or neither) | as completion, or 1 label when `options` are given |
+| Writing (3 types) | `{min_words (1..2000, default 150 Task 1 / 250 Task 2), image_asset_id? (Task 1 only)}` | `{prompt}`, exactly 1 question | none (rubric scored; keys are rejected) |
+| Speaking (3 types) | `{topic?}` | `{prompt, response_seconds? (5..600)}`; Part 2 also `bullets` (max 6), `prep_seconds` (0..600) and exactly 1 question | none |
+
+Completion `template` markup: a template containing `<` is parsed and rebuilt server-side from this allow-list only: `p br strong b em i u sup sub ul ol li h3 h4 dl dt dd table thead tbody tr th td`. No element keeps any attribute except `colspan`/`rowspan` on `th`/`td`, kept only as a whole number 1..99. Everything else (script, style, iframe, links, images, classes, ids, event handlers, comments) is removed; text is escaped. `[[n]]` placeholders may sit inside cells and list items and are validated and counted on the cleaned template (a placeholder split by a tag is not a placeholder). A template without `<` is stored as typed. The student payload carries the stored template and the diagram question `x`/`y` unchanged; they are not secret, answer keys stay out of every payload.
+
+Accepted-answer normalization (`question_answers.normalized`): Unicode NFC, trim, collapse whitespace, lower case, strip leading and trailing punctuation; no fuzzy matching, no number-word conversion (variants are authored rows). The first answer is primary unless one is flagged `is_primary` (at most one).
+
+AdminQuestionGroup: `{ id, lineage_id, revision, skill, module, question_type, passage_id?, passage?, title, instruction, payload, scoring_mode, status, is_frozen, frozen_at, source, original_content_confirmed_at, questions_count?, questions?: [ { id, position, marks, slot_label, payload, answers: [ { value, is_primary, position } ], explanation: {en, vi}|null } ], created_at, updated_at }`. This resource carries keys and explanations and is admin-only. Audit `question_group.created|updated|revised|deleted|archived|restored`.
+
+### Revisions (copy-on-write) and content origin (QB-10)
+
+A passage or group becomes FROZEN (`frozen_at`) when a published exam version uses it. A frozen row is never updated: `PUT`/`PATCH` creates revision N+1 (same `lineage_id`, new `id`, DRAFT, not frozen; for a group its questions, keys and explanations are created from the request) and the old row, its questions and keys are untouched. Published versions keep pointing at revision N; a new draft version may adopt N+1. Editing a frozen revision when a newer one already exists is 409 `newer_revision_exists` (edit the newer one). Only `status` (archive/restore) changes on a frozen row. `source` and `confirm_original` record the content-origin attestation (who, when); a new revision does NOT inherit the confirmation, the admin must confirm it again. The same holds for an in-place edit: when the content of an UNFROZEN passage (`body`, `audio_asset_id`, `transcript`) or group (`instruction`, `payload`, questions, keys, explanations) actually changes, the confirmation is withdrawn (`original_content_confirmed_at` becomes null) unless the same request sends `confirm_original: true`; a request that leaves the content unchanged (for example a title edit) keeps it. Audit snapshots of passages and groups carry `original_content_confirmed` (true/false), so a grant or a withdrawal is visible in `before`/`after`. Publishing requires the confirmation on every passage, group and media asset used. The admin UI is expected to show the copyright note (no text is stored by the API).
+
+## Exam sets
+
+| Method + path | Notes |
+|---|---|
+| `GET /admin/exam-sets` | Filters `status`, `kind`, `skill`, `module`, `q` (title, slug, id). Includes `current_version`. Archived sets are listed (admins see everything). |
+| `POST /admin/exam-sets` | Body `title` (3..190), `slug?` (unique, generated from the title otherwise), `kind`, `skill` (required unless `kind` is FULL_MOCK, then it must be empty), `module`. 201 with draft version 1 (`allowed_modes: [kind]`). |
+| `GET /admin/exam-sets/{id}` | With `current_version` and `versions: [{version, status, published_at}]`. |
+| `PUT or PATCH /admin/exam-sets/{id}` | `title` always; `slug`, `kind`, `skill`, `module` only before any version was published (409 `exam_set_locked` after; `slug: null` counts as "unchanged"). Turning a set into `FULL_MOCK` without sending `skill` clears the skill; turning a full mock into `PART_TEST`/`PRACTICE` must send the `skill` (422 `errors.skill` otherwise). |
+| `DELETE /admin/exam-sets/{id}` | 204 only while every version is DRAFT; 409 `exam_set_published` otherwise (archive it). |
+| `POST /admin/exam-sets/{id}/archive`, `.../restore` | Hides the set from (future) student listings; admins still see it. Idempotent. Restore gives PUBLISHED when a current version exists, else DRAFT. Publishing a version of an archived set is 409 `exam_set_archived`. |
+
+AdminExamSet: `{ id, slug, title, kind, skill, module, status, current_version?, versions?, created_at, updated_at }`. Student visibility helper (no endpoint yet): `ExamSet::visibleToStudents()` = status PUBLISHED and current version PUBLISHED. Audit `exam_set.created|updated|deleted|archived|restored`.
+
+## Exam versions (EX-01, EX-02, EX-06)
+
+| Method + path | Notes |
+|---|---|
+| `POST /admin/exam-sets/{id}/versions` | New DRAFT version cloned (references, config, modes) from the latest PUBLISHED version, else the latest one. 201 AdminExamVersion. 409 `draft_exists` while a draft exists. |
+| `GET /admin/exam-sets/{id}/versions/{version}` | AdminExamVersion with composition. 404 for an unknown number. |
+| `PUT or PATCH /admin/exam-sets/{id}/versions/{version}` | DRAFT only (409 `version_immutable` once PUBLISHED or ARCHIVED). Body (all optional): `allowed_modes` (1..3 distinct modes), `config`, `notes`, `sections`. `sections`, when present, REPLACES the composition. |
+| `DELETE /admin/exam-sets/{id}/versions/{version}` | 204, DRAFT only. Bank rows are never deleted by this. |
+| `GET /admin/exam-sets/{id}/versions/{version}/validate` | Dry run of the publish checks: `{data: {valid, issues: {path: [messages]}}}`; nothing changes. |
+| `POST /admin/exam-sets/{id}/versions/{version}/publish` | See below. 200 AdminExamVersion. Throttle `admin-publish` (10/min). |
+| `POST /admin/exam-sets/{id}/versions/{version}/archive` | PUBLISHED to ARCHIVED (the only change a published version accepts); idempotent; 409 `version_not_published` for a draft. When it was the current version, the set's current version moves to the newest remaining PUBLISHED version; with none left the set becomes ARCHIVED. |
+| `GET /admin/exam-sets/{id}/versions/{version}/preview` | See "Preview". |
+
+Composition body: `sections: [ { skill, title, config?, parts: [ { label (1..100), passage_id?, instruction?, items: [ { question_group_id } ] } ] } ]` (max 8 sections, 20 parts per section, 40 items per part; array order = position). Items and parts REFERENCE bank rows by id, nothing is copied. While drafting the API rejects unknown or archived ids, a group whose skill differs from its section, and a passage of the wrong skill (422, path like `sections.0.parts.1.items.2.question_group_id`).
+
+`config` is an object keyed by mode, each value overriding the code defaults in `config/exam.php` (unverified official-IELTS defaults): `timer {scope: none|attempt|section|part, seconds: 1..21600|null, enforced, review_seconds}`, `navigation {order: free|forward_only, return_to_previous_section}`, `feedback {mode: immediate|after_submit|none, explanations}`, `audio {replay, pausable}`, `review {flagging, highlight, notes}`, `retry {allowed}`, `entitlement {cost: 0..100}`. Unknown keys are 422 (Speaking, autosave and scoring keys arrive in later sprints). A section `config` is a flat object of the same shape, applied in every mode. Effective configuration = defaults(mode), then `config[mode]`, then the section config; a section timer without seconds falls back to `exam.section_seconds` for the skill.
+
+AdminExamVersion: `{ version, status, is_current?, immutable, allowed_modes, config, notes, published_at, content_hash, sections?: [ { skill, position, title, config, parts: [ { position, label, instruction, passage: {id,title,skill,revision,status}|null, items: [ { position, number_start, number_end, group: {id,title,skill,question_type,revision,status,is_frozen,questions_count} } ] } ] } ], created_at, updated_at }`.
+
+### Publish (EX-06) and immutability
+
+Publish runs in one transaction. Before validating it locks (`FOR UPDATE`, ascending id: groups, then passages, then media) every group, passage and media asset the version reaches, so a concurrent edit, archive or delete of that content waits for the publish. The `exam_version.published` audit row is written inside the transaction and is NOT best-effort here: if it cannot be written the publish fails (500) and nothing changes. A version that is not DRAFT is 409 (`already_published` or `version_immutable`). Validation failures are 422 `{ message, code: "validation_failed", reason: "publish_validation_failed", errors: { "<path>": ["<specific message>", ...] } }` where the path is `version`, `allowed_modes`, `config...` or `sections.<i>.parts.<j>.items.<k>`; nothing is changed on failure. Checks: at least one section; every section has a part and every part has a group; the set skill matches the sections; allowed modes are valid, FULL_MOCK needs a set without a single skill and a section for every skill, and config exists only for allowed modes; each group is READY, belongs to the section skill, has questions with contiguous positions (numbering gap check), complete keys (missing key, wrong option label, word limit, template placeholders), is bound to the part's passage (or none), is used once per section, has a compatible module (a set tagged ACADEMIC or GENERAL_TRAINING accepts that module or BOTH; a BOTH set only BOTH); every part passage has the skill of its section (message keyed by the part path, `... is a LISTENING passage but the section is READING`); Reading parts need a READY passage with text; Listening parts need a passage whose audio asset is READY and present on the disk; image assets of groups are READY and present; passages, groups and media carry the original-content confirmation (QB-10).
+
+On success: `number_start`/`number_end` are computed per section (consecutive, one number per question; Writing and Speaking groups are not numbered), every passage and group used is frozen, `content_hash` (sha256 of the ordered composition, numbering, modes and config), `published_at` and `published_by` are set, and the set's `current_version_id` points at the version with set status PUBLISHED. Older published versions keep status PUBLISHED and their content; students will start only the current one. Audit `exam_version.published|created|updated|deleted|archived`.
+
+### Preview (EX-04)
+
+`GET .../preview?mode=PRACTICE|PART_TEST|FULL_MOCK&include_keys=0|1`. Any version status; `mode` defaults to the first allowed mode and must be one of the version's `allowed_modes` (422 `errors.mode`). Read-only: it creates no attempt, reads no entitlement and records no usage (`EntitlementService` is not involved). A preview without keys writes no audit row; a preview with `include_keys=1` writes exactly one audit row `exam_version.previewed_with_keys` (`after`: `exam_set`, `version`, `mode` only; no content). `Cache-Control: no-store, private`. Response `{ data: { is_preview: true, mode, exam: {id,title,kind,skill,module,version,version_status,allowed_modes}, config (resolved for the mode), sections: [ { skill, title, position, config (resolved with the section override and the timer fallback), parts: [ { label, position, instruction, passage: StudentPassage|null, items: [ { position, number_start, number_end, group: StudentGroup } ] } ] } ] } }`. Numbers of a draft are the numbers it would receive at publish (not stored). The composition is built from the STUDENT-SAFE serializers (`Resources/Api/V1/Exam/*`): `StudentGroup {id, skill, question_type, title, instruction, scoring_mode, payload, passage_id, questions: [{id, position, marks, slot_label, payload}]}`, `StudentPassage {id, skill, title, body, audio: {id, kind, mime_type, duration_ms, width, height, alt_text}|null}` (audio additionally carries `admin_file_url` in preview only). They never contain accepted answers, explanations, transcripts, file paths or hashes. With `include_keys=1` (admin only) each question gets `key: {answers: [{value, is_primary}], explanation}` and each passage its `transcript`. This is the only admin response that exposes keys besides the bank resources.
+
+## Environment variables (Sprint 7)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `EXAM_MEDIA_DISK` | `local` | Private filesystem disk for exam media (`config/exam.php`). `public` is refused. Agents cannot edit `.env.example`: its owner must add these lines. |
+| `EXAM_MEDIA_MAX_AUDIO_KB` | `20480` | Max audio upload in KB; also capped by PHP `upload_max_filesize` and `post_max_size` (the hosting limits are still unconfirmed, SPEAKING_RECORDING_ARCHITECTURE section 6A). |
+| `EXAM_MEDIA_MAX_IMAGE_KB` | `5120` | Max image/diagram upload in KB. |
+
+New migrations in Sprint 7: `2026_12_02_110000_create_question_bank_tables`, `2026_12_02_120000_create_exam_management_tables`. Run `php artisan migrate` once per environment.
+
+---
+
+# Student exam API (Sprint 8)
+
+Listening Practice and Part Test. Design: `docs/architecture/EXAM_ENGINE_ARCHITECTURE.md` sections 4-10, `SCORING_AND_ANALYTICS.md`; tables: `docs/database/SCHEMA.md` section 12. Sprint 8 adds 11 student routes and 1 admin route.
+
+Scope and rules in force (Sprint 8):
+- An attempt is single-scope: it runs against the CURRENT PUBLISHED version of one exam set whose `kind` equals the requested `mode` (`PRACTICE` or `PART_TEST`) and whose `skill` is `LISTENING`. "Question-type practice" and "Part 1-4 practice" are simply curated PRACTICE sets authored by admins (no generation from the bank). Full Mock and the other skills are not served yet (not listed by the catalog; 404 on detail/start).
+- All student routes use middleware `auth:sanctum`, `account.active`, `onboarded` (admins pass `onboarded`) and are ownership-scoped: another user's attempt id is 404. Student attempt responses carry `Cache-Control: no-store, private`.
+- Ids are ULIDs: set `id`, attempt `id`, question `id`, media `id` are the `public_id` values. No numeric id, storage path or hash is ever returned.
+- Time is server-authoritative. Every attempt response carries `server_now` (ISO 8601, UTC) next to `started_at` and `deadline_at`; the client counts down against `deadline_at - server_now`.
+- Idempotency: `Idempotency-Key` header (8..100 chars of `A-Za-z0-9_.:-`, else 422 `errors.idempotency_key`) on start, as for checkout. Autosave is idempotent through `client_seq`; submit is idempotent by attempt state.
+
+## Error reasons (envelope `{message, code, reason, request_id}`)
+
+| status | reason | where |
+|---|---|---|
+| 403 | `entitlement_required` | start: no usable entitlement covers the feature. Extra top-level key `links: { "packages": "/packages" }` (SPA path of the packages page). Nothing was created or charged. Also returned by `POST .../resume`, a start that would resume, and `POST .../media/{mediaId}/grant` for a gate-only attempt (snapshot `entitlement.cost` 0, e.g. Practice) once the user's entitlement has lapsed since the start; the attempt itself is untouched (see "Entitlement lapse" below) |
+| 409 | `mode_not_allowed` | start: `mode` differs from the set `kind`, or the version does not allow it |
+| 409 | `idempotency_key_reuse` | start: the key was already used for a different exam or mode |
+| 409 | `attempt_taken_over` | any write: `client_id` is not the attempt's active client (another tab/device resumed it). The tab must stop writing and show "continued in another window" |
+| 409 | `attempt_expired` | write after `deadline_at + autosave.grace_seconds`. Saved answers are kept; the attempt is now `EXPIRED` and graded |
+| 409 | `attempt_closed` | write to an attempt that already ended (for example `SUBMITTED` or `ABANDONED`), including `submit` of an `ABANDONED` attempt |
+| 409 | `attempt_not_finished` | `GET .../result` while the attempt is `IN_PROGRESS` |
+| 409 | `audio_already_played` | media grant: the audio plays once (`audio.replay: false`) and a grant was already issued for this attempt |
+| 422 | validation | bad body; `errors` keyed by path, for example `answers.2.question_id` |
+| 429 | `practice_start_limit` | start: more than `exam.attempt.practice_start_limit` (30) gate-only (cost 0, Practice) attempts begun by this user within the rolling `practice_start_window_hours` (24). `code` is `rate_limited` and the `message` is the generic 429 text; branch on `reason`. Resuming or replaying an existing attempt is never counted or refused |
+| 404 | `not_found` | unknown, archived or unsupported exam; unknown or foreign attempt; media that is not part of the attempt's exam |
+
+## Student objects
+
+StudentExam (list item): `{ id, slug, title, kind, skill, module, version, question_count, access: { allowed, feature_key, cost }, active_attempt_id }`. `active_attempt_id` is the user's IN_PROGRESS attempt of this exam set and mode (null when none). It is matched per SET, so after a republish it still points at an attempt that runs on an older version. `access.allowed` is the live entitlement check (`cost` credits needed; 0 = gate only). The detail adds `config` (allowlist: `timer`, `navigation`, `feedback`, `audio`, `review`, `retry`, `autosave`; the entitlement cost is exposed as `access`), `time_limit_seconds` (null = no hard limit) and `sections: [ { title, skill, position, parts: [ { label, position, instruction, question_count } ] } ]`. It contains NO passages, audio, questions or keys.
+
+StudentAttempt: `{ id, mode, status, result_status, exam: { id, slug, title, kind, skill, module, version }, config, started_at, deadline_at, submitted_at, expired_at, server_now, last_position, answers: [ { question_id, value, client_seq, flagged } ], content }`.
+- `status`: `IN_PROGRESS`, `SUBMITTED`, `EXPIRED`, `ABANDONED` (an idle no-deadline attempt closed by the sweep: ungraded, `result_status` stays `PENDING`, no result; `GET .../result` is 404, writes are 409 `attempt_closed`; it appears in the history with `score: null`). `VOIDED` is reserved. `result_status`: `PENDING`, or `COMPLETE` once a Listening attempt ended (objective only).
+- `content` is present only while `IN_PROGRESS` (null afterwards; use the result): `{ sections: [ { title, skill, position, parts: [ { label, position, instruction, passage: StudentPassage|null, items: [ { position, number_start, number_end, group: StudentGroup } ] } ] } ] }`, built from the student-safe serializers of Sprint 7 (`StudentPassage`, `StudentGroup`); each question additionally carries `number` (its student-facing number). While `IN_PROGRESS` no response contains accepted answers, normalized answers, correctness, marks, explanations, transcripts, storage paths, disks or hashes (tests walk every response).
+- `answers[].value` is the saved answer string, or null for a flag-only row. Audio and diagram images are NOT addressed by URL in `content`: use the media grant below with the media `id` found in `passage.audio.id` or `group.payload.image_asset_id`.
+- `last_position`: the object last sent with an autosave (`question_id`, `number`, `part`) or null.
+- `config` is the snapshot resolved ONCE at start (code defaults, `exam_versions.config[mode]`, the section override when the version has a single section); later edits never change a running attempt.
+
+## GET /api/v1/exams (auth)
+Published, non-archived sets of the supported scope. Filters: `kind` (`PRACTICE`, `PART_TEST`), `skill` (`LISTENING`), `module`, `q` (title), `page`, `per_page` (max 30). Ordered by title. `{ data: [StudentExam], links, meta }`.
+
+## GET /api/v1/exams/{slug} (auth)
+`{ data: StudentExam + detail }`. 404 for drafts, archived sets, an unpublished current version or an unsupported kind/skill.
+
+## POST /api/v1/exams/{slug}/attempts (auth, throttle `exam-start` 10/min per user)
+Body: `mode` (`PRACTICE` or `PART_TEST`, must equal the set `kind`), `client_id` (8..36 chars of `A-Za-z0-9-`, generated by the client per tab/device; becomes the attempt's active client). Header `Idempotency-Key` (optional; a random key is generated when absent).
+
+In ONE transaction (the user row is locked first, so parallel starts of one user are serialized): (1) a start with the same key returns the existing attempt; (2) an existing IN_PROGRESS attempt of this user for the same exam SET and mode is RESUMED instead of creating a second one (two tabs, double click, different keys, and a republish in between: the resumed attempt keeps its own version, snapshot and single charge; `data.exam.version` tells which version it runs on); (3) otherwise the attempt is inserted (`unique(user_id, start_key)`), the effective configuration is snapshotted, `deadline_at` is set when the timer is enforced and, when `entitlement.cost >= 1`, `EntitlementService::consume(user, feature, 'attempt:{id}', 'exam_attempt', attempt.id, cost)` runs inside the same transaction. A denial rolls everything back (no attempt row) and answers 403 `entitlement_required`. Cost 0 (Practice default) only checks that a usable entitlement covers the feature and writes no usage; such starts are capped per user (429 `practice_start_limit`, see the error table). Feature key: `practice` for Practice, the skill key (`listening`) for Part Test; an entitlement without feature rows or with `*` covers both. Resuming or replaying never consumes. `entitlement.cost` comes from the configuration (defaults Practice 0, Part Test 1).
+
+- 201 `{ data: StudentAttempt, meta: { resumed: false } }`.
+- 200 `{ data: StudentAttempt, meta: { resumed: false } }` plus header `Idempotent-Replayed: true` for a repeated `Idempotency-Key` (the sent `client_id` becomes the active client again).
+- 200 `{ data: StudentAttempt, meta: { resumed: true } }` for an existing IN_PROGRESS attempt found without a matching key.
+- 403 `entitlement_required` (also when it would resume a gate-only attempt and the entitlement lapsed), 404, 409 `mode_not_allowed` / `idempotency_key_reuse`, 422, 429 (`rate_limited` throttle, or `practice_start_limit`).
+
+Timer: `deadline_at = started_at + seconds` when `timer.enforced` is true and `timer.scope != none`. `seconds` = `timer.seconds` when set, else the total audio length of the version plus `timer.review_seconds` (default 0) when every audio duration is known, else `exam.section_seconds.LISTENING` (1800, unverified default). Practice default is advisory: `deadline_at` is null.
+
+## GET /api/v1/attempts (auth)
+History of the user's own attempts, newest first. Filters: `status`, `mode`, `page`, `per_page` (max 30). Item: `{ id, mode, status, result_status, exam: {id, slug, title, kind, skill, module, version}, started_at, deadline_at, submitted_at, expired_at, score: { raw_score, raw_max, percentage }|null }` (`score` only after the attempt ended).
+
+## GET /api/v1/attempts/{id} (auth, owner only)
+Read-only state: `{ data: StudentAttempt }`. Any access applies lazy expiry first (an overdue attempt becomes `EXPIRED` and is graded before the response). Does not change the active client.
+
+## POST /api/v1/attempts/{id}/resume (auth, owner only)
+Body `client_id`. Claims the attempt for this tab/device (`active_client_id`) and returns `{ data: StudentAttempt }`. The previous client's next write gets 409 `attempt_taken_over`. On an ended attempt nothing is claimed and the state is returned (`content` null). Never consumes entitlement. For a running gate-only attempt whose entitlement lapsed since the start: 403 `entitlement_required`, nothing is claimed.
+
+### Entitlement lapse (gate-only attempts)
+A Practice attempt charges nothing, so the gate is re-checked while it keeps using resources: resume (and a start that would resume) and the media grant answer 403 `entitlement_required` once no usable entitlement covers the feature. These stay open on purpose, so a student can finish and see what they started: `GET /attempts/{id}`, autosave, `submit`, `result`. Paid attempts (cost >= 1) are never re-checked. Idle no-deadline attempts are closed by the sweep (see the scheduler section).
+
+## PUT /api/v1/attempts/{id}/answers (auth, owner only; throttle `exam-autosave` 90/min per user, the global 60/min bucket does not apply)
+Body: `client_id` (required, must be the active client), `answers` (1..60 items; was 100), `last_position?` (`{question_id?, number?, part?}`). Item: `{ question_id, client_seq (int >= 1), value?, flagged? }`; at least one of `value` / `flagged` is required. `value` is a string (max 500) or null to clear; for option-based question types it must be one of the option labels (tri-state: `TRUE|FALSE|NOT_GIVEN` or `YES|NO|NOT_GIVEN`), otherwise 422 `errors.answers.N.value`; free text is trimmed. `question_id` must belong to the attempt's exam (422 otherwise).
+
+Writes are accepted while `IN_PROGRESS` and `now <= deadline_at + autosave.grace_seconds` (default 10). Per question the row is written only when `client_seq` is greater than the stored one (duplicates and older writes are accepted as no-ops), so retrying a batch is always safe and reordered batches cannot overwrite newer answers. A flag-only change therefore needs a new `client_seq`. Response 200:
+
+```json
+{ "data": { "server_now": "...", "deadline_at": "...|null", "status": "IN_PROGRESS",
+  "results": [ { "question_id": "01J...", "applied": true, "client_seq": 7 } ] } }
+```
+`applied: false` is a stale or duplicate write; `client_seq` is the stored value. Errors: 409 `attempt_taken_over`, `attempt_expired`, `attempt_closed`; 422; 429. Answers are never logged.
+
+## POST /api/v1/attempts/{id}/submit (auth, owner only; throttle `exam-submit` 10/min per user)
+Optional body: `client_id` and a final `answers` batch (same item rules, same `client_seq` rule, 1..60 items). `client_id` is REQUIRED whenever `answers` is non-empty (422 `errors.client_id` otherwise) and must then be the active client (409 `attempt_taken_over`, nothing applied) unless the attempt already ended; a plain submit without `answers` may omit it (checked only by ownership). In one transaction with `SELECT ... FOR UPDATE` on the attempt: applies the final batch, sets `submitted_at` (server time) and `status = SUBMITTED`, grades every question, inserts one `scoring_records` row (`skill LISTENING`, `scope SKILL`, `source AUTO`, `status VERIFIED`, `raw_score`, `raw_max`) and sets `result_status = COMPLETE`. Response 200 `{ data: StudentAttemptResult }`.
+- A repeated submit (double click, two tabs, retry after a lost response) returns the existing result with header `Idempotent-Replayed: true`; nothing is graded twice and a second scoring record is never written. A submitted attempt is immutable.
+- Submit after `deadline_at + grace`: the attempt is expired and graded as saved. A plain submit gets the result of the EXPIRED attempt with `Idempotent-Replayed: true`; a submit that carries final answers gets 409 `attempt_expired` (those answers were not applied).
+- Expiry (lazy on any access, plus the scheduled `attempts:expire` every minute) sets `status = EXPIRED`, `expired_at`, grades what was saved and writes the same scoring record.
+
+## GET /api/v1/attempts/{id}/result (auth, owner only)
+409 `attempt_not_finished` while `IN_PROGRESS`; 404 for `ABANDONED`/`VOIDED`. StudentAttemptResult:
+
+```json
+{ "data": { "attempt": { "id": "...", "mode": "PART_TEST", "status": "SUBMITTED", "started_at": "...", "submitted_at": "...", "expired_at": null, "time_taken_seconds": 1500, "exam": { } },
+  "score": { "raw_score": 31.0, "raw_max": 40, "percentage": 77.5, "source": "AUTO", "status": "VERIFIED" },
+  "band": null,
+  "review": null } }
+```
+`band` is always null in Sprint 8 (band conversion arrives in Sprint 13); the UI must label scores as practice estimates, not official IELTS scores. `review` follows the attempt's `config.feedback`: `mode: none` gives `review: null` (raw score only); otherwise `review: { sections: [...] }` with the same shape as `content` plus, on every question, `result: { answer, is_correct, marks_awarded }`; when `feedback.explanations` is true it also carries `result.correct_answers` (accepted values, primary first), `result.explanation` and, on passages, `transcript`. Defaults from `config/exam.php`: Practice `immediate` + explanations; Part Test `after_submit` WITHOUT explanations (product default: the review carries the raw score and the per-question `result: { answer, is_correct, marks_awarded }` only, no `correct_answers`, `explanation` or passage `transcript`). A version can opt a Part Test in with `config.PART_TEST.feedback.explanations: true`. Result data is read from stored rows, never recomputed.
+
+## POST /api/v1/attempts/{id}/media/{mediaId}/grant (auth, owner only; throttle `exam-media` 30/min per user)
+Body `client_id` (active client). `mediaId` is `passage.audio.id` (a part passage or a group-level passage) or `group.payload.image_asset_id` of this attempt's exam (404 for any other media). 403 `entitlement_required` for a gate-only attempt whose entitlement lapsed (checked before the play is recorded). The attempt must be `IN_PROGRESS` (lazy expiry applies; 409 `attempt_expired` / `attempt_closed`). One grant per play, NOT per HTTP Range request: `{ data: { url, expires_at, replay_allowed, pausable } }`. `url` is a relative, time-limited signed path (`/api/v1/attempts/{id}/media/{mediaId}/stream?expires=...&signature=...`); its lifetime is the audio length + 60 s (3600 s when the duration is unknown, and for images); ask for a new grant for a replay-allowed audio instead of reusing an old URL.
+- Audio with `audio.replay: false` (Part Test default): the first grant inserts `attempt_media_plays(attempt, media)`; every later grant, from any tab, is 409 `audio_already_played` (the unique key makes first-play-wins atomic). Audio with `audio.replay: true` (Practice default) is granted every time and writes no play row. Images are always granted.
+- Lost response: the play-once marker is written when the grant is issued, not when the file is fetched, and a grant is never re-issued for the same attempt and audio in a no-replay mode. If the grant response never reaches the browser (network drop), that audio cannot be played again in that attempt; the player should say so and let the student continue. Re-issuing only when nothing was fetched would need a `fetched_at` column, which was deliberately not added.
+- Honest limit: play-once and no-pause are enforced where the server can, at the grant. A browser can still download the bytes during the lifetime of an issued URL; no lockdown or DRM is claimed.
+
+## GET /api/v1/attempts/{id}/media/{mediaId}/stream (signed URL only, no session; throttle `exam-stream` 120/min per IP and attempt)
+Middleware `signed:relative` (a tampered or expired URL is 403 `forbidden`). Streams the file from the private disk with HTTP Range support, `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff`. 404 when the media is not part of the attempt's exam or the attempt is no longer `IN_PROGRESS`.
+
+## GET /api/v1/admin/exam-sets/{id}/attempts (auth + ADMIN, read only)
+Filters `status`, `mode`, `version`, `q` (user name or email), `page`, `per_page`. Item: `{ id, mode, status, result_status, version, user: {id, name, email}, started_at, deadline_at, submitted_at, expired_at, raw_score, raw_max }`. No answers and no keys. `AdminExamSet` additionally carries `attempts_count` and `in_use` (`attempts_count > 0`) in the list and detail responses.
+
+## Throttles, scheduler and configuration (Sprint 8)
+- Throttles: `exam-start` 10/min, `exam-autosave` 90/min (replaces the global 60/min on that route; the player autosaves about every 3 s, roughly 20/min per tab), `exam-submit` 10/min, `exam-media` 30/min (per user), `exam-stream` 120/min per IP and attempt (replaces the global bucket; leaves room for Range/seek bursts). 429 `rate_limited` with `Retry-After`.
+- Artisan `attempts:expire` (every minute, `withoutOverlapping(10)`): for every `IN_PROGRESS` attempt whose `deadline_at` has passed it locks the row, re-checks `deadline_at + grace`, sets `EXPIRED` and grades. It then abandons attempts WITHOUT a deadline whose `last_activity_at` (or `started_at`) is older than `exam.attempt.idle_abandon_days` (7; 0 disables): `status = ABANDONED`, no grading, no scoring record. Each attempt is processed in isolation (a failing row is reported through the exception handler and retried on the next run). Expiry never depends on it having run (lazy expiry) and no queue worker is needed. Unanswered questions get no `attempt_answers` row (grading writes only to existing rows); the review reads them as `answer: null, is_correct: false, marks_awarded: 0`.
+- `config/exam.php` gains `modes.*.autosave` (`interval_ms` 3000, `grace_seconds` 10, overridable per version) and `attempt.*` (media grant slack 60 s and default 3600 s, sweep batch size, `idle_abandon_days`, `practice_start_limit`, `practice_start_window_hours`). The version `config` validator accepts `autosave.interval_ms` (500..60000) and `autosave.grace_seconds` (0..120).
+- Publish validation (admin): a version that allows PART_TEST or FULL_MOCK must resolve `entitlement.cost >= 1` for that mode (defaults, `config[MODE]`, and for a single-section version its section override); otherwise 422 `publish_validation_failed` with `errors` keyed `config.PART_TEST.entitlement.cost` (or `sections.0.config.entitlement.cost`). PRACTICE may be 0.
+- Migrations: none new in this step (tables come from `2026_12_03_100000` and `2026_12_03_110000`). Run `php artisan migrate` once per environment.

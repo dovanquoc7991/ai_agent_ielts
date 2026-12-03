@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react'
+import { useT } from '../../i18n/i18nContext'
 import { cx } from './cx'
 import './feedback.css'
 
@@ -19,6 +20,7 @@ export interface AlertProps {
 }
 
 export function Alert({ tone = 'info', title, onDismiss, action, className, role: roleProp, children }: AlertProps) {
+  const { t } = useT()
   const Icon = ICONS[tone]
   const auto = tone === 'error' || tone === 'warning' ? 'alert' : 'status'
   const role = roleProp === 'none' ? undefined : (roleProp ?? auto)
@@ -31,7 +33,7 @@ export function Alert({ tone = 'info', title, onDismiss, action, className, role
         {action && <div className="alert__action">{action}</div>}
       </div>
       {onDismiss && (
-        <button type="button" className="alert__close" aria-label="Dismiss" onClick={onDismiss}>
+        <button type="button" className="alert__close" aria-label={t('common.dismiss')} onClick={onDismiss}>
           <X size={18} aria-hidden="true" />
         </button>
       )}

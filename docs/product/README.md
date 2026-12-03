@@ -14,6 +14,8 @@ Contains product-level requirements and global capabilities.
 - LOCALIZATION.md: Language requirements.
 - THEMING.md: Light and Dark mode.
 - BILLING_AND_SUBSCRIPTIONS.md: Monetization requirements.
+- PHASE_2_REQUIREMENTS.md: Exam and practice engine requirements (DRAFT).
+- PHASE_2_ROADMAP.md: Sprints 7-14 plan (DRAFT).
 
 Product Owner owns business requirements and approval.
 Product Analyst may draft and maintain documents.

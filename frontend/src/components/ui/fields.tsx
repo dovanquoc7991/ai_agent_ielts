@@ -53,6 +53,7 @@ export function FormField({
   footer,
   children,
 }: FormFieldProps) {
+  const { t } = useT()
   const auto = useId()
   const fieldId = id ?? `f${auto}`
   const hintId = hint ? `${fieldId}-hint` : undefined
@@ -62,7 +63,7 @@ export function FormField({
     <div className={cx('field', error && 'has-error', className)}>
       <label className="field__label" htmlFor={fieldId}>
         {label}
-        {required && <span className="field__req"> (required)</span>}
+        {required && <span className="field__req"> {t('common.required')}</span>}
       </label>
       <div className={cx('field__control', !!leftIcon && 'has-left', !!(rightSlot || valid) && 'has-right')}>
         {leftIcon && (
@@ -172,6 +173,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
   { onDebouncedChange, debounceMs = 300, loading, onChange, onKeyDown, value, defaultValue, ...props },
   ref,
 ) {
+  const { t } = useT()
   const inner = useRef<HTMLInputElement | null>(null)
   const [text, setText] = useState(String(value ?? defaultValue ?? ''))
   const timer = useRef<number | undefined>(undefined)
@@ -227,7 +229,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
         loading ? (
           <span className="btn__spinner field__spinner" aria-hidden="true" />
         ) : current ? (
-          <button type="button" className="field__icon-btn" aria-label="Clear search" onClick={clear}>
+          <button type="button" className="field__icon-btn" aria-label={t('common.clearSearch')} onClick={clear}>
             <X size={20} aria-hidden="true" />
           </button>
         ) : undefined
@@ -248,14 +250,15 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   { label, hint, error, required, valid, id, className, fieldClassName, rows = 4, maxLength, onChange, value, defaultValue, ...rest },
   ref,
 ) {
+  const { t } = useT()
   const [len, setLen] = useState(String(value ?? defaultValue ?? '').length)
   const count = value !== undefined ? String(value).length : len
   const left = maxLength !== undefined ? maxLength - count : undefined
   const announce =
     maxLength !== undefined && left !== undefined && (count >= maxLength * 0.9 || left <= 0)
       ? left <= 0
-        ? 'Character limit reached'
-        : `${left} characters left`
+        ? t('common.charLimitReached')
+        : t('common.charsLeft', { n: left })
       : ''
   return (
     <FormField
@@ -311,9 +314,10 @@ export interface SelectProps
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
-  { label, hint, error, required, valid, leftIcon, id, className, fieldClassName, options, placeholder = 'Select an option', defaultValue, value, ...rest },
+  { label, hint, error, required, valid, leftIcon, id, className, fieldClassName, options, placeholder, defaultValue, value, ...rest },
   ref,
 ) {
+  const { t } = useT()
   return (
     <FormField {...{ label, hint, error, required, valid, leftIcon, id }} className={fieldClassName}>
       {(aria) => (
@@ -327,7 +331,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
             {...rest}
           >
             <option value="" disabled>
-              {placeholder}
+              {placeholder ?? t('common.selectOption')}
             </option>
             {options.map((o) => (
               <option key={o.value} value={o.value} disabled={o.disabled}>
@@ -451,6 +455,7 @@ export function RadioGroup({
   disabled,
   required,
 }: RadioGroupProps) {
+  const { t } = useT()
   const auto = useId()
   const groupId = id ?? `r${auto}`
   const errorId = error ? `${groupId}-error` : undefined
@@ -477,7 +482,7 @@ export function RadioGroup({
     >
       <legend className="field__label">
         {legend}
-        {required && <span className="field__req"> (required)</span>}
+        {required && <span className="field__req"> {t('common.required')}</span>}
       </legend>
       {hint && (
         <p className="field__hint" id={hintId}>
@@ -535,6 +540,7 @@ export interface SwitchProps {
 }
 
 export function Switch({ label, checked, onChange, disabled, id }: SwitchProps) {
+  const { t } = useT()
   const auto = useId()
   const sid = id ?? `s${auto}`
   return (
@@ -554,7 +560,7 @@ export function Switch({ label, checked, onChange, disabled, id }: SwitchProps) 
       <label id={`${sid}-label`} htmlFor={sid} className="switch__label">
         {label}
         <span className="switch__state" aria-hidden="true">
-          {checked ? 'On' : 'Off'}
+          {checked ? t('common.on') : t('common.off')}
         </span>
       </label>
     </div>

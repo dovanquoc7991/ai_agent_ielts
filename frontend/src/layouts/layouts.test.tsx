@@ -774,6 +774,8 @@ describe('Dashboard shell: admin variant', () => {
       ['Users', '/admin/users'],
       ['Orders', '/admin/orders'],
       ['Payments', '/admin/payments'],
+      ['Question bank', '/admin/question-bank'],
+      ['Exam sets', '/admin/exam-sets'],
       ['Packages', '/admin/packages'],
       ['Coupons', '/admin/coupons'],
       ['Messages', '/admin/messages'],

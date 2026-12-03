@@ -22,7 +22,9 @@ type VerbOptions = Omit<RequestOptions, 'method' | 'body'>
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 const CSRF_PATH = '/sanctum/csrf-cookie'
 
+/** `blob:` URLs (the admin preview shows media it fetched itself) are already complete. */
 export function buildUrl(path: string, query?: QueryParams): string {
+  if (path.startsWith('blob:')) return path
   const url = `${API_URL}${path.startsWith('/') ? path : `/${path}`}`
   if (!query) return url
   const params = new URLSearchParams()

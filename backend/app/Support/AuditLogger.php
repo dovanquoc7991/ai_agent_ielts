@@ -41,9 +41,11 @@ class AuditLogger
 
     /**
      * Audit entry about any model (order, payment, entitlement...). Safe to call inside a transaction: the insert
-     * runs in a savepoint, so an audit failure cannot poison the surrounding transaction.
+     * runs in a savepoint, so an audit failure cannot poison the surrounding transaction. With $strict an audit
+     * failure is rethrown instead of reported, so the caller's transaction rolls back (use it where the action must
+     * not happen without its audit row).
      */
-    public static function recordFor(string $action, Model $subject, ?User $actor = null, array $after = [], array $before = [], ?Request $request = null): void
+    public static function recordFor(string $action, Model $subject, ?User $actor = null, array $after = [], array $before = [], ?Request $request = null, bool $strict = false): void
     {
         try {
             $request ??= request();
@@ -62,6 +64,9 @@ class AuditLogger
                 'request_id' => $requestId ? Str::limit((string) $requestId, 36, '') : null,
             ]));
         } catch (Throwable $e) {
+            if ($strict) {
+                throw $e;
+            }
             report($e);
         }
     }

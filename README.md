@@ -425,3 +425,5 @@ The Claude Code Main Session coordinates the work (see `CLAUDE.md`); there is no
 | code-reviewer, security-reviewer, architecture-reviewer | Read-only independent reviews |
 
 Shared rules live in `.claude/rules/`, reusable workflows in `.claude/skills/`, and the session context in `.claude/context/`. Migrations are forward-only (no `migrate:fresh`, rollback or wipe). Agents never read `.env` files.
+
+

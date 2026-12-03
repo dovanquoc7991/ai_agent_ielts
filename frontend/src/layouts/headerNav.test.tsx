@@ -71,7 +71,7 @@ describe('Header tabs: order', () => {
 })
 
 describe('Header tabs: Library drop-down', () => {
-  it('opens a menu of five disabled "Coming soon" items that do not navigate', async () => {
+  it('opens a menu with a working Listening link and four disabled "Coming soon" items that do not navigate', async () => {
     const user = userEvent.setup()
     const { router } = await aboutPage()
     const trigger = within(mainNavEl()).getByRole('button', { name: 'Library' })
@@ -84,16 +84,19 @@ describe('Header tabs: Library drop-down', () => {
     const menu = await screen.findByRole('menu', { name: 'Library' })
     const items = within(menu).getAllByRole('menuitem')
     expect(items).toHaveLength(5)
-    items.forEach((item, i) => {
+    expect(items[0]).toHaveTextContent('Listening')
+    expect(items[0]).toHaveAttribute('href', '/dashboard/exams')
+    expect(items[0]).not.toHaveAttribute('aria-disabled')
+    expect(items[0]).not.toHaveTextContent('Coming soon')
+    items.slice(1).forEach((item, i) => {
       expect(item).toHaveAttribute('aria-disabled', 'true')
-      expect(item).toHaveTextContent(LIBRARY_EN[i])
+      expect(item).toHaveTextContent(LIBRARY_EN[i + 1])
       expect(item).toHaveTextContent('Coming soon')
       expect(item.tagName).not.toBe('A')
       expect(item).not.toHaveAttribute('href')
     })
-    expect(within(menu).queryAllByRole('link')).toHaveLength(0)
 
-    for (const item of items) await user.click(item)
+    for (const item of items.slice(1)) await user.click(item)
     expect(router.state.location.pathname).toBe('/about')
   })
 
@@ -105,20 +108,20 @@ describe('Header tabs: Library drop-down', () => {
     await user.keyboard('{ArrowDown}')
     const menu = await screen.findByRole('menu', { name: 'Library' })
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    // The items are disabled but still reachable (focusableDisabled), so keyboard and screen reader
-    // users can discover them: opening with ArrowDown focuses "Listening".
+    // The disabled items are still reachable (focusableDisabled), so keyboard and screen reader
+    // users can discover them: opening with ArrowDown focuses "Listening" (a link).
     const items = within(menu).getAllByRole('menuitem')
     await waitFor(() => expect(items[0]).toHaveFocus())
-    expect(items[0]).toHaveAttribute('aria-disabled', 'true')
     expect(items[0]).toHaveTextContent('Listening')
+    await user.keyboard('{ArrowDown}')
+    expect(items[1]).toHaveFocus()
+    expect(items[1]).toHaveAttribute('aria-disabled', 'true')
     await user.keyboard('{Enter}')
     expect(router.state.location.pathname).toBe('/about')
     expect(screen.getByRole('menu', { name: 'Library' })).toBeInTheDocument()
-    expect(items[0]).toHaveFocus()
+    expect(items[1]).toHaveFocus()
     await user.keyboard(' ')
     expect(router.state.location.pathname).toBe('/about')
-    expect(items[0]).toHaveFocus()
-    await user.keyboard('{ArrowDown}')
     expect(items[1]).toHaveFocus()
     await user.keyboard('{End}')
     expect(items[4]).toHaveFocus()
@@ -186,7 +189,7 @@ describe('Header mobile menu entries', () => {
     return screen.getByRole('dialog')
   }
 
-  it('guests: Home, a Library group of five disabled items, disabled Courses, then Pricing, Contact', async () => {
+  it('guests: Home, a Library group (Listening link plus four disabled items), disabled Courses, then Pricing, Contact', async () => {
     const user = userEvent.setup()
     const { router } = await aboutPage()
     const menu = await openMenu(user)
@@ -197,11 +200,12 @@ describe('Header mobile menu entries', () => {
     expect(entries).toEqual(['Home', 'Library', 'Courses', 'Pricing', 'Contact'])
 
     const group = within(list).getByRole('list', { name: 'Library' })
+    expect(within(group).getByRole('link', { name: 'Listening' })).toHaveAttribute('href', '/dashboard/exams')
     const libItems = within(group).getAllByRole('button')
-    expect(libItems).toHaveLength(5)
+    expect(libItems).toHaveLength(4)
     libItems.forEach((b, i) => {
       expect(b).toHaveAttribute('aria-disabled', 'true')
-      expect(b).toHaveAccessibleName(LIBRARY_EN[i])
+      expect(b).toHaveAccessibleName(LIBRARY_EN[i + 1])
       expect(b).toHaveAccessibleDescription('Coming soon')
     })
     const courses = within(list).getByRole('button', { name: 'Courses' })

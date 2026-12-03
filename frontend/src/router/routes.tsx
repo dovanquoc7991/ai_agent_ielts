@@ -111,6 +111,10 @@ export const routes: RouteObject[] = [
               { path: 'schedule', lazy: page(() => import('../features/schedule/MySchedulePage')) },
               { path: 'library', lazy: page(() => import('../features/library/LibraryPage')) },
               { path: 'progress', lazy: page(() => import('../features/progress/ProgressPage')) },
+              { path: 'exams', lazy: page(() => import('../features/exam-player/ExamCatalogPage')) },
+              { path: 'exams/:slug', lazy: page(() => import('../features/exam-player/ExamDetailPage')) },
+              { path: 'attempts', lazy: page(() => import('../features/exam-player/AttemptHistoryPage')) },
+              { path: 'attempts/:attemptId/result', lazy: page(() => import('../features/exam-player/AttemptResultPage')) },
               { path: 'help', lazy: page(() => import('../features/help/HelpPage')) },
               { path: 'packages', lazy: page(() => import('../pages/account/MyPackagesPage')) },
               { path: 'orders', lazy: page(() => import('../pages/account/OrdersPage')) },
@@ -122,10 +126,23 @@ export const routes: RouteObject[] = [
           },
         ],
       },
+      // The exam player is a full-viewport shell: it sits outside the public and dashboard layouts (no site chrome).
+      {
+        path: 'exam',
+        element: <RequireAuth />,
+        errorElement: <RouteErrorBoundary />,
+        children: [{ path: 'attempts/:attemptId', lazy: page(() => import('../features/exam-player/ExamPlayerPage')) }],
+      },
       {
         path: 'admin',
         element: <RequireAdmin />,
         children: [
+          // "Preview as student" is the exam player shell, so it sits outside the admin layout (no admin chrome).
+          {
+            path: 'exam-sets/:id/versions/:version/student-preview',
+            errorElement: <RouteErrorBoundary />,
+            lazy: page(() => import('../pages/admin/ExamStudentPreviewPage')),
+          },
           {
             element: <DashboardLayout variant="admin" />,
             errorElement: <RouteErrorBoundary />,
@@ -142,6 +159,17 @@ export const routes: RouteObject[] = [
               { path: 'coupons', lazy: page(() => import('../pages/admin/CouponsPage')) },
               { path: 'coupons/new', lazy: page(() => import('../pages/admin/CouponFormPage')) },
               { path: 'coupons/:id', lazy: page(() => import('../pages/admin/CouponFormPage')) },
+              { path: 'question-bank', lazy: page(() => import('../pages/admin/QuestionBankPage')) },
+              { path: 'question-bank/passages/new', lazy: page(() => import('../pages/admin/PassageFormPage')) },
+              { path: 'question-bank/passages/:id', lazy: page(() => import('../pages/admin/PassageFormPage')) },
+              { path: 'question-bank/groups/new', lazy: page(() => import('../pages/admin/QuestionGroupFormPage')) },
+              { path: 'question-bank/groups/:id', lazy: page(() => import('../pages/admin/QuestionGroupFormPage')) },
+              { path: 'question-bank/media/:id', lazy: page(() => import('../pages/admin/MediaDetailPage')) },
+              { path: 'exam-sets', lazy: page(() => import('../pages/admin/ExamSetsPage')) },
+              { path: 'exam-sets/new', lazy: page(() => import('../pages/admin/ExamSetFormPage')) },
+              { path: 'exam-sets/:id', lazy: page(() => import('../pages/admin/ExamSetDetailPage')) },
+              { path: 'exam-sets/:id/versions/:version', lazy: page(() => import('../pages/admin/ExamVersionPage')) },
+              { path: 'exam-sets/:id/versions/:version/preview', lazy: page(() => import('../pages/admin/ExamPreviewPage')) },
               { path: 'messages', lazy: page(() => import('../pages/admin/MessagesPage')) },
               { path: 'faq', lazy: page(() => import('../pages/admin/FaqPage')) },
               { path: 'settings', lazy: page(() => import('../pages/admin/SettingsPage')) },

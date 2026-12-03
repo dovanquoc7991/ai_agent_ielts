@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronsUpDown, MoreVertical } from 'lucide-react'
+import { useT } from '../../i18n/i18nContext'
 import { Button } from './Button'
 import { Card } from './Card'
 import { cx } from './cx'
@@ -65,6 +66,7 @@ export function DataTable<T>({
   pagination,
   mobileMode = 'cards',
 }: DataTableProps<T>) {
+  const { t } = useT()
   const isMobile = useMediaQuery('(max-width: 639px)')
   const asCards = isMobile && mobileMode === 'cards'
   const [announce, setAnnounce] = useState('')
@@ -83,7 +85,7 @@ export function DataTable<T>({
       <Menu
         placement="bottom-end"
         trigger={
-          <Button variant="ghost" size="sm" iconOnly aria-label="Row actions">
+          <Button variant="ghost" size="sm" iconOnly aria-label={t('common.rowActions')}>
             <MoreVertical size={18} aria-hidden="true" />
           </Button>
         }
@@ -100,7 +102,7 @@ export function DataTable<T>({
   const goTo = (p: number) => {
     if (!pagination || p < 1 || p > pagination.pageCount) return
     pagination.onChange(p)
-    setAnnounce(`Page ${p} of ${pagination.pageCount}`)
+    setAnnounce(t('common.pageOf', { page: p, count: pagination.pageCount }))
   }
 
   const primary = columns.find((c) => c.isPrimary) ?? columns[0]
@@ -181,7 +183,7 @@ export function DataTable<T>({
               })}
               {rowActions && (
                 <th scope="col" className="dt__actions-h">
-                  <span className="visually-hidden">Actions</span>
+                  <span className="visually-hidden">{t('common.actions')}</span>
                 </th>
               )}
             </tr>
@@ -230,9 +232,9 @@ export function DataTable<T>({
         body
       )}
       {pagination && pagination.pageCount > 1 && !error && (
-        <nav className="dt-pager" aria-label="Pagination">
+        <nav className="dt-pager" aria-label={t('common.pagination')}>
           <Button variant="secondary" size="sm" disabled={pagination.page <= 1} onClick={() => goTo(pagination.page - 1)}>
-            Previous
+            {t('common.previous')}
           </Button>
           {!isMobile &&
             Array.from({ length: pagination.pageCount }, (_, i) => i + 1).map((p) => (
@@ -241,7 +243,7 @@ export function DataTable<T>({
                 variant={p === pagination.page ? 'primary' : 'ghost'}
                 size="sm"
                 aria-current={p === pagination.page ? 'page' : undefined}
-                aria-label={`Page ${p}`}
+                aria-label={t('common.pageN', { n: p })}
                 onClick={() => goTo(p)}
               >
                 {p}
@@ -249,7 +251,7 @@ export function DataTable<T>({
             ))}
           {isMobile && (
             <span className="dt-pager__text">
-              Page {pagination.page} of {pagination.pageCount}
+              {t('common.pageOf', { page: pagination.page, count: pagination.pageCount })}
             </span>
           )}
           <Button
@@ -258,7 +260,7 @@ export function DataTable<T>({
             disabled={pagination.page >= pagination.pageCount}
             onClick={() => goTo(pagination.page + 1)}
           >
-            Next
+            {t('common.next')}
           </Button>
         </nav>
       )}

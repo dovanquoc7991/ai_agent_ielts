@@ -1,0 +1,1419 @@
+/* Exam player shell (Sprint 8). Tokens only, no gradients or glass, no decorative motion (EXAM_PLAYER_UI_SPEC section 2). */
+.xp-layout {
+  /* Text size: a root-scoped scale on the font-size tokens, so only the player (and its dialogs) grows. */
+  --xp-scale: 1;
+  --fs-body: calc(1rem * var(--xp-scale));
+  --fs-sm: calc(0.875rem * var(--xp-scale));
+  --fs-xs: calc(0.75rem * var(--xp-scale));
+  --fs-h3: calc(1.25rem * var(--xp-scale));
+  --fs-h4: calc(1.0625rem * var(--xp-scale));
+  --fs-h2: calc(clamp(1.5rem, 1.2rem + 1.2vw, 2rem) * var(--xp-scale));
+  --xp-box-bg: var(--bg-subtle);
+  --xp-box-border: var(--border);
+  --xp-done: var(--success);
+  --xp-todo: var(--border);
+  font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;
+  font-size: var(--fs-body);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+}
+.xp-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.xp-main:focus {
+  outline: none;
+}
+.xp-notices {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) 0;
+}
+.xp-spin {
+  animation: xp-spin 1s linear infinite;
+}
+@keyframes xp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xp-spin {
+    animation: none;
+  }
+}
+
+/* Header: one slim white bar, about 55px; the audio line is the only audio control and looks like plain text. */
+.xp-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-height: 55px;
+  padding: 0 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.xp-header__id {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.xp-header__logo {
+  flex: none;
+  display: block;
+  height: 30px;
+  width: auto;
+  max-width: 9rem;
+  object-fit: contain;
+}
+.xp-header__taker {
+  min-width: 0;
+}
+.xp-header__who,
+.xp-header__audio {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.xp-header__who {
+  font-size: var(--fs-body);
+  line-height: 1.2;
+}
+.xp-header__audio {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+  color: var(--text);
+}
+button.xp-header__audio {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+button.xp-header__audio:hover span:not(.visually-hidden) {
+  text-decoration: underline;
+}
+button.xp-header__audio:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (max-width: 639px) {
+  .xp-header {
+    padding: 0 var(--space-2);
+  }
+  .xp-header__logo {
+    max-width: 4.5rem;
+  }
+}
+.xp-header__right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.xp-header__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.xp-header__timer {
+  display: flex;
+  justify-content: center;
+}
+/* Icons only: the state is the name and tooltip; a problem changes the icon and the colour. */
+.xp-status {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-faint);
+}
+.xp-conn--online {
+  color: var(--text);
+}
+.xp-status--retrying,
+.xp-conn--offline,
+.xp-conn--reconnecting {
+  color: var(--warning);
+}
+.xp-status--failed {
+  color: var(--error);
+}
+
+/* Timer */
+.xp-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.xp-timer__zone {
+  display: inline-flex;
+}
+.xp-timer__clock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.xp-timer__time {
+  font-size: var(--fs-h4);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.xp-timer--warning .xp-timer__clock {
+  color: var(--warning);
+}
+.xp-timer--critical .xp-timer__clock {
+  color: var(--error);
+}
+.xp-timer__note {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--error);
+}
+.xp-timer__clock:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Workspace: the recordings have no bar, only alerts when a recording cannot be played. */
+.xp-workspace {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.xp-audiobar {
+  flex: none;
+}
+.xp-audio > :not(audio):not(.xp-gate) {
+  margin: var(--space-2) 14px 0;
+}
+/* The only scrolling area of the player, with the normal scrollbar. Room at the bottom keeps the floating buttons off the last lines. */
+.xp-pane {
+  flex: 1 1 auto;
+  overflow: auto;
+  min-height: 0;
+  padding: 32px 14px 140px;
+  background: var(--surface);
+}
+.xp-pane:focus-visible,
+.xp-summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.xp-content {
+  display: grid;
+  gap: 16px;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+.xp-content__body {
+  display: grid;
+  gap: 48px;
+}
+.xp-partbox {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--xp-box-border);
+  border-radius: 4px;
+  background: var(--xp-box-bg);
+}
+.xp-partbox p {
+  margin: 0;
+}
+.xp-partbox__label {
+  font-weight: 700;
+}
+.xp-partbox__note {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.xp-group__instruction,
+.xp-group__subtitle {
+  margin: 0;
+}
+.xp-group__subtitle {
+  font-size: var(--fs-h4);
+  font-weight: 700;
+}
+.xp-group {
+  display: grid;
+  gap: 12px;
+}
+.xp-group__title {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+.xp-questions {
+  display: grid;
+  gap: var(--space-4);
+}
+.xp-question {
+  display: grid;
+  gap: var(--space-2);
+}
+.xp-question--inline {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+}
+.xp-qheads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.xp-qhead {
+  margin: 0;
+  font-size: inherit;
+}
+.xp-qhead:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* The bold question number. Only the current question has a visible box (blue); the others keep the same room. */
+.xp-qnum {
+  box-sizing: border-box;
+  display: inline-block;
+  min-width: 1.75em;
+  height: 1.625em;
+  padding: 0 0.3em;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  text-align: center;
+  line-height: 1.375em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.xp-qhead.is-current .xp-qnum {
+  border-color: var(--info);
+}
+/* Single choice and choose-TWO: the number and the stem on one line, then the options as plain rows. */
+.xp-choice {
+  display: grid;
+  gap: 4px;
+}
+.xp-choice__stem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  min-height: 1.75em;
+}
+.xp-choice__text {
+  margin: 0;
+}
+.xp-choice__opts {
+  display: grid;
+}
+.xp-choice__opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 2.75em;
+  padding-inline-start: 13px;
+  cursor: pointer;
+}
+.xp-choice__opt input {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--text);
+  cursor: pointer;
+}
+.xp-choice__opt:has(input:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+.xp-choice__opt:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.xp-hint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.xp-optlist {
+  margin: 0;
+  padding: var(--space-3);
+  list-style: none;
+  display: grid;
+  gap: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-subtle);
+}
+/* Notes, forms and tables as a document: paragraphs, bullet lists and tables with the gaps inline. */
+.xp-template {
+  display: grid;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.xp-template--doc {
+  display: block;
+  overflow-x: auto;
+}
+.xp-template p,
+.xp-template ul,
+.xp-template ol {
+  margin: 0;
+}
+.xp-template ul,
+.xp-template ol {
+  padding-inline-start: 1.5em;
+}
+.xp-template li {
+  margin: 0;
+  line-height: 1.5;
+}
+.xp-template--doc > * + * {
+  margin-top: var(--space-2);
+}
+.xp-template h3,
+.xp-template h4 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--fs-h4);
+}
+.xp-template table {
+  border-collapse: collapse;
+  min-width: min(100%, 40rem);
+}
+.xp-template th,
+.xp-template td {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong);
+  text-align: start;
+  vertical-align: middle;
+}
+.xp-template th {
+  font-weight: 700;
+}
+.xp-template dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 20px var(--space-4);
+  align-items: start;
+  margin: 0;
+}
+.xp-template dt {
+  font-weight: 400;
+  line-height: 1.5;
+}
+.xp-template dd {
+  margin: 0;
+}
+.xp-template:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* An inline gap: 134 x 24 at the base size, the bold question number is the placeholder (centred); the value is plain. */
+.xp-gap {
+  box-sizing: border-box;
+  width: 8.375em;
+  max-width: 100%;
+  height: 1.5em;
+  min-height: 1.5em;
+  margin: 0;
+  padding: 0 0.25em;
+  font: inherit;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  vertical-align: middle;
+}
+.xp-gap::placeholder {
+  color: var(--text);
+  opacity: 1;
+  font-weight: 700;
+}
+.xp-gap:focus,
+.xp-gap.is-current {
+  outline: none;
+  border-color: var(--info);
+  box-shadow: 0 0 0 1px var(--info);
+}
+.xp-gap--select {
+  width: auto;
+  min-width: 8.5em;
+  max-width: 100%;
+  text-align: start;
+}
+.xp-gap:read-only,
+.xp-gap:disabled {
+  background: var(--bg-subtle);
+}
+.xp-select,
+.xp-textfield {
+  margin: 0;
+  min-width: 0;
+}
+.xp-multi {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.xp-figure {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin: 0;
+}
+.xp-figure__stage {
+  position: relative;
+  max-width: 100%;
+}
+.xp-figure__img,
+.xp-figure__full {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+/* Matching and map labelling: gaps on the left (or over the image), option chips on the right. */
+.xp-match {
+  display: grid;
+  gap: var(--space-2);
+}
+.xp-match__bar {
+  display: flex;
+  justify-content: flex-end;
+}
+.xp-helplink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--info);
+  font: inherit;
+  cursor: pointer;
+}
+.xp-helplink:hover {
+  text-decoration: underline;
+}
+.xp-match__status:empty {
+  display: none;
+}
+.xp-match__body {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  column-gap: 36px;
+  align-items: start;
+}
+.xp-match__col {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  align-content: start;
+}
+.xp-match__heading {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+.xp-match__left {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.xp-match__rows,
+.xp-chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+.xp-match__rows {
+  gap: 24px;
+}
+.xp-chips {
+  justify-items: start;
+  gap: 9px;
+}
+.xp-match__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.xp-dropslot {
+  display: inline-flex;
+}
+.xp-dropslot--overlay {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.xp-dropgap {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 7.5em;
+  height: 1.5em;
+  min-height: 1.5em;
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--text);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.xp-dropgap.is-current {
+  border-color: var(--info);
+}
+.xp-dropgap.is-filled {
+  border-style: solid;
+  border-color: var(--info);
+  font-size: 0.875em;
+  font-weight: 400;
+}
+.xp-dropgap.is-target,
+.xp-dropgap.is-over {
+  border-color: var(--info);
+  background: var(--info-soft);
+}
+.xp-dropgap.is-over {
+  box-shadow: 0 0 0 1px var(--info);
+}
+.xp-dropgap:disabled {
+  cursor: default;
+}
+.xp-dropgap:focus-visible,
+.xp-chip:focus-visible,
+.xp-helplink:focus-visible,
+.xp-floatnav__btn:focus-visible,
+.xp-footer__review:focus-visible,
+.xp-nav__jump:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.xp-chip {
+  box-sizing: border-box;
+  min-height: 1.75em;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875em;
+  line-height: 1.3;
+  text-align: start;
+  cursor: grab;
+}
+.xp-chip:disabled {
+  cursor: default;
+}
+.xp-chip.is-held {
+  border-color: var(--info);
+  background: var(--info-soft);
+  box-shadow: 0 0 0 1px var(--info);
+}
+.xp-chip.is-used {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+/* A chip that is placed in a gap leaves an empty slot of the same size (the text only sizes the slot). */
+.xp-chip--blank {
+  display: inline-block;
+  border-style: dashed;
+  border-color: var(--border);
+  background: transparent;
+  color: transparent;
+  cursor: default;
+  user-select: none;
+}
+/* Sentence endings: the stem, a wide dashed gap under it, the chips one per row under the list. */
+.xp-match--stacked .xp-match__body {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.xp-match--stacked .xp-match__rows {
+  gap: 20px;
+}
+.xp-match--stacked .xp-match__row {
+  display: grid;
+  gap: 4px;
+}
+.xp-match--stacked .xp-dropslot {
+  display: flex;
+  max-width: 31em;
+}
+.xp-match--stacked .xp-dropgap {
+  width: 100%;
+}
+/* Word-bank summary: the chips in one row under the paragraph. */
+.xp-match--bank {
+  gap: var(--space-3);
+}
+.xp-match--bank .xp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (max-width: 639px) {
+  .xp-match__body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .xp-dropgap,
+  .xp-chip {
+    min-height: var(--control-h-sm);
+  }
+}
+.xp-passage {
+  white-space: pre-line;
+}
+
+/* Floating previous / next: 56px squares at the right of the question area, clear of the scrollbar. */
+.xp-floatnav {
+  position: absolute;
+  right: 36px;
+  bottom: 90px;
+  display: flex;
+  gap: 4px;
+}
+.xp-floatnav__btn {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #000000;
+  color: #ffffff;
+  cursor: pointer;
+}
+.xp-floatnav__btn svg {
+  stroke-width: 3;
+}
+.xp-floatnav__btn--prev:not(:disabled) {
+  background: #555555;
+}
+.xp-floatnav__btn:disabled {
+  background: #e0e0e0;
+  color: #f7f7f7;
+  cursor: default;
+}
+.xp-floatnav__btn:not(:disabled):hover {
+  background: #333333;
+}
+@media (max-width: 639px) {
+  .xp-floatnav {
+    right: var(--space-4);
+    bottom: var(--space-4);
+  }
+  .xp-floatnav__btn {
+    width: var(--control-h-md);
+    height: var(--control-h-md);
+  }
+}
+
+/* Footer: one row, the navigator first, the flag and review buttons at the far right. */
+.xp-footer {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-height: 52px;
+  padding: 0 0 env(safe-area-inset-bottom) var(--space-4);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.xp-footer > .btn,
+.xp-footer > button:not(.xp-footer__review) {
+  align-self: center;
+  flex: none;
+  color: var(--text-faint);
+}
+.xp-footer__nav {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+}
+.xp-footer__review {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  padding: 0;
+  border: 0;
+  background: var(--neutral-soft);
+  color: var(--text);
+  cursor: pointer;
+}
+.xp-footer__review:hover {
+  background: var(--border);
+}
+.xp-footer__review:focus-visible {
+  outline-offset: -4px;
+}
+.xp-footer__mobile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: 100%;
+}
+.xp-footer__count {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-sm);
+}
+.xp-nav__summary {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.xp-nav__parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.xp-nav__part {
+  min-width: 0;
+}
+.xp-nav__partlabel {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.xp-nav__items {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+/* The footer bar: cells side by side with a thin progress line on the top edge. The open part shows a long segment over
+   its label and one dash per question over the numbers (green when answered); a finished collapsed part is one green
+   segment over its whole cell. A tick before the label says "finished" without relying on the colour. */
+.xp-nav--bar {
+  height: 100%;
+}
+.xp-nav--bar .xp-nav__parts {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0;
+  height: 100%;
+}
+.xp-nav--bar .xp-nav__part {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  flex: 0 0 auto;
+}
+.xp-nav--bar .xp-nav__part--collapsed {
+  flex: 1 1 auto;
+  justify-content: center;
+  align-items: center;
+}
+.xp-nav--bar .xp-nav__row {
+  display: flex;
+  align-items: stretch;
+}
+.xp-nav--bar .xp-nav__label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 36px 0 30px;
+}
+.xp-nav--bar .xp-nav__partlabel {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+.xp-nav--bar .xp-nav__items {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  margin: 0;
+  gap: 0;
+}
+.xp-nav--bar .xp-nav__items > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-inline: 2px;
+}
+.xp-nav__seg {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  right: 2px;
+  height: 4px;
+  background: var(--xp-todo);
+}
+.xp-nav__seg.is-done {
+  background: var(--xp-done);
+}
+.xp-nav__tick {
+  flex: none;
+  color: var(--xp-done);
+}
+.xp-nav__jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.xp-nav__jump:hover {
+  background: var(--bg-subtle);
+}
+.xp-nav__jump[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.xp-nav__jumpcount {
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+/* Below 1024px the other parts shorten to "Part 2 0/10" and the bar scrolls sideways when the numbers do not fit. */
+@media (max-width: 1023px) {
+  .xp-nav--bar .xp-nav__parts {
+    gap: var(--space-2);
+  }
+  .xp-nav__jump {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+    font-size: var(--fs-sm);
+  }
+  .xp-nav--bar .xp-nav__row {
+    gap: var(--space-2);
+  }
+}
+.xp-navitem {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.xp-navitem:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .xp-navitem {
+    width: var(--control-h-md);
+    height: var(--control-h-md);
+  }
+}
+.xp-navitem.is-answered {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.xp-navitem.is-flagged {
+  border-color: var(--warning);
+  border-width: 2px;
+}
+.xp-navitem.is-current {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.xp-navitem.is-locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.xp-navitem__check {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+}
+.xp-navitem__flag {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  padding: 1px;
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--warning);
+}
+/* In the footer bar the numbers are plain digits; only the current question is marked (bold, boxed in blue). */
+.xp-nav--bar .xp-navitem {
+  width: auto;
+  min-width: 1.75em;
+  height: 1.75em;
+  padding-inline: 0.2em;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 400;
+}
+.xp-nav--bar .xp-navitem.is-answered,
+.xp-nav--bar .xp-navitem.is-flagged {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+  font-weight: 400;
+}
+.xp-nav--bar .xp-navitem__check {
+  display: none;
+}
+.xp-nav--bar .xp-navitem.is-current {
+  outline: none;
+  border-color: var(--info);
+  font-weight: 700;
+}
+.xp-nav--bar .xp-navitem.is-current:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  .xp-nav--bar .xp-navitem {
+    min-width: 2.25em;
+    height: 2.25em;
+  }
+}
+
+/* Summary, ended and loading states */
+.xp-summary,
+.xp-ended,
+.xp-loading {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-4);
+}
+.xp-ended {
+  justify-items: center;
+  text-align: center;
+  align-content: center;
+}
+.xp-ended__icon {
+  color: var(--success);
+}
+.xp-ended__title,
+.xp-summary__title {
+  margin: 0;
+  font-size: var(--fs-h2);
+}
+.xp-ended__title:focus,
+.xp-summary__title:focus {
+  outline: none;
+}
+.xp-ended__actions,
+.xp-summary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.xp-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.xp-counts > div {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.xp-counts dt {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.xp-counts dd {
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.xp-summary__partlabel {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.xp-rules {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+}
+.xp-help__h {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--fs-h4);
+}
+
+/* Audio start overlay: the user gesture that starts the recording; it covers the page until Play is pressed. */
+.xp-gate {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: rgba(0, 0, 0, 0.72);
+  color: #ffffff;
+  text-align: center;
+}
+.xp-gate__text {
+  max-width: 40rem;
+  margin: 0;
+  font-size: var(--fs-h4);
+  line-height: var(--lh-h4);
+}
+.xp-gate__play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 6rem;
+  min-height: 46px;
+  padding: 0 var(--space-6);
+  border: 1px solid #ffffff;
+  border-radius: 2px;
+  background: #000000;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.xp-gate__play:hover {
+  background: #ffffff;
+  color: #000000;
+}
+.xp-gate__play:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* Options panel */
+.xp-opt {
+  display: grid;
+  gap: var(--space-4);
+}
+.xp-opt__primary,
+.xp-opt__row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-h-md);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.xp-opt__primary {
+  min-height: var(--control-h-lg);
+  border-radius: var(--r-sm);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+}
+.xp-opt__primary:hover {
+  background: var(--primary-hover);
+}
+.xp-opt__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.xp-opt__list > li + li > .xp-opt__row,
+.xp-opt__choice + .xp-opt__choice {
+  border-top: 1px solid var(--border);
+}
+.xp-opt__row:hover {
+  background: var(--bg-subtle);
+}
+.xp-opt__primary:focus-visible,
+.xp-opt__row:focus-visible,
+.xp-opt__choice:focus-within {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+.xp-opt__label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.xp-opt__choice {
+  position: relative;
+}
+.xp-opt__choice input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.xp-opt__choice:has(input:checked) .xp-opt__label {
+  font-weight: 700;
+}
+.xp-opt__check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  color: var(--success);
+}
+.xp-opt__swatch {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3em;
+  height: 1.75em;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+.xp-opt__swatch::before {
+  content: 'Aa';
+}
+.xp-opt__swatch--default {
+  background: #ffffff;
+  color: #000000;
+}
+.xp-opt__swatch--whiteOnBlack {
+  background: #000000;
+  color: #ffffff;
+}
+.xp-opt__swatch--yellowOnBlack {
+  background: #000000;
+  color: #ffe600;
+}
+
+/* Contrast sets: attributes on the player root override the semantic tokens for this player only; the site is untouched.
+   Dialogs live inside the root, so they follow. State is never colour alone (dashed vs solid gaps, check and flag icons, thicker current box). */
+.xp-layout[data-contrast='whiteOnBlack'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --bg-subtle: #141414;
+  --surface: #000000;
+  --surface-raised: #141414;
+  --border: #8a8a8a;
+  --border-strong: #ffffff;
+  --text: #ffffff;
+  --text-muted: #e6e6e6;
+  --text-faint: #d0d0d0;
+  --primary: #9ec1ff;
+  --primary-hover: #c2d8ff;
+  --on-primary: #000000;
+  --accent: #cdbfff;
+  --accent-hover: #e0d7ff;
+  --on-accent: #000000;
+  --accent-soft: #2a2166;
+  --accent-text: #dcd2ff;
+  --success: #5ef0a6;
+  --warning: #ffd24d;
+  --error: #ff9096;
+  --info: #8dbcff;
+  --success-soft: #0a3a24;
+  --warning-soft: #4a3500;
+  --error-soft: #4d1216;
+  --info-soft: #0b2a5e;
+  --neutral-soft: #2b2b2b;
+  --on-error: #000000;
+  --focus-ring: #ffd400;
+  --header-bg: #000000;
+  --header-fg: #ffffff;
+  --header-fg-muted: #e6e6e6;
+  --header-border: #8a8a8a;
+  --scrim: rgba(0, 0, 0, 0.85);
+}
+.xp-layout[data-contrast='yellowOnBlack'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --bg-subtle: #141200;
+  --surface: #000000;
+  --surface-raised: #141200;
+  --border: #a39200;
+  --border-strong: #ffe600;
+  --text: #ffe600;
+  --text-muted: #f0d900;
+  --text-faint: #e0cb00;
+  --primary: #ffe600;
+  --primary-hover: #fff27a;
+  --on-primary: #000000;
+  --accent: #ffc400;
+  --accent-hover: #ffd75e;
+  --on-accent: #000000;
+  --accent-soft: #332b00;
+  --accent-text: #ffe600;
+  --success: #7dff9a;
+  --warning: #ffb347;
+  --error: #ff9090;
+  --info: #6fdcff;
+  --success-soft: #0a3a1a;
+  --warning-soft: #4a3000;
+  --error-soft: #4d1216;
+  --info-soft: #00324a;
+  --neutral-soft: #2b2600;
+  --on-error: #000000;
+  --focus-ring: #ffffff;
+  --header-bg: #000000;
+  --header-fg: #ffe600;
+  --header-fg-muted: #f0d900;
+  --header-border: #a39200;
+  --scrim: rgba(0, 0, 0, 0.85);
+}
+/* Pictures are never inverted or tinted; the logo and transparent pictures get a white backing so they stay readable. */
+.xp-layout[data-contrast='whiteOnBlack'] .xp-figure__img,
+.xp-layout[data-contrast='whiteOnBlack'] .xp-figure__full,
+.xp-layout[data-contrast='whiteOnBlack'] .xp-header__logo,
+.xp-layout[data-contrast='yellowOnBlack'] .xp-figure__img,
+.xp-layout[data-contrast='yellowOnBlack'] .xp-figure__full,
+.xp-layout[data-contrast='yellowOnBlack'] .xp-header__logo {
+  background: #ffffff;
+}
+.xp-layout[data-contrast='whiteOnBlack'] .xp-header__logo,
+.xp-layout[data-contrast='yellowOnBlack'] .xp-header__logo {
+  padding: 2px 4px;
+  border-radius: var(--r-xs);
+}
+.xp-layout[data-contrast='whiteOnBlack'] .xp-pane,
+.xp-layout[data-contrast='yellowOnBlack'] .xp-pane {
+  scrollbar-color: var(--border-strong) var(--bg);
+}
+.xp-layout[data-contrast='whiteOnBlack'] .xp-pane::-webkit-scrollbar-track,
+.xp-layout[data-contrast='yellowOnBlack'] .xp-pane::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+.xp-layout[data-contrast='whiteOnBlack'] .xp-pane::-webkit-scrollbar-thumb,
+.xp-layout[data-contrast='yellowOnBlack'] .xp-pane::-webkit-scrollbar-thumb {
+  border-color: var(--bg);
+}
+
+/* Text size: larger steps; on a phone the steps are smaller so the layout stays usable. */
+.xp-layout[data-text-size='large'] {
+  --xp-scale: 1.25;
+}
+.xp-layout[data-text-size='xlarge'] {
+  --xp-scale: 1.5;
+}
+@media (max-width: 639px) {
+  .xp-layout[data-text-size='large'] {
+    --xp-scale: 1.15;
+  }
+  .xp-layout[data-text-size='xlarge'] {
+    --xp-scale: 1.3;
+  }
+}
+
+/* Black on white is literally black on white (the reference look). In the site's dark theme the dark tokens stay. */
+:root:not([data-theme='dark']) .xp-layout[data-contrast='default'] {
+  --bg: #ffffff;
+  --bg-subtle: #f1f1ed;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --border: #bdbdbd;
+  --border-strong: #767676;
+  --text: #000000;
+  --text-muted: #555555;
+  --text-faint: #666666;
+  --neutral-soft: #ebebeb;
+  --xp-box-bg: #f1f1ed;
+  --xp-box-border: #d9d9d4;
+  --xp-done: #3a8f14;
+  --xp-todo: #d9d9d9;
+}
+.xp-layout button,
+.xp-layout input,
+.xp-layout select,
+.xp-layout textarea {
+  font-family: inherit;
+}
+
+.xp-figure__img,
+.xp-figure__full {
+  border: 0;
+  border-radius: 0;
+}
+
+/* While a picture loads it keeps a box, so the gaps laid over it do not pile up in a corner. */
+.xp-figure__img {
+  min-width: 20rem;
+  min-height: 12rem;
+  background: var(--bg-subtle);
+}
+
+/* Admin "preview as student": the strip above the questions (never shown to students). */
+.xp-preview { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px dashed var(--warning); border-radius: var(--r-md); background: var(--warning-soft); color: var(--text); }
+.xp-preview__bar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.xp-preview__text { flex: 1 1 16rem; margin: 0; font-size: var(--fs-sm); }
+.xp-preview__keys { max-height: 9rem; overflow: auto; padding: var(--space-2) var(--space-3); border-radius: var(--r-sm); background: var(--success-soft); }
+.xp-preview__keysTitle { margin: 0 0 var(--space-1); font-weight: 700; font-size: var(--fs-sm); }
+.xp-preview__keys ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); overflow-wrap: anywhere; }

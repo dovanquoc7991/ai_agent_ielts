@@ -17,6 +17,8 @@ Defines visual foundations and reusable UI component specifications.
 
 Web and Mobile may have different rendering implementations while sharing design principles and tokens.
 
+Exam player UI specification (Phase 2, DRAFT): [EXAM_PLAYER_UI_SPEC.md](EXAM_PLAYER_UI_SPEC.md).
+
 ## Brand Assets and Placeholders
 
 These are temporary placeholders. Replace them without code changes:
