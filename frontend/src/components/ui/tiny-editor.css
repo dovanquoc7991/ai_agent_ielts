@@ -1,0 +1,18 @@
+.tiny-editor {
+  min-width: 0;
+}
+
+.tiny-editor textarea {
+  min-height: 360px;
+}
+
+.tiny-editor .tox-tinymce {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.tiny-editor .tox .tox-edit-area__iframe {
+  background: var(--surface);
+}

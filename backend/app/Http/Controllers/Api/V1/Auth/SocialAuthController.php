@@ -102,7 +102,7 @@ class SocialAuthController extends Controller
             AuditLogger::record('auth.login', $user, $request, ['via' => $provider->value], $user);
         }
 
-        return redirect()->away($this->frontend(SocialSignInService::landingPath($next, $user)));
+        return redirect()->away($this->frontend(SocialSignInService::landingPath($next, $user), $request));
     }
 
     /**
@@ -126,19 +126,41 @@ class SocialAuthController extends Controller
     {
         $user = Auth::guard('web')->user();
         if (! $user instanceof User) {
-            return redirect()->away($this->frontend('/login?social_error='.$code.($next !== null ? '&next='.rawurlencode($next) : '')));
+            return redirect()->away($this->frontend('/login?social_error='.$code.($next !== null ? '&next='.rawurlencode($next) : ''), $request));
         }
         $path = SocialSignInService::landingPath($next, $user);
 
         [$beforeHash, $hash] = array_pad(explode('#', $path, 2), 2, null);
         $target = $beforeHash.(str_contains($beforeHash, '?') ? '&' : '?').'social_error='.$code.($hash !== null ? '#'.$hash : '');
 
-        return redirect()->away($this->frontend($target));
+        return redirect()->away($this->frontend($target, $request));
     }
 
-    private function frontend(string $path): string
+    private function frontend(string $path, ?Request $request = null): string
     {
-        return rtrim((string) config('site.frontend_url'), '/').$path;
+        $configured = rtrim((string) config('site.frontend_url'), '/');
+        if (! $request) {
+            return $configured.$path;
+        }
+
+        // Browser navigations may carry the SPA origin even when the API was started with a
+        // different local hostname. Use it only when it is explicitly allow-listed by CORS.
+        // Provider callbacks usually have no useful Referer, so they safely fall back to config.
+        foreach ([$request->header('Origin'), $request->header('Referer')] as $value) {
+            if (! is_string($value) || $value === '') {
+                continue;
+            }
+            $parts = parse_url($value);
+            if (! is_array($parts) || ! isset($parts['scheme'], $parts['host'])) {
+                continue;
+            }
+            $origin = $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
+            if (in_array($origin, config('cors.allowed_origins', []), true)) {
+                return $origin.$path;
+            }
+        }
+
+        return $configured.$path;
     }
 
     private function endSession(Request $request): void

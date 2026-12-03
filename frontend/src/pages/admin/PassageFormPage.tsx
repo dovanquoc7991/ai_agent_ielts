@@ -16,6 +16,7 @@ import {
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { TinyEditor } from '../../components/ui/TinyEditor'
 import { Select, TextField, Textarea } from '../../components/ui/fields'
 import { FormErrorSummary } from '../../components/ui/FormErrorSummary'
 import { ConfirmDialog } from '../../components/ui/Modal'
@@ -244,14 +245,14 @@ function PassageForm({ passage }: { passage: AdminPassage | null }) {
             onChange={(e) => set('title', e.target.value)}
           />
           {reading ? (
-            <Textarea
+            <TinyEditor
               id="psg-body"
               label={t('bank.passage.body')}
               hint={t('bank.passage.bodyHint')}
-              rows={14}
               value={values.body}
               error={shown.body}
-              onChange={(e) => set('body', e.target.value)}
+              onChange={(body) => set('body', body)}
+              validElements="p,br,strong/b,em/i,u,sup,sub,ul,ol,li,h3,h4,blockquote"
             />
           ) : (
             <>

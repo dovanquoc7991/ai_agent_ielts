@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef } from 'react'
+import { useId, useRef } from 'react'
 import { Button } from '../../components/ui/Button'
-import { Textarea } from '../../components/ui/fields'
+import { TinyEditor, type TinyEditorInstance } from '../../components/ui/TinyEditor'
 import { useT } from '../../i18n/i18nContext'
 import type { MessageKey } from '../../i18n/types'
 import { TemplatePreview } from './SafeHtml'
@@ -29,37 +29,38 @@ const SNIPPET_KEYS = [
  */
 export function TemplateField({ id, value, onChange, questionCount, error }: Props) {
   const { t } = useT()
-  const field = useRef<HTMLTextAreaElement>(null)
-  const caret = useRef<number | null>(null)
+  const editor = useRef<TinyEditorInstance | null>(null)
+  const field = useRef<HTMLTextAreaElement | null>(null)
   const previewId = useId()
   const next = nextMarker(value, questionCount)
 
-  // After an insertion the cursor goes right after the inserted text.
-  useEffect(() => {
-    if (caret.current === null || !field.current) return
-    field.current.focus()
-    field.current.setSelectionRange(caret.current, caret.current)
-    caret.current = null
-  })
-
   const insert = (text: string) => {
-    const el = field.current
-    const done = insertAt(value, el?.selectionStart ?? value.length, el?.selectionEnd ?? value.length, text)
-    caret.current = done.caret
+    if (editor.current) {
+      editor.current.insertContent(text)
+      onChange(editor.current.getContent())
+      return
+    }
+    const start = field.current?.selectionStart ?? value.length
+    const end = field.current?.selectionEnd ?? start
+    const done = insertAt(value, start, end, text)
     onChange(done.value)
+    queueMicrotask(() => {
+      field.current?.focus()
+      field.current?.setSelectionRange(done.caret, done.caret)
+    })
   }
 
   return (
     <div className="stack">
-      <Textarea
-        ref={field}
+      <TinyEditor
         id={id}
         label={t('bank.editor.template')}
         hint={t('bank.editor.templateHint')}
-        rows={8}
         value={value}
         error={error}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={onChange}
+        editorRef={editor}
+        textareaRef={field}
       />
       <div className="ex-tools" role="group" aria-label={t('bank.editor.insertLabel')}>
         <span className="ex-tools__label" aria-hidden="true">
