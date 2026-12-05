@@ -216,8 +216,8 @@ class AttemptSecurityTest extends AttemptTestCase
         ExamSet::where('slug', 'archived-one')->update(['status' => 'ARCHIVED']);
         $this->makeExam(ExamMode::PART_TEST, slug: 'draft-one');
         ExamSet::where('slug', 'draft-one')->update(['status' => 'DRAFT']);
-        $this->makeExam(ExamMode::PART_TEST, slug: 'reading-one');
-        ExamSet::where('slug', 'reading-one')->update(['skill' => 'READING']);
+        $this->makeExam(ExamMode::PART_TEST, slug: 'writing-one');
+        ExamSet::where('slug', 'writing-one')->update(['skill' => 'WRITING']);
         $this->makeExam(ExamMode::FULL_MOCK, slug: 'full-mock');
         ExamSet::where('slug', 'full-mock')->update(['skill' => null]);
 
@@ -230,15 +230,15 @@ class AttemptSecurityTest extends AttemptTestCase
         $this->assertSame(['visible-part', 'visible-practice'], $slugs);
 
         $byKind = collect($res->json('data'))->keyBy('kind');
-        $this->assertSame(['allowed' => true, 'feature_key' => 'practice', 'cost' => 0], $byKind['PRACTICE']['access']);
-        $this->assertSame(['allowed' => false, 'feature_key' => 'listening', 'cost' => 1], $byKind['PART_TEST']['access']);
+        $this->assertSame(['allowed' => true, 'feature_key' => 'practice', 'cost' => 0, 'via' => 'PACKAGE', 'trial_remaining' => null, 'trial_total' => null], $byKind['PRACTICE']['access']);
+        $this->assertSame(['allowed' => false, 'feature_key' => 'listening', 'cost' => 1, 'via' => null, 'trial_remaining' => null, 'trial_total' => null], $byKind['PART_TEST']['access']);
         $this->assertSame(11, $byKind['PART_TEST']['question_count']);
         $this->assertEqualsCanonicalizing(['id', 'slug', 'title', 'kind', 'skill', 'module', 'version', 'question_count', 'access', 'active_attempt_id'], array_keys($byKind['PART_TEST']));
 
         $this->actingAs($withPractice)->getJson('/api/v1/exams?kind=PRACTICE')->assertOk()->assertJsonCount(1, 'data');
         $this->actingAs($withPractice)->getJson('/api/v1/exams?q=Listening')->assertOk()->assertJsonCount(2, 'data');
         $this->actingAs($withPractice)->getJson('/api/v1/exams?kind=FULL_MOCK')->assertStatus(422);
-        $this->actingAs($withPractice)->getJson('/api/v1/exams?skill=READING')->assertStatus(422);
+        $this->actingAs($withPractice)->getJson('/api/v1/exams?skill=WRITING')->assertStatus(422);
     }
 
     public function test_catalog_hides_a_set_whose_current_version_is_not_published(): void

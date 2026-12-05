@@ -3,7 +3,9 @@ import { useT } from '../../i18n/i18nContext'
 import { AudioPlayer } from './AudioPlayer'
 import { FloatingNav } from './FloatingNav'
 import type { AudioState } from './logic/audio'
+import { READING_ENABLED } from './logic/release'
 import { QuestionPanel } from './QuestionPanel'
+import { ReadingWorkspace } from './ReadingWorkspace'
 import type { ExamSession } from './useExamSession'
 
 interface Props {
@@ -16,8 +18,8 @@ interface Props {
 }
 
 /**
- * Chooses the workspace by the skill of the current section (Listening is the only one served in Sprint 8) and owns
- * the page scroll contract: the question column scrolls on its own and the previous/next buttons float over its
+ * Chooses the workspace by the skill of the current part (Listening and Reading are served) and owns the page
+ * scroll contract: the question column scrolls on its own and the previous/next buttons float over its
  * bottom-right corner. The recordings have no bar: their status and controls live in the header.
  */
 export function ExamWorkspace({ session, onAudioState, onAudioRunner, audioGate }: Props) {
@@ -26,7 +28,8 @@ export function ExamWorkspace({ session, onAudioState, onAudioRunner, audioGate 
   const part = model.parts[current?.partIndex ?? 0]
 
   if (!part) return <Alert tone="warning">{t('exam.player.empty')}</Alert>
-  const skill = model.questions[0]?.group.skill
+  const skill = (model.questions.find((q) => q.partIndex === part.partIndex) ?? model.questions[0])?.group.skill
+  if (skill === 'READING' && READING_ENABLED) return <ReadingWorkspace session={session} />
   if (skill !== undefined && skill !== 'LISTENING') return <Alert tone="warning">{t('exam.player.unsupportedType')}</Alert>
 
   return (

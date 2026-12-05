@@ -13,6 +13,9 @@ return [
     'media_max_audio_kb' => (int) env('EXAM_MEDIA_MAX_AUDIO_KB', 20480),
     'media_max_image_kb' => (int) env('EXAM_MEDIA_MAX_IMAGE_KB', 5120),
 
+    // Skills the student attempt engine serves (catalog, start). Add 'READING' to release Reading (Sprint 9).
+    'served_skills' => ['LISTENING'],
+
     // Section timers (seconds) used when a configuration enforces a section timer without an explicit value.
     // Also the fallback deadline of a single-scope attempt whose audio lengths are unknown (Sprint 8).
     'section_seconds' => ['LISTENING' => 1800, 'READING' => 3600, 'WRITING' => 3600, 'SPEAKING' => 840],

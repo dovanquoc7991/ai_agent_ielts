@@ -53,6 +53,11 @@ export interface ExamAccess {
   allowed: boolean
   feature_key: string | null
   cost: number
+  /** What a start is charged to now: paid access, a free trial attempt, or null when not allowed. Absent in older responses. */
+  via?: 'PACKAGE' | 'TRIAL' | null
+  /** The account's free trial attempts for this exam's skill (null when none or absent). */
+  trial_remaining?: number | null
+  trial_total?: number | null
 }
 
 export interface StudentExam extends ExamRef {
@@ -83,7 +88,7 @@ export interface StudentExamDetail extends StudentExam {
 
 export interface StudentExamParams extends QueryParams {
   kind?: StudentExamKind | ''
-  skill?: 'LISTENING'
+  skill?: 'LISTENING' | 'READING'
   module?: ExamModule | ''
   q?: string
   page?: number

@@ -729,7 +729,8 @@ describe('exam preview', () => {
     expect(screen.getByText('1', { selector: '.ex-pq__num' })).toBeInTheDocument()
     expect(screen.getByText('2', { selector: '.ex-pq__num' })).toBeInTheDocument()
     expect(screen.getByText('Tides move.')).toBeInTheDocument()
-    expect(document.querySelector('script')).toBeNull()
+    // The passage's <script> must not survive; the TinyMCE loader that TinyEditor appends in earlier tests is allowed.
+    expect(document.querySelector('script:not([src="/tinymce/tinymce.min.js"])')).toBeNull()
     expect(screen.queryByText('Answer:')).not.toBeInTheDocument()
     expect(server.calls.find((c) => c.path.includes('/preview'))?.path).not.toContain('include_keys=1')
 

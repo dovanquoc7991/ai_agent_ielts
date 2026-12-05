@@ -59,7 +59,7 @@ class AttemptStateService
     }
 
     /**
-     * A gate-only attempt (snapshot `entitlement.cost` 0, e.g. Practice) has no credit paid at start, so the gate is
+     * A gate-only attempt (snapshot `entitlement.cost` 0, e.g. Practice, started on a paid gate and not on a trial) has no credit paid at start, so the gate is
      * re-checked wherever the attempt keeps consuming resources (resume, audio grant): a lapsed user gets 403
      * `entitlement_required`, as at start. Paid attempts (cost >= 1) were charged once and are not re-checked, and
      * submit/result never call this, so a student can always finish and see the result of what they started.
@@ -68,10 +68,10 @@ class AttemptStateService
      */
     public function assertStillEntitled(ExamAttempt $attempt): void
     {
-        if ((int) ($attempt->config_snapshot['entitlement']['cost'] ?? 0) >= 1) {
-            return;
+        if ((int) ($attempt->config_snapshot['entitlement']['cost'] ?? 0) >= 1 || $attempt->entitlement_usage_id !== null) {
+            return; // already charged (credit or trial attempt)
         }
-        if (! $this->entitlements->canAccess($attempt->user, AttemptStartService::featureFor($attempt->mode), 0)) {
+        if (! $this->entitlements->canAccess($attempt->user, AttemptStartService::featureFor($attempt->mode, $attempt->version->set->skill), 0)) {
             throw AttemptStartService::entitlementRequired();
         }
     }

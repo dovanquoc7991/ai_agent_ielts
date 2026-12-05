@@ -239,7 +239,7 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
             onCancel={() => setConfirmOpen(false)}
           />
           <ExamExitDialog open={exitOpen} timed={timed} busy={leaving} onStay={() => setExitOpen(false)} onLeave={() => void leave()} />
-          <ExamHelpDialog open={helpOpen} flags={flags} timed={timed} onClose={() => setHelpOpen(false)} />
+          <ExamHelpDialog open={helpOpen} flags={flags} timed={timed} hasAudio={model.parts.some((p) => p.passage?.audio)} onClose={() => setHelpOpen(false)} />
           <ExpiredDialog open={state.phase === 'expired'} resultHref={resultHref} />
           <TakenOverDialog open={state.takenOver && active} busy={claiming} failed={claimFailed} onContinue={() => void claim()} onLeave={() => navigate(EXAMS_PATH)} />
           </>

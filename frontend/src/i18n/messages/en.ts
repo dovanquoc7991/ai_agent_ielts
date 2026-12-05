@@ -1853,6 +1853,8 @@ const en = {
     catalog: {
       seoTitle: 'Listening tests',
       title: 'Listening tests',
+      skill: 'Skill',
+      skills: { LISTENING: 'Listening', READING: 'Reading' },
       intro: 'Practise a section or take a timed part test. Your progress is saved as you answer.',
       myAttempts: 'My attempts',
       kind: 'Type',
@@ -1864,6 +1866,7 @@ const en = {
       open: 'View details',
       continue: 'Continue',
       emptyTitle: 'No listening tests yet',
+      emptyTitleReading: 'No reading tests yet',
       emptyText: 'New tests appear here as soon as they are published. Please check back soon.',
       noMatchTitle: 'No tests match your filters',
       noMatchText: 'Try removing a filter or searching a different title.',
@@ -1987,6 +1990,28 @@ const en = {
       partIntro: 'Listen and answer questions {from}–{to}.',
       partIntroOne: 'Listen and answer question {n}.',
       table: 'Table',
+    },
+    /** Free trial attempts per skill (catalog and detail). */
+    trial: {
+      badge: 'Free trial: {left} of {total} left',
+      badgeShort: 'Free trial',
+      summary: 'Free trial, {skill}: {left} of {total} attempts left',
+      startNote: 'Starting uses 1 of your free trial attempts for this skill, once. Continuing or reopening this attempt never uses more.',
+      seePackages: 'See packages',
+      exhaustedTitle: 'You have used all {total} free attempts for {skill}',
+      exhaustedText: 'Buy a package to keep practising. Nothing was started or charged.',
+      buy: 'Buy a package',
+    },
+    /** Reading workspace (Sprint 9): the passage pane, the divider and the narrow-screen tabs. */
+    reading: {
+      passageN: 'Reading passage {n}',
+      partIntro: 'Read the text and answer questions {from}–{to}.',
+      partIntroOne: 'Read the text and answer question {n}.',
+      tabsLabel: 'Passage and questions',
+      tabPassage: 'Passage',
+      tabQuestions: 'Questions',
+      divider: 'Resize the passage and question panes',
+      dividerValue: 'Passage {n}% of the width',
     },
     header: {
       help: 'Help and rules',

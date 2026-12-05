@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type Ref } from 'react'
 import type { StudentGroup } from '../../api'
 import { useT } from '../../i18n/i18nContext'
 import { rec, str } from '../exams/json'
@@ -17,6 +17,9 @@ interface Props {
   currentId: string | null
   /** Bumped by the shell when the candidate moves to a question: focus goes to it. */
   focusSeq: number
+  /** Reading: the passage has its own pane, so the part box says "Read the text" and the body is not repeated here. */
+  reading?: boolean
+  ref?: Ref<HTMLElement>
 }
 
 /** A matching group whose column heading says the same as its title shows the heading only (the column heading is the title). */
@@ -31,7 +34,7 @@ function repeatsHeading(group: StudentGroup): boolean {
  * their instructions and answer components. Authored content is English whatever the UI language is (`lang="en"`);
  * the sentence in the part box is interface text and follows the UI language.
  */
-export function QuestionPanel({ part, answers, readOnly, onChange, onCommit, currentId, focusSeq }: Props) {
+export function QuestionPanel({ part, answers, readOnly, onChange, onCommit, currentId, focusSeq, reading = false, ref }: Props) {
   const { t } = useT()
 
   useEffect(() => {
@@ -43,7 +46,10 @@ export function QuestionPanel({ part, answers, readOnly, onChange, onCommit, cur
   }, [focusSeq, currentId, part.key])
 
   return (
-    <section id="xp-questions" className="xp-pane" role="region" aria-label={t('exam.player.questionsRegion')} tabIndex={0}>
+    <section ref={ref} id="xp-questions" className="xp-pane" role="region" aria-labelledby="xp-questions-label" tabIndex={0}>
+      <span id="xp-questions-label" className="visually-hidden">
+        {t('exam.player.questionsRegion')}
+      </span>
       <div className="xp-content">
         <div className="xp-partbox">
           <p className="xp-partbox__label" lang="en">
@@ -52,8 +58,8 @@ export function QuestionPanel({ part, answers, readOnly, onChange, onCommit, cur
           {part.first !== null && (
             <p className="xp-partbox__intro">
               {part.first === part.last
-                ? t('exam.player.partIntroOne', { n: part.first })
-                : t('exam.player.partIntro', { from: part.first, to: part.last ?? part.first })}
+                ? t(reading ? 'exam.reading.partIntroOne' : 'exam.player.partIntroOne', { n: part.first })
+                : t(reading ? 'exam.reading.partIntro' : 'exam.player.partIntro', { from: part.first, to: part.last ?? part.first })}
             </p>
           )}
           {part.instruction && (
@@ -63,7 +69,7 @@ export function QuestionPanel({ part, answers, readOnly, onChange, onCommit, cur
           )}
         </div>
         <div lang="en" className="xp-content__body">
-          {part.passage?.body && <SafeHtml html={part.passage.body} className="xp-passage" />}
+          {!reading && part.passage?.body && <SafeHtml html={part.passage.body} className="xp-passage" />}
           {part.items.map((item) => {
             const nums = item.group.questions.map((q) => q.number).filter((n): n is number => n !== null)
             const first = nums.length > 0 ? Math.min(...nums) : null

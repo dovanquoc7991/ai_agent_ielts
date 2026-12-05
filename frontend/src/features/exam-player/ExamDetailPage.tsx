@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { isApiError, startAttempt } from '../../api'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
@@ -17,6 +17,7 @@ import { newClientId, newIdempotencyKey } from './clientId'
 import { ExamInstructions } from './ExamInstructions'
 import { useStudentExam } from './hooks'
 import { resolveFlags } from './logic/config'
+import { isCatalogSkill, onTrial, trialExhausted, trialOf } from './logic/trial'
 import { minutesOf } from './logic/rules'
 import './exam-student.css'
 import '../../pages/pages.css'
@@ -74,6 +75,11 @@ export default function ExamDetailPage() {
   const blocked = (exam.access !== null && !exam.access.allowed) || problem === 'entitlement'
   const active = exam.active_attempt_id
   const cost = exam.access?.cost ?? 0
+  const trial = trialOf(exam.access)
+  const usingTrial = onTrial(exam.access)
+  const trialText = trial.remaining !== null && trial.total !== null ? t('exam.trial.badge', { left: trial.remaining, total: trial.total }) : t('exam.trial.badgeShort')
+  // All the free attempts of the skill are used (also what a refused start means for this account).
+  const exhausted = trialExhausted(exam.access) && isCatalogSkill(exam.skill)
 
   const start = async () => {
     // The ref closes the gap before React re-renders the disabled button (double click, Enter held down).
@@ -116,7 +122,7 @@ export default function ExamDetailPage() {
         {exam.access && (
           <div>
             <dt>{t('exam.detail.access')}</dt>
-            <dd>{cost > 0 ? t('exam.detail.cost', { cost }) : t('exam.detail.included')}</dd>
+            <dd>{usingTrial || exhausted ? trialText : cost > 0 ? t('exam.detail.cost', { cost }) : t('exam.detail.included')}</dd>
           </div>
         )}
       </dl>
@@ -127,7 +133,20 @@ export default function ExamDetailPage() {
         </Alert>
       )}
 
-      {blocked && !active && (
+      {blocked && !active && exhausted && isCatalogSkill(exam.skill) && (
+        <Alert
+          tone="warning"
+          title={t('exam.trial.exhaustedTitle', { total: trial.total ?? 0, skill: t(`exam.catalog.skills.${exam.skill}`) })}
+          action={
+            <Button to="/packages" variant="primary">
+              {t('exam.trial.buy')}
+            </Button>
+          }
+        >
+          {t('exam.trial.exhaustedText')}
+        </Alert>
+      )}
+      {blocked && !active && !exhausted && (
         <Alert
           tone="warning"
           title={t('exam.detail.blockedTitle')}
@@ -147,7 +166,13 @@ export default function ExamDetailPage() {
       {!active && !blocked && (
         <div className="xs-start">
           {needsAck && <Checkbox label={t('exam.detail.ackOnce')} checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} />}
-          {cost > 0 && <p className="xs-note">{t('exam.detail.costNote', { cost })}</p>}
+          {usingTrial ? (
+            <p className="xs-note">
+              {t('exam.trial.startNote')} <Link to="/packages">{t('exam.trial.seePackages')}</Link>
+            </p>
+          ) : (
+            cost > 0 && <p className="xs-note">{t('exam.detail.costNote', { cost })}</p>
+          )}
           <Button size="lg" onClick={() => void start()} loading={starting} disabled={starting || (needsAck && !acknowledged)}>
             {t('exam.detail.start')}
           </Button>

@@ -7,6 +7,20 @@ export interface Option {
 export const optionsOf = (v: unknown): Option[] => list(v).map((o) => ({ label: str(rec(o).label), text: str(rec(o).text) }))
 export const optionText = (o: Option) => `${o.label}. ${o.text}`
 
+/** The three fixed answers of True/False/Not Given and Yes/No/Not Given. The label is the value the API stores; the words are exam content (English). */
+export const TRI_STATE_OPTIONS: Record<'TRUE_FALSE_NOT_GIVEN' | 'YES_NO_NOT_GIVEN', Option[]> = {
+  TRUE_FALSE_NOT_GIVEN: [
+    { label: 'TRUE', text: 'True' },
+    { label: 'FALSE', text: 'False' },
+    { label: 'NOT_GIVEN', text: 'Not Given' },
+  ],
+  YES_NO_NOT_GIVEN: [
+    { label: 'YES', text: 'Yes' },
+    { label: 'NO', text: 'No' },
+    { label: 'NOT_GIVEN', text: 'Not Given' },
+  ],
+}
+
 export type TemplateBlock = { kind: 'p'; text: string } | { kind: 'ul'; items: string[] }
 
 const BULLET = /^\s*[-•*]\s+/

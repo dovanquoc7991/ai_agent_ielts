@@ -11,7 +11,8 @@ use App\Services\QuestionBank\AnswerNormalizer;
 use Illuminate\Support\Collection;
 
 /**
- * Server-side raw scoring of objective questions (SCORING_AND_ANALYTICS section 2). Deterministic and pure apart from
+ * Server-side raw scoring of objective questions (SCORING_AND_ANALYTICS section 2). Skill-agnostic despite the name:
+ * it scores by question-type family, so Listening and Reading attempts share it. Deterministic and pure apart from
  * writing is_correct / marks_awarded on the attempt's existing answer rows. Keys are read here and nowhere near a response.
  * One mark per question (questions.marks), no partial credit, no negative marking, no fuzzy matching: every accepted
  * variant is authored data.

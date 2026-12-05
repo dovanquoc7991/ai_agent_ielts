@@ -87,9 +87,9 @@ Exact states and transitions require payment-provider and business review.
 - Supported currencies.
 - Supported countries.
 - Tax and invoice requirements.
-- Free plan limits.
+- Free plan limits. (Decided by the PO on 2026-12-05: 3 free attempts per skill, Practice and Part Test both count, new and existing users, once per account, no expiry.)
 - Premium feature matrix.
-- Trial period.
+- Trial period. (Decided by the PO on 2026-12-05: see "Free plan limits"; the trial is attempts, not time, and does not expire.)
 - Auto-renewal policy.
 - Refund policy.
 - Subscription grace period.

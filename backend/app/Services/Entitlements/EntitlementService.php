@@ -5,6 +5,7 @@ namespace App\Services\Entitlements;
 use App\Enums\EntitlementKind;
 use App\Enums\EntitlementSource;
 use App\Enums\EntitlementStatus;
+use App\Enums\Skill;
 use App\Models\EntitlementFeature;
 use App\Models\EntitlementUsage;
 use App\Models\Order;
@@ -18,6 +19,67 @@ use Illuminate\Support\Facades\DB;
 class EntitlementService
 {
     public const USAGE_CONSUMED = 'TEST_CONSUMED';
+
+    /** Free trial (PO decision 2026-12-05): attempts per skill and customer, once per account, no expiry. */
+    public const TRIAL_ATTEMPTS = 3;
+
+    /** Feature key of a skill's trial. It is distinct from every paid key, so a trial can never satisfy a paid check. */
+    public static function trialFeature(Skill $skill): string
+    {
+        return 'trial_'.strtolower($skill->value);
+    }
+
+    /**
+     * Grants the user's free trial: one PROMO TEST_CREDITS entitlement of TRIAL_ATTEMPTS per skill, each carrying only
+     * its `trial_<skill>` feature. Once per account: any earlier trial row of that skill (whatever its state, rows are
+     * never deleted) means it is never granted again. Runs under the user row lock, so the Registered listener and
+     * the backfill command cannot both grant. Returns the number of entitlements created.
+     */
+    public function grantTrials(User $user): int
+    {
+        return DB::transaction(function () use ($user) {
+            User::withTrashed()->whereKey($user->id)->lockForUpdate()->first();
+            $created = 0;
+            foreach (Skill::cases() as $i => $skill) {
+                $key = self::trialFeature($skill);
+                $has = UserEntitlement::query()->where('user_id', $user->id)->where('source', EntitlementSource::PROMO->value)
+                    ->whereHas('features', fn ($f) => $f->where('feature_key', $key))->exists();
+                if ($has) {
+                    continue;
+                }
+                $e = UserEntitlement::create([
+                    'user_id' => $user->id, 'sequence' => $i + 1, 'source' => EntitlementSource::PROMO, 'kind' => EntitlementKind::TEST_CREDITS,
+                    'status' => EntitlementStatus::ACTIVE, 'tests_total' => self::TRIAL_ATTEMPTS, 'tests_used' => 0, 'is_unlimited_tests' => false,
+                    'starts_at' => now(), 'expires_at' => null, 'metadata' => ['trial' => true, 'skill' => $skill->value],
+                ]);
+                EntitlementFeature::create(['user_entitlement_id' => $e->id, 'feature_key' => $key]);
+                $created++;
+            }
+
+            return $created;
+        });
+    }
+
+    /**
+     * The user's trial per skill: [SKILL => ['remaining' => int, 'total' => int]]. Remaining is 0 once the row is
+     * not usable (revoked, suspended, used up).
+     *
+     * @return array<string, array{remaining: int, total: int}>
+     */
+    public function trialsFor(User $user): array
+    {
+        $out = [];
+        $rows = UserEntitlement::query()->where('user_id', $user->id)->where('source', EntitlementSource::PROMO->value)
+            ->whereHas('features', fn ($f) => $f->where('feature_key', 'like', 'trial\_%'))->orderBy('id')->get();
+        foreach ($rows as $e) {
+            $skill = strtoupper((string) ($e->metadata['skill'] ?? ''));
+            if (Skill::tryFrom($skill) !== null) {
+                $out[$skill] = ['remaining' => $e->isUsable() ? (int) $e->testsRemaining() : 0, 'total' => (int) $e->tests_total];
+            }
+        }
+
+        return $out;
+    }
 
     /**
      * Grant the entitlements of a paid order from the order-item SNAPSHOT. Must be called inside the payment

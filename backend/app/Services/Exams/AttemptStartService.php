@@ -30,10 +30,14 @@ use Illuminate\Support\Str;
  */
 class AttemptStartService
 {
-    /** Sprint 8 serves single-scope Listening attempts of these set kinds. */
+    /** Single-scope attempts of these set kinds (and of the skills in `servedSkills()`). */
     public const SUPPORTED_MODES = [ExamMode::PRACTICE, ExamMode::PART_TEST];
 
-    public const SUPPORTED_SKILL = Skill::LISTENING;
+    /** @return list<Skill> skills served to students now (`exam.served_skills`) */
+    public static function servedSkills(): array
+    {
+        return array_values(array_filter(array_map(fn ($s) => Skill::tryFrom((string) $s), (array) config('exam.served_skills'))));
+    }
 
     public function __construct(
         private readonly EntitlementService $entitlements,
@@ -45,7 +49,7 @@ class AttemptStartService
     {
         return ExamSet::query()->visibleToStudents()
             ->whereIn('kind', array_map(fn (ExamMode $m) => $m->value, self::SUPPORTED_MODES))
-            ->where('skill', self::SUPPORTED_SKILL->value);
+            ->whereIn('skill', array_map(fn (Skill $s) => $s->value, self::servedSkills()));
     }
 
     /**
@@ -54,23 +58,23 @@ class AttemptStartService
      *
      * @return array{config: array<string, mixed>, feature: string, cost: int}
      */
-    public function requirement(ExamVersion $version, ExamMode $mode): array
+    public function requirement(ExamVersion $version, ExamMode $mode, Skill $skill): array
     {
         $version->loadMissing('sections');
         $section = $version->sections->count() === 1 ? $version->sections->first() : null;
-        $config = ExamConfig::resolve($mode, $version->config, $section?->config, self::SUPPORTED_SKILL);
+        $config = ExamConfig::resolve($mode, $version->config, $section?->config, $skill);
 
         return [
             'config' => $config,
-            'feature' => self::featureFor($mode),
+            'feature' => self::featureFor($mode, $skill),
             'cost' => (int) ($config['entitlement']['cost'] ?? 0),
         ];
     }
 
     /** Entitlement feature key: `practice` for Practice, the skill key for a Part Test. */
-    public static function featureFor(ExamMode $mode): string
+    public static function featureFor(ExamMode $mode, Skill $skill): string
     {
-        return $mode === ExamMode::PRACTICE ? 'practice' : strtolower(self::SUPPORTED_SKILL->value);
+        return $mode === ExamMode::PRACTICE ? 'practice' : strtolower($skill->value);
     }
 
     /**
@@ -97,19 +101,25 @@ class AttemptStartService
             ->mapWithKeys(fn (ExamAttempt $a) => [$a->version->exam_set_id.':'.$a->mode->value => $a->public_id]);
 
         $allowed = [];
+        $trials = $this->entitlements->trialsFor($user);
         foreach ($sets as $set) {
             $version = $set->currentVersion;
-            $req = $this->requirement($version, $set->kind);
+            $req = $this->requirement($version, $set->kind, $set->skill);
             $memo = $req['feature'].':'.$req['cost'];
             $allowed[$memo] ??= $this->entitlements->canAccess($user, $req['feature'], $req['cost']);
+            $trial = $trials[$set->skill->value] ?? null;
+            $via = $allowed[$memo] ? 'PACKAGE' : ($trial !== null && $trial['remaining'] > 0 ? 'TRIAL' : null);
 
             $catalog = [
                 'question_count' => (int) ($counts[$version->id] ?? 0),
-                'access' => ['allowed' => $allowed[$memo], 'feature_key' => $req['feature'], 'cost' => $req['cost']],
+                'access' => [
+                    'allowed' => $via !== null, 'feature_key' => $req['feature'], 'cost' => $req['cost'], 'via' => $via,
+                    'trial_remaining' => $trial['remaining'] ?? null, 'trial_total' => $trial['total'] ?? null,
+                ],
                 'active_attempt_id' => $active[$set->id.':'.$set->kind->value] ?? null,
             ];
             if ($detailed) {
-                $catalog += ['config' => $req['config'], 'time_limit_seconds' => $this->timeLimitSeconds($version, $req['config'])];
+                $catalog += ['config' => $req['config'], 'time_limit_seconds' => $this->timeLimitSeconds($version, $req['config'], $set->skill)];
             }
             $set->setAttribute('catalog', $catalog);
         }
@@ -119,7 +129,7 @@ class AttemptStartService
      * Hard time limit in seconds, or null when the timer is advisory. `timer.seconds` wins; otherwise the total audio
      * length plus `timer.review_seconds` when every audio length is known; otherwise the configured skill default.
      */
-    public function timeLimitSeconds(ExamVersion $version, array $config): ?int
+    public function timeLimitSeconds(ExamVersion $version, array $config, Skill $skill): ?int
     {
         $timer = (array) ($config['timer'] ?? []);
         if (! ($timer['enforced'] ?? false) || ($timer['scope'] ?? 'none') === 'none') {
@@ -137,7 +147,7 @@ class AttemptStartService
             return (int) ceil($durations->sum() / 1000) + (int) ($timer['review_seconds'] ?? 0);
         }
 
-        return (int) config('exam.section_seconds.'.self::SUPPORTED_SKILL->value);
+        return (int) config('exam.section_seconds.'.$skill->value);
     }
 
     /**
@@ -169,7 +179,7 @@ class AttemptStartService
                     return new AttemptStartResult($this->claim($found, $clientId), resumed: true);
                 }
 
-                return new AttemptStartResult($this->create($user, $version, $mode, $key, $clientId));
+                return new AttemptStartResult($this->create($user, $version, $set->skill, $mode, $key, $clientId));
             }, 3); // deadlock retries (a no-op when nested in a caller's transaction)
         } catch (UniqueConstraintViolationException $e) {
             // Defence in depth behind the user lock: the twin request won the (user_id, start_key) insert.
@@ -180,14 +190,17 @@ class AttemptStartService
         }
     }
 
-    private function create(User $user, ExamVersion $version, ExamMode $mode, string $key, string $clientId): ExamAttempt
+    private function create(User $user, ExamVersion $version, Skill $skill, ExamMode $mode, string $key, string $clientId): ExamAttempt
     {
-        $req = $this->requirement($version, $mode);
-        if ($req['cost'] < 1) {
-            $this->assertGateOnlyStart($user, $req['feature']);
+        $req = $this->requirement($version, $mode, $skill);
+        // Gate-only (cost 0) start: a paid entitlement covering the feature opens it (capped, no usage row); without one
+        // the start is charged to the skill's trial below.
+        $gateOnly = $req['cost'] < 1 && $this->entitlements->canAccess($user, $req['feature'], 0);
+        if ($gateOnly) {
+            $this->assertPracticeStartCap($user);
         }
         $now = now();
-        $seconds = $this->timeLimitSeconds($version, $req['config']);
+        $seconds = $this->timeLimitSeconds($version, $req['config'], $skill);
 
         $attempt = ExamAttempt::create([
             'user_id' => $user->id,
@@ -203,14 +216,24 @@ class AttemptStartService
             'last_activity_at' => $now,
         ]);
 
-        if ($req['cost'] >= 1) {
+        if (! $gateOnly) {
             $usageKey = 'attempt:'.$attempt->public_id;
+            // Charge order: the paid entitlement (cost > 0 only), else 1 attempt of the skill's trial, else denied.
             try {
-                $entitlement = $this->entitlements->consume($user, $req['feature'], $usageKey, 'exam_attempt', $attempt->id, $req['cost']);
+                if ($req['cost'] < 1) {
+                    throw new EntitlementDeniedException; // Practice without a paid gate goes straight to the trial
+                }
+                $feature = $req['feature'];
+                $entitlement = $this->entitlements->consume($user, $feature, $usageKey, 'exam_attempt', $attempt->id, $req['cost']);
             } catch (EntitlementDeniedException) {
-                throw self::entitlementRequired();
+                try {
+                    $feature = EntitlementService::trialFeature($skill);
+                    $entitlement = $this->entitlements->consume($user, $feature, $usageKey, 'exam_attempt', $attempt->id, 1);
+                } catch (EntitlementDeniedException) {
+                    throw self::entitlementRequired();
+                }
             }
-            $usage = EntitlementUsage::query()->where('user_id', $user->id)->where('idempotency_key', $usageKey)->firstOrFail();
+            $usage = EntitlementUsage::query()->where('user_id', $user->id)->where('idempotency_key', $usageKey)->where('feature_key', $feature)->firstOrFail();
             $attempt->forceFill(['entitlement_id' => $entitlement->id, 'entitlement_usage_id' => $usage->id])->save();
         }
 
@@ -218,15 +241,11 @@ class AttemptStartService
     }
 
     /**
-     * Gate-only (cost 0) start: the entitlement must cover the feature, and the user may begin at most
-     * `exam.attempt.practice_start_limit` such attempts per rolling `practice_start_window_hours` (429). Runs inside
-     * the user lock, so parallel starts cannot slip past the cap.
+     * Paid gate-only (cost 0) start: the user may begin at most `exam.attempt.practice_start_limit` such attempts per
+     * rolling `practice_start_window_hours` (429). Runs inside the user lock, so parallel starts cannot slip past the cap.
      */
-    private function assertGateOnlyStart(User $user, string $feature): void
+    private function assertPracticeStartCap(User $user): void
     {
-        if (! $this->entitlements->canAccess($user, $feature, 0)) {
-            throw self::entitlementRequired();
-        }
         $limit = (int) config('exam.attempt.practice_start_limit', 30);
         $hours = (int) config('exam.attempt.practice_start_window_hours', 24);
         if ($limit > 0 && ExamAttempt::query()->where('user_id', $user->id)->whereNull('entitlement_usage_id')

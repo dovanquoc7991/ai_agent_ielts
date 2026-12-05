@@ -232,8 +232,8 @@ class AttemptStartEntitlementTest extends AttemptTestCase
         $user = User::factory()->create();
         $this->grant($user, ['listening'], 5);
 
-        // The attempt row is inserted first and consume() then loses the race for the last credit.
-        $this->partialMock(EntitlementService::class, fn ($mock) => $mock->shouldReceive('consume')->once()->andThrow(new EntitlementDeniedException));
+        // The attempt row is inserted first and consume() then loses the race for the last credit (paid, then the trial fallback).
+        $this->partialMock(EntitlementService::class, fn ($mock) => $mock->shouldReceive('consume')->twice()->andThrow(new EntitlementDeniedException));
         $this->startAttempt($user)->assertForbidden()->assertJsonPath('reason', 'entitlement_required');
 
         $this->assertSame(0, ExamAttempt::count(), 'the inserted attempt was rolled back with the transaction');
@@ -259,7 +259,7 @@ class AttemptStartEntitlementTest extends AttemptTestCase
 
         $this->set->update(['status' => 'ARCHIVED']);
         $this->startAttempt($user)->assertNotFound();
-        $this->set->update(['status' => 'PUBLISHED', 'skill' => 'READING']);
+        $this->set->update(['status' => 'PUBLISHED', 'skill' => 'WRITING']);
         $this->startAttempt($user)->assertNotFound();
         $this->assertSame(0, ExamAttempt::count());
     }

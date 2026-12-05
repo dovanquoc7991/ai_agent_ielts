@@ -7,7 +7,7 @@ use App\Services\Exams\AttemptStartService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Student catalog filters. Only the scope the attempt engine serves (Sprint 8: Listening Practice and Part Test). */
+/** Student catalog filters. Only the scope the attempt engine serves (Listening and Reading Practice and Part Test). */
 class ExamCatalogRequest extends FormRequest
 {
     public function authorize(): bool
@@ -19,7 +19,7 @@ class ExamCatalogRequest extends FormRequest
     {
         return [
             'kind' => ['sometimes', Rule::in(array_map(fn ($m) => $m->value, AttemptStartService::SUPPORTED_MODES))],
-            'skill' => ['sometimes', Rule::in([AttemptStartService::SUPPORTED_SKILL->value])],
+            'skill' => ['sometimes', Rule::in(array_map(fn ($s) => $s->value, AttemptStartService::servedSkills()))],
             'module' => ['sometimes', Rule::in(array_column(Module::cases(), 'value'))],
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1'],

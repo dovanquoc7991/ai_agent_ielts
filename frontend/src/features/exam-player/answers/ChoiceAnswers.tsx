@@ -2,7 +2,7 @@ import type { StudentQuestion } from '../../../api'
 import { cx } from '../../../components/ui/cx'
 import { useT } from '../../../i18n/i18nContext'
 import { rec, str } from '../../exams/json'
-import { optionsOf, optionText } from './options'
+import { optionsOf, optionText, TRI_STATE_OPTIONS } from './options'
 import { questionDomId, valueOf, type AnswerProps } from './types'
 
 /** The question number in a small box (blue border while it is the current question); it is also the focus target of the navigator. */
@@ -42,6 +42,48 @@ export function SingleChoiceAnswer({ group, answers, readOnly, onChange, current
                     name={`xp-${q.id}`}
                     value={o.label}
                     aria-label={optionText(o)}
+                    checked={picked === o.label}
+                    disabled={readOnly}
+                    onChange={() => onChange(q.id, o.label)}
+                  />
+                  <span aria-hidden="true">{o.text}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * True/False/Not Given and Yes/No/Not Given: the statement, then three native radios in one row (the same choice
+ * styling as single choice). The stored value is TRUE/FALSE/NOT_GIVEN or YES/NO/NOT_GIVEN, never the words shown.
+ */
+export function TriStateAnswer({ group, answers, readOnly, onChange, currentId }: AnswerProps) {
+  const options = TRI_STATE_OPTIONS[group.question_type === 'YES_NO_NOT_GIVEN' ? 'YES_NO_NOT_GIVEN' : 'TRUE_FALSE_NOT_GIVEN']
+  return (
+    <div className="xp-questions">
+      {group.questions.map((q) => {
+        const stemId = `xp-stem-${q.id}`
+        const picked = valueOf(answers, q)
+        return (
+          <div key={q.id} className="xp-choice">
+            <div className="xp-choice__stem">
+              <QuestionHead q={q} current={q.id === currentId} />
+              <p id={stemId} className="xp-choice__text">
+                {str(rec(q.payload).statement)}
+              </p>
+            </div>
+            <div role="group" aria-labelledby={stemId} className="xp-choice__opts xp-choice__opts--row">
+              {options.map((o) => (
+                <label key={o.label} className="xp-choice__opt">
+                  <input
+                    type="radio"
+                    name={`xp-${q.id}`}
+                    value={o.label}
+                    aria-label={o.text}
                     checked={picked === o.label}
                     disabled={readOnly}
                     onChange={() => onChange(q.id, o.label)}

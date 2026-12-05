@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Models\UserEntitlement;
 use App\Services\Auth\SocialSignInService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -125,6 +126,16 @@ class SocialSignInTest extends AuthTestCase
     }
 
     // --- Account resolution ----------------------------------------------------------------------------------------
+
+    public function test_a_new_social_user_gets_the_free_trial_once(): void
+    {
+        $this->google('g-trial', 'trial.user@example.test');
+        $this->hitCallback()->assertRedirect(self::FRONTEND.'/dashboard');
+        $this->hitCallback(); // signing in again never grants again
+
+        $user = User::where('email', 'trial.user@example.test')->firstOrFail();
+        $this->assertSame(4, UserEntitlement::where('user_id', $user->id)->where('source', 'PROMO')->where('tests_total', 3)->count());
+    }
 
     public function test_new_user_is_created_verified_signed_in_and_audited(): void
     {

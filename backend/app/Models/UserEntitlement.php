@@ -64,6 +64,12 @@ class UserEntitlement extends Model
             ->where(fn ($w) => $w->where('is_unlimited_tests', true)->orWhereColumn('tests_used', '<', 'tests_total'));
     }
 
+    /** Everything but the free trial (the trial is not a package: it is shown through the exam catalog `access`). */
+    public function scopeExcludingTrials(Builder $q): Builder
+    {
+        return $q->whereDoesntHave('features', fn ($f) => $f->where('feature_key', 'like', 'trial\_%'));
+    }
+
     /** Held packages: usable, scheduled (future start) or suspended; not lapsed by date or usage. */
     public function scopeHeld(Builder $q, ?Carbon $now = null): Builder
     {

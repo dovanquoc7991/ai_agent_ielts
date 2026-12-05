@@ -138,14 +138,14 @@ export function TakenOverDialog({
 }
 
 /** Rules, legend and help (opened from the header). Also serves as the in-exam instructions page. */
-export function ExamHelpDialog({ open, flags, timed, onClose }: { open: boolean; flags: PlayerFlags; timed: boolean; onClose: () => void }) {
+export function ExamHelpDialog({ open, flags, timed, hasAudio = true, onClose }: { open: boolean; flags: PlayerFlags; timed: boolean; hasAudio?: boolean; onClose: () => void }) {
   const { t } = useT()
   const legend: MessageKey[] = ['exam.nav.answered', 'exam.nav.unanswered', 'exam.nav.flagged', 'exam.nav.current']
   return (
     <Modal open={open} onClose={onClose} title={t('exam.help.title')} size="md" footer={<Button onClick={onClose}>{t('common.close')}</Button>}>
       <h3 className="xp-help__h">{t('exam.help.rules')}</h3>
       <ul className="xp-rules">
-        {ruleKeys(flags, timed).map((k) => (
+        {ruleKeys(flags, timed, hasAudio).map((k) => (
           <li key={k}>{t(k)}</li>
         ))}
       </ul>

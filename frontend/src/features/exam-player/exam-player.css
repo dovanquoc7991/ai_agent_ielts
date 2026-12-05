@@ -1417,3 +1417,101 @@ button.xp-header__audio:focus-visible {
 .xp-preview__keys { max-height: 9rem; overflow: auto; padding: var(--space-2) var(--space-3); border-radius: var(--r-sm); background: var(--success-soft); }
 .xp-preview__keysTitle { margin: 0 0 var(--space-1); font-weight: 700; font-size: var(--fs-sm); }
 .xp-preview__keys ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); overflow-wrap: anywhere; }
+
+/* Reading (Sprint 9): passage and questions side by side, each pane scrolling on its own. Tokens only, so every contrast and text size applies. */
+.xp-choice__opts--row {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+}
+.xp-read {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.xp-read--split {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+.xp-read__panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+.xp-read__panel[hidden] {
+  display: none;
+}
+.xp-workspace--reading > .tabs {
+  flex: none;
+  padding-inline: 14px;
+  background: var(--surface);
+}
+.xp-pane--passage {
+  padding-bottom: 32px;
+  border-inline-end: 0;
+}
+.xp-reading {
+  display: grid;
+  gap: var(--space-3);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.xp-reading__label {
+  margin: 0;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.xp-reading__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+}
+.xp-reading__body {
+  font-size: var(--fs-body);
+}
+.xp-reading__body > p {
+  margin: 0 0 var(--space-3);
+}
+.xp-divider {
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+  background: var(--bg-subtle);
+  border-inline: 1px solid var(--border);
+}
+.xp-divider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 40px;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+.xp-divider:hover::after,
+.xp-divider:focus-visible::after {
+  background: var(--info);
+}
+.xp-divider:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+/* The questions pane is about half the screen: option lists and stems stack instead of sitting in two columns. */
+.xp-workspace--reading .xp-match__body {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.xp-workspace--reading .xp-chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.xp-workspace--reading .xp-pane {
+  padding-inline: 20px;
+}

@@ -222,3 +222,157 @@ export function makePreview(withKeys = false): ExamPreview {
     })),
   } as unknown as ExamPreview
 }
+
+/* ---------- Reading (Sprint 9) ---------- */
+
+const rgroup = (id: string, question_type: string, payload: Record<string, unknown> | unknown[], questions: ReturnType<typeof q>[], passageId: string) => ({
+  ...group(id, question_type, payload, questions, `Reading group ${id}`),
+  skill: 'READING' as const,
+  passage_id: passageId,
+})
+const headings = [
+  { label: 'i', text: 'The first settlers' },
+  { label: 'ii', text: 'A change of climate' },
+  { label: 'iii', text: 'Lessons for today' },
+]
+const longBody = (n: number) => Array.from({ length: 24 }, (_, i) => `<p>Paragraph ${n}-${i + 1}. ${'The old harbour town grew slowly around its market. '.repeat(8)}</p>`).join('')
+
+/** Two Reading passages (parts), every answer family once; numbers 1-13. Part 1 has 1-8, part 2 has 9-13. */
+export function makeReadingContent(): StudentContent {
+  const passage = (id: string, n: number, title: string) => ({ id, skill: 'READING' as const, title, body: longBody(n), audio: null })
+  return {
+    sections: [
+      {
+        title: 'Reading',
+        skill: 'READING',
+        position: 1,
+        parts: [
+          {
+            label: 'Passage 1',
+            position: 1,
+            instruction: null,
+            passage: passage('RP1', 1, 'The Harbour Town'),
+            items: [
+              {
+                position: 1,
+                number_start: 1,
+                number_end: 2,
+                group: rgroup('RG1', 'TRUE_FALSE_NOT_GIVEN', {}, [q('RQ1', 1, 1, { statement: 'The town began as a market.' }), q('RQ2', 2, 2, { statement: 'The harbour never froze.' })], 'RP1'),
+              },
+              {
+                position: 2,
+                number_start: 3,
+                number_end: 3,
+                group: rgroup('RG2', 'YES_NO_NOT_GIVEN', {}, [q('RQ3', 1, 3, { statement: 'The writer admires the settlers.' })], 'RP1'),
+              },
+              {
+                position: 3,
+                number_start: 4,
+                number_end: 5,
+                group: rgroup('RG3', 'MATCHING_HEADINGS', { options: headings, options_reusable: false, items_heading: 'Paragraphs', options_heading: 'List of Headings' }, [q('RQ4', 1, 4, { prompt: 'Paragraph A' }), q('RQ5', 2, 5, { prompt: 'Paragraph B' })], 'RP1'),
+              },
+              {
+                position: 4,
+                number_start: 6,
+                number_end: 6,
+                group: rgroup('RG4', 'MULTIPLE_CHOICE_SINGLE', {}, [q('RQ6', 1, 6, { prompt: 'What is the main idea?', options: opts })], 'RP1'),
+              },
+              {
+                position: 5,
+                number_start: 7,
+                number_end: 8,
+                group: rgroup(
+                  'RG5',
+                  'SUMMARY_COMPLETION',
+                  { template: 'The town traded in [[1]] and later in [[2]].', word_bank: [{ label: 'A', text: 'salt' }, { label: 'B', text: 'wool' }, { label: 'C', text: 'tin' }] },
+                  [q('RQ7', 1, 7), q('RQ8', 2, 8)],
+                  'RP1',
+                ),
+              },
+            ],
+          },
+          {
+            label: 'Passage 2',
+            position: 2,
+            instruction: null,
+            passage: passage('RP2', 2, 'Tides and Trade'),
+            items: [
+              {
+                position: 1,
+                number_start: 9,
+                number_end: 9,
+                group: rgroup('RG6', 'SHORT_ANSWER', { max_words: 2 }, [q('RQ9', 1, 9, { prompt: 'What did ships carry out?' })], 'RP2'),
+              },
+              {
+                position: 2,
+                number_start: 10,
+                number_end: 10,
+                group: rgroup('RG7', 'MATCHING_INFORMATION', { options: [{ label: 'A', text: 'Paragraph A' }, { label: 'B', text: 'Paragraph B' }], items_heading: 'Information' }, [q('RQ10', 1, 10, { prompt: 'a reference to tides' })], 'RP2'),
+              },
+              {
+                position: 3,
+                number_start: 11,
+                number_end: 12,
+                group: rgroup('RG8', 'MULTIPLE_CHOICE_MULTI', { prompt: 'Which TWO things are mentioned?', options: opts, select_count: 2 }, [q('RQ11', 1, 11), q('RQ12', 2, 12)], 'RP2'),
+              },
+              {
+                position: 4,
+                number_start: 13,
+                number_end: 13,
+                group: rgroup('RG9', 'SENTENCE_COMPLETION', { max_words: 1 }, [q('RQ13', 1, 13, { prompt: 'The harbour wall was built of ____.' })], 'RP2'),
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  } as unknown as StudentContent
+}
+
+export function makeReadingAttempt(over: Partial<StudentAttempt> = {}): StudentAttempt {
+  return makeAttempt({
+    id: 'RATT1',
+    exam: { id: 'REX1', slug: 'reading-test-1', title: 'Reading Test 1', kind: 'PART_TEST', skill: 'READING', module: 'ACADEMIC', version: 1 },
+    content: makeReadingContent(),
+    ...over,
+  })
+}
+
+export function makeReadingDetail(over: Partial<StudentExamDetail> = {}): StudentExamDetail {
+  return makeExamDetail({
+    id: 'REX1',
+    slug: 'reading-test-1',
+    title: 'Reading Test 1',
+    skill: 'READING',
+    question_count: 13,
+    sections: [
+      {
+        title: 'Reading',
+        skill: 'READING',
+        position: 1,
+        parts: [
+          { label: 'Passage 1', position: 1, instruction: null, question_count: 8 },
+          { label: 'Passage 2', position: 2, instruction: null, question_count: 5 },
+        ],
+      },
+    ],
+    ...over,
+  })
+}
+
+/** The admin preview of the Reading exam (no `number`, no keys). */
+export function makeReadingPreview(): ExamPreview {
+  const base = makePreview()
+  return {
+    ...base,
+    exam: { ...base.exam, title: 'Reading set', skill: 'READING' },
+    sections: makeReadingContent().sections.map((section) => ({
+      ...section,
+      config: [],
+      parts: section.parts.map((part) => ({
+        ...part,
+        items: part.items.map((item) => ({ ...item, group: { ...item.group, questions: item.group.questions.map(({ number: _n, ...rest }) => rest) } })),
+      })),
+    })),
+  } as unknown as ExamPreview
+}

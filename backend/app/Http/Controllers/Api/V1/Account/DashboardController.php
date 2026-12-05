@@ -23,7 +23,7 @@ class DashboardController extends Controller
     public function overview(Request $request): JsonResponse
     {
         $uid = $request->user()->id;
-        $usable = fn () => UserEntitlement::query()->where('user_id', $uid)->usable();
+        $usable = fn () => UserEntitlement::query()->where('user_id', $uid)->excludingTrials()->usable();
 
         $primary = $usable()->with(['package', 'orderItem'])
             ->orderByRaw('expires_at IS NULL')->orderBy('expires_at')->orderBy('id')->first();
@@ -50,7 +50,7 @@ class DashboardController extends Controller
 
     public function packages(ListAccountRequest $request): AnonymousResourceCollection
     {
-        $q = UserEntitlement::query()->where('user_id', $request->user()->id)->with(['package', 'orderItem']);
+        $q = UserEntitlement::query()->where('user_id', $request->user()->id)->excludingTrials()->with(['package', 'orderItem']);
 
         match ($request->input('status')) {
             'active' => $q->held()->orderByRaw('expires_at IS NULL')->orderBy('expires_at')->orderBy('id'),
