@@ -479,14 +479,14 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
   })
 
-  it('Home, My schedule, Library, Progress and Help navigate; remaining coming-soon tabs do not', async () => {
+  it('Home, My schedule, Library, Practice, Progress and Help navigate; remaining coming-soon tabs do not', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
     const { router } = renderApp('/dashboard')
     await welcome()
     const links = within(sideNav()).getAllByRole('link')
-    expect(links).toHaveLength(5)
+    expect(links).toHaveLength(6)
     expect(links[0]).toHaveAccessibleName('Home')
     expect(links[0]).toHaveAttribute('href', '/dashboard')
     expect(links[0]).toHaveAttribute('aria-current', 'page')
@@ -494,11 +494,13 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect(links[1]).toHaveAttribute('href', '/dashboard/schedule')
     expect(links[2]).toHaveAccessibleName('Library')
     expect(links[2]).toHaveAttribute('href', '/dashboard/library')
-    expect(links[3]).toHaveAccessibleName('Progress')
-    expect(links[3]).toHaveAttribute('href', '/dashboard/progress')
-    expect(links[4]).toHaveAccessibleName('Help')
-    expect(links[4]).toHaveAttribute('href', '/dashboard/help')
-    for (const name of ['Learn', 'Practice', 'Settings']) {
+    expect(links[3]).toHaveAccessibleName('Practice')
+    expect(links[3]).toHaveAttribute('href', '/dashboard/exams')
+    expect(links[4]).toHaveAccessibleName('Progress')
+    expect(links[4]).toHaveAttribute('href', '/dashboard/progress')
+    expect(links[5]).toHaveAccessibleName('Help')
+    expect(links[5]).toHaveAttribute('href', '/dashboard/help')
+    for (const name of ['Learn', 'Settings']) {
       const item = within(sideNav()).getByRole('button', { name: new RegExp(`^${name}$`) })
       expect(item).toHaveAttribute('aria-disabled', 'true')
       expect(item).toHaveAccessibleDescription('Coming soon')
@@ -567,7 +569,8 @@ describe('Dashboard shell: customer sidebar nav', () => {
     await welcome()
     expect(within(sideNav()).getByRole('link', { name: 'Library' })).not.toHaveAttribute('aria-expanded')
     expect(within(sideNav()).queryByRole('button', { name: 'Library' })).toBeNull()
-    expect(within(sideNav()).queryByRole('button', { name: 'Practice' })).not.toHaveAttribute('aria-expanded')
+    expect(within(sideNav()).getByRole('link', { name: 'Practice' })).not.toHaveAttribute('aria-expanded')
+    expect(within(sideNav()).queryByRole('button', { name: 'Practice' })).toBeNull()
     for (const label of ['Courses', 'Listening', 'Reading', 'Writing', 'Speaking', 'Full test', 'Games', 'Flashcards', 'Learn with AI']) {
       expect(within(sideNav()).queryByRole('button', { name: label })).toBeNull()
     }
@@ -589,7 +592,7 @@ describe('Dashboard shell: language switch', () => {
     await user.click(await screen.findByRole('menuitemradio', { name: 'Tiếng Việt' }))
     const viNav = await screen.findByRole('navigation', { name: 'Điều hướng bảng điều khiển' })
     expect(within(viNav).getByRole('link', { name: 'Thư viện' })).toHaveAttribute('href', '/dashboard/library')
-    expect(within(viNav).getByRole('button', { name: 'Luyện tập' })).toBeInTheDocument()
+    expect(within(viNav).getByRole('link', { name: 'Luyện tập' })).toHaveAttribute('href', '/dashboard/exams')
     expect(viNav.querySelectorAll('button[aria-expanded]')).toHaveLength(0)
   })
 })
@@ -996,7 +999,9 @@ describe('Dashboard shell: "More" overflow', () => {
     expect(progressItem).toHaveAttribute('href', '/dashboard/progress')
     const helpItem = items.find((item) => item.querySelector('.menu__label')?.textContent === 'Help')!
     expect(helpItem).toHaveAttribute('href', '/dashboard/help')
-    items.filter((item) => item !== progressItem && item !== helpItem).forEach((i) => {
+    const practiceItem = items.find((item) => item.querySelector('.menu__label')?.textContent === 'Practice')!
+    expect(practiceItem).toHaveAttribute('href', '/dashboard/exams')
+    items.filter((item) => item !== progressItem && item !== helpItem && item !== practiceItem).forEach((i) => {
       expect(i).toHaveAttribute('aria-disabled', 'true')
       expect(i).toHaveTextContent('Coming soon')
       expect(i.tagName).not.toBe('A')

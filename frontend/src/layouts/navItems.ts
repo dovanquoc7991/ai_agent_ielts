@@ -78,7 +78,7 @@ export function mainNav(user: Pick<ApiUser, 'role'> | null | undefined): MainNav
 }
 
 /**
- * Signed-in customer sidebar. Schedule, Library, Progress and Help are live; most other tabs are not available yet. My packages,
+ * Signed-in customer sidebar. Schedule, Library, Practice (the exam catalog), Progress and Help are live; most other tabs are not available yet. My packages,
  * Orders, Payments and Profile are not tabs; their routes remain. Profile is in the user panel menu;
  * the overview links to My packages and Payments.
  */
@@ -91,7 +91,7 @@ export function customerNav(base = '/dashboard'): NavGroupDef[] {
         { to: `${base}/schedule`, labelKey: 'nav.app.schedule', icon: CalendarDays },
         { labelKey: 'nav.app.learn', icon: GraduationCap, comingSoon: true },
         { to: `${base}/library`, labelKey: 'nav.library', icon: Library },
-        { labelKey: 'nav.app.practice', icon: Gamepad2, comingSoon: true },
+        { to: `${base}/exams`, labelKey: 'nav.app.practice', icon: Gamepad2 },
         { to: `${base}/progress`, labelKey: 'nav.app.progress', icon: ChartNoAxesColumnIncreasing },
         { to: `${base}/help`, labelKey: 'nav.app.help', icon: HelpCircle },
         { labelKey: 'nav.app.settings', icon: Settings, comingSoon: true },
