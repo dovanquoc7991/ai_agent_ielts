@@ -11,6 +11,7 @@ use App\Http\Resources\Api\V1\PaymentResource;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\UserEntitlement;
+use App\Services\Entitlements\PlanService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Gate;
 /** Every query is scoped to the authenticated user's id (no IDOR). */
 class DashboardController extends Controller
 {
-    public function overview(Request $request): JsonResponse
+    public function overview(Request $request, PlanService $plans): JsonResponse
     {
         $uid = $request->user()->id;
         $usable = fn () => UserEntitlement::query()->where('user_id', $uid)->excludingTrials()->usable();
@@ -45,6 +46,7 @@ class DashboardController extends Controller
             'nearest_expiry' => $nearest ? Carbon::parse($nearest)->toIso8601String() : null,
             'total_orders' => Order::query()->where('user_id', $uid)->count(),
             'recent_transactions' => PaymentResource::collection($recent)->resolve(),
+            'plan' => $plans->quota($request->user()), // same block as GET /me/plan (ADR-018)
         ]]);
     }
 

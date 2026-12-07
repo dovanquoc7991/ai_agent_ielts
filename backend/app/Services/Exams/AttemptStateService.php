@@ -7,11 +7,11 @@ use App\Enums\ResultStatus;
 use App\Enums\ScoringScope;
 use App\Enums\ScoringSource;
 use App\Enums\ScoringStatus;
+use App\Enums\Skill;
 use App\Exceptions\ApiProblemException;
 use App\Models\ExamAttempt;
 use App\Models\ScoringRecord;
 use App\Models\User;
-use App\Services\Entitlements\EntitlementService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +25,7 @@ class AttemptStateService
     public function __construct(
         private readonly ListeningScoringService $scoring,
         private readonly AttemptContentService $content,
-        private readonly EntitlementService $entitlements,
+        private readonly BandEstimator $bands,
     ) {}
 
     /** The user's own attempt (404 for anyone else's) with lazy expiry applied. */
@@ -42,12 +42,29 @@ class AttemptStateService
         return DB::transaction(function () use ($attempt, $clientId) {
             $locked = $this->lock($attempt);
             if ($locked->status === AttemptStatus::IN_PROGRESS && ! $locked->isPastGrace()) {
-                $this->assertStillEntitled($locked);
-                $locked->forceFill(['active_client_id' => $clientId, 'last_activity_at' => now()])->save();
+                $locked->recordActivity(now());
+                $locked->forceFill(['active_client_id' => $clientId])->save();
             }
 
             return $locked;
         });
+    }
+
+    /** `POST heartbeat`: counts the time since the last activity under the attempt lock (one UPDATE). IN_PROGRESS only. */
+    public function heartbeat(ExamAttempt $attempt): void
+    {
+        $outcome = DB::transaction(function () use ($attempt) {
+            $locked = $this->lock($attempt);
+            if ($locked->status === AttemptStatus::IN_PROGRESS) {
+                $locked->recordActivity(now());
+                $locked->save();
+            }
+
+            return $locked->status;
+        });
+        if ($outcome !== AttemptStatus::IN_PROGRESS) {
+            throw $this->closedProblem($outcome);
+        }
     }
 
     /** @throws ApiProblemException 409 attempt_taken_over when another client resumed the attempt */
@@ -55,24 +72,6 @@ class AttemptStateService
     {
         if ($clientId === null || $attempt->active_client_id !== $clientId) {
             throw ApiProblemException::conflict('attempt_taken_over', 'This attempt was continued in another window or device. Reload to continue here.');
-        }
-    }
-
-    /**
-     * A gate-only attempt (snapshot `entitlement.cost` 0, e.g. Practice, started on a paid gate and not on a trial) has no credit paid at start, so the gate is
-     * re-checked wherever the attempt keeps consuming resources (resume, audio grant): a lapsed user gets 403
-     * `entitlement_required`, as at start. Paid attempts (cost >= 1) were charged once and are not re-checked, and
-     * submit/result never call this, so a student can always finish and see the result of what they started.
-     *
-     * @throws ApiProblemException 403 entitlement_required
-     */
-    public function assertStillEntitled(ExamAttempt $attempt): void
-    {
-        if ((int) ($attempt->config_snapshot['entitlement']['cost'] ?? 0) >= 1 || $attempt->entitlement_usage_id !== null) {
-            return; // already charged (credit or trial attempt)
-        }
-        if (! $this->entitlements->canAccess($attempt->user, AttemptStartService::featureFor($attempt->mode, $attempt->version->set->skill), 0)) {
-            throw AttemptStartService::entitlementRequired();
         }
     }
 
@@ -166,6 +165,18 @@ class AttemptStateService
     }
 
     /**
+     * Closes a running attempt on the learner's request (restart): IN_PROGRESS -> ABANDONED, ungraded, no result, as
+     * the idle sweep does. Locks the attempt row; join the caller's transaction.
+     */
+    public function abandon(ExamAttempt $attempt): void
+    {
+        $locked = $this->lock($attempt);
+        if ($locked->status->canTransitionTo(AttemptStatus::ABANDONED)) {
+            $locked->forceFill(['status' => AttemptStatus::ABANDONED])->save();
+        }
+    }
+
+    /**
      * Ends the attempt: grades, appends the AUTO scoring record and sets the terminal status. MUST run inside a
      * transaction that holds the attempt row lock; the transition guard makes a second call impossible.
      */
@@ -176,17 +187,31 @@ class AttemptStateService
         }
         $score = $this->scoring->grade($locked);
         $now = now();
+        if ($to === AttemptStatus::SUBMITTED) {
+            $locked->recordActivity($now); // the final segment
+        }
+        $set = $locked->version->set;
 
-        ScoringRecord::create([
-            'exam_attempt_id' => $locked->id,
-            'skill' => $locked->version->set->skill,
-            'scope' => ScoringScope::SKILL,
-            'source' => ScoringSource::AUTO,
-            'status' => ScoringStatus::VERIFIED,
-            'raw_score' => $score['raw_score'],
-            'raw_max' => $score['raw_max'],
-            'evaluated_at' => $now,
-        ]);
+        // One SKILL record per skill of the version (a full mock has one per section skill, no OVERALL record yet),
+        // each with its own raw score and the practice band estimate (stored, so history never changes).
+        $perSkill = $score['skills'] ?? [];
+        if ($perSkill === [] && $set->skill !== null) {
+            $perSkill = [$set->skill->value => ['raw_score' => $score['raw_score'], 'raw_max' => $score['raw_max']]];
+        }
+        foreach ($perSkill as $skillValue => $totals) {
+            $skill = Skill::from($skillValue);
+            ScoringRecord::create([
+                'exam_attempt_id' => $locked->id,
+                'skill' => $skill,
+                'scope' => ScoringScope::SKILL,
+                'source' => ScoringSource::AUTO,
+                'status' => ScoringStatus::VERIFIED,
+                'raw_score' => $totals['raw_score'],
+                'raw_max' => $totals['raw_max'],
+                'band' => $this->bands->estimate($skill, $set->module, (float) $totals['raw_score'], $totals['raw_max']),
+                'evaluated_at' => $now,
+            ]);
+        }
         $locked->forceFill([
             'status' => $to,
             'result_status' => ResultStatus::COMPLETE,
@@ -209,11 +234,16 @@ class AttemptStateService
             : null;
     }
 
-    /** Review of an ended attempt according to its feedback snapshot; null when `feedback.mode` is `none`. */
+    /**
+     * Review of an ended attempt according to its feedback snapshot; null when `feedback.mode` is `none`, and null
+     * for an attempt that expired without ever counting against the monthly quota (below the 10% threshold,
+     * ADR-018): otherwise opening an exam and letting it expire would hand out the answer key without using quota.
+     * Submitted attempts always count, and attempts submitted before `counted_at` existed keep their review.
+     */
     public function review(ExamAttempt $attempt, Request $request): ?array
     {
         $feedback = (array) ($attempt->config_snapshot['feedback'] ?? []);
-        if (($feedback['mode'] ?? 'after_submit') === 'none') {
+        if (($attempt->status === AttemptStatus::EXPIRED && $attempt->counted_at === null) || ($feedback['mode'] ?? 'after_submit') === 'none') {
             return null;
         }
 

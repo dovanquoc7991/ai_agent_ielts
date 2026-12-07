@@ -16,8 +16,11 @@ use App\Models\Passage;
 use App\Models\QuestionGroup;
 use App\Models\User;
 use App\Support\AuditLogger;
+use App\Support\ImageSanitizer;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -137,6 +140,75 @@ class ExamAdminService
 
             return $row;
         });
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Thumbnails (ADR-018): non-sensitive cover art on the public disk under a random name, re-encoded by
+    // ImageSanitizer (PNG/JPEG only). Catalog metadata, so allowed in every status.
+    // ---------------------------------------------------------------------------------------------------------
+
+    public const THUMBNAIL_DIR = 'exam-thumbnails';
+
+    public const THUMBNAIL_MAX_KB = 2048;
+
+    /** Absolute public URL of a stored thumbnail (same scheme as LogoService::url). */
+    public static function thumbnailUrl(?string $path): ?string
+    {
+        return $path ? url('storage/'.ltrim($path, '/')) : null;
+    }
+
+    public function setThumbnail(ExamSet $set, UploadedFile $file, User $actor, ?Request $request = null): ExamSet
+    {
+        $clean = app(ImageSanitizer::class)->sanitize($file, 'thumbnail', self::THUMBNAIL_MAX_KB, 64, 4096);
+        $name = self::THUMBNAIL_DIR.'/'.$set->public_id.'-'.bin2hex(random_bytes(16)).'.'.$clean['ext'];
+        $disk = Storage::disk('public');
+        if (! $disk->put($name, $clean['data'], 'public')) {
+            throw new \RuntimeException('The exam thumbnail could not be stored.');
+        }
+
+        try {
+            [$row, $old] = DB::transaction(function () use ($set, $name, $actor, $request) {
+                $row = ExamSet::query()->lockForUpdate()->findOrFail($set->id);
+                $old = $row->thumbnail_path;
+                $row->forceFill(['thumbnail_path' => $name])->save();
+                AuditLogger::recordFor('exam_set.thumbnail_updated', $row, $actor, ['thumbnail_path' => $name], ['thumbnail_path' => $old], $request);
+
+                return [$row, $old];
+            });
+        } catch (\Throwable $e) {
+            $disk->delete($name); // the row never pointed at it
+
+            throw $e;
+        }
+        $this->deleteOwnThumbnail($row, $old, $name);
+
+        return $row;
+    }
+
+    public function removeThumbnail(ExamSet $set, User $actor, ?Request $request = null): ExamSet
+    {
+        [$row, $old] = DB::transaction(function () use ($set, $actor, $request) {
+            $row = ExamSet::query()->lockForUpdate()->findOrFail($set->id);
+            $old = $row->thumbnail_path;
+            if ($old !== null) {
+                $row->forceFill(['thumbnail_path' => null])->save();
+                AuditLogger::recordFor('exam_set.thumbnail_removed', $row, $actor, ['thumbnail_path' => null], ['thumbnail_path' => $old], $request);
+            }
+
+            return [$row, $old];
+        });
+        $this->deleteOwnThumbnail($row, $old, null);
+
+        return $row;
+    }
+
+    /** After commit: only a file this service wrote for THIS set (exam-thumbnails/{public_id}-{32 hex}.png|jpg) is deleted. */
+    private function deleteOwnThumbnail(ExamSet $set, ?string $path, ?string $keep): void
+    {
+        $pattern = '#^'.self::THUMBNAIL_DIR.'/'.preg_quote($set->public_id, '#').'-[a-f0-9]{32}\.(png|jpg)$#';
+        if ($path && $path !== $keep && preg_match($pattern, $path)) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------------

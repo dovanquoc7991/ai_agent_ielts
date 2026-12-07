@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { grantMedia, type MediaGrant, type StudentAttempt } from '../../api'
 import { Alert } from '../../components/ui/Alert'
+import { ConfirmDialog } from '../../components/ui/Modal'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { useT } from '../../i18n/i18nContext'
 import { useAuth } from '../auth/authContext'
+import { SKILL_KEY } from '../exams/labels'
 import { ExamExitDialog, ExamHelpDialog, ExpiredDialog, SubmissionConfirmationDialog, EndedScreen, TakenOverDialog } from './dialogs'
 import { ExamFooter } from './ExamFooter'
 import { ExamHeader } from './ExamHeader'
@@ -20,6 +22,7 @@ import { MediaGrantContext, type GrantMedia, type MediaGrants } from './mediaCon
 import type { PreviewMode } from './previewAdapter'
 import { ConnectionIndicator, SaveStatusIndicator } from './StatusIndicators'
 import { SubmissionSummary } from './SubmissionSummary'
+import { useAttemptHeartbeat } from './useAttemptHeartbeat'
 import { useExamSession } from './useExamSession'
 
 const LEAVE_FLUSH_MS = 3000
@@ -99,7 +102,9 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
   const grants = useMemo<MediaGrants>(() => preview?.grants ?? { audio: audioGrant, image: imageGrant }, [preview?.grants, audioGrant, imageGrant])
 
   const currentPartKey = model.parts[current?.partIndex ?? 0]?.key
-  const inQuestions = state.phase === 'in_progress'
+  // A full mock runs Listening then Reading: a Reading part has no recordings to report on or control.
+  const inReading = model.questions.find((q) => q.partIndex === (current?.partIndex ?? 0))?.group.skill === 'READING'
+  const inQuestions = state.phase === 'in_progress' && !inReading
   // The part whose recording is running (or paused), otherwise the one the candidate is in.
   const audioKey = Object.entries(audioStates).find(([, st]) => st === 'playing' || st === 'loading' || st === 'paused')?.[0] ?? currentPartKey
   const action = audioKey ? audioAction(audioStates[audioKey], flags.audio) : null
@@ -108,6 +113,15 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
   const active = state.phase === 'in_progress' || state.phase === 'reviewing' || state.phase === 'submitting'
   const timed = flags.timer.countdown && clock.deadline !== null
   const resultHref = attemptResultPath(attempt.id)
+  // Study time (active time only); never in the admin preview, and not while another window holds the attempt.
+  useAttemptHeartbeat(attempt.id, preview === undefined && (state.phase === 'in_progress' || state.phase === 'reviewing') && !state.takenOver)
+
+  // Section change that locks the section left behind (a full mock: Listening, then Reading).
+  const pending = session.pendingTarget
+  const fromSkill = model.parts[current?.partIndex ?? 0]?.sectionSkill
+  const toSkill = pending ? model.parts[pending.partIndex]?.sectionSkill : null
+  const fromName = fromSkill ? t(SKILL_KEY[fromSkill]) : ''
+  const toName = toSkill ? t(SKILL_KEY[toSkill]) : ''
 
   useEffect(() => {
     if (state.reconnected) announce('polite', t('exam.connection.restoredAnnounce'))
@@ -240,6 +254,15 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
           />
           <ExamExitDialog open={exitOpen} timed={timed} busy={leaving} onStay={() => setExitOpen(false)} onLeave={() => void leave()} />
           <ExamHelpDialog open={helpOpen} flags={flags} timed={timed} hasAudio={model.parts.some((p) => p.passage?.audio)} onClose={() => setHelpOpen(false)} />
+          <ConfirmDialog
+            open={pending !== null && active}
+            title={t('exam.section.confirmTitle', { next: toName })}
+            description={t('exam.section.confirmText', { current: fromName })}
+            confirmLabel={t('exam.section.confirm', { next: toName })}
+            cancelLabel={t('exam.section.stay', { current: fromName })}
+            onConfirm={session.confirmSection}
+            onCancel={session.cancelSection}
+          />
           <ExpiredDialog open={state.phase === 'expired'} resultHref={resultHref} />
           <TakenOverDialog open={state.takenOver && active} busy={claiming} failed={claimFailed} onContinue={() => void claim()} onLeave={() => navigate(EXAMS_PATH)} />
           </>

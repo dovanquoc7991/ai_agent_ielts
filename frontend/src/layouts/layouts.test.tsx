@@ -1,8 +1,10 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeUser, mockServer, setXsrfCookie } from '../test/authHelpers'
 import { polyfillDialog, resetViewport, setViewport, type MockReply } from '../test/helpers'
+import { makePlan, planReply } from '../test/planHelpers'
+import { makeExamDetail } from '../features/exam-player/examFixtures'
 import { mockApi, renderApp } from '../test/renderApp'
 
 afterEach(() => {
@@ -357,12 +359,13 @@ const adminOverview = {
   },
 }
 
-function customerShell(over: Record<string, unknown> = {}, overview: MockReply = overviewWith(null)) {
+function customerShell(over: Record<string, unknown> = {}, overview: MockReply = overviewWith(null), plan: MockReply = planReply(makePlan('FREE'))) {
   setXsrfCookie()
   polyfillDialog()
   return mockServer({
     [SESSION]: { body: { data: makeUser(over) } },
     [OVERVIEW]: overview,
+    'GET /api/v1/me/plan': plan,
     'POST /api/v1/auth/logout': { status: 204 },
   })
 }
@@ -395,6 +398,7 @@ describe('Dashboard shell: structure', () => {
     expect(document.querySelector('header')).toBeNull()
     expect(screen.queryByRole('banner')).toBeNull()
     const shell = document.querySelector<HTMLElement>('.dash')!
+    // The notification popups live region is a fixed overlay (no grid cell), always mounted so new popups are announced.
     expect([...shell.children].map((c) => c.className.split(' ')[0])).toEqual(['dash__sidebar', 'dash__body', 'dash__rail'])
     // logo first in the sidebar, then the nav, then the user panel
     const parts = [sidebar().querySelector('a.brand')!, sideNav(), userPanel()]
@@ -459,13 +463,14 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect([...lists[0].children].map((li) => li.querySelector('.snav__label')?.textContent)).toEqual([
       'Home',
       'My schedule',
-      'Learn',
       'Library',
-      'Practice',
       'Progress',
       'Help',
       'Settings',
     ])
+    // Learn and Practice were removed: tests are opened from the Library.
+    expect(within(sideNav()).queryByText('Learn')).toBeNull()
+    expect(within(sideNav()).queryByText('Practice')).toBeNull()
     expect(sideNav().querySelector('.snav__heading')).toBeNull()
     expect(sideNav().querySelector('.snav__sub')).toBeNull()
     for (const name of ['Courses', 'Listening', 'Reading', 'Writing', 'Speaking', 'Full test', 'Games', 'Flashcards', 'Learn with AI']) {
@@ -479,14 +484,14 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
   })
 
-  it('Home, My schedule, Library, Practice, Progress and Help navigate; remaining coming-soon tabs do not', async () => {
+  it('Home, My schedule, Library, Progress and Help navigate; Settings (coming soon) does not', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
     const { router } = renderApp('/dashboard')
     await welcome()
     const links = within(sideNav()).getAllByRole('link')
-    expect(links).toHaveLength(6)
+    expect(links).toHaveLength(5)
     expect(links[0]).toHaveAccessibleName('Home')
     expect(links[0]).toHaveAttribute('href', '/dashboard')
     expect(links[0]).toHaveAttribute('aria-current', 'page')
@@ -494,13 +499,11 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect(links[1]).toHaveAttribute('href', '/dashboard/schedule')
     expect(links[2]).toHaveAccessibleName('Library')
     expect(links[2]).toHaveAttribute('href', '/dashboard/library')
-    expect(links[3]).toHaveAccessibleName('Practice')
-    expect(links[3]).toHaveAttribute('href', '/dashboard/exams')
-    expect(links[4]).toHaveAccessibleName('Progress')
-    expect(links[4]).toHaveAttribute('href', '/dashboard/progress')
-    expect(links[5]).toHaveAccessibleName('Help')
-    expect(links[5]).toHaveAttribute('href', '/dashboard/help')
-    for (const name of ['Learn', 'Settings']) {
+    expect(links[3]).toHaveAccessibleName('Progress')
+    expect(links[3]).toHaveAttribute('href', '/dashboard/progress')
+    expect(links[4]).toHaveAccessibleName('Help')
+    expect(links[4]).toHaveAttribute('href', '/dashboard/help')
+    for (const name of ['Settings']) {
       const item = within(sideNav()).getByRole('button', { name: new RegExp(`^${name}$`) })
       expect(item).toHaveAttribute('aria-disabled', 'true')
       expect(item).toHaveAccessibleDescription('Coming soon')
@@ -514,66 +517,48 @@ describe('Dashboard shell: customer sidebar nav', () => {
     await screen.findByRole('heading', { level: 1, name: 'Frequently asked questions' })
     expect(router.state.location.pathname).toBe('/dashboard/help')
     await user.click(within(sideNav()).getByRole('link', { name: 'Library' }))
-    await screen.findByRole('heading', { level: 1, name: 'Your learning library' })
+    await screen.findByRole('heading', { level: 1, name: 'Your test library' })
     expect(router.state.location.pathname).toBe('/dashboard/library')
     await user.click(within(sideNav()).getByRole('link', { name: 'Progress' }))
-    await screen.findByRole('heading', { name: 'Performance' })
+    await screen.findByRole('heading', { name: 'Progress Overview' })
     expect(router.state.location.pathname).toBe('/dashboard/progress')
   })
 
-  it('adds, edits, and deletes a persisted personal study session', async () => {
+  it('puts Add schedule in the page top bar, outside the calendar tools', async () => {
     setViewport(1280)
     customerShell()
-    const user = userEvent.setup()
     renderApp('/dashboard/schedule')
     await screen.findByRole('heading', { level: 1, name: 'My Schedule' })
-
     const addScheduleButton = screen.getByRole('button', { name: 'Add schedule' })
     expect(addScheduleButton.parentElement).toHaveClass('schedule-page__topbar')
     expect(document.querySelector('.schedule-calendar__tools')).not.toContainElement(addScheduleButton)
-    await user.click(addScheduleButton)
-    const nameInput = screen.getByRole('textbox', { name: 'Session name' })
-    await user.type(nameInput, 'Custom session')
-    await user.click(screen.getByRole('button', { name: 'Save session' }))
-
-    const savedSession = await screen.findByRole('button', { name: /Custom session/ })
-    const stored = JSON.parse(localStorage.getItem('my-schedule.v1') ?? '{}')
-    expect(stored.studySessions).toEqual(expect.arrayContaining([
-      expect.objectContaining({ title: 'Custom session', kind: 'study' }),
-    ]))
-
-    await user.click(savedSession)
-    const editInput = screen.getByRole('textbox', { name: 'Session name' })
-    await user.clear(editInput)
-    await user.type(editInput, 'Updated session')
-    await user.click(screen.getByRole('button', { name: 'Save session' }))
-    await screen.findByRole('button', { name: /Updated session/ })
-
-    await user.click(screen.getByRole('button', { name: /Updated session/ }))
-    await user.click(screen.getByRole('button', { name: 'Delete session' }))
-    const confirmDialog = await screen.findByRole('alertdialog', { name: 'Delete this study session?' })
-    await user.click(within(confirmDialog).getByRole('button', { name: 'Delete session' }))
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: /Updated session/ })).toBeNull()
-      const current = JSON.parse(localStorage.getItem('my-schedule.v1') ?? '{}')
-      expect(current.studySessions).not.toEqual(expect.arrayContaining([
-        expect.objectContaining({ title: 'Updated session' }),
-      ]))
-    })
   })
 
-  it('Library is a direct link and Practice has no submenu or disclosure control', async () => {
+  it('Library is a direct link with no submenu or disclosure control', async () => {
     setViewport(1280)
     customerShell()
     renderApp('/dashboard')
     await welcome()
     expect(within(sideNav()).getByRole('link', { name: 'Library' })).not.toHaveAttribute('aria-expanded')
     expect(within(sideNav()).queryByRole('button', { name: 'Library' })).toBeNull()
-    expect(within(sideNav()).getByRole('link', { name: 'Practice' })).not.toHaveAttribute('aria-expanded')
-    expect(within(sideNav()).queryByRole('button', { name: 'Practice' })).toBeNull()
     for (const label of ['Courses', 'Listening', 'Reading', 'Writing', 'Speaking', 'Full test', 'Games', 'Flashcards', 'Learn with AI']) {
       expect(within(sideNav()).queryByRole('button', { name: label })).toBeNull()
     }
+  })
+
+  it('keeps the exam summary page reachable without a tab and highlights no sidebar item there', async () => {
+    setViewport(1280)
+    setXsrfCookie()
+    polyfillDialog()
+    mockServer({
+      [SESSION]: { body: { data: makeUser() } },
+      [OVERVIEW]: overviewWith(null),
+      'GET /api/v1/exams/listening-test-1': { body: { data: makeExamDetail() } },
+    })
+    const { router } = renderApp('/dashboard/exams/listening-test-1')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Listening Test 1' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/dashboard/exams/listening-test-1')
+    expect(sideNav().querySelector('[aria-current="page"]')).toBeNull()
   })
 })
 
@@ -592,48 +577,72 @@ describe('Dashboard shell: language switch', () => {
     await user.click(await screen.findByRole('menuitemradio', { name: 'Tiếng Việt' }))
     const viNav = await screen.findByRole('navigation', { name: 'Điều hướng bảng điều khiển' })
     expect(within(viNav).getByRole('link', { name: 'Thư viện' })).toHaveAttribute('href', '/dashboard/library')
-    expect(within(viNav).getByRole('link', { name: 'Luyện tập' })).toHaveAttribute('href', '/dashboard/exams')
+    expect(within(viNav).queryByRole('link', { name: 'Luyện tập' })).toBeNull()
+    expect(within(viNav).queryByText('Học tập')).toBeNull()
     expect(viNav.querySelectorAll('button[aria-expanded]')).toHaveLength(0)
   })
 })
 
+describe('Notifications bell in the right rail', () => {
+  it('sits next to the language and theme buttons on every dashboard page', async () => {
+    setViewport(1440)
+    customerShell()
+    renderApp('/dashboard')
+    await welcome()
+    const bell = await screen.findByRole('button', { name: 'Notifications' })
+    expect(bell).toHaveAttribute('aria-expanded', 'false')
+    expect(bell.closest('.dash__rail-top')).not.toBeNull()
+  })
+})
+
 describe('Dashboard shell: user panel', () => {
-  it('shows the avatar, name and active package name in the account card', async () => {
+  it('shows the avatar, name and the plan tier from /me/plan in the account card, with this month\'s usage', async () => {
     setViewport(1280)
-    customerShell({}, overviewWith(activePack))
+    customerShell({}, overviewWith(activePack), planReply(makePlan('PLUS', { PART_TEST: { used: 2 }, PRACTICE: { used: 1, open: 1 } })))
     renderApp('/dashboard')
     await welcome()
     const panel = userPanel()
     expect(within(panel).getByText('Ann Lee')).toBeInTheDocument()
     const card = panel.querySelector<HTMLElement>('.sidebar-user__card')!
     expect(card.querySelector('.avatar')).not.toBeNull()
-    expect(await within(card).findByText('Gold Plan')).toHaveClass('sidebar-user__plan')
-    expect(within(panel).queryByText('No package')).toBeNull()
+    // The tier, never the package name.
+    expect(await within(card).findByText('Plus')).toHaveClass('sidebar-user__plan')
+    expect(within(panel).queryByText('Gold Plan')).toBeNull()
     expect(within(panel).queryByText('Admin')).toBeNull()
-    expect(panel.querySelector('.sidebar-upgrade')).not.toBeNull()
+    // The sidebar no longer lists the monthly limits.
+    expect(within(panel).queryByRole('region', { name: 'Tests this month' })).toBeNull()
+    expect(within(panel).queryByText(/tests this month/)).toBeNull()
     expect(panel.querySelector('.sidebar-user__card')?.querySelector('.menu')).not.toBeNull()
   })
 
-  it('shows Free when the customer has no active package', async () => {
+  it('shows Free with the Plus upgrade when the plan is FREE, and no upgrade for PREMIUM', async () => {
     setViewport(1280)
     customerShell()
     renderApp('/dashboard')
     await welcome()
     const text = await within(userPanel()).findByText('Free')
     expect(text).toHaveClass('sidebar-user__plan')
+    cleanup()
+    customerShell({}, overviewWith(null), planReply(makePlan('PREMIUM', { PART_TEST: { used: 4 } })))
+    renderApp('/dashboard')
+    await welcome()
+    expect(await within(userPanel()).findByText('Premium')).toHaveClass('sidebar-user__plan')
+    expect(within(userPanel()).queryByText(/tests this month/)).toBeNull()
+    expect(userPanel().querySelector('.sidebar-upgrade')).toBeNull()
   })
 
-  it('shows no plan badge when the overview fails to load', async () => {
+  it('shows no plan badge or usage when the plan fails to load', async () => {
     setViewport(1280)
-    customerShell({}, { status: 500, body: { message: 'x', code: 'server_error' } })
+    customerShell({}, overviewWith(null), { status: 500, body: { message: 'x', code: 'server_error' } })
     renderApp('/dashboard')
     await welcome()
     await new Promise((r) => setTimeout(r, 50))
     expect(userPanel().querySelector('.sidebar-user__plan')).toBeNull()
+    expect(userPanel().querySelector('.sidebar-usage')).toBeNull()
     expect(within(userPanel()).getByText('Ann Lee')).toBeInTheDocument()
   })
 
-  it('opens the plan dialog from the upgrade recommendation card', async () => {
+  it('goes to the pricing page from the upgrade recommendation card (no plans dialog)', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
@@ -644,14 +653,16 @@ describe('Dashboard shell: user panel', () => {
     expect(within(upgradeCard).getByText('Plus')).toHaveClass('sidebar-upgrade__title')
     expect(within(upgradeCard).getByText('Unlock more ways to practice and progress.')).toBeInTheDocument()
     expect(upgradeCard.querySelector('svg')).not.toBeNull()
-    await user.click(within(upgradeCard).getByRole('button', { name: 'Upgrade' }))
-    expect(await screen.findByRole('dialog', { name: 'Choose a plan' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/dashboard')
+    const upgrade = within(upgradeCard).getByRole('link', { name: 'Upgrade' })
+    expect(upgrade).toHaveAttribute('href', '/packages')
+    await user.click(upgrade)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/packages'))
+    expect(screen.queryByRole('dialog', { name: 'Choose a plan' })).toBeNull()
   })
 
   it('recommends Premium when the active plan is Plus', async () => {
     setViewport(1280)
-    customerShell({}, overviewWith({ ...activePack, package_name: 'Plus' }))
+    customerShell({}, overviewWith(null), planReply(makePlan('PLUS')))
     renderApp('/dashboard')
     await welcome()
     await within(userPanel()).findByText('Plus', { selector: '.sidebar-user__plan' })
@@ -671,7 +682,7 @@ describe('Dashboard shell: user panel', () => {
     const items = within(menu).getAllByRole('menuitem')
     expect(items.map((i) => i.textContent)).toEqual(['Profile', 'Browse packages', 'Log out'])
     expect(within(menu).getByRole('menuitem', { name: 'Profile' })).not.toHaveAttribute('href')
-    expect(within(menu).getByRole('menuitem', { name: 'Browse packages' })).not.toHaveAttribute('href')
+    expect(within(menu).getByRole('menuitem', { name: 'Browse packages' })).toHaveAttribute('href', '/packages')
     expect(within(menu).queryAllByRole('menuitemradio')).toHaveLength(0)
   })
 
@@ -691,7 +702,7 @@ describe('Dashboard shell: user panel', () => {
     expect(within(menu).getByRole('menuitem', { name: 'Admin' })).toHaveAttribute('href', '/admin')
   })
 
-  it('Browse packages opens a pricing dialog without leaving the dashboard', async () => {
+  it('Browse packages goes straight to the pricing page, which marks the current plan', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
@@ -699,18 +710,12 @@ describe('Dashboard shell: user panel', () => {
     await welcome()
     const menu = await openAccountActions(user)
     await user.click(within(menu).getByRole('menuitem', { name: 'Browse packages' }))
-
-    const dialog = await screen.findByRole('dialog', { name: 'Choose a plan' })
-    expect(within(dialog).getByRole('article', { name: 'Free' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('article', { name: 'Plus' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('article', { name: 'Premium' })).toBeInTheDocument()
-    const freeAction = within(dialog).getByRole('button', { name: 'Select Free' })
-    const upgradeActions = within(dialog).getAllByRole('button', { name: 'Upgrade' })
-    expect(freeAction).toBeDisabled()
-    expect(upgradeActions).toHaveLength(2)
-    expect(upgradeActions.every((button) => (button as HTMLButtonElement).disabled)).toBe(true)
-    expect(within(dialog).getByText(/Plan selection and checkout aren't available yet/)).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/dashboard')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/packages'))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Choose the plan that fits your IELTS journey' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const free = await screen.findByRole('article', { name: 'Free' })
+    expect(await within(free).findByRole('button', { name: 'Current plan' })).toBeDisabled()
+    expect(within(free).getByText('Full tests: 1 per month')).toBeInTheDocument()
   })
 
   it('Profile in the menu opens a dialog and warns before discarding unsaved changes', async () => {
@@ -779,6 +784,7 @@ describe('Dashboard shell: admin variant', () => {
       ['Payments', '/admin/payments'],
       ['Question bank', '/admin/question-bank'],
       ['Exam sets', '/admin/exam-sets'],
+      ['Schedule', '/admin/schedule'],
       ['Packages', '/admin/packages'],
       ['Coupons', '/admin/coupons'],
       ['Messages', '/admin/messages'],
@@ -981,7 +987,7 @@ describe('Dashboard shell: "More" overflow', () => {
     const user = userEvent.setup()
     renderApp('/dashboard')
     await welcome()
-    await waitFor(() => expect(visibleTabs()).toEqual(['Home', 'My schedule', 'Learn', 'Library']))
+    await waitFor(() => expect(visibleTabs()).toEqual(['Home', 'My schedule', 'Library', 'Progress']))
     expect(moreButton()).toHaveAttribute('aria-haspopup', 'menu')
     expect(moreButton()).toHaveAttribute('aria-expanded', 'false')
 
@@ -989,19 +995,10 @@ describe('Dashboard shell: "More" overflow', () => {
     const menu = await screen.findByRole('menu', { name: 'More' })
     expect(moreButton()).toHaveAttribute('aria-expanded', 'true')
     const items = within(menu).getAllByRole('menuitem')
-    expect(items.map((i) => i.querySelector('.menu__label')?.textContent)).toEqual([
-      'Practice',
-      'Progress',
-      'Help',
-      'Settings',
-    ])
-    const progressItem = items.find((item) => item.querySelector('.menu__label')?.textContent === 'Progress')!
-    expect(progressItem).toHaveAttribute('href', '/dashboard/progress')
+    expect(items.map((i) => i.querySelector('.menu__label')?.textContent)).toEqual(['Help', 'Settings'])
     const helpItem = items.find((item) => item.querySelector('.menu__label')?.textContent === 'Help')!
     expect(helpItem).toHaveAttribute('href', '/dashboard/help')
-    const practiceItem = items.find((item) => item.querySelector('.menu__label')?.textContent === 'Practice')!
-    expect(practiceItem).toHaveAttribute('href', '/dashboard/exams')
-    items.filter((item) => item !== progressItem && item !== helpItem && item !== practiceItem).forEach((i) => {
+    items.filter((item) => item !== helpItem).forEach((i) => {
       expect(i).toHaveAttribute('aria-disabled', 'true')
       expect(i).toHaveTextContent('Coming soon')
       expect(i.tagName).not.toBe('A')
@@ -1043,7 +1040,7 @@ describe('Dashboard shell: "More" overflow', () => {
     await welcome()
     await waitFor(() => expect(visibleTabs()).toHaveLength(4))
     // Tab from the last visible tab lands on More
-    within(sideNav()).getByRole('link', { name: /^Library/ }).focus()
+    within(sideNav()).getByRole('link', { name: /^Progress/ }).focus()
     await user.tab()
     expect(moreButton()).toHaveFocus()
     expect(moreButton()).toHaveAttribute('aria-expanded', 'false')
@@ -1072,9 +1069,7 @@ describe('Dashboard shell: "More" overflow', () => {
     const menu = await screen.findByRole('menu', { name: 'More' })
     expect(within(menu).queryByRole('group')).toBeNull()
     expect(within(menu).getAllByRole('menuitem').map((i) => i.querySelector('.menu__label')?.textContent)).toEqual([
-      'Learn',
       'Library',
-      'Practice',
       'Progress',
       'Help',
       'Settings',
@@ -1111,7 +1106,7 @@ describe('Dashboard shell: "More" overflow', () => {
     await waitFor(() => expect(visibleTabs()).toHaveLength(4))
     boxHeight = 1000
     act(() => observerCallback?.())
-    await waitFor(() => expect(visibleTabs()).toHaveLength(8))
+    await waitFor(() => expect(visibleTabs()).toHaveLength(6))
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
   })
 })

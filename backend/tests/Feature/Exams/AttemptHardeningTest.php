@@ -3,6 +3,7 @@
 namespace Tests\Feature\Exams;
 
 use App\Enums\ExamMode;
+use App\Enums\PlanTier;
 use App\Enums\PublicationStatus;
 use App\Models\AttemptAnswer;
 use App\Models\EntitlementUsage;
@@ -36,23 +37,23 @@ class AttemptHardeningTest extends AttemptTestCase
 
     // ---- F1: entitlement lapse and idle cut-off ----------------------------------------------------------------
 
-    public function test_a_lapsed_user_cannot_grant_audio_resume_or_restart_a_gate_only_attempt_but_can_still_finish_it(): void
+    public function test_a_lapsed_user_can_still_resume_play_audio_and_finish_a_running_attempt(): void
     {
+        // ADR-018: starting is the only plan check; an unfinished attempt always continues.
         $this->makeExam(ExamMode::PRACTICE, slug: 'practice-lapse');
         $user = User::factory()->create();
-        $this->grant($user, ['practice']);
+        $this->grant($user, ['practice'], tier: PlanTier::PLUS);
         $id = $this->begin($user);
         $this->media($user, $id, $this->audio)->assertOk();
 
         $this->lapse($user);
 
-        $this->media($user, $id, $this->audio)->assertForbidden()->assertJsonPath('reason', 'entitlement_required')->assertJsonPath('links.packages', '/packages');
-        $this->actingAs($user)->postJson("/api/v1/attempts/$id/resume", ['client_id' => self::CLIENT_B])
-            ->assertForbidden()->assertJsonPath('reason', 'entitlement_required');
-        $this->assertSame(self::CLIENT_A, $this->attemptModel($id)->active_client_id, 'a refused resume claims nothing');
-        $this->startAttempt($user, key: 'second-start-1', client: self::CLIENT_B)->assertForbidden()->assertJsonPath('reason', 'entitlement_required');
+        $this->media($user, $id, $this->audio)->assertOk();
+        $this->actingAs($user)->postJson("/api/v1/attempts/$id/resume", ['client_id' => self::CLIENT_B])->assertOk();
+        $this->assertSame(self::CLIENT_B, $this->attemptModel($id)->active_client_id);
+        $this->startAttempt($user, key: 'second-start-1', client: self::CLIENT_A)->assertOk()->assertJsonPath('meta.resumed', true);
+        $this->media($user, $id, $this->audio, self::CLIENT_A)->assertOk();
 
-        // Read-only state, autosave and submit/result are not blocked: the student can finish and see the result.
         $this->actingAs($user)->getJson("/api/v1/attempts/$id")->assertOk();
         $this->putAnswers($user, $id, [$this->answer(1, 'nine')])->assertOk();
         $this->submitAttempt($user, $id, ['client_id' => self::CLIENT_A])->assertOk()->assertJsonPath('data.score.raw_score', 1);
@@ -129,9 +130,9 @@ class AttemptHardeningTest extends AttemptTestCase
         $this->assertSame('ABANDONED', $this->attemptModel($id)->status->value, 'the no-deadline one is now past 7 idle days');
     }
 
-    // ---- F3: republish must not cause a second charge ----------------------------------------------------------
+    // ---- F3: republish must not create a second attempt ---------------------------------------------------------
 
-    public function test_a_start_after_a_republish_resumes_the_old_version_attempt_with_one_charge(): void
+    public function test_a_start_after_a_republish_resumes_the_old_version_attempt(): void
     {
         $set = $this->makeExam(ExamMode::PART_TEST);
         $user = $this->student(3);
@@ -146,17 +147,16 @@ class AttemptHardeningTest extends AttemptTestCase
         $res = $this->startAttempt($user, key: 'republish-2', client: self::CLIENT_B)->assertOk();
         $res->assertJsonPath('data.id', $first)->assertJsonPath('meta.resumed', true)->assertJsonPath('data.exam.version', 1);
         $this->assertSame(1, ExamAttempt::count());
-        $this->assertSame(1, $this->used($user));
-        $this->assertSame(1, EntitlementUsage::count());
+        $this->assertSame(0, EntitlementUsage::count());
 
         // Catalog detail and list point at the running attempt although the current version moved on.
         $this->actingAs($user)->getJson("/api/v1/exams/{$set->slug}")->assertOk()->assertJsonPath('data.active_attempt_id', $first);
         $this->actingAs($user)->getJson('/api/v1/exams')->assertOk()->assertJsonPath('data.0.active_attempt_id', $first);
 
-        // Once it ended, the next start uses the current version and is charged again.
+        // Once it ended, the next start uses the current version and is a new attempt.
         $this->submitAttempt($user, $first, ['client_id' => self::CLIENT_B])->assertOk();
         $this->startAttempt($user, key: 'republish-3')->assertCreated()->assertJsonPath('data.exam.version', 2);
-        $this->assertSame(2, $this->used($user));
+        $this->assertSame(2, ExamAttempt::count());
     }
 
     // ---- F4: one poisoned attempt must not stop the sweep ------------------------------------------------------
@@ -202,22 +202,21 @@ class AttemptHardeningTest extends AttemptTestCase
         $this->assertSame(2, ScoringRecord::count());
     }
 
-    // ---- F5: gate-only start cap -------------------------------------------------------------------------------
+    // ---- F5: start cap (ADR-018: every start, whatever the mode) ----------------------------------------------
 
-    public function test_practice_starts_are_capped_per_user_per_rolling_window(): void
+    public function test_starts_of_every_mode_are_capped_per_user_per_rolling_window(): void
     {
-        config(['exam.attempt.practice_start_limit' => 2]);
+        config(['exam.attempt.start_limit' => 2]);
+        $this->makeExam(ExamMode::PART_TEST, slug: 'part-cap');
         $this->makeExam(ExamMode::PRACTICE, slug: 'practice-cap');
-        $user = User::factory()->create();
-        $this->grant($user, ['practice']);
-        $other = User::factory()->create();
-        $this->grant($other, ['practice']);
+        $user = $this->student();
+        $other = $this->student();
 
-        foreach (['cap-key-1', 'cap-key-2'] as $key) {
-            $id = $this->begin($user, $key);
-            $this->submitAttempt($user, $id, ['client_id' => self::CLIENT_A])->assertOk();
-        }
-        $res = $this->startAttempt($user, key: 'cap-key-3')->assertStatus(429);
+        $id = $this->startAttempt($user, 'part-cap', ExamMode::PART_TEST, key: 'cap-key-0')->assertCreated()->json('data.id'); // a Part Test counts too
+        $this->submitAttempt($user, $id, ['client_id' => self::CLIENT_A])->assertOk();
+        $id = $this->begin($user, 'cap-key-1');
+        $this->submitAttempt($user, $id, ['client_id' => self::CLIENT_A])->assertOk();
+        $res = $this->startAttempt($user, 'part-cap', ExamMode::PART_TEST, key: 'cap-key-2')->assertStatus(429);
         $res->assertJsonPath('code', 'rate_limited')->assertJsonPath('reason', 'practice_start_limit');
         $this->assertSame(2, ExamAttempt::where('user_id', $user->id)->count());
 
@@ -228,7 +227,7 @@ class AttemptHardeningTest extends AttemptTestCase
 
     public function test_resuming_or_replaying_is_not_a_new_start_and_is_not_capped(): void
     {
-        config(['exam.attempt.practice_start_limit' => 1]);
+        config(['exam.attempt.start_limit' => 1]);
         $this->makeExam(ExamMode::PRACTICE, slug: 'practice-cap-2');
         $user = User::factory()->create();
         $this->grant($user, ['practice']);

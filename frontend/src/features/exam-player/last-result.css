@@ -1,0 +1,16 @@
+/* Latest completed attempt of an exam: a small muted line with a check icon; long text wraps. */
+.last-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  overflow-wrap: anywhere;
+}
+.last-result svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--success);
+}

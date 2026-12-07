@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Enums\SocialProvider;
 use App\Enums\UserStatus;
 use App\Http\Requests\Api\V1\ProfileFieldRules;
+use App\Http\Requests\Api\V1\UpdateProfileRequest;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\Account\AvatarImageService;
@@ -205,7 +206,7 @@ class SocialSignInService
                 'remember_token' => Str::random(60),
                 'email_verified_at' => now(),
                 // The onboarding answers were given by whoever registered the email: the owner starts over (ADR-014).
-                ...array_fill_keys(ProfileFieldRules::FIELDS, null),
+                ...array_fill_keys([...ProfileFieldRules::FIELDS, ...UpdateProfileRequest::STUDY_GOALS], null),
                 'avatar_image_path' => null,
                 'onboarding_completed_at' => null,
             ])->save();

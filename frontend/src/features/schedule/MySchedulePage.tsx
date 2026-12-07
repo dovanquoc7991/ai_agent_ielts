@@ -1,33 +1,30 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import {
-  Bell,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  GraduationCap,
-  Plus,
-  TriangleAlert,
-} from 'lucide-react'
+import { CalendarDays, CalendarHeart, ChevronLeft, ChevronRight, Clock3, FileCheck2, GraduationCap, Plus, TriangleAlert } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { ConfirmDialog, Modal } from '../../components/ui/Modal'
 import { useToast } from '../../components/ui/toastContext'
 import { useT } from '../../i18n/i18nContext'
+import { QueryError } from '../../pages/QueryError'
+import { safeLink } from '../../router/safeLink'
 import { Seo } from '../../seo'
 import {
   addCalendarDays,
   calendarDateKey,
-  createSampleSchedule,
-  loadStudySessions,
+  clearLegacyStudySessions,
   parseCalendarDate,
-  saveStudySessions,
   startOfCalendarWeek,
+  toCalendarEvent,
+  toStudySession,
+  toStudySessionBody,
+  weekRange,
   type CalendarEvent,
-  type FixedScheduleEvent,
+  type CalendarKind,
+  type ServerCalendarEvent,
   type StudySession,
 } from './scheduleData'
+import { useScheduleItems, useStudySessionMutations, useStudySessions } from './useSchedule'
 import './schedule.css'
 
 const START_HOUR = 8
@@ -42,7 +39,10 @@ const DAY_KEYS = [
   'schedulePage.days.fri',
   'schedulePage.days.sat',
 ] as const
-const FILTERS = ['all', 'study', 'course', 'system'] as const
+const FILTERS = ['all', 'study', 'exam', 'course', 'event'] as const
+const KINDS: readonly CalendarKind[] = ['study', 'exam', 'course', 'event']
+const KIND_ICON = { study: CalendarDays, exam: FileCheck2, course: GraduationCap, event: CalendarHeart } as const
+const KIND_TONE = { exam: 'info', course: 'success', event: 'warning' } as const
 type ScheduleFilter = (typeof FILTERS)[number]
 
 interface SessionForm {
@@ -51,7 +51,6 @@ interface SessionForm {
   startTime: string
   endTime: string
   notes: string
-  reminder: boolean
 }
 
 const EMPTY_FORM = (date: string): SessionForm => ({
@@ -60,7 +59,6 @@ const EMPTY_FORM = (date: string): SessionForm => ({
   startTime: '09:00',
   endTime: '10:00',
   notes: '',
-  reminder: true,
 })
 
 function formatTime(value: string, locale: string) {
@@ -75,64 +73,40 @@ function eventTime(event: CalendarEvent, locale: string) {
   return `${formatTime(event.startTime, locale)} – ${formatTime(event.endTime, locale)}`
 }
 
-function getEventTitle(event: CalendarEvent, t: ReturnType<typeof useT>['t']) {
-  return event.kind === 'study' ? event.title : t(event.titleKey)
-}
-
 function isStudyEvent(event: CalendarEvent): event is StudySession {
   return event.kind === 'study'
-}
-
-function isFixedEvent(event: CalendarEvent): event is FixedScheduleEvent {
-  return event.kind !== 'study'
 }
 
 export default function MySchedulePage() {
   const { t, formatDate, locale } = useT()
   const toast = useToast()
-  const demo = useMemo(() => createSampleSchedule(), [])
-  const [loadedSchedule] = useState(loadStudySessions)
-  const [studySessions, setStudySessions] = useState(loadedSchedule.studySessions)
   const [weekStart, setWeekStart] = useState(() => startOfCalendarWeek(new Date()))
   const [filter, setFilter] = useState<ScheduleFilter>('all')
   const [sessionModalOpen, setSessionModalOpen] = useState(false)
-  const [detailEvent, setDetailEvent] = useState<FixedScheduleEvent | null>(null)
+  const [detailEvent, setDetailEvent] = useState<ServerCalendarEvent | null>(null)
   const [deleteEventId, setDeleteEventId] = useState<string | null>(null)
   const [editingEventId, setEditingEventId] = useState<string | null>(null)
   const [form, setForm] = useState<SessionForm>(() => EMPTY_FORM(calendarDateKey(new Date())))
   const [formError, setFormError] = useState('')
 
-  useEffect(() => {
-    if (loadedSchedule.error) {
-      toast.error(t(loadedSchedule.error === 'invalid' ? 'schedulePage.storage.invalid' : 'schedulePage.storage.unavailable'))
-    }
-  }, [loadedSchedule.error, t, toast])
+  // Sessions used to live in one browser key shared by every account; they are on the server now.
+  useEffect(() => clearLegacyStudySessions(), [])
 
-  const fixedEvents = demo.fixedEvents
-  const allEvents: CalendarEvent[] = [...studySessions, ...fixedEvents]
+  // Schedule items (exams, courses, events) and the learner's own sessions of the visible Monday-Sunday week.
+  const range = useMemo(() => weekRange(weekStart), [weekStart])
+  const query = useScheduleItems(range.from, range.to)
+  const sessionsQuery = useStudySessions(range.from, range.to)
+  const { save, remove } = useStudySessionMutations()
+  const serverEvents = useMemo(() => (query.data ?? []).map(toCalendarEvent), [query.data])
+  const studySessions = useMemo(() => (sessionsQuery.data ?? []).map(toStudySession), [sessionsQuery.data])
+  const allEvents: CalendarEvent[] = [...studySessions, ...serverEvents]
   const days = Array.from({ length: 7 }, (_, index) => addCalendarDays(weekStart, index))
   const weekEnd = days[6]
   const weekStartKey = calendarDateKey(weekStart)
   const weekEndKey = calendarDateKey(weekEnd)
-  const sessionsThisWeek = studySessions.filter(
-    (event) => event.date >= weekStartKey && event.date <= weekEndKey,
-  ).length
-  const coursesThisWeek = fixedEvents.filter(
-    (event) => event.kind === 'course' && event.date >= weekStartKey && event.date <= weekEndKey,
-  ).length
-  const systemEventsThisWeek = fixedEvents.filter(
-    (event) => event.kind === 'system' && event.date >= weekStartKey && event.date <= weekEndKey,
-  ).length
+  const inWeek = (event: CalendarEvent) => event.date >= weekStartKey && event.date <= weekEndKey
+  const countOf = (kind: CalendarKind) => allEvents.filter((event) => event.kind === kind && inWeek(event)).length
   const weekLabel = `${formatDate(weekStart, { month: 'short', day: 'numeric' })} – ${formatDate(weekEnd, { month: 'short', day: 'numeric', year: 'numeric' })}`
-
-  const persistSessions = (next: StudySession[]) => {
-    if (!saveStudySessions(next)) {
-      toast.error(t('schedulePage.storage.saveFailed'))
-      return false
-    }
-    setStudySessions(next)
-    return true
-  }
 
   const openNewSession = () => {
     setEditingEventId(null)
@@ -149,7 +123,6 @@ export default function MySchedulePage() {
       startTime: event.startTime,
       endTime: event.endTime,
       notes: event.notes,
-      reminder: event.reminder,
     })
     setFormError('')
     setSessionModalOpen(true)
@@ -161,33 +134,35 @@ export default function MySchedulePage() {
       setFormError(t('schedulePage.form.timeError'))
       return
     }
-    const nextSession: StudySession = {
-      id: editingEventId ?? `schedule-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      kind: 'study',
-      title: form.title.trim(),
-      date: form.date,
-      startTime: form.startTime,
-      endTime: form.endTime,
-      notes: form.notes.trim(),
-      reminder: form.reminder,
-    }
-    const next = editingEventId
-      ? studySessions.map((session) => (session.id === editingEventId ? nextSession : session))
-      : [...studySessions, nextSession]
-    if (!persistSessions(next)) return
-
-    setSessionModalOpen(false)
-    setEditingEventId(null)
-    toast.success(t(editingEventId ? 'schedulePage.toast.updated' : 'schedulePage.toast.added'))
+    const id = editingEventId
+    const body = toStudySessionBody(form)
+    // An edit sends empty notes too, so clearing them clears them on the server.
+    save.mutate(
+      { id, body: id ? { ...body, notes: body.notes ?? '' } : body },
+      {
+        onSuccess: () => {
+          setSessionModalOpen(false)
+          setEditingEventId(null)
+          toast.success(t(id ? 'schedulePage.toast.updated' : 'schedulePage.toast.added'))
+        },
+        onError: () => setFormError(t('schedulePage.form.saveFailed')),
+      },
+    )
   }
 
   const handleDeleteSession = () => {
     if (!deleteEventId) return
-    const next = studySessions.filter((session) => session.id !== deleteEventId)
-    if (!persistSessions(next)) return
-    setDeleteEventId(null)
-    setEditingEventId(null)
-    toast.success(t('schedulePage.toast.deleted'))
+    remove.mutate(deleteEventId, {
+      onSuccess: () => {
+        setDeleteEventId(null)
+        setEditingEventId(null)
+        toast.success(t('schedulePage.toast.deleted'))
+      },
+      onError: () => {
+        setDeleteEventId(null)
+        toast.error(t('schedulePage.form.deleteFailed'))
+      },
+    })
   }
 
   const updateForm = <K extends keyof SessionForm>(key: K, value: SessionForm[K]) => {
@@ -199,7 +174,7 @@ export default function MySchedulePage() {
     const key = calendarDateKey(date)
     return allEvents
       .filter((event) => {
-        if (event.date !== key || (isFixedEvent(event) && event.kind === 'system' && event.allDay)) return false
+        if (event.date !== key || (!isStudyEvent(event) && event.allDay)) return false
         return filter === 'all' || event.kind === filter
       })
       .sort((a, b) => a.startTime.localeCompare(b.startTime))
@@ -231,28 +206,25 @@ export default function MySchedulePage() {
       </div>
 
       <section className="schedule-summary" aria-label={t('schedulePage.summary.title')}>
-        <Card as="article" padding="md" className="schedule-summary-card schedule-summary-card--study">
-          <span className="schedule-summary-card__icon" aria-hidden="true"><CalendarDays size={19} /></span>
-          <span className="schedule-summary-card__copy">
-            <strong>{sessionsThisWeek}</strong>
-            <span>{t('schedulePage.summary.studySessions')}</span>
-          </span>
-        </Card>
-        <Card as="article" padding="md" className="schedule-summary-card schedule-summary-card--course">
-          <span className="schedule-summary-card__icon" aria-hidden="true"><GraduationCap size={19} /></span>
-          <span className="schedule-summary-card__copy">
-            <strong>{coursesThisWeek}</strong>
-            <span>{t('schedulePage.summary.courseSessions')}</span>
-          </span>
-        </Card>
-        <Card as="article" padding="md" className="schedule-summary-card schedule-summary-card--system">
-          <span className="schedule-summary-card__icon" aria-hidden="true"><TriangleAlert size={18} /></span>
-          <span className="schedule-summary-card__copy">
-            <strong>{systemEventsThisWeek}</strong>
-            <span>{t('schedulePage.summary.systemEvents')}</span>
-          </span>
-        </Card>
+        {KINDS.map((kind) => {
+          const Icon = KIND_ICON[kind]
+          return (
+            <Card as="article" padding="md" className={`schedule-summary-card schedule-summary-card--${kind}`} key={kind}>
+              <span className="schedule-summary-card__icon" aria-hidden="true">
+                <Icon size={19} />
+              </span>
+              <span className="schedule-summary-card__copy">
+                <strong>{countOf(kind)}</strong>
+                <span>{t(`schedulePage.summary.${kind}`)}</span>
+              </span>
+            </Card>
+          )
+        })}
       </section>
+      {query.isError && <QueryError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />}
+      {sessionsQuery.isError && (
+        <QueryError error={sessionsQuery.error} onRetry={() => void sessionsQuery.refetch()} retrying={sessionsQuery.isFetching} />
+      )}
 
       <Card
         as="section"
@@ -293,7 +265,11 @@ export default function MySchedulePage() {
             >
               {t('schedulePage.calendar.today')}
             </Button>
-            <Badge tone="neutral" size="sm">{t('schedulePage.sampleData')}</Badge>
+            {(query.isFetching || sessionsQuery.isFetching) && (
+              <span className="schedule-calendar__loading" role="status">
+                {t('common.loading')}
+              </span>
+            )}
           </div>
           <div className="schedule-calendar__tools">
             <span className="schedule-calendar__view">
@@ -329,25 +305,22 @@ export default function MySchedulePage() {
             <div className="schedule-all-day">
               <span className="schedule-all-day__label">{t('schedulePage.calendar.allDay')}</span>
               {days.map((date) => {
-                const event = fixedEvents.find(
-                  (item) =>
-                    item.kind === 'system' &&
-                    item.allDay &&
-                    item.date === calendarDateKey(date) &&
-                    (filter === 'all' || filter === 'system'),
+                const dayEvents = serverEvents.filter(
+                  (item) => item.allDay && item.date === calendarDateKey(date) && (filter === 'all' || filter === item.kind),
                 )
                 return (
                   <div className="schedule-all-day__cell" key={calendarDateKey(date)}>
-                    {event && (
+                    {dayEvents.map((event) => (
                       <button
                         type="button"
-                        className="schedule-system-chip"
+                        className={`schedule-allday-chip schedule-allday-chip--${event.kind}`}
                         onClick={() => setDetailEvent(event)}
-                        title={t(event.titleKey)}
+                        title={event.title}
+                        key={event.id}
                       >
-                        {t(event.titleKey)}
+                        {event.title}
                       </button>
-                    )}
+                    ))}
                   </div>
                 )
               })}
@@ -385,10 +358,10 @@ export default function MySchedulePage() {
                         className={`schedule-event schedule-event--${event.kind}`}
                         style={{ top, height }}
                         key={event.id}
-                        aria-label={`${getEventTitle(event, t)}, ${eventTime(event, locale)}`}
+                        aria-label={`${event.title}, ${eventTime(event, locale)}`}
                         onClick={() => handleEventClick(event)}
                       >
-                        <strong>{getEventTitle(event, t)}</strong>
+                        <strong>{event.title}</strong>
                         <span>{formatTime(event.startTime, locale)}</span>
                       </button>
                     )
@@ -401,11 +374,14 @@ export default function MySchedulePage() {
 
         <div className="schedule-calendar__footer">
           <div className="schedule-legend">
-            <span><i className="schedule-legend__study" />{t('schedulePage.calendar.filters.study')}</span>
-            <span><i className="schedule-legend__course" />{t('schedulePage.calendar.filters.course')}</span>
-            <span><i className="schedule-legend__system" />{t('schedulePage.calendar.filters.system')}</span>
+            {KINDS.map((kind) => (
+              <span key={kind}>
+                <i className={`schedule-legend__${kind}`} />
+                {t(`schedulePage.calendar.filters.${kind}`)}
+              </span>
+            ))}
           </div>
-          <span>{t('schedulePage.calendar.editHint')}</span>
+          <span>{query.isSuccess && sessionsQuery.isSuccess && serverEvents.length === 0 && studySessions.length === 0 ? t('schedulePage.calendar.empty') : t('schedulePage.calendar.editHint')}</span>
         </div>
       </Card>
 
@@ -467,15 +443,6 @@ export default function MySchedulePage() {
               />
             </label>
           </div>
-          <label className="schedule-reminder">
-            <input
-              type="checkbox"
-              checked={form.reminder}
-              onChange={(event) => updateForm('reminder', event.target.checked)}
-            />
-            <Bell size={15} aria-hidden="true" />
-            <span>{t('schedulePage.form.reminder')}</span>
-          </label>
           {formError && <p className="schedule-form__error" role="alert">{formError}</p>}
           <div className="schedule-form__actions">
             {editingEventId && (
@@ -496,7 +463,7 @@ export default function MySchedulePage() {
             <Button type="button" variant="secondary" size="sm" onClick={() => setSessionModalOpen(false)}>
               {t('schedulePage.form.cancel')}
             </Button>
-            <Button type="submit" variant="accent" size="sm">
+            <Button type="submit" variant="accent" size="sm" loading={save.isPending}>
               {t('schedulePage.form.save')}
             </Button>
           </div>
@@ -510,6 +477,7 @@ export default function MySchedulePage() {
         confirmLabel={t('schedulePage.form.confirmDelete')}
         cancelLabel={t('schedulePage.form.cancel')}
         destructive
+        loading={remove.isPending}
         onConfirm={handleDeleteSession}
         onCancel={() => setDeleteEventId(null)}
       />
@@ -517,22 +485,27 @@ export default function MySchedulePage() {
       <Modal
         open={detailEvent !== null}
         onClose={() => setDetailEvent(null)}
-        title={detailEvent ? t(detailEvent.titleKey) : ''}
+        title={detailEvent ? detailEvent.title : ''}
         size="sm"
         className="schedule-detail-modal"
       >
         {detailEvent && (
           <div className="schedule-event-detail">
-            <Badge tone={detailEvent.kind === 'course' ? 'success' : 'warning'}>
-              {t(detailEvent.kind === 'course' ? 'schedulePage.eventTypes.course' : 'schedulePage.eventTypes.system')}
-            </Badge>
+            <Badge tone={KIND_TONE[detailEvent.kind]}>{t(`schedulePage.eventTypes.${detailEvent.kind}`)}</Badge>
             <p>
               <Clock3 size={15} aria-hidden="true" />
-              {formatEventDate(detailEvent.date)}
-              {' · '}
-              {eventTime(detailEvent, locale)}
+              {detailEvent.allDay
+                ? `${formatEventDate(detailEvent.date)} · ${t('schedulePage.calendar.allDay')}`
+                : `${formatDate(detailEvent.startsAt, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${
+                    detailEvent.endsAt ? ` – ${formatDate(detailEvent.endsAt, { hour: 'numeric', minute: '2-digit' })}` : ''
+                  }`}
             </p>
-            <p>{t(detailEvent.descriptionKey)}</p>
+            {detailEvent.description && <p>{detailEvent.description}</p>}
+            {safeLink(detailEvent.link) && (
+              <Button to={safeLink(detailEvent.link) ?? undefined} size="sm" onClick={() => setDetailEvent(null)}>
+                {t(detailEvent.kind === 'exam' ? 'schedulePage.detail.openExam' : 'schedulePage.detail.open')}
+              </Button>
+            )}
           </div>
         )}
       </Modal>

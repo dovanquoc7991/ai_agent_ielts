@@ -7,6 +7,8 @@ export interface Money {
 }
 
 export type PackageType = 'TEST_QUANTITY' | 'MONTHLY' | 'YEARLY' | 'HYBRID'
+/** Plan tier a subscription package grants (ADR-018); null on legacy credit packages. */
+export type PackageTier = 'PLUS' | 'PREMIUM'
 export type ValidityUnit = 'DAY' | 'MONTH' | 'YEAR'
 export type PackageSort = 'display_order' | 'price_asc' | 'price_desc' | 'popularity' | 'newest'
 
@@ -22,6 +24,7 @@ export interface ApiPackage {
   name: string
   short_description: string
   type: PackageType
+  tier?: PackageTier | null
   price: Money
   original_price: Money | null
   discount_percent: number | null

@@ -1,4 +1,5 @@
 import { api, buildUrl } from './client'
+import type { MyPlan } from './plan'
 import type { Money, Paginated, ValidityUnit } from './types'
 
 /** Types and calls for the Sprint 3 auth and account endpoints (docs/api-contract.md). */
@@ -76,6 +77,10 @@ export interface LearningGoals {
   exam_date: string | null
   study_purpose: StudyPurpose | null
   current_level: CurrentLevel | null
+  /** Study time goals in minutes; null = never set (the app uses its defaults). Absent in older responses. */
+  daily_study_minutes?: number | null
+  weekly_study_minutes?: number | null
+  monthly_study_minutes?: number | null
 }
 
 /** Body of POST /me/onboarding; the same keys are optional on PATCH /me. */
@@ -126,10 +131,16 @@ export interface VerifyEmailParams {
   signature: string
 }
 
-export interface ProfilePayload extends Partial<Omit<OnboardingPayload, 'name'>> {
+export interface ProfilePayload extends Partial<Omit<OnboardingPayload, 'name' | 'target_band'>> {
   name?: string
   phone?: string | null
   locale?: string | null
+  /** 4.0-9.0 in 0.5 steps; null clears it (study goals dialog). */
+  target_band?: number | null
+  /** Study time goals in minutes (daily 5-720, weekly 5-5040, monthly 5-21600; weekly >= daily, monthly >= weekly). */
+  daily_study_minutes?: number | null
+  weekly_study_minutes?: number | null
+  monthly_study_minutes?: number | null
 }
 
 export interface ChangePasswordPayload {
@@ -249,6 +260,8 @@ export interface AccountOverview {
   nearest_expiry: string | null
   total_orders: number
   recent_transactions: Payment[]
+  /** The learner's plan and monthly quotas (ADR-018); absent in older responses. */
+  plan?: MyPlan
 }
 
 export interface PageParams {

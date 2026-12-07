@@ -4,6 +4,7 @@ namespace Tests\Feature\Exams;
 
 use App\Enums\ExamMode;
 use App\Enums\Module;
+use App\Enums\PlanTier;
 use App\Enums\PublicationStatus;
 use App\Enums\QuestionType;
 use App\Enums\ScoringMode;
@@ -147,10 +148,10 @@ abstract class AttemptTestCase extends AuthTestCase
     // ---------------------------------------------------------------------------------------------------------
 
     /** @param list<string> $features empty = covers everything (no feature rows) */
-    protected function grant(User $user, array $features = [], ?int $tests = 5, bool $unlimited = false): UserEntitlement
+    protected function grant(User $user, array $features = [], ?int $tests = 5, bool $unlimited = false, ?PlanTier $tier = null): UserEntitlement
     {
         $e = UserEntitlement::factory()->create([
-            'user_id' => $user->id, 'tests_total' => $unlimited ? null : $tests, 'is_unlimited_tests' => $unlimited,
+            'user_id' => $user->id, 'tests_total' => $unlimited ? null : $tests, 'is_unlimited_tests' => $unlimited, 'tier' => $tier,
         ]);
         foreach ($features as $f) {
             EntitlementFeature::query()->create(['user_entitlement_id' => $e->id, 'feature_key' => $f]);
@@ -212,11 +213,11 @@ abstract class AttemptTestCase extends AuthTestCase
         return ExamAttempt::query()->where('public_id', $publicId)->firstOrFail();
     }
 
-    /** A student with an entitlement covering everything. */
+    /** A student on the PREMIUM plan (unlimited monthly quotas, ADR-018), so quota never interferes. */
     protected function student(int $tests = 5): User
     {
         $user = User::factory()->create();
-        $this->grant($user, [], $tests);
+        $this->grant($user, [], $tests, tier: PlanTier::PREMIUM);
 
         return $user;
     }

@@ -313,11 +313,6 @@ export function Header() {
                     </NavLink>
                   </li>
                   <li>
-                    <NavLink to="/dashboard/orders" className="mmenu__link" onClick={closeMenu}>
-                      {t('nav.orders')}
-                    </NavLink>
-                  </li>
-                  <li>
                     <NavLink to="/dashboard/profile" className="mmenu__link" onClick={closeMenu}>
                       {t('nav.profile')}
                     </NavLink>

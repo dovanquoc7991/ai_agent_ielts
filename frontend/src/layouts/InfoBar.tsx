@@ -7,7 +7,7 @@ const EXTERNAL = /^(https?:)?\/\//i
 
 /**
  * Full-width promotion strip above the public header (not sticky: it scrolls away). Shows the text
- * (and optional coupon code) from src/config/banner.ts centred on the brand gradient; with an href the
+ * from src/config/banner.ts centred on the brand gradient; with an href the
  * whole strip is a link. Renders nothing when the config is null. A periodic decorative shine sweeps
  * across it (CSS only, off under reduced motion).
  */
@@ -17,12 +17,6 @@ export function InfoBar() {
   const content = (
     <span className="infobar__content">
       <span className="infobar__text">{BANNER.text[locale]}</span>
-      {BANNER.code && (
-        <>
-          {' '}
-          <span className="infobar__code">{BANNER.code}</span>
-        </>
-      )}
     </span>
   )
   return (

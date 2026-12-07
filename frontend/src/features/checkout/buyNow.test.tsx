@@ -292,7 +292,7 @@ describe('no cart UI anywhere', () => {
     await screen.findByRole('link', { name: 'Sign In' })
     // The overview page has no package cards; the pricing page has no checkout while subscriptions are unavailable.
     if (path === '/') await screen.findByRole('heading', { name: '4 steps to master IELTS with us' })
-    else if (path === '/packages') await screen.findByRole('heading', { name: 'The right plan for your IELTS journey' })
+    else if (path === '/packages') await screen.findByRole('heading', { name: 'Choose the plan that fits your IELTS journey' })
     else await screen.findAllByRole('button', { name: 'Buy now' })
     expectNoCartUi()
   })
@@ -306,7 +306,7 @@ describe('no cart UI anywhere', () => {
     })
     renderApp(path)
     if (path === '/checkout') await placeOrder()
-    else if (path === '/packages') await screen.findByRole('heading', { name: 'The right plan for your IELTS journey' })
+    else if (path === '/packages') await screen.findByRole('heading', { name: 'Choose the plan that fits your IELTS journey' })
     else await screen.findAllByRole('button', { name: 'Buy now' })
     expectNoCartUi()
   })

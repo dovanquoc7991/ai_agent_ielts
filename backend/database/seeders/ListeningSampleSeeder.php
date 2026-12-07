@@ -2,14 +2,10 @@
 
 namespace Database\Seeders;
 
-use App\Enums\EntitlementSource;
-use App\Enums\EntitlementStatus;
 use App\Enums\MediaKind;
 use App\Enums\Role;
 use App\Models\ExamSet;
 use App\Models\User;
-use App\Models\UserEntitlement;
-use App\Services\Entitlements\EntitlementService;
 use App\Services\Exams\ExamAdminService;
 use App\Services\Exams\ExamPublishService;
 use App\Services\QuestionBank\MediaAssetService;
@@ -19,10 +15,10 @@ use Illuminate\Http\UploadedFile;
 
 /**
  * Local-only sample: one published Listening Practice exam (3 parts, 28 questions, original content that exercises
- * every Listening layout of the player) plus the free trial (3 attempts per skill) for every CUSTOMER
- * without one, so the player can be checked end to end. The audio is a SILENT placeholder MP3 (no encoder or
+ * every Listening layout of the player), so the player can be checked end to end (every learner is on at least the FREE
+ * plan, ADR-018). The audio is a SILENT placeholder MP3 (no encoder or
  * recording is available); replace it in the admin UI. The map is drawn with GD.
- * Idempotent: the exam is built once (version 3 of the sample set, by slug), the trial once per customer.
+ * Idempotent: the exam is built once (version 3 of the sample set, by slug).
  */
 class ListeningSampleSeeder extends Seeder
 {
@@ -30,7 +26,7 @@ class ListeningSampleSeeder extends Seeder
 
     private const SOURCE = 'Authored by the project team (sample content)';
 
-    public function run(ExamAdminService $exams, ExamPublishService $publisher, QuestionBankService $bank, MediaAssetService $media, EntitlementService $entitlements): void
+    public function run(ExamAdminService $exams, ExamPublishService $publisher, QuestionBankService $bank, MediaAssetService $media): void
     {
         if (! app()->environment(['local', 'testing'])) {
             return;
@@ -46,7 +42,6 @@ class ListeningSampleSeeder extends Seeder
         if ($set === null || (int) $set->currentVersion?->version < 3) {
             $this->buildExam($exams, $publisher, $bank, $media, $admin, $set);
         }
-        $this->grantTrials($entitlements);
     }
 
     private function buildExam(ExamAdminService $exams, ExamPublishService $publisher, QuestionBankService $bank, MediaAssetService $media, User $admin, ?ExamSet $set): void
@@ -178,20 +173,6 @@ class ListeningSampleSeeder extends Seeder
         }
         $exams->updateVersion($set, $version, $body, $admin);
         $publisher->publish($set, $version->fresh(), $admin);
-    }
-
-    /**
-     * Free trial for every customer (3 attempts per skill, EntitlementService::grantTrials). The seeder used to give a
-     * 30-day PROMO `practice` entitlement that made Practice unlimited: those old local rows (PROMO, metadata.trial,
-     * feature `practice`) are revoked here. Never touches a purchase.
-     */
-    private function grantTrials(EntitlementService $entitlements): void
-    {
-        UserEntitlement::query()->where('source', EntitlementSource::PROMO->value)->where('status', EntitlementStatus::ACTIVE->value)
-            ->where('metadata->trial', true)->whereHas('features', fn ($f) => $f->where('feature_key', 'practice'))
-            ->update(['status' => EntitlementStatus::REVOKED->value, 'revoked_at' => now(), 'revoke_reason' => 'Replaced by the per-skill free trial']);
-
-        User::query()->where('role', Role::CUSTOMER->value)->each(fn (User $user) => $entitlements->grantTrials($user));
     }
 
     /** ~90 s of valid MPEG-1 Layer III frames with empty audio data (decodes as silence). */

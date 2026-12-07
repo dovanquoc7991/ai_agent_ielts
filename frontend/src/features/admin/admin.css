@@ -42,3 +42,21 @@
 .adm-unread { font-weight: 700; }
 .adm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--info); margin-right: var(--space-2); }
 .adm-code { font-family: var(--font-mono); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+
+/* Admin schedule form (ADR-019): type switcher, audience chip, notification chips, sessions. */
+.adm-sched__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.adm-sched__types { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg-subtle); }
+.adm-sched__type { min-height: 34px; padding: 0 var(--space-4); border: 0; border-radius: var(--r-full); color: var(--text-muted); background: transparent; font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.adm-sched__type[aria-pressed='true'] { color: var(--on-accent); background: var(--accent); }
+.adm-sched__type:disabled { cursor: not-allowed; opacity: 0.5; }
+.adm-sched__type:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.adm-sched__audience { display: inline-flex; align-items: center; gap: var(--space-1); padding: 4px var(--space-3); border-radius: var(--r-full); color: var(--accent-text); background: var(--accent-soft); font-size: var(--fs-xs); font-weight: 600; }
+.adm-sched__label { margin: 0 0 var(--space-2); font-weight: 600; font-size: var(--fs-sm); }
+.adm-sched__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.adm-sched__chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: 4px var(--space-3); border: 1px solid var(--border); border-radius: var(--r-full); color: var(--text-muted); background: var(--surface); font-size: var(--fs-xs); }
+.adm-sched__sessions { display: grid; gap: var(--space-3); }
+.adm-sched__sessions-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.adm-sched__sessions-head h3 { margin: 0; font-size: var(--fs-h4); }
+.adm-sched__session-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.adm-sched__session { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); }
+@media (max-width: 760px) { .adm-sched__session { grid-template-columns: 1fr; } }

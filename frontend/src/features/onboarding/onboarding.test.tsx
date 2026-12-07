@@ -179,6 +179,10 @@ describe('Onboarding gate', () => {
         status: 403,
         body: { message: 'Complete your profile to continue.', code: 'onboarding_required' },
       },
+      'GET /api/v1/me/plan': {
+        status: 403,
+        body: { message: 'Complete your profile to continue.', code: 'onboarding_required' },
+      },
     })
     renderApp('/dashboard')
     const dialog = await screen.findByRole('dialog', { name: 'What should we call you?' })

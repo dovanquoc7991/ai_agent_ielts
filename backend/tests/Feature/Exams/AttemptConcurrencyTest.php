@@ -64,13 +64,14 @@ class AttemptConcurrencyTest extends AttemptTestCase
         }
     }
 
-    public function test_a_second_start_waits_on_the_user_lock_and_after_the_first_commits_resumes_without_a_second_charge(): void
+    public function test_a_second_start_waits_on_the_user_lock_and_after_the_first_commits_resumes_without_a_second_attempt(): void
     {
         $this->makeExam(ExamMode::PART_TEST);
         $user = User::factory()->create();
-        $this->grant($user, ['listening'], 1); // exactly one credit: a double charge would be visible as a denial or tests_used 2
+        // FREE plan with exactly one Part Test a month: a second attempt would be visible as a quota denial or 2 rows.
+        config(['exam.plan_quotas.FREE.PART_TEST' => 1]);
 
-        // B: a start in flight (user row locked, attempt inserted, one credit consumed) that has not committed yet.
+        // B: a start in flight (user row locked, attempt inserted) that has not committed yet.
         DB::connection(self::SECOND)->beginTransaction();
         $this->onSecond(function () use ($user) {
             $set = ExamSet::query()->with('currentVersion')->firstOrFail();
@@ -88,12 +89,11 @@ class AttemptConcurrencyTest extends AttemptTestCase
 
         DB::connection(self::SECOND)->commit();
 
-        // After B committed, A sees B's attempt: resumed, no new attempt, no second charge.
+        // After B committed, A sees B's attempt: resumed, no new attempt, nothing charged.
         $res = $this->startAttempt($user, key: 'start-key-aaaa', client: self::CLIENT_A)->assertOk();
         $res->assertJsonPath('meta.resumed', true);
         $this->assertSame(1, ExamAttempt::count());
-        $this->assertSame(1, EntitlementUsage::count());
-        $this->assertSame(1, $this->used($user));
+        $this->assertSame(0, EntitlementUsage::count());
         $this->assertSame(self::CLIENT_A, ExamAttempt::firstOrFail()->active_client_id);
     }
 

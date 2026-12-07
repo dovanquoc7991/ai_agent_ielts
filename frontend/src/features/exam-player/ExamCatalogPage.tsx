@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { FileCheck2, History, Lock } from 'lucide-react'
-import type { StudentExam, StudentExamKind } from '../../api'
+import { Link } from 'react-router'
+import { isQuotaLocked, QUOTA_KINDS, type StudentExam, type StudentExamKind } from '../../api'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -12,9 +13,10 @@ import { QueryError } from '../../pages/QueryError'
 import { Seo } from '../../seo'
 import { FilterBar, useListParams } from '../account/FilterBar'
 import { MODE_KEY, MODULE_KEY } from '../exams/labels'
+import { useMyPlan } from '../plan/usePlan'
+import { PRICING_PATH } from '../pricing/plans'
 import { useStudentExams } from './hooks'
 import { READING_ENABLED } from './logic/release'
-import { trialOf } from './logic/trial'
 import './exam-student.css'
 import '../../pages/pages.css'
 import '../account/account.css'
@@ -22,26 +24,43 @@ import '../account/account.css'
 const PER_PAGE = 12
 const KINDS: StudentExamKind[] = ['PRACTICE', 'PART_TEST']
 const SKILL_TABS = 'exam-skill'
-const SKILLS = ['LISTENING', 'READING'] as const
-type CatalogSkill = (typeof SKILLS)[number]
-const parseSkill = (v: string): CatalogSkill => (v === 'READING' ? 'READING' : 'LISTENING')
+/** One tab per served skill, plus full mocks (Listening and Reading together, no single skill). */
+const SKILLS = ['LISTENING', 'READING', 'FULL_MOCK'] as const
+type CatalogTab = (typeof SKILLS)[number]
+const parseSkill = (v: string): CatalogTab => (v === 'READING' || v === 'FULL_MOCK' ? v : 'LISTENING')
 const parseKind = (v: string): StudentExamKind | '' => (KINDS as string[]).includes(v) ? (v as StudentExamKind) : ''
+
+/** "3 part tests left this month" per kind, from the learner's plan. */
+function QuotaSummary() {
+  const { t } = useT()
+  const plan = useMyPlan().data
+  if (!plan) return null
+  return (
+    <ul className="xs-quota" aria-label={t('plan.usageTitle')}>
+      {QUOTA_KINDS.map((kind) => {
+        const q = plan.quotas[kind]
+        if (!q) return null
+        return <li key={kind}>{q.remaining === null ? t(`plan.unlimited.${kind}`) : t(`plan.remaining.${kind}`, { count: q.remaining })}</li>
+      })}
+    </ul>
+  )
+}
 
 function ExamCard({ exam }: { exam: StudentExam }) {
   const { t } = useT()
-  const blocked = exam.access !== null && !exam.access.allowed
-  const trial = trialOf(exam.access)
+  // Out of this month's starts: an attempt already running can always be continued.
+  const blocked = isQuotaLocked(exam.access) && !exam.active_attempt_id
   const headingId = `exam-${exam.id}`
   return (
     <Card as="article" aria-labelledby={headingId} padding="lg" className="xs-card">
       <div className="xs-card__badges">
         <Badge tone={exam.kind === 'PART_TEST' ? 'accent' : 'info'}>{t(MODE_KEY[exam.kind])}</Badge>
         <Badge variant="outline">{t(MODULE_KEY[exam.module])}</Badge>
+        {exam.is_new && <Badge tone="success">{t('library.new')}</Badge>}
         {exam.active_attempt_id && <Badge tone="warning">{t('exam.catalog.inProgress')}</Badge>}
-        {trial.via === 'TRIAL' && <Badge tone="success">{trial.remaining !== null && trial.total !== null ? t('exam.trial.badge', { left: trial.remaining, total: trial.total }) : t('exam.trial.badgeShort')}</Badge>}
         {blocked && (
           <Badge tone="neutral" icon={<Lock size={12} aria-hidden="true" />}>
-            {t('exam.catalog.packageRequired')}
+            {t('plan.exceeded.badge')}
           </Badge>
         )}
       </div>
@@ -51,26 +70,39 @@ function ExamCard({ exam }: { exam: StudentExam }) {
       <p className="xs-card__meta">
         <FileCheck2 size={14} aria-hidden="true" /> {t('exam.catalog.questions', { count: exam.question_count })}
       </p>
-      <Button to={`/dashboard/exams/${encodeURIComponent(exam.slug)}`} variant={exam.active_attempt_id ? 'primary' : 'secondary'} aria-describedby={headingId}>
-        {exam.active_attempt_id ? t('exam.catalog.continue') : t('exam.catalog.open')}
-      </Button>
+      {blocked && (
+        <p className="xs-note">
+          <Link to={PRICING_PATH}>{t('plan.exceeded.hint')}</Link>
+        </p>
+      )}
+      {exam.active_attempt_id ? (
+        <Button to={`/exam/attempts/${encodeURIComponent(exam.active_attempt_id)}`} variant="primary" aria-describedby={headingId}>
+          {t('exam.catalog.continue')}
+        </Button>
+      ) : (
+        <Button to={`/dashboard/exams/${encodeURIComponent(exam.slug)}`} variant="secondary" aria-describedby={headingId}>
+          {t('exam.catalog.open')}
+        </Button>
+      )}
     </Card>
   )
 }
 
-/** Listening and Reading library (a skill switch in the address, default Listening): published Practice and Part Test sets the account can see; locked sets explain why. */
+/**
+ * Listening, Reading and full-mock catalog (a tab in the address, default Listening): published sets the account
+ * can see, with this month's remaining starts per kind; sets out of quota say so and link to the plans.
+ */
 export default function ExamCatalogPage() {
   const { t } = useT()
   const { page, get, set, setPage } = useListParams()
   const skill = READING_ENABLED ? parseSkill(get('skill')) : 'LISTENING'
-  const kind = parseKind(get('kind'))
+  const fullMock = skill === 'FULL_MOCK'
+  const kind = fullMock ? 'FULL_MOCK' : parseKind(get('kind'))
   const q = get('q')
-  const query = useStudentExams({ skill, kind, q, page, per_page: PER_PAGE })
+  const query = useStudentExams(fullMock ? { kind, q, page, per_page: PER_PAGE } : { skill, kind, q, page, per_page: PER_PAGE })
   const rows = query.data?.data ?? []
   const lastPage = query.data?.meta.last_page ?? 1
-  // The account's free attempts for this skill, read from the rows already loaded (no extra request).
-  const trial = trialOf(rows.find((r) => r.access?.trial_total != null)?.access)
-  const filtering = kind !== '' || q !== ''
+  const filtering = (!fullMock && kind !== '') || q !== ''
 
   // With the skill switch on, the results are the panel of the chosen tab.
   const wrap = (results: ReactNode) =>
@@ -89,12 +121,11 @@ export default function ExamCatalogPage() {
         <div>
           <h1>{t('exam.catalog.title')}</h1>
           <p>{t('exam.catalog.intro')}</p>
-          {trial.remaining !== null && trial.total !== null && (
-            <p className="xs-note">{t('exam.trial.summary', { skill: t(`exam.catalog.skills.${skill}`), left: trial.remaining, total: trial.total })}</p>
-          )}
+          <QuotaSummary />
         </div>
-        <Button to="/dashboard/attempts" variant="secondary" leftIcon={<History size={16} aria-hidden="true" />}>
-          {t('exam.catalog.myAttempts')}
+        {/* The attempts list was removed: past tests are in the Progress page's test history. */}
+        <Button to="/dashboard/progress" variant="secondary" leftIcon={<History size={16} aria-hidden="true" />}>
+          {t('progressPage.history.title')}
         </Button>
       </div>
 
@@ -103,13 +134,13 @@ export default function ExamCatalogPage() {
         ariaLabel={t('exam.catalog.skill')}
         idPrefix={SKILL_TABS}
         value={skill}
-        onChange={(id) => set({ skill: id === 'LISTENING' ? null : id })}
+        onChange={(id) => set({ skill: id === 'LISTENING' ? null : id, kind: null })}
         tabs={SKILLS.map((k) => ({ id: k, label: t(`exam.catalog.skills.${k}`) }))}
       />
       )}
 
       <FilterBar
-        filters={[{ key: 'kind', label: t('exam.catalog.kind'), options: KINDS.map((k) => ({ value: k, label: t(MODE_KEY[k]) })) }]}
+        filters={fullMock ? [] : [{ key: 'kind', label: t('exam.catalog.kind'), options: KINDS.map((k) => ({ value: k, label: t(MODE_KEY[k]) })) }]}
         searchKey="q"
         searchLabel={t('exam.catalog.search')}
         get={get}
@@ -128,7 +159,7 @@ export default function ExamCatalogPage() {
         <QueryError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
       ) : rows.length === 0 ? (
         <EmptyState
-          title={filtering ? t('exam.catalog.noMatchTitle') : t(skill === 'READING' ? 'exam.catalog.emptyTitleReading' : 'exam.catalog.emptyTitle')}
+          title={filtering ? t('exam.catalog.noMatchTitle') : t(skill === 'READING' ? 'exam.catalog.emptyTitleReading' : fullMock ? 'exam.catalog.emptyTitleFull' : 'exam.catalog.emptyTitle')}
           description={filtering ? t('exam.catalog.noMatchText') : t('exam.catalog.emptyText')}
           action={filtering ? <Button onClick={() => set({ kind: null, q: null })}>{t('common.clearFilters')}</Button> : undefined}
         />

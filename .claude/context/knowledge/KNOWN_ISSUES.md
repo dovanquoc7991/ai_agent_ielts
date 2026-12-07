@@ -189,6 +189,27 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
   - **Pre-existing:** the hero backdrop drift (`hslider-drift`) still loops indefinitely (reduced-motion users excluded).
 - **References:** `docs/design-system/README.md`, `.claude/context/execution/PROGRESS.md` (2026-11-30)
 
+### ISSUE-020 - Plans and quotas (ADR-018): open items
+
+- **Slots held by untimed attempts:** an uncounted IN_PROGRESS attempt without a deadline (Practice) holds a quota slot until the 7-day idle abandon. There is no abandon endpoint. Needs a product decision (shorter idle for uncounted attempts, or `POST /attempts/{id}/abandon`).
+- **Credit-pack holders** fall to FREE; packages need tiers set (seeded sample packages were tagged in the dev DB only).
+- **Refund guard** (`PaymentConfirmationService`, `EntitlementService::hasConsumption`) still reads `tests_used`, which exams no longer increment.
+- **Band seed values** (`BandConversionSeeder`) are indicative and unverified; no OVERALL band for full mocks; no admin UI for `band_conversions`.
+- **Full mock timing:** the server enforces one attempt-wide deadline, no per-section timers.
+- `entitlement.cost` remains in exam config defaults and validation but has no effect.
+- Progress `range=all` loads every attempt into memory (fine at current volume).
+- Vietnamese strings for plans, Library and Progress need native review.
+
+### ISSUE-021 - Schedule and notifications (ADR-019): limitations
+
+- Items spanning several days are drawn only on their start day in the calendar.
+- Desktop notifications can repeat across several open tabs of the same browser profile (raised keys live in localStorage per browser).
+- Popups depend on a 60-second poll: background tabs may be throttled, nothing is delivered after the browser or tab closes (needs Web Push, a separate decision under ADR-009).
+- All-day events are anchored to the admin's local midnight sent as UTC instants, so learners in another time zone may see the day shifted.
+- A scheduled exam of a skill not yet served appears on the calendar but not in the Library catalog.
+- `notification_reads` rows are never purged; events are hard-deleted so orphan read rows can remain.
+- Course enrollment has no plan or entitlement check (courses are a placeholder).
+
 ## Resolved Issues
 
 - ISSUE-006, ISSUE-008 (see above).

@@ -26,7 +26,12 @@ class ExamCatalogController extends Controller
         if ($term = $request->like()) {
             $query->where('title', 'like', $term);
         }
-        $page = $query->orderBy('title')->orderBy('id')->paginate($request->perPage())->withQueryString();
+        if (($v['sort'] ?? 'title') === 'newest') {
+            $query->orderByDesc('first_published_at')->orderByDesc('id');
+        } else {
+            $query->orderBy('title')->orderBy('id');
+        }
+        $page = $query->paginate($request->perPage())->withQueryString();
         $this->attempts->annotate($request->user(), $page->items());
 
         return StudentExamResource::collection($page);

@@ -38,6 +38,7 @@ class AttemptSubmitService
                     $this->state->assertActiveClient($locked, $clientId);
                 }
                 $this->answers->apply($locked, $prepared);
+                $this->answers->markCounted($locked); // a submit always counts toward the monthly quota (ADR-018)
                 if ($lastPosition !== null) {
                     $locked->last_position = $lastPosition;
                 }

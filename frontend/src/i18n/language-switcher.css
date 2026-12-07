@@ -16,12 +16,6 @@
   display: inline-flex;
   align-items: center;
 }
-.langsw__chevron {
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-.langsw[aria-expanded='true'] .langsw__chevron {
-  transform: rotate(180deg);
-}
 .langsw__code {
   display: block;
   font-size: var(--fs-sm);

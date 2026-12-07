@@ -4,12 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeUser } from '../test/authHelpers'
 import { mockApi, renderApp } from '../test/renderApp'
 
-/** Header nav restructure: five tabs (no About; it stays in the footer), Library drop-down and Courses as "Coming soon", Sign In / Sign Up labels. */
+/** Header nav: Home (or the signed-in landing), Pricing and Contact (no About, Library or Courses), Sign In / Sign Up labels. */
 
 const settings = { '/api/v1/settings/public': { body: { data: { site_name: 'Test Site' } } } }
 const signedIn = (role = 'CUSTOMER') => ({ ...settings, '/api/v1/auth/session': { body: { data: makeUser({ role }) } } })
-
-const LIBRARY_EN = ['Listening', 'Reading', 'Writing', 'Speaking', 'Full test']
 
 const header = () => document.querySelector<HTMLElement>('header.hdr')!
 const mainNavEl = () => within(header()).getByRole('navigation', { name: /^(Main|Điều hướng chính)/ })
@@ -34,16 +32,18 @@ afterEach(() => {
 })
 
 describe('Header tabs: order', () => {
-  it('guests see Home, Library, Courses, Pricing, Contact in that order (no About)', async () => {
+  it('guests see Home, Pricing, Contact in that order (no About, Library or Courses)', async () => {
     await aboutPage()
     await within(actions()).findByRole('link', { name: 'Sign In' })
-    expect(tabLabels()).toEqual(['Home', 'Library', 'Courses', 'Pricing', 'Contact'])
+    expect(tabLabels()).toEqual(['Home', 'Pricing', 'Contact'])
+    expect(within(mainNavEl()).queryByRole('button', { name: 'Library' })).toBeNull()
+    expect(within(mainNavEl()).queryByRole('button', { name: 'Courses' })).toBeNull()
   })
 
   it('signed-in customers see Dashboard first (linking to /dashboard) instead of Home', async () => {
     await aboutPage(signedIn())
     await within(actions()).findByRole('button', { name: 'Ann, account menu' })
-    expect(tabLabels()).toEqual(['Dashboard', 'Library', 'Courses', 'Pricing', 'Contact'])
+    expect(tabLabels()).toEqual(['Dashboard', 'Pricing', 'Contact'])
     expect(within(mainNavEl()).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard')
     expect(within(mainNavEl()).queryByRole('link', { name: 'Home' })).toBeNull()
   })
@@ -51,7 +51,7 @@ describe('Header tabs: order', () => {
   it('signed-in admins see Admin first (linking to /admin)', async () => {
     await aboutPage(signedIn('ADMIN'))
     await waitFor(() => expect(tabLabels()[0]).toBe('Admin'))
-    expect(tabLabels()).toEqual(['Admin', 'Library', 'Courses', 'Pricing', 'Contact'])
+    expect(tabLabels()).toEqual(['Admin', 'Pricing', 'Contact'])
     expect(within(mainNavEl()).getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin')
   })
 
@@ -60,107 +60,13 @@ describe('Header tabs: order', () => {
     await aboutPage()
     await within(actions()).findByRole('link', { name: 'Đăng nhập' })
     const labels = tabLabels()
-    expect(labels).toHaveLength(5)
+    expect(labels).toHaveLength(3)
     expect(labels[0]).toBe('Trang chủ')
-    expect(labels[3]).toBe('Bảng giá')
-    expect(labels[4]).toBe('Liên hệ')
+    expect(labels[1]).toBe('Bảng giá')
+    expect(labels[2]).toBe('Liên hệ')
     expect(labels).not.toContain('Giới thiệu')
     expect(labels).not.toContain('Library')
     expect(labels).not.toContain('Courses')
-  })
-})
-
-describe('Header tabs: Library drop-down', () => {
-  it('opens a menu with a working Listening link and four disabled "Coming soon" items that do not navigate', async () => {
-    const user = userEvent.setup()
-    const { router } = await aboutPage()
-    const trigger = within(mainNavEl()).getByRole('button', { name: 'Library' })
-    expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
-    expect(trigger).toHaveAttribute('aria-expanded', 'false')
-    expect(trigger.querySelector('svg.hdr__chevron')).toHaveAttribute('aria-hidden', 'true')
-
-    await user.click(trigger)
-    expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    const menu = await screen.findByRole('menu', { name: 'Library' })
-    const items = within(menu).getAllByRole('menuitem')
-    expect(items).toHaveLength(5)
-    expect(items[0]).toHaveTextContent('Listening')
-    expect(items[0]).toHaveAttribute('href', '/dashboard/exams')
-    expect(items[0]).not.toHaveAttribute('aria-disabled')
-    expect(items[0]).not.toHaveTextContent('Coming soon')
-    items.slice(1).forEach((item, i) => {
-      expect(item).toHaveAttribute('aria-disabled', 'true')
-      expect(item).toHaveTextContent(LIBRARY_EN[i + 1])
-      expect(item).toHaveTextContent('Coming soon')
-      expect(item.tagName).not.toBe('A')
-      expect(item).not.toHaveAttribute('href')
-    })
-
-    for (const item of items.slice(1)) await user.click(item)
-    expect(router.state.location.pathname).toBe('/about')
-  })
-
-  it('works with the keyboard: Enter on an item does nothing, Escape closes and refocuses the trigger', async () => {
-    const user = userEvent.setup()
-    const { router } = await aboutPage()
-    const trigger = within(mainNavEl()).getByRole('button', { name: 'Library' })
-    trigger.focus()
-    await user.keyboard('{ArrowDown}')
-    const menu = await screen.findByRole('menu', { name: 'Library' })
-    expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    // The disabled items are still reachable (focusableDisabled), so keyboard and screen reader
-    // users can discover them: opening with ArrowDown focuses "Listening" (a link).
-    const items = within(menu).getAllByRole('menuitem')
-    await waitFor(() => expect(items[0]).toHaveFocus())
-    expect(items[0]).toHaveTextContent('Listening')
-    await user.keyboard('{ArrowDown}')
-    expect(items[1]).toHaveFocus()
-    expect(items[1]).toHaveAttribute('aria-disabled', 'true')
-    await user.keyboard('{Enter}')
-    expect(router.state.location.pathname).toBe('/about')
-    expect(screen.getByRole('menu', { name: 'Library' })).toBeInTheDocument()
-    expect(items[1]).toHaveFocus()
-    await user.keyboard(' ')
-    expect(router.state.location.pathname).toBe('/about')
-    expect(items[1]).toHaveFocus()
-    await user.keyboard('{End}')
-    expect(items[4]).toHaveFocus()
-    await user.keyboard('{ArrowDown}')
-    expect(items[0]).toHaveFocus()
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('menu')).toBeNull()
-    expect(trigger).toHaveFocus()
-    expect(trigger).toHaveAttribute('aria-expanded', 'false')
-  })
-})
-
-describe('Header tabs: Courses', () => {
-  it('is an aria-disabled button described as "Coming soon" that does not navigate on click or Enter', async () => {
-    const user = userEvent.setup()
-    const { router } = await aboutPage()
-    const courses = within(mainNavEl()).getByRole('button', { name: 'Courses' })
-    expect(courses).toHaveAttribute('aria-disabled', 'true')
-    expect(courses).not.toHaveAttribute('href')
-    expect(courses).toHaveAccessibleDescription('Coming soon')
-    // Still focusable, so keyboard users can discover it.
-    expect(courses).not.toHaveAttribute('disabled')
-    await user.click(courses)
-    expect(router.state.location.pathname).toBe('/about')
-    courses.focus()
-    await user.keyboard('{Enter}')
-    await user.keyboard(' ')
-    expect(router.state.location.pathname).toBe('/about')
-    expect(screen.queryByRole('menu')).toBeNull()
-  })
-
-  it('has a visual "Coming soon" tip next to it that is hidden from assistive technology', async () => {
-    await aboutPage()
-    const courses = within(mainNavEl()).getByRole('button', { name: 'Courses' })
-    const tip = courses.parentElement!.querySelector('.hdr__soon-tip')
-    expect(tip).toHaveTextContent('Coming soon')
-    expect(tip).toHaveAttribute('aria-hidden', 'true')
-    // The description comes from the shared hidden text only, so it is announced once.
-    expect(courses).toHaveAccessibleName('Courses')
   })
 })
 
@@ -189,37 +95,19 @@ describe('Header mobile menu entries', () => {
     return screen.getByRole('dialog')
   }
 
-  it('guests: Home, a Library group (Listening link plus four disabled items), disabled Courses, then Pricing, Contact', async () => {
+  it('guests: Home, Pricing, Contact, with no Library group or Courses entry', async () => {
     const user = userEvent.setup()
-    const { router } = await aboutPage()
+    await aboutPage()
     const menu = await openMenu(user)
     const list = menu.querySelector<HTMLElement>('.mmenu__list')!
     const entries = Array.from(list.querySelectorAll(':scope > li')).map(
       (li) => (li.querySelector(':scope > a, :scope > button, :scope > p') as HTMLElement).firstChild?.textContent?.trim(),
     )
-    expect(entries).toEqual(['Home', 'Library', 'Courses', 'Pricing', 'Contact'])
-
-    const group = within(list).getByRole('list', { name: 'Library' })
-    expect(within(group).getByRole('link', { name: 'Listening' })).toHaveAttribute('href', '/dashboard/exams')
-    const libItems = within(group).getAllByRole('button')
-    expect(libItems).toHaveLength(4)
-    libItems.forEach((b, i) => {
-      expect(b).toHaveAttribute('aria-disabled', 'true')
-      expect(b).toHaveAccessibleName(LIBRARY_EN[i + 1])
-      expect(b).toHaveAccessibleDescription('Coming soon')
-    })
-    const courses = within(list).getByRole('button', { name: 'Courses' })
-    expect(courses).toHaveAttribute('aria-disabled', 'true')
-    expect(courses).toHaveAccessibleDescription('Coming soon')
-
+    expect(entries).toEqual(['Home', 'Pricing', 'Contact'])
+    expect(within(list).queryByRole('list', { name: 'Library' })).toBeNull()
+    expect(within(list).queryByRole('button', { name: 'Courses' })).toBeNull()
     expect(within(list).getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/packages')
     expect(within(list).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
-
-    // The disabled entries do nothing and leave the menu open.
-    await user.click(courses)
-    await user.click(libItems[0])
-    expect(router.state.location.pathname).toBe('/about')
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
 
     // Sign In / Sign Up open the auth dialog over the current page.
     expect(within(menu).getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/about?auth=login')
@@ -234,8 +122,9 @@ describe('Header mobile menu entries', () => {
     const [navList] = menu.querySelectorAll<HTMLElement>('.mmenu__list')
     expect(within(navList).queryByRole('link', { name: 'Dashboard' })).toBeNull()
     expect(within(navList).queryByRole('link', { name: 'Home' })).toBeNull()
-    expect(within(navList).getByRole('list', { name: 'Library' })).toBeInTheDocument()
-    expect(within(navList).getByRole('button', { name: 'Courses' })).toHaveAttribute('aria-disabled', 'true')
+    expect(within(navList).getByRole('link', { name: 'Pricing' })).toBeInTheDocument()
+    // No Orders entry in the signed-in block of the mobile menu.
+    expect(within(menu).queryByRole('link', { name: 'Orders' })).toBeNull()
     expect(within(menu).getAllByRole('link', { name: 'Dashboard' })).toHaveLength(1)
   })
 
@@ -251,11 +140,11 @@ describe('Header mobile menu entries', () => {
 })
 
 describe('Language button', () => {
-  it('has a decorative chevron and toggles aria-expanded', async () => {
+  it('has no chevron and toggles aria-expanded', async () => {
     const user = userEvent.setup()
     await aboutPage()
     const trigger = within(actions()).getByRole('button', { name: 'EN – Language: English' })
-    expect(trigger.querySelector('svg.langsw__chevron')).toHaveAttribute('aria-hidden', 'true')
+    expect(trigger.querySelector('svg.langsw__chevron')).toBeNull()
     expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     await user.click(trigger)
@@ -308,5 +197,20 @@ describe('Sign In / Sign Up labels', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Đăng nhập' })
     expect(within(dialog).getByRole('heading', { level: 2, name: 'Đăng nhập' })).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Đăng nhập' })).toHaveAttribute('type', 'submit')
+  })
+})
+
+describe('Header account button', () => {
+  it('keeps the avatar and the first name side by side in one row (same flex row, name truncates)', async () => {
+    await aboutPage(signedIn())
+    const trigger = await within(actions()).findByRole('button', { name: 'Ann, account menu' })
+    const row = trigger.querySelector<HTMLElement>('.btn__label')!
+    const avatar = row.querySelector('.avatar')
+    const name = row.querySelector('.usermenu__name')
+    expect(avatar).not.toBeNull()
+    expect(name).toHaveTextContent('Ann')
+    // Direct siblings in the button's label row, which the CSS lays out as a non-wrapping flex row.
+    expect(avatar!.parentElement).toBe(row)
+    expect(name!.parentElement).toBe(row)
   })
 })

@@ -243,6 +243,8 @@ Component names follow the brief; names are proposals for `docs/design-system/EX
 
 ## 7. Entitlement Requirements
 
+> **Amendment 2026-12-06 (DRAFT, pending approval; user decisions recorded in ADR-018):** access to exams follows monthly plan quotas instead of credits and trials (FREE 1 full / 3 skill / 5 part tests; PLUS 30 / 50 / 70; PREMIUM unlimited), and only subscriptions are sold. The release serves Listening and Reading, and a full mock contains those two skills. Video courses and course plan labels remain out of scope.
+
 Existing Phase 1 rules (ADR-005, as built, verified in `backend/app/Services/Entitlements/EntitlementService.php` and `docs/database/SCHEMA.md`):
 
 - Credits are "tests" on `user_entitlements` (`tests_total`, `tests_used`, `is_unlimited_tests`), time windows via `starts_at`/`expires_at`; feature scope in `entitlement_features.feature_key` (documented keys: `listening`, `reading`, `writing`, `speaking`, `mock_test`, `practice`, `question_bank`, `analytics`, `*`).

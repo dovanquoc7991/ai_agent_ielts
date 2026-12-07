@@ -6,8 +6,10 @@ import {
   createAdminExamVersion,
   deleteAdminExamSet,
   getAdminExamSet,
+  removeExamSetThumbnail,
   restoreAdminExamSet,
   updateAdminExamSet,
+  uploadExamSetThumbnail,
   type AdminExamSet,
   type VersionSummary,
 } from '../../api'
@@ -23,6 +25,7 @@ import { fieldErrors, useAdminMutation } from '../../features/admin/useAdminMuta
 import { AdminPageHeader, AdminSeo, FormAlert, formatDateTime, useUnsavedChangesGuard } from '../../features/admin/ui'
 import { useErrorText } from '../../features/exams/bankErrors'
 import { ExamSetFields } from '../../features/exams/ExamSetFields'
+import { ThumbnailPicker } from '../../features/exams/ThumbnailPicker'
 import { fromSet, toSetBody, type SetValues } from '../../features/exams/setValues'
 import { LoadError, PublicationBadge } from '../../features/exams/shared'
 import { useT } from '../../i18n/i18nContext'
@@ -36,7 +39,8 @@ function SetDetail({ set }: { set: AdminExamSet }) {
   const [values, setValues] = useState<SetValues>(initial)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
-  const [dialog, setDialog] = useState<'archive' | 'restore' | 'delete' | null>(null)
+  const [dialog, setDialog] = useState<'archive' | 'restore' | 'delete' | 'thumbnail' | null>(null)
+  const [thumbError, setThumbError] = useState<string | null>(null)
   const dirty = JSON.stringify(values) !== JSON.stringify(initial)
   const guard = useUnsavedChangesGuard(dirty)
 
@@ -70,6 +74,19 @@ function SetDetail({ set }: { set: AdminExamSet }) {
     onError: (err) => {
       setDialog(null)
       setFormError(errorText(err))
+    },
+  })
+  const uploadThumb = useAdminMutation((file: File) => uploadExamSetThumbnail(set.id, file), {
+    success: t('exams.set.thumbnailUploaded'),
+    onSuccess: () => setThumbError(null),
+    onError: (err) => setThumbError(fieldErrors(err).thumbnail ?? errorText(err)),
+  })
+  const removeThumb = useAdminMutation(() => removeExamSetThumbnail(set.id), {
+    success: t('exams.set.thumbnailRemoved'),
+    onSuccess: () => setDialog(null),
+    onError: (err) => {
+      setDialog(null)
+      setThumbError(errorText(err))
     },
   })
   const newDraft = useAdminMutation(() => createAdminExamVersion(set.id), {
@@ -158,6 +175,19 @@ function SetDetail({ set }: { set: AdminExamSet }) {
         </div>
       </form>
       <Card as="section" padding="lg">
+        <ThumbnailPicker
+          previewUrl={set.thumbnail_url ?? null}
+          onPick={(file) => {
+            setThumbError(null)
+            uploadThumb.mutate(file)
+          }}
+          onRemove={() => setDialog('thumbnail')}
+          busy={uploadThumb.isPending}
+          disabled={uploadThumb.throttle.locked}
+          error={thumbError}
+        />
+      </Card>
+      <Card as="section" padding="lg">
         <div className="ex-q__head">
           <h2 className="ex-h">{t('exams.set.versions')}</h2>
           {draftVersion ? (
@@ -189,6 +219,17 @@ function SetDetail({ set }: { set: AdminExamSet }) {
         loading={toggleArchive.isPending}
         onCancel={() => setDialog(null)}
         onConfirm={() => toggleArchive.mutate()}
+      />
+      <ConfirmDialog
+        open={dialog === 'thumbnail'}
+        title={t('exams.set.thumbnailRemoveTitle')}
+        description={t('exams.set.thumbnailRemoveText')}
+        confirmLabel={t('exams.set.thumbnailRemove')}
+        cancelLabel={t('common.cancel')}
+        destructive
+        loading={removeThumb.isPending}
+        onCancel={() => setDialog(null)}
+        onConfirm={() => removeThumb.mutate()}
       />
       <ConfirmDialog
         open={dialog === 'delete'}

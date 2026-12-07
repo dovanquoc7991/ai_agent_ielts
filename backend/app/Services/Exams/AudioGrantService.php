@@ -33,7 +33,7 @@ class AudioGrantService
     /**
      * @return array{url: string, expires_at: string, replay_allowed: bool, pausable: bool}
      *
-     * @throws ApiProblemException 403 entitlement_required (gate-only attempt, entitlement lapsed); 409 attempt_taken_over / attempt_expired / attempt_closed / audio_already_played
+     * @throws ApiProblemException 409 attempt_taken_over / attempt_expired / attempt_closed / audio_already_played (never a plan check: ADR-018)
      */
     public function grant(ExamAttempt $attempt, string $mediaPublicId, string $clientId): array
     {
@@ -44,7 +44,6 @@ class AudioGrantService
             throw $this->state->closedProblem($attempt->status);
         }
         $this->state->assertActiveClient($attempt, $clientId);
-        $this->state->assertStillEntitled($attempt); // before the play row: a refused grant must not burn the one play
 
         $audio = (array) ($attempt->config_snapshot['audio'] ?? []);
         $replay = (bool) ($audio['replay'] ?? false);

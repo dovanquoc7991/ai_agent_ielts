@@ -127,14 +127,15 @@ class SocialSignInTest extends AuthTestCase
 
     // --- Account resolution ----------------------------------------------------------------------------------------
 
-    public function test_a_new_social_user_gets_the_free_trial_once(): void
+    public function test_a_new_social_user_gets_no_trial_entitlement(): void
     {
         $this->google('g-trial', 'trial.user@example.test');
         $this->hitCallback()->assertRedirect(self::FRONTEND.'/dashboard');
-        $this->hitCallback(); // signing in again never grants again
+        $this->hitCallback();
 
+        // ADR-018: free trials are retired; a new learner is simply on the FREE plan.
         $user = User::where('email', 'trial.user@example.test')->firstOrFail();
-        $this->assertSame(4, UserEntitlement::where('user_id', $user->id)->where('source', 'PROMO')->where('tests_total', 3)->count());
+        $this->assertSame(0, UserEntitlement::where('user_id', $user->id)->count());
     }
 
     public function test_new_user_is_created_verified_signed_in_and_audited(): void

@@ -41,7 +41,9 @@ class AnswerSaveService
             $this->state->assertActiveClient($locked, $clientId);
 
             $results = $this->apply($locked, $prepared);
-            $locked->forceFill(['last_activity_at' => now()] + ($lastPosition !== null ? ['last_position' => $lastPosition] : []))->save();
+            $this->countIfThresholdReached($locked);
+            $locked->recordActivity(now());
+            $locked->forceFill(($lastPosition !== null ? ['last_position' => $lastPosition] : []))->save();
 
             return ['attempt' => $locked, 'results' => $results];
         }, 3); // deadlock retries (a no-op when nested in a caller's transaction)
@@ -136,6 +138,33 @@ class AnswerSaveService
         }
 
         return $results;
+    }
+
+    /**
+     * Monthly quota (ADR-018): the attempt counts once at least `exam.quota_count_threshold` of its questions hold an
+     * answer (minimum 1). Call under the attempt row lock, after the answers were written.
+     */
+    public function countIfThresholdReached(ExamAttempt $locked): void
+    {
+        if ($locked->counted_at !== null) {
+            return;
+        }
+        $total = $locked->questionTotal();
+        $needed = max(1, (int) ceil((float) config('exam.quota_count_threshold', 0.10) * $total));
+        $answered = $locked->answeredCount();
+        if ($answered >= $needed) {
+            $this->markCounted($locked);
+        }
+    }
+
+    /** Sets counted_at once: ONE guarded UPDATE (`counted_at IS NULL`), so a repeat never moves it. */
+    public function markCounted(ExamAttempt $locked): void
+    {
+        $now = now();
+        if (ExamAttempt::query()->whereKey($locked->id)->whereNull('counted_at')->update(['counted_at' => $now]) === 1) {
+            $locked->setAttribute('counted_at', $now);
+            $locked->syncOriginalAttribute('counted_at');
+        }
     }
 
     /**

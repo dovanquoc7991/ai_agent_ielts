@@ -40,6 +40,8 @@ final class EntitlementPlan
             'duration' => $hasDuration ? ['value' => (int) $p->validity_value, 'unit' => $p->validity_unit->value] : null,
             'expires_with_duration' => $expires,
             'feature_keys' => $keys ?: ['*'],
+            // Plan tier (ADR-018), copied onto each granted entitlement. Snapshots taken before it have no key.
+            'tier' => $p->tier?->value,
         ];
     }
 

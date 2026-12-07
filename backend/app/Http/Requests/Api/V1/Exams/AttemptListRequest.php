@@ -19,6 +19,7 @@ class AttemptListRequest extends FormRequest
         return [
             'status' => ['sometimes', Rule::in(array_column(AttemptStatus::cases(), 'value'))],
             'mode' => ['sometimes', Rule::in(array_column(ExamMode::cases(), 'value'))],
+            'counted' => ['sometimes', 'boolean'],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:30'],
         ];

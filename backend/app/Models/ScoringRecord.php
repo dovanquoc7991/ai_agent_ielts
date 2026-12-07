@@ -16,7 +16,7 @@ class ScoringRecord extends Model
     use HasPublicId;
 
     protected $fillable = [
-        'public_id', 'exam_attempt_id', 'skill', 'scope', 'source', 'status', 'supersedes_id', 'raw_score', 'raw_max', 'evaluated_at',
+        'public_id', 'exam_attempt_id', 'skill', 'scope', 'source', 'status', 'supersedes_id', 'raw_score', 'raw_max', 'band', 'evaluated_at',
     ];
 
     protected function casts(): array
@@ -28,6 +28,7 @@ class ScoringRecord extends Model
             'status' => ScoringStatus::class,
             'raw_score' => 'decimal:1',
             'raw_max' => 'integer',
+            'band' => 'decimal:1',
             'evaluated_at' => 'datetime',
         ];
     }

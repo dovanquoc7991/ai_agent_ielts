@@ -1,6 +1,16 @@
 .usermenu__trigger {
+  align-items: center;
   gap: var(--space-2);
+  max-width: 100%;
   padding-inline: var(--space-2);
+}
+/* Button puts its children in an inline .btn__label: make it the row (avatar, name, chevron), centred, never wrapping. */
+.usermenu__trigger .btn__label {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 /* Same height as the language and theme buttons: 36px, 44px on touch screens. */
 @media (pointer: coarse) {
@@ -28,7 +38,11 @@
     height: auto;
     margin: 0;
     clip-path: none;
-    display: inline-block;
+    /* A flex item with a real line box (the button's line-height 1 clipped the glyphs off-centre), truncated with an
+       ellipsis when long. */
+    display: block;
+    min-width: 0;
+    line-height: var(--lh-sm);
     max-width: 14ch;
     overflow: hidden;
     text-overflow: ellipsis;

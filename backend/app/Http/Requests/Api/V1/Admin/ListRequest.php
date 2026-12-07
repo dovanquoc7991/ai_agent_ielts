@@ -5,6 +5,8 @@ namespace App\Http\Requests\Api\V1\Admin;
 use App\Enums\AttemptStatus;
 use App\Enums\ContactStatus;
 use App\Enums\ContentStatus;
+use App\Enums\CourseStatus;
+use App\Enums\EventStatus;
 use App\Enums\ExamMode;
 use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
@@ -16,6 +18,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\PublicationStatus;
 use App\Enums\QuestionType;
 use App\Enums\Role;
+use App\Enums\ScheduleKind;
 use App\Enums\Skill;
 use App\Enums\UserStatus;
 use App\Models\Faq;
@@ -66,6 +69,12 @@ class ListRequest extends AdminRequest
             'faqs' => [
                 'scope' => ['sometimes', Rule::in(Faq::SCOPES)],
                 'is_active' => ['sometimes', 'boolean'],
+            ],
+            'events' => $dates + ['status' => ['sometimes', $enum(EventStatus::class)]],
+            'courses' => ['status' => ['sometimes', $enum(CourseStatus::class)]],
+            'schedule' => [
+                'type' => ['sometimes', $enum(ScheduleKind::class)],
+                'status' => ['sometimes', 'string', 'max:16'],
             ],
             'passages' => [
                 'skill' => ['sometimes', Rule::in([Skill::READING->value, Skill::LISTENING->value])],

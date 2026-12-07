@@ -58,6 +58,8 @@ export const routes: RouteObject[] = [
               },
               { path: 'packages', lazy: page(() => import('../pages/PackagesPage')) },
               { path: 'packages/:slug', lazy: page(() => import('../pages/PackageDetailPage')) },
+              // The API links plan upgrades to /pricing (ADR-018); the plans are on the packages page.
+              { path: 'pricing', element: <Navigate to="/packages" replace /> },
               // The cart page was replaced by single-package Buy now: old links land on the catalog.
               { path: 'cart', element: <Navigate to="/packages" replace /> },
               {
@@ -113,7 +115,6 @@ export const routes: RouteObject[] = [
               { path: 'progress', lazy: page(() => import('../features/progress/ProgressPage')) },
               { path: 'exams', lazy: page(() => import('../features/exam-player/ExamCatalogPage')) },
               { path: 'exams/:slug', lazy: page(() => import('../features/exam-player/ExamDetailPage')) },
-              { path: 'attempts', lazy: page(() => import('../features/exam-player/AttemptHistoryPage')) },
               { path: 'attempts/:attemptId/result', lazy: page(() => import('../features/exam-player/AttemptResultPage')) },
               { path: 'help', lazy: page(() => import('../features/help/HelpPage')) },
               { path: 'packages', lazy: page(() => import('../pages/account/MyPackagesPage')) },
@@ -159,6 +160,9 @@ export const routes: RouteObject[] = [
               { path: 'coupons', lazy: page(() => import('../pages/admin/CouponsPage')) },
               { path: 'coupons/new', lazy: page(() => import('../pages/admin/CouponFormPage')) },
               { path: 'coupons/:id', lazy: page(() => import('../pages/admin/CouponFormPage')) },
+              { path: 'schedule', lazy: page(() => import('../pages/admin/SchedulePage')) },
+              { path: 'schedule/new', lazy: page(() => import('../pages/admin/ScheduleFormPage')) },
+              { path: 'schedule/:type/:id', lazy: page(() => import('../pages/admin/ScheduleFormPage')) },
               { path: 'question-bank', lazy: page(() => import('../pages/admin/QuestionBankPage')) },
               { path: 'question-bank/passages/new', lazy: page(() => import('../pages/admin/PassageFormPage')) },
               { path: 'question-bank/passages/:id', lazy: page(() => import('../pages/admin/PassageFormPage')) },

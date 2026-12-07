@@ -3,8 +3,6 @@ import {
   ChartNoAxesColumnIncreasing,
   ClipboardList,
   CreditCard,
-  Gamepad2,
-  GraduationCap,
   HelpCircle,
   House,
   Inbox,
@@ -51,14 +49,6 @@ export interface MainNavItem {
   landing?: true
 }
 
-const LIBRARY_ITEMS: MainNavItem[] = [
-  { labelKey: 'nav.libraryItems.listening', to: '/dashboard/exams' },
-  { labelKey: 'nav.libraryItems.reading', comingSoon: true },
-  { labelKey: 'nav.libraryItems.writing', comingSoon: true },
-  { labelKey: 'nav.libraryItems.speaking', comingSoon: true },
-  { labelKey: 'nav.libraryItems.fullTest', comingSoon: true },
-]
-
 /**
  * Public header nav. "/" sends signed-in visitors to their landing, so for them the Home item is
  * replaced by a direct link to it (Dashboard or Admin).
@@ -70,17 +60,16 @@ export function mainNav(user: Pick<ApiUser, 'role'> | null | undefined): MainNav
     : { to: landing, labelKey: landing === '/admin' ? 'nav.admin' : 'nav.dashboard', end: false, landing: true }
   return [
     first,
-    { labelKey: 'nav.library', items: LIBRARY_ITEMS },
-    { labelKey: 'nav.courses', comingSoon: true },
     { to: '/packages', labelKey: 'nav.pricing', end: false },
     { to: '/contact', labelKey: 'nav.contact', end: false },
   ]
 }
 
 /**
- * Signed-in customer sidebar. Schedule, Library, Practice (the exam catalog), Progress and Help are live; most other tabs are not available yet. My packages,
- * Orders, Payments and Profile are not tabs; their routes remain. Profile is in the user panel menu;
- * the overview links to My packages and Payments.
+ * Signed-in customer sidebar. Schedule, Library, Progress and Help are live; Settings is not available yet. Tests are
+ * opened from the Library: the exam catalog and summary routes (/dashboard/exams, /dashboard/exams/:slug) remain without
+ * a tab. My packages, Orders, Payments and Profile are not tabs either; their routes remain. Profile is in the user
+ * panel menu; the overview links to My packages and Payments.
  */
 export function customerNav(base = '/dashboard'): NavGroupDef[] {
   return [
@@ -89,9 +78,7 @@ export function customerNav(base = '/dashboard'): NavGroupDef[] {
       items: [
         { to: base, labelKey: 'nav.app.home', icon: House, end: true },
         { to: `${base}/schedule`, labelKey: 'nav.app.schedule', icon: CalendarDays },
-        { labelKey: 'nav.app.learn', icon: GraduationCap, comingSoon: true },
         { to: `${base}/library`, labelKey: 'nav.library', icon: Library },
-        { to: `${base}/exams`, labelKey: 'nav.app.practice', icon: Gamepad2 },
         { to: `${base}/progress`, labelKey: 'nav.app.progress', icon: ChartNoAxesColumnIncreasing },
         { to: `${base}/help`, labelKey: 'nav.app.help', icon: HelpCircle },
         { labelKey: 'nav.app.settings', icon: Settings, comingSoon: true },
@@ -116,6 +103,7 @@ export function adminNav(base = '/admin'): NavGroupDef[] {
       items: [
         { to: `${base}/question-bank`, labelKey: 'nav.adminArea.questionBank', icon: LibraryBig },
         { to: `${base}/exam-sets`, labelKey: 'nav.adminArea.examSets', icon: ClipboardList },
+        { to: `${base}/schedule`, labelKey: 'nav.adminArea.schedule', icon: CalendarDays },
         { to: `${base}/packages`, labelKey: 'nav.adminArea.packages', icon: Package },
         { to: `${base}/coupons`, labelKey: 'nav.adminArea.coupons', icon: Ticket },
         { to: `${base}/messages`, labelKey: 'nav.adminArea.messages', icon: Inbox },

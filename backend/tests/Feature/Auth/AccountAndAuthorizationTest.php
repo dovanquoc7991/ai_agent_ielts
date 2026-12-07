@@ -6,9 +6,11 @@ use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\User;
 use App\Models\UserEntitlement;
 use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\DemoCustomerSeeder;
+use Illuminate\Support\Carbon;
 
 class AccountAndAuthorizationTest extends AuthTestCase
 {
@@ -22,7 +24,7 @@ class AccountAndAuthorizationTest extends AuthTestCase
         $this->assertEnvelope($this->actingAs($customer)->getJson('/api/v1/admin/ping'), 403, 'forbidden');
         $this->assertDatabaseHas('audit_logs', ['action' => 'authz.denied', 'actor_id' => $customer->id]);
 
-        $admin = \App\Models\User::factory()->admin()->create();
+        $admin = User::factory()->admin()->create();
         $this->actingAs($admin)->getJson('/api/v1/admin/ping')->assertOk()->assertExactJson(['data' => ['status' => 'ok']]);
     }
 
@@ -55,6 +57,7 @@ class AccountAndAuthorizationTest extends AuthTestCase
     public function test_empty_account_returns_correct_empty_data(): void
     {
         $this->actingAs($this->customer());
+        $this->travelTo(Carbon::parse('2026-12-15 10:00:00', 'UTC'));
 
         $this->getJson('/api/v1/account/overview')->assertOk()->assertExactJson(['data' => [
             'active_packages_count' => 0,
@@ -63,6 +66,15 @@ class AccountAndAuthorizationTest extends AuthTestCase
             'nearest_expiry' => null,
             'total_orders' => 0,
             'recent_transactions' => [],
+            // ADR-018: FREE plan, the month ends at 00:00 on the 1st in Asia/Ho_Chi_Minh (17:00 UTC the day before).
+            'plan' => [
+                'tier' => 'FREE', 'resets_at' => '2026-12-31T17:00:00+00:00', 'timezone' => 'Asia/Ho_Chi_Minh',
+                'quotas' => [
+                    'PRACTICE' => ['limit' => 3, 'used' => 0, 'open' => 0, 'remaining' => 3],
+                    'PART_TEST' => ['limit' => 5, 'used' => 0, 'open' => 0, 'remaining' => 5],
+                    'FULL_MOCK' => ['limit' => 1, 'used' => 0, 'open' => 0, 'remaining' => 1],
+                ],
+            ],
         ]]);
         foreach (['packages', 'orders', 'payments'] as $p) {
             $this->getJson("/api/v1/account/$p")->assertOk()->assertJsonPath('data', [])->assertJsonPath('meta.total', 0);
@@ -159,7 +171,7 @@ class AccountAndAuthorizationTest extends AuthTestCase
         $this->seed(DemoCustomerSeeder::class);
         $this->seed(DemoCustomerSeeder::class); // idempotent
         $this->assertDatabaseCount('users', 1);
-        $u = \App\Models\User::first();
+        $u = User::first();
         $this->assertSame('demo@example.test', $u->email);
         $this->assertSame('CUSTOMER', $u->role->value);
         $this->assertNotSame('DemoPassw0rd!x', $u->password);

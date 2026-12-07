@@ -1,4 +1,4 @@
-import type { StudentContent, StudentGroup, StudentItem, StudentPart, StudentPassage, StudentQuestion } from '../../../api'
+import type { ExamSkill, StudentContent, StudentGroup, StudentItem, StudentPart, StudentPassage, StudentQuestion } from '../../../api'
 import type { PlayerFlags } from './config'
 
 /** Pure helpers over the student-safe attempt content: ordering, navigator status, counts. No DOM, no React. */
@@ -12,6 +12,8 @@ export type AnswerMap = Record<string, PlayerAnswer>
 export interface PartView {
   key: string
   sectionIndex: number
+  /** Skill of the part's section when the attempt has several sections (a full mock numbers each section from 1), else null. */
+  sectionSkill: ExamSkill | null
   partIndex: number
   label: string
   position: number
@@ -44,12 +46,14 @@ export interface ContentModel {
 export function buildContent(content: StudentContent): ContentModel {
   const parts: PartView[] = []
   const questions: FlatQuestion[] = []
+  const multiSection = content.sections.length > 1
   content.sections.forEach((section, sectionIndex) => {
     section.parts.forEach((part: StudentPart) => {
       const partIndex = parts.length
       const view: PartView = {
         key: `${section.position}-${part.position}`,
         sectionIndex,
+        sectionSkill: multiSection ? section.skill : null,
         partIndex,
         label: part.label,
         position: part.position,
@@ -72,6 +76,14 @@ export function buildContent(content: StudentContent): ContentModel {
     })
   })
   return { parts, questions }
+}
+
+/** True when moving from one question to another enters a later section and the section left behind will lock. */
+export function crossesSection(questions: FlatQuestion[], fromId: string | null, toId: string, returnToPreviousSection: boolean): boolean {
+  if (returnToPreviousSection) return false
+  const from = questions.find((q) => q.id === fromId)
+  const to = questions.find((q) => q.id === toId)
+  return from !== undefined && to !== undefined && to.sectionIndex > from.sectionIndex
 }
 
 export const isAnswered = (answers: AnswerMap, id: string): boolean => (answers[id]?.value ?? '').trim() !== ''

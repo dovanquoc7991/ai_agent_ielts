@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, LayoutDashboard, LogOut, Receipt, Shield, User as UserIcon } from 'lucide-react'
+import { ChevronDown, LayoutDashboard, LogOut, Shield, User as UserIcon } from 'lucide-react'
 import type { User } from '../api'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
@@ -47,9 +47,6 @@ export function UserMenu({ user }: UserMenuProps) {
         <MenuSeparator />
         <MenuItem to="/dashboard" icon={<LayoutDashboard size={18} />}>
           {t('nav.dashboard')}
-        </MenuItem>
-        <MenuItem to="/dashboard/orders" icon={<Receipt size={18} />}>
-          {t('nav.orders')}
         </MenuItem>
         <MenuItem onSelect={() => setActiveDialog('profile')} icon={<UserIcon size={18} />}>
           {t('nav.profile')}

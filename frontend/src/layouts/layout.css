@@ -62,16 +62,6 @@ a.infobar__banner:focus-visible {
   justify-content: center;
   gap: var(--space-1) var(--space-2);
 }
-/* Coupon code: a dashed "ticket" chip. */
-.infobar__code {
-  padding: 1px var(--space-2);
-  border: 1px dashed color-mix(in srgb, var(--header-fg) 70%, transparent);
-  border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--header-fg) 12%, transparent);
-  font-family: var(--font-mono);
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
 @media (max-width: 639px) {
   .infobar__banner {
     font-size: var(--fs-xs);

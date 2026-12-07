@@ -1,0 +1,13 @@
+/* Monthly quota notices (ADR-018). Tokens only. */
+.quota-banner {
+  margin-block-end: var(--space-4);
+}
+
+.quota-banner__list {
+  margin: 0 0 var(--space-1);
+  padding-inline-start: var(--space-5);
+}
+
+.quota-banner p {
+  margin: 0;
+}

@@ -1,130 +1,144 @@
-import { useId, useState } from 'react'
-import {
-  BookOpen,
-  Clock3,
-  FileCheck2,
-  LockKeyhole,
-  Search,
-  SlidersHorizontal,
-} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Clock3, FileCheck2, LockKeyhole, Search } from 'lucide-react'
+import { useNavigate } from 'react-router'
+import { gatedStateOf, isQuotaLocked, type QuotaRefusal, type StudentExam, type StudentExamKind } from '../../api'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { Modal } from '../../components/ui/Modal'
+import { Skeleton } from '../../components/ui/Skeleton'
 import { useT } from '../../i18n/i18nContext'
 import type { MessageKey } from '../../i18n/types'
+import { QueryError } from '../../pages/QueryError'
 import { Seo } from '../../seo'
-import { formatDuration } from './libraryUtils'
-import {
-  SAMPLE_LIBRARY_RESOURCES,
-  type LibraryFilter,
-  type LibraryResource,
-} from './libraryData'
+import { SKILL_KEY } from '../exams/labels'
+import { useStudentExams } from '../exam-player/hooks'
+import { LastResultNote } from '../exam-player/LastResultNote'
+import { quotaFromPlan } from '../exam-player/startProblems'
+import { QuotaExceededNotice } from '../plan/QuotaExceededNotice'
+import { useMyPlan } from '../plan/usePlan'
+import { coverOf, formatDuration } from './libraryUtils'
 import './library.css'
 
-const FILTERS: { value: LibraryFilter; labelKey: MessageKey }[] = [
-  { value: 'all', labelKey: 'library.filters.all' },
-  { value: 'full', labelKey: 'library.filters.full' },
-  { value: 'skill', labelKey: 'library.filters.skill' },
-  { value: 'part', labelKey: 'library.filters.part' },
-  { value: 'course', labelKey: 'library.filters.course' },
+type LibraryFilter = 'all' | 'full' | 'skill' | 'part'
+type LibrarySort = 'newest' | 'name'
+
+const PER_PAGE = 24
+const SEARCH_DELAY_MS = 300
+
+const FILTERS: { value: LibraryFilter; labelKey: MessageKey; kind: StudentExamKind | '' }[] = [
+  { value: 'all', labelKey: 'library.filters.all', kind: '' },
+  { value: 'full', labelKey: 'library.filters.full', kind: 'FULL_MOCK' },
+  { value: 'skill', labelKey: 'library.filters.skill', kind: 'PRACTICE' },
+  { value: 'part', labelKey: 'library.filters.part', kind: 'PART_TEST' },
 ]
 
-function ResourceCard({ resource }: { resource: LibraryResource }) {
+function ExamCover({ exam }: { exam: StudentExam }) {
   const { t } = useT()
-  const Icon = resource.icon
-
+  const [failed, setFailed] = useState(false)
+  const { tone, icon: Icon } = coverOf(exam.skill, exam.kind)
   return (
-    <Card
-      as="article"
-      padding="none"
-      className="lib-card"
-      aria-labelledby={`library-resource-${resource.id}`}
-    >
-      <div className={`lib-card__cover lib-card__cover--${resource.coverTone}`}>
-        {resource.imageUrl ? (
-          <img className="lib-card__image" src={resource.imageUrl} alt="" loading="lazy" />
-        ) : (
-          <span className="lib-card__art" aria-hidden="true">
-            <Icon size={42} strokeWidth={1.6} />
-          </span>
-        )}
-        <div className="lib-card__cover-badges">
-          {resource.isNew && (
-            <span className="lib-cover-badge lib-cover-badge--new">
-              {t('library.new')}
-            </span>
-          )}
-          {resource.requiredPlan && (
-            <span className={`lib-cover-badge lib-cover-badge--${resource.requiredPlan}`}>
-              <LockKeyhole size={12} aria-hidden="true" />
-              {t(`library.plan.${resource.requiredPlan}`)}
-            </span>
-          )}
-        </div>
-        <span className="lib-card__cover-caption" aria-hidden="true">
-          {t(resource.tagKey)}
+    <div className={`lib-card__cover lib-card__cover--${tone}`}>
+      {exam.thumbnail_url && !failed ? (
+        <img className="lib-card__image" src={exam.thumbnail_url} alt="" loading="lazy" onError={() => setFailed(true)} />
+      ) : (
+        <span className="lib-card__art" aria-hidden="true">
+          <Icon size={42} strokeWidth={1.6} />
         </span>
-      </div>
+      )}
+      {exam.is_new && (
+        <div className="lib-card__cover-badges">
+          <span className="lib-cover-badge lib-cover-badge--new">{t('library.new')}</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Percent of the counted unfinished attempt that is answered, 0-100. */
+const percentOf = (u: { answered: number; total: number }) => (u.total > 0 ? Math.min(100, Math.round((u.answered / u.total) * 100)) : 0)
+
+/**
+ * One test. The whole card is the control (accessible card pattern): the title is a button whose hit area covers the
+ * card, so there is exactly one focusable element and nothing interactive nested inside.
+ */
+function ExamCard({ exam, onOpen }: { exam: StudentExam; onOpen: (exam: StudentExam) => void }) {
+  const { t, formatDate } = useT()
+  const headingId = `library-exam-${exam.id}`
+  const metaId = `library-exam-meta-${exam.id}`
+  const unfinished = exam.unfinished ?? null
+  // Out of this month's starts; an attempt already in progress can always be continued.
+  const locked = isQuotaLocked(exam.access) && !exam.active_attempt_id
+  const scheduleState = exam.schedule?.state ?? gatedStateOf(exam.access)
+  const minutes = exam.time_limit_seconds != null ? Math.ceil(exam.time_limit_seconds / 60) : null
+  const percent = unfinished ? percentOf(unfinished) : 0
+  return (
+    <Card as="article" padding="none" className="lib-card" aria-labelledby={headingId}>
+      <ExamCover exam={exam} />
       <div className="lib-card__body">
         <div className="lib-card__tag-row">
-          <Badge
-            tone={resource.kind === 'course' ? 'info' : 'accent'}
-            className="lib-card__tag"
-          >
-            {t(resource.tagKey)}
+          <Badge tone="accent" className="lib-card__tag">
+            {exam.kind === 'FULL_MOCK' || exam.skill === null ? t('library.tags.fullTest') : t(SKILL_KEY[exam.skill])}
           </Badge>
-          {resource.kind === 'course' && resource.includesTest && (
-            <Badge
-              tone="success"
-              className="lib-card__course-flag"
-            >
-              {t('library.includesTest')}
-            </Badge>
-          )}
         </div>
-        <h2 id={`library-resource-${resource.id}`} className="lib-card__title">
-          {resource.title}
+        <h2 id={headingId} className="lib-card__title">
+          <button
+            type="button"
+            className="lib-card__control"
+            aria-describedby={metaId}
+            onClick={() => onOpen(exam)}
+          >
+            {exam.title}
+          </button>
         </h2>
-        <div className="lib-card__meta">
-          {resource.kind === 'test' ? (
-            <>
-              <span>
-                <FileCheck2 size={14} aria-hidden="true" />
-                {t('library.questionCount', { count: resource.questionCount })}
-              </span>
-              <span>
-                <Clock3 size={14} aria-hidden="true" />
-                {formatDuration(resource.durationMinutes, t)}
-              </span>
-            </>
-          ) : (
-            <>
-              <span>
-                <BookOpen size={14} aria-hidden="true" />
-                {t('library.lessonCount', { count: resource.lessonCount })}
-              </span>
-              <span>
-                <Clock3 size={14} aria-hidden="true" />
-                {formatDuration(resource.durationMinutes, t)}
-              </span>
-            </>
+        <div className="lib-card__meta" id={metaId}>
+          <span>
+            <FileCheck2 size={14} aria-hidden="true" />
+            {t('library.questionCount', { count: exam.question_count })}
+          </span>
+          {minutes !== null && (
+            <span>
+              <Clock3 size={14} aria-hidden="true" />
+              {formatDuration(minutes, t)}
+            </span>
+          )}
+          {locked && (
+            <span className="lib-card__locked">
+              <LockKeyhole size={14} aria-hidden="true" />
+              {t('plan.exceeded.badge')}
+            </span>
           )}
         </div>
-        {resource.progressPercent !== undefined && (
+        {scheduleState === 'UPCOMING' && (
+          <p className="lib-card__schedule">
+            <Clock3 size={14} aria-hidden="true" />
+            {exam.schedule?.starts_at
+              ? t('exam.schedule.opensOn', { date: formatDate(exam.schedule.starts_at, { dateStyle: 'medium', timeStyle: 'short' }) })
+              : t('exam.schedule.upcomingTitle')}
+          </p>
+        )}
+        {scheduleState === 'CLOSED' && (
+          <p className="lib-card__schedule lib-card__schedule--closed">
+            <LockKeyhole size={14} aria-hidden="true" />
+            {t('exam.schedule.closedTitle')}
+          </p>
+        )}
+        {exam.last_result && <LastResultNote result={exam.last_result} className="lib-card__last" />}
+        {unfinished && (
           <div className="lib-card__progress">
             <div className="lib-card__progress-copy">
               <span>{t('library.inProgress')}</span>
-              <span>{t('library.progressPercent', { percent: resource.progressPercent })}</span>
+              <span>{t('library.progressPercent', { percent })}</span>
             </div>
             <div
               className="lib-card__progress-track"
               role="progressbar"
-              aria-label={t('library.progressLabel', { percent: resource.progressPercent })}
+              aria-label={t('library.progressLabel', { percent })}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={resource.progressPercent}
+              aria-valuenow={percent}
             >
-              <span style={{ width: `${resource.progressPercent}%` }} />
+              <span style={{ width: `${percent}%` }} />
             </div>
           </div>
         )}
@@ -133,47 +147,91 @@ function ResourceCard({ resource }: { resource: LibraryResource }) {
   )
 }
 
+/** "Continue or start over?" for a test whose unfinished attempt already counts for the monthly quota. */
+function ResumeDialog({ exam, onContinue, onRestart, onClose }: { exam: StudentExam | null; onContinue: () => void; onRestart: () => void; onClose: () => void }) {
+  const { t } = useT()
+  const unfinished = exam?.unfinished ?? null
+  return (
+    <Modal
+      open={exam !== null && unfinished !== null}
+      onClose={onClose}
+      title={t('library.resume.title')}
+      description={unfinished ? t('library.resume.text', { title: exam?.title ?? '', percent: percentOf(unfinished) }) : undefined}
+      size="sm"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button variant="secondary" onClick={onRestart}>
+            {t('library.resume.restart')}
+          </Button>
+          <Button onClick={onContinue}>{t('library.resume.continue')}</Button>
+        </>
+      }
+    >
+      <p>{t('library.resume.restartNote')}</p>
+    </Modal>
+  )
+}
+
+/**
+ * Published tests from the exam catalog API: filter by type, search by title, sort newest or by name. A card click
+ * opens the test's summary page (or offers to continue or start over a counted unfinished attempt).
+ */
 export default function LibraryPage() {
   const { t } = useT()
-  const filterPanelId = useId()
-  const [query, setQuery] = useState('')
+  const navigate = useNavigate()
+  const [search, setSearch] = useState('')
+  const [q, setQ] = useState('')
   const [filter, setFilter] = useState<LibraryFilter>('all')
-  const [planFilter, setPlanFilter] = useState<'all' | 'free' | 'plus' | 'premium'>('all')
-  const [newOnly, setNewOnly] = useState(false)
-  const [filterPanelOpen, setFilterPanelOpen] = useState(false)
-  const [sort, setSort] = useState<'newest' | 'name'>('newest')
-  const activeFilterCount =
-    Number(filter !== 'all') + Number(planFilter !== 'all') + Number(newOnly)
-  const normalizedQuery = query.trim().toLocaleLowerCase()
-  const resources = SAMPLE_LIBRARY_RESOURCES.filter((resource) => {
-    const matchesFilter = filter === 'all' || resource.category === filter
-    const matchesPlan =
-      planFilter === 'all' ||
-      (planFilter === 'free' ? !resource.requiredPlan : resource.requiredPlan === planFilter)
-    const matchesNew = !newOnly || resource.isNew
-    const matchesQuery =
-      !normalizedQuery ||
-      resource.title.toLocaleLowerCase().includes(normalizedQuery) ||
-      t(resource.tagKey).toLocaleLowerCase().includes(normalizedQuery)
-    return matchesFilter && matchesPlan && matchesNew && matchesQuery
-  })
-  resources.sort((a, b) =>
-    sort === 'name' ? a.title.localeCompare(b.title) : b.addedAt - a.addedAt,
-  )
+  const [sort, setSort] = useState<LibrarySort>('newest')
+  const [page, setPage] = useState(1)
+
+  // Ask the server once typing pauses, not on every key.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQ(search.trim())
+      setPage(1)
+    }, SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [search])
+
+  const plan = useMyPlan().data
+  const [resume, setResume] = useState<StudentExam | null>(null)
+  const [refused, setRefused] = useState<{ kind: StudentExam['kind']; quota: QuotaRefusal | null } | null>(null)
+  const summaryPath = (exam: StudentExam) => `/dashboard/exams/${encodeURIComponent(exam.slug)}`
+
+  /**
+   * Card click: continue-or-start-over for a counted unfinished attempt, the limit notice when no start is left,
+   * otherwise the test's summary page (its Start button starts the attempt).
+   */
+  const open = (exam: StudentExam) => {
+    if (exam.unfinished) setResume(exam)
+    // A scheduled exam that is not open yet or has closed: the summary page explains.
+    else if (exam.schedule?.state === 'UPCOMING' || exam.schedule?.state === 'CLOSED' || gatedStateOf(exam.access)) navigate(summaryPath(exam))
+    else if (isQuotaLocked(exam.access) && !exam.active_attempt_id) setRefused({ kind: exam.kind, quota: quotaFromPlan(plan, exam.kind) })
+    else navigate(summaryPath(exam))
+  }
+
+  const kind = FILTERS.find((f) => f.value === filter)?.kind ?? ''
+  const query = useStudentExams({ kind, q, sort: sort === 'name' ? 'title' : 'newest', page, per_page: PER_PAGE })
+  const rows = query.data?.data ?? []
+  const total = query.data?.meta.total ?? rows.length
+  const lastPage = query.data?.meta.last_page ?? 1
+  const filtering = filter !== 'all' || q !== ''
+
   const clearFilters = () => {
-    setQuery('')
+    setSearch('')
+    setQ('')
     setFilter('all')
-    setPlanFilter('all')
-    setNewOnly(false)
+    setPage(1)
   }
 
   return (
     <div className="lib-page">
       <Seo title={t('library.seoTitle')} noindex canonicalPath={false} />
-      <header className="lib-page__header">
-        <h1 className="visually-hidden">{t('library.title')}</h1>
-        <Badge className="lib-page__sample-tag">{t('library.sampleData')}</Badge>
-      </header>
+      <h1 className="visually-hidden">{t('library.title')}</h1>
 
       <div className="lib-controls">
         <label className="lib-search">
@@ -181,69 +239,11 @@ export default function LibraryPage() {
           <span className="visually-hidden">{t('library.searchLabel')}</span>
           <input
             type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
             placeholder={t('library.searchPlaceholder')}
           />
         </label>
-        <Button
-          variant="secondary"
-          size="sm"
-          leftIcon={<SlidersHorizontal size={16} aria-hidden="true" />}
-          className="lib-filter-toggle"
-          aria-expanded={filterPanelOpen}
-          aria-controls={filterPanelId}
-          onClick={() => setFilterPanelOpen((open) => !open)}
-        >
-          {t('library.filters.button')}
-          {activeFilterCount > 0 && (
-            <span className="lib-filter-toggle__count">{activeFilterCount}</span>
-          )}
-        </Button>
-      </div>
-
-      <div
-        id={filterPanelId}
-        className="lib-filter-panel"
-        role="region"
-        aria-label={t('library.filters.advanced')}
-        hidden={!filterPanelOpen}
-      >
-        <label className="lib-filter-panel__select">
-          <span>{t('library.filters.planLabel')}</span>
-          <select
-            value={planFilter}
-            onChange={(event) => {
-              const nextPlan = event.currentTarget.value
-              if (
-                nextPlan === 'all' ||
-                nextPlan === 'free' ||
-                nextPlan === 'plus' ||
-                nextPlan === 'premium'
-              ) {
-                setPlanFilter(nextPlan)
-              }
-            }}
-          >
-            <option value="all">{t('library.filters.allPlans')}</option>
-            <option value="free">{t('library.filters.free')}</option>
-            <option value="plus">{t('library.plan.plus')}</option>
-            <option value="premium">{t('library.plan.premium')}</option>
-          </select>
-        </label>
-        <label className="lib-filter-panel__check">
-          <input
-            type="checkbox"
-            checked={newOnly}
-            onChange={(event) => setNewOnly(event.target.checked)}
-          />
-          <span>{t('library.filters.newOnly')}</span>
-        </label>
-        {activeFilterCount > 0 && (
-          <Button variant="link" size="sm" onClick={clearFilters}>
-            {t('library.clearFilters')}
-          </Button>
-        )}
       </div>
 
       <div className="lib-filters" role="group" aria-label={t('library.filterLabel')}>
@@ -253,7 +253,10 @@ export default function LibraryPage() {
             type="button"
             className={`lib-filter${filter === value ? ' is-active' : ''}`}
             aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
+            onClick={() => {
+              setFilter(value)
+              setPage(1)
+            }}
           >
             {t(labelKey)}
           </button>
@@ -263,14 +266,21 @@ export default function LibraryPage() {
       <div className="lib-results-heading">
         <h2>{t('library.allResources')}</h2>
         <div className="lib-results-heading__tools">
-          <span>{t('library.resultCount', { count: resources.length })}</span>
+          {query.isSuccess && (
+            <span role="status" aria-live="polite">
+              {t('library.resultCount', { count: total })}
+            </span>
+          )}
           <label className="lib-sort">
             <span>{t('library.sortLabel')}</span>
             <select
               value={sort}
               onChange={(event) => {
-                const nextSort = event.currentTarget.value
-                if (nextSort === 'newest' || nextSort === 'name') setSort(nextSort)
+                const next = event.currentTarget.value
+                if (next === 'newest' || next === 'name') {
+                  setSort(next)
+                  setPage(1)
+                }
               }}
             >
               <option value="newest">{t('library.sort.newest')}</option>
@@ -280,21 +290,64 @@ export default function LibraryPage() {
         </div>
       </div>
 
-      {resources.length > 0 ? (
-        <section className="lib-grid" aria-label={t('library.resultsLabel')}>
-          {resources.map((resource) => (
-            <ResourceCard key={resource.id} resource={resource} />
-          ))}
-        </section>
+      {query.isPending ? (
+        <div className="lib-grid" role="status">
+          <span className="visually-hidden">{t('common.loading')}</span>
+          <Skeleton variant="card" />
+          <Skeleton variant="card" />
+          <Skeleton variant="card" />
+        </div>
+      ) : query.isError ? (
+        <QueryError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
+      ) : rows.length > 0 ? (
+        <>
+          <section className="lib-grid" aria-label={t('library.resultsLabel')} aria-busy={query.isFetching || undefined}>
+            {rows.map((exam) => (
+              <ExamCard key={exam.id} exam={exam} onOpen={open} />
+            ))}
+          </section>
+          {lastPage > 1 && (
+            <nav className="lib-pager" aria-label={t('common.pagination')}>
+              <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                {t('common.previous')}
+              </Button>
+              <span>{t('common.pageOf', { page, count: lastPage })}</span>
+              <Button variant="secondary" size="sm" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
+                {t('common.next')}
+              </Button>
+            </nav>
+          )}
+        </>
       ) : (
         <Card className="lib-empty">
-          <h2>{t('library.emptyTitle')}</h2>
-          <p>{t('library.emptyDescription')}</p>
-          <Button variant="secondary" size="sm" onClick={clearFilters}>
-            {t('library.clearFilters')}
-          </Button>
+          <h2>{filtering ? t('library.emptyTitle') : t('library.noTestsTitle')}</h2>
+          <p>{filtering ? t('library.emptyDescription') : t('library.noTestsDescription')}</p>
+          {filtering && (
+            <Button variant="secondary" size="sm" onClick={clearFilters}>
+              {t('library.clearFilters')}
+            </Button>
+          )}
         </Card>
       )}
+
+      <ResumeDialog
+        exam={resume}
+        onClose={() => setResume(null)}
+        onContinue={() => {
+          const id = resume?.unfinished?.attempt_id
+          setResume(null)
+          if (id) navigate(`/exam/attempts/${encodeURIComponent(id)}`)
+        }}
+        onRestart={() => {
+          const exam = resume
+          setResume(null)
+          // The summary page starts over (restart: true) from its Start button.
+          if (exam) navigate(`${summaryPath(exam)}?restart=1`)
+        }}
+      />
+      <Modal open={refused !== null} onClose={() => setRefused(null)} title={t('plan.exceeded.title')} size="sm">
+        {refused && <QuotaExceededNotice kind={refused.kind} quota={refused.quota} />}
+      </Modal>
     </div>
   )
 }

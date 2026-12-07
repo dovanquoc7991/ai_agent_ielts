@@ -42,6 +42,8 @@ Do not silently overwrite accepted decisions. Supersede them with new ADRs.
 | ADR-015 | Central question bank shared by all exam modes | Accepted (PO approval, 2026-12-02) |
 | ADR-016 | Integrated browser Speaking recording | Accepted (PO approval, 2026-12-02) |
 | ADR-017 | Exam player reference and shared player architecture | Accepted (PO approval, 2026-12-02) |
+| ADR-018 | Subscription plans and monthly exam quotas | DRAFT / Proposed (user decisions 2026-12-06) |
+| ADR-019 | Schedule, scheduled exams and derived notifications | DRAFT / Proposed (user decisions 2026-12-07) |
 
 "Accepted (migrated)" records decisions the user approved on 2026-11-28 (former `docs/DECISIONS.md` / `docs/DECISIONS_RECORD.md`, recoverable from git history at commit `53f32c0`).
 

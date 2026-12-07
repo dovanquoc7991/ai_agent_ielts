@@ -19,6 +19,7 @@ class StartAttemptRequest extends FormRequest
         return [
             'mode' => ['required', 'string', Rule::in(array_map(fn ($m) => $m->value, AttemptStartService::SUPPORTED_MODES))],
             'client_id' => ['required', 'string', 'regex:/^[A-Za-z0-9-]{8,36}$/'],
+            'restart' => ['sometimes', 'boolean'],
         ];
     }
 

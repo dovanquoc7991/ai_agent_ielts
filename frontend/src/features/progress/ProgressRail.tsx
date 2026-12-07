@@ -1,26 +1,51 @@
 import { useState } from 'react'
 import { Flame, Target } from 'lucide-react'
+import type { StudyDay } from '../../api'
 import { Card } from '../../components/ui/Card'
 import { Emoji } from '../../components/ui/Emoji'
 import { useT } from '../../i18n/i18nContext'
-import { SoonButton } from '../dashboard/DashboardCard'
+import { Button } from '../../components/ui/Button'
+import { MODE_KEY } from '../exams/labels'
+import { useAttemptHistory } from '../exam-player/hooks'
+import { EditGoalsButton } from '../goals/EditGoalsButton'
+import { useStudyGoals } from '../goals/useStudyGoals'
+import { useProgressSummary } from './useProgressSummary'
 import './progress.css'
 
 type GoalPeriod = 'day' | 'week' | 'month'
 
-const GOALS: Record<GoalPeriod, { completed: number; goal: number; tests: number }> = {
-  day: { completed: 45, goal: 60, tests: 1 },
-  week: { completed: 380, goal: 480, tests: 4 },
-  month: { completed: 1370, goal: 1800, tests: 13 },
-}
-
 const GOAL_PERIODS: readonly GoalPeriod[] = ['day', 'week', 'month']
+const STREAK_MARKS = 7
 
+const sum = (days: readonly StudyDay[], key: 'seconds' | 'attempts') => days.reduce((total, d) => total + d[key], 0)
+
+/**
+ * Right rail of the Progress page: study streak, study goal and "For you next". The numbers come from the progress
+ * summary and are zero for a learner who has not studied yet. There is no recommendation source yet, so "For you next"
+ * offers the attempt in progress and is hidden when there is none.
+ */
 export function ProgressRail() {
-  const { t } = useT()
+  const { t, formatDate } = useT()
   const [period, setPeriod] = useState<GoalPeriod>('day')
-  const goal = GOALS[period]
-  const percent = Math.min(100, Math.round((goal.completed / goal.goal) * 100))
+  // The learner's goals (or the defaults), the same ones every goal card uses.
+  const { goals } = useStudyGoals()
+  const week = useProgressSummary('week')
+  const month = useProgressSummary('month')
+  const unfinished = useAttemptHistory({ status: 'IN_PROGRESS', counted: 1, per_page: 1 })
+  // Wait for both queries so a learner with a streak does not see a flash of zeros; a failed query shows zeros.
+  if (week.isPending || month.isPending || unfinished.isPending) return null
+
+  const weekDays = week.data?.study.by_day ?? []
+  const monthDays = month.data?.study.by_day ?? []
+  const streak = week.data?.study.streak ?? { current: 0, longest: 0 }
+  // Marks fill from the left, one per day of the current streak (at most one row of 7).
+  const marks = Array.from({ length: STREAK_MARKS }, (_, i) => i < streak.current)
+  const attempt = unfinished.data?.data[0]
+  const periodDays = { day: weekDays.slice(-1), week: weekDays, month: monthDays }[period]
+  const completed = Math.round(sum(periodDays, 'seconds') / 60)
+  const tests = sum(periodDays, 'attempts')
+  const goal = { day: goals.daily, week: goals.weekly, month: goals.monthly }[period]
+  const percent = Math.min(100, Math.round((completed / goal) * 100))
   const radius = 43
   const circumference = 2 * Math.PI * radius
 
@@ -35,11 +60,11 @@ export function ProgressRail() {
           </div>
         </div>
         <div className="pr-streak__count">
-          <strong>{t('progressPage.rail.streakCount', { count: 5 })}</strong>
-          <span>{t('progressPage.rail.bestStreak', { count: 12 })}</span>
+          <strong>{t('progressPage.rail.streakCount', { count: streak.current })}</strong>
+          <span>{t('progressPage.rail.bestStreak', { count: streak.longest })}</span>
         </div>
-        <div className="pr-streak__days" aria-label={t('progressPage.rail.streakDays', { count: 5 })}>
-          {[true, true, true, true, true, false, false].map((complete, index) => (
+        <div className="pr-streak__days" aria-label={t('progressPage.rail.streakDays', { count: streak.current })}>
+          {marks.map((complete, index) => (
             <span className={complete ? 'is-complete' : ''} key={index} aria-hidden="true">
               {complete ? <Flame size={13} fill="currentColor" /> : <span />}
             </span>
@@ -51,6 +76,7 @@ export function ProgressRail() {
         <div className="pr-rail-card__head">
           <span className="pr-rail-card__icon pr-rail-card__icon--goal" aria-hidden="true"><Target size={18} /></span>
           <h2 id="pr-goal-title">{t('progressPage.rail.goalTitle')}</h2>
+          <EditGoalsButton />
         </div>
         <div className="pr-goal__tabs" role="group" aria-label={t('progressPage.rail.goalPeriod')}>
           {GOAL_PERIODS.map((item) => (
@@ -87,30 +113,32 @@ export function ProgressRail() {
             <strong>{percent}%</strong>
             <span>{t('progressPage.rail.goalComplete')}</span>
             <small>
-              {goal.completed} / {goal.goal} {t('progressPage.rail.minutes')}
+              {completed} / {goal} {t('progressPage.rail.minutes')}
             </small>
           </div>
         </div>
         <p className="pr-goal__tests">
-          {t(goal.tests === 1 ? 'progressPage.rail.testCompleted' : 'progressPage.rail.testsCompleted', {
-            count: goal.tests,
-          })}
+          {t(tests === 1 ? 'progressPage.rail.testCompleted' : 'progressPage.rail.testsCompleted', { count: tests })}
         </p>
       </Card>
 
-      <Card as="section" className="pr-card pr-rail-card pr-recommendation" aria-labelledby="pr-recommendation-title">
-        <div className="pr-rail-card__head">
-          <span className="pr-rail-card__icon pr-rail-card__icon--recommendation"><Emoji name="light-bulb" size={24} /></span>
-          <h2 id="pr-recommendation-title">{t('progressPage.rail.recommendationTitle')}</h2>
-        </div>
-        <div className="pr-recommendation__content">
-          <strong>{t('progressPage.rail.recommendationName')}</strong>
-          <p>{t('progressPage.rail.recommendationDescription')}</p>
-          <SoonButton variant="secondary" size="sm">
-            {t('progressPage.rail.recommendationAction')}
-          </SoonButton>
-        </div>
-      </Card>
+      {attempt && (
+        <Card as="section" className="pr-card pr-rail-card pr-recommendation" aria-labelledby="pr-recommendation-title">
+          <div className="pr-rail-card__head">
+            <span className="pr-rail-card__icon pr-rail-card__icon--recommendation"><Emoji name="light-bulb" size={24} /></span>
+            <h2 id="pr-recommendation-title">{t('progressPage.rail.recommendationTitle')}</h2>
+          </div>
+          <div className="pr-recommendation__content">
+            <strong>{attempt.exam.title}</strong>
+            <p>
+              {t(MODE_KEY[attempt.mode])} · {t('library.continue.startedAt', { date: formatDate(attempt.started_at, { dateStyle: 'medium' }) })}
+            </p>
+            <Button to={`/exam/attempts/${encodeURIComponent(attempt.id)}`} variant="secondary" size="sm">
+              {t('library.continue.action')}
+            </Button>
+          </div>
+        </Card>
+      )}
     </div>
   )
 }

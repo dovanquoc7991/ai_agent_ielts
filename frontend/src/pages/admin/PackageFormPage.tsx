@@ -21,12 +21,13 @@ import { discountPercent, toMinor } from '../../features/admin/money'
 import { adminKeys } from '../../features/admin/keys'
 import { FeaturesEditor } from '../../features/admin/FeaturesEditor'
 import {
+  LEGACY_TYPE_LABELS,
+  TIER_OPTIONS,
   TYPE_OPTIONS,
   UNIT_OPTIONS,
   applyTypeRules,
   emptyValues,
   fromPackage,
-  isSubscription,
   previewPackage,
   slugify,
   toBody,
@@ -43,7 +44,7 @@ const STATUS_OPTIONS = [
   { value: 'INACTIVE', label: 'Inactive' },
 ]
 
-const FIELD_ORDER = ['name', 'slug', 'short_description', 'type', 'tests_total', 'validity_value', 'max_quantity_per_order', 'price', 'original_price', 'display_order']
+const FIELD_ORDER = ['name', 'slug', 'short_description', 'type', 'tier', 'validity_value', 'price', 'original_price', 'display_order']
 
 interface FormProps {
   pkg: AdminPackage | null
@@ -106,7 +107,9 @@ function PackageForm({ pkg, currency }: FormProps) {
     save.mutate(toBody(values, currency))
   }
 
-  const sub = isSubscription(values.type)
+  // An old credit or hybrid package keeps its type in the list until the admin picks Monthly or Yearly.
+  const legacyLabel = LEGACY_TYPE_LABELS[values.type]
+  const typeOptions = legacyLabel ? [{ value: values.type, label: legacyLabel }, ...TYPE_OPTIONS] : TYPE_OPTIONS
   const price = toMinor(values.price, currency)
   const orig = toMinor(values.original_price, currency)
   const discount = discountPercent(price, orig)
@@ -197,46 +200,34 @@ function PackageForm({ pkg, currency }: FormProps) {
                 id="pkg-type"
                 label="Type"
                 required
-                options={TYPE_OPTIONS}
+                options={typeOptions}
                 value={values.type}
                 error={errors.type}
                 onChange={(e) => set('type', e.target.value as PackageFormValues['type'])}
               />
-              {sub && (
-                <Alert tone="info" role="none">
-                  Subscriptions always include unlimited tests, are limited to 1 per order and use a fixed unit (
-                  {values.type === 'MONTHLY' ? 'months' : 'years'}).
-                </Alert>
-              )}
-              {!sub && (
-                <>
-                  <Switch
-                    label="Unlimited tests"
-                    checked={values.unlimited_tests}
-                    onChange={(c) => set('unlimited_tests', c)}
-                  />
-                  {!values.unlimited_tests && (
-                    <TextField
-                      id="pkg-tests_total"
-                      label="Number of tests"
-                      required
-                      inputMode="numeric"
-                      value={values.tests_total}
-                      error={errors.tests_total}
-                      onChange={(e) => set('tests_total', e.target.value)}
-                    />
-                  )}
-                </>
-              )}
+              <Select
+                id="pkg-tier"
+                label="Plan tier"
+                required
+                placeholder="Choose a tier"
+                options={TIER_OPTIONS}
+                value={values.tier}
+                error={errors.tier}
+                hint="The plan a buyer gets for the subscription period, with its monthly test limits."
+                onChange={(e) => set('tier', e.target.value as PackageFormValues['tier'])}
+              />
+              <Alert tone="info" role="none">
+                Subscriptions give the plan&apos;s monthly test limits instead of test credits, are limited to 1 per order and use a fixed unit (
+                {values.type === 'YEARLY' ? 'years' : 'months'}).
+              </Alert>
               <div className="adm-grid2">
                 <TextField
                   id="pkg-validity_value"
                   label="Validity"
-                  required={sub || values.type === 'HYBRID'}
+                  required
                   inputMode="numeric"
                   value={values.validity_value}
                   error={errors.validity_value}
-                  hint={!sub && values.type !== 'HYBRID' && values.validity_value === '' ? 'Leave empty for no expiry.' : undefined}
                   onChange={(e) => set('validity_value', e.target.value)}
                 />
                 <Select
@@ -244,31 +235,19 @@ function PackageForm({ pkg, currency }: FormProps) {
                   label="Validity unit"
                   options={UNIT_OPTIONS}
                   value={values.validity_unit}
-                  disabled={sub}
+                  disabled
                   onChange={(e) => set('validity_unit', e.target.value as PackageFormValues['validity_unit'])}
                 />
               </div>
-              {values.type === 'HYBRID' && (
-                <Switch
-                  label="Access ends when the validity period ends"
-                  checked={values.expires_with_duration}
-                  onChange={(c) => set('expires_with_duration', c)}
-                />
-              )}
               <TextField
                 id="pkg-max_quantity_per_order"
                 label="Max quantity per order"
                 inputMode="numeric"
-                value={sub ? '1' : values.max_quantity_per_order}
-                readOnly={sub}
-                error={errors.max_quantity_per_order}
-                hint={sub ? 'Subscriptions are limited to 1 per order.' : 'How many units a customer can buy in one order.'}
-                onChange={(e) => set('max_quantity_per_order', e.target.value)}
+                value="1"
+                readOnly
+                hint="Subscriptions are limited to 1 per order."
               />
-              <p className="adm-note">
-                Same-type quantity packages add up. Time-based packages start after the current one expires.
-                {!sub && values.validity_value === '' && ' Without a validity this package never expires.'}
-              </p>
+              <p className="adm-note">Time-based packages start after the current one expires.</p>
             </fieldset>
           </Card>
 

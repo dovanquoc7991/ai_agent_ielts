@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { Check } from 'lucide-react'
 import { useT } from '../../i18n/i18nContext'
 import { partProgress, type NavCell, type NavStatus, type PartView } from './logic/content'
+import { partTitle, sectionName } from './labels'
 import { QuestionNavigatorItem } from './QuestionNavigatorItem'
 
 interface Props {
@@ -67,7 +68,7 @@ export function QuestionNavigator({ parts, statuses, cells, onSelect, expandAll 
                 <button
                   type="button"
                   className="xp-nav__jump"
-                  aria-label={t('exam.nav.partCollapsed', { part: part.label, answered: progress.answered, total: progress.total })}
+                  aria-label={t('exam.nav.partCollapsed', { part: partTitle(t, part), answered: progress.answered, total: progress.total })}
                   aria-disabled={progress.firstId === null ? 'true' : undefined}
                   onClick={() => {
                     if (progress.firstId !== null) onSelect(progress.firstId)
@@ -75,7 +76,7 @@ export function QuestionNavigator({ parts, statuses, cells, onSelect, expandAll 
                 >
                   {progress.complete && <Check className="xp-nav__tick" size={18} strokeWidth={3} aria-hidden="true" />}
                   <span className="xp-nav__jumplabel" aria-hidden="true">
-                    {part.label}
+                    {partTitle(t, part)}
                   </span>
                   {!progress.complete && (
                     <span className="xp-nav__jumpcount" aria-hidden="true">
@@ -93,7 +94,7 @@ export function QuestionNavigator({ parts, statuses, cells, onSelect, expandAll 
               <div className="xp-nav__row">
                 <div className="xp-nav__label">
                   {progress.complete && <Check className="xp-nav__tick" size={18} strokeWidth={3} aria-hidden="true" />}
-                  <p className="xp-nav__partlabel">{part.label}</p>
+                  <p className="xp-nav__partlabel">{partTitle(t, part)}</p>
                   {/* The progress line above the cells: one longer segment over the label (green once every question is answered), one short dash per question (cell). */}
                   {!expandAll && <span className={progress.complete ? 'xp-nav__seg is-done' : 'xp-nav__seg'} aria-hidden="true" />}
                 </div>
@@ -101,7 +102,7 @@ export function QuestionNavigator({ parts, statuses, cells, onSelect, expandAll 
                   {items.map((s) => (
                     <li key={s.id}>
                       {!expandAll && <span className={s.answered ? 'xp-nav__seg is-done' : 'xp-nav__seg'} aria-hidden="true" />}
-                      <QuestionNavigatorItem status={s} onSelect={onSelect} tabIndex={s.id === tabbable ? 0 : -1} />
+                      <QuestionNavigatorItem status={s} onSelect={onSelect} tabIndex={s.id === tabbable ? 0 : -1} section={sectionName(t, part)} />
                     </li>
                   ))}
                 </ul>

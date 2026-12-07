@@ -33,7 +33,7 @@ const overview = {
 const LOGO_URL = 'https://cdn.example.com/storage/logos/admin.png'
 const withLogo = { 'GET /api/v1/settings/public': { body: { data: { site_name: 'Logo Site', logo_url: LOGO_URL } } } }
 
-const TEXT = { en: 'Spring sale: 20% off. Use code', vi: 'Khuyến mãi mùa xuân: giảm 20%. Dùng mã' }
+const TEXT = { en: 'Spring sale: 20% off.', vi: 'Khuyến mãi mùa xuân: giảm 20%.' }
 const infobar = () => document.querySelector<HTMLElement>('.infobar')
 const header = () => document.querySelector<HTMLElement>('header.hdr')!
 
@@ -49,7 +49,7 @@ beforeEach(() => {
   window.sessionStorage.clear()
   window.localStorage.clear()
   vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('en-US')
-  banner.value = { text: TEXT, code: 'TEST10', href: '/packages' }
+  banner.value = { text: TEXT, href: '/packages' }
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -173,13 +173,13 @@ describe('Header logo (Brand)', () => {
 })
 
 describe('InfoBar banner', () => {
-  it('shows the English text and the coupon code as text (no image)', async () => {
+  it('shows the English text only: no coupon code chip (no image)', async () => {
     mockServer(guest)
     await aboutPage()
     const bar = infobar()!
     expect(within(bar).getByText(TEXT.en)).toHaveClass('infobar__text')
-    expect(within(bar).getByText('TEST10')).toHaveClass('infobar__code')
-    expect(within(bar).getByRole('link')).toHaveAccessibleName(`${TEXT.en} TEST10`)
+    expect(bar.querySelector('.infobar__code')).toBeNull()
+    expect(within(bar).getByRole('link')).toHaveAccessibleName(TEXT.en)
     expect(bar.querySelector('img')).toBeNull()
   })
 
@@ -202,14 +202,6 @@ describe('InfoBar banner', () => {
     expect(within(region).queryByText(TEXT.en)).toBeNull()
   })
 
-  it('omits the code chip when no code is configured', async () => {
-    banner.value = { text: TEXT, href: '/packages' }
-    mockServer(guest)
-    await aboutPage()
-    expect(infobar()!.querySelector('.infobar__code')).toBeNull()
-    expect(within(infobar()!).getByRole('link')).toHaveAccessibleName(TEXT.en)
-  })
-
   it('an internal href makes the whole strip a router link that navigates in the app', async () => {
     mockServer({ ...guest, 'GET /api/v1/packages': { body: { data: [], links: {}, meta: { current_page: 1, per_page: 12, total: 0, last_page: 1 } } } })
     const user = userEvent.setup()
@@ -228,7 +220,7 @@ describe('InfoBar banner', () => {
   it.each(['https://ads.example.com/x', 'http://ads.example.com/x'])(
     'an external %s href opens in a new tab with rel noopener noreferrer and hidden text',
     async (href) => {
-      banner.value = { text: TEXT, code: 'TEST10', href }
+      banner.value = { text: TEXT, href }
       mockServer(guest)
       await aboutPage()
       const link = within(infobar()!).getByRole('link')
@@ -237,7 +229,7 @@ describe('InfoBar banner', () => {
       expect(link).toHaveAttribute('rel', 'noopener noreferrer')
       const hint = within(link).getByText('(opens in new tab)')
       expect(hint).toHaveClass('visually-hidden')
-      expect(link).toHaveAccessibleName(`${TEXT.en} TEST10 (opens in new tab)`)
+      expect(link).toHaveAccessibleName(`${TEXT.en} (opens in new tab)`)
     },
   )
 
@@ -251,7 +243,7 @@ describe('InfoBar banner', () => {
   })
 
   it('without an href the text is not wrapped in a link', async () => {
-    banner.value = { text: TEXT, code: 'TEST10' }
+    banner.value = { text: TEXT }
     mockServer(guest)
     await aboutPage()
     const region = screen.getByRole('region', { name: 'Advertisement' })
@@ -270,12 +262,14 @@ describe('InfoBar banner', () => {
 })
 
 describe('default banner config', () => {
-  it('is the replaceable dummy discount promotion with en and vi text and the SPRING20 code', async () => {
+  it('is the replaceable dummy discount promotion with en and vi text and no coupon code', async () => {
     const real = await vi.importActual<typeof import('../config/banner')>('../config/banner')
     expect(real.BANNER).not.toBeNull()
     expect(real.BANNER!.text.en).toMatch(/20% off/)
     expect(real.BANNER!.text.vi).toMatch(/20%/)
-    expect(real.BANNER!.code).toBe('SPRING20')
+    expect(real.BANNER!.text.en).not.toMatch(/code|SPRING20/i)
+    expect(real.BANNER!.text.vi).not.toMatch(/Dùng mã|SPRING20/i)
+    expect('code' in real.BANNER!).toBe(false)
     expect(real.BANNER!.href).toBe('/packages')
   })
 })

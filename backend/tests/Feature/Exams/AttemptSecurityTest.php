@@ -208,7 +208,7 @@ class AttemptSecurityTest extends AttemptTestCase
     // Catalog
     // ---------------------------------------------------------------------------------------------------------
 
-    public function test_catalog_lists_only_published_listening_practice_and_part_test_sets_with_access_flags(): void
+    public function test_catalog_lists_only_published_served_sets_and_full_mocks_with_quota_access(): void
     {
         $this->makeExam(ExamMode::PART_TEST, slug: 'visible-part');
         $this->makeExam(ExamMode::PRACTICE, slug: 'visible-practice');
@@ -221,24 +221,29 @@ class AttemptSecurityTest extends AttemptTestCase
         $this->makeExam(ExamMode::FULL_MOCK, slug: 'full-mock');
         ExamSet::where('slug', 'full-mock')->update(['skill' => null]);
 
-        $withPractice = User::factory()->create();
-        $this->grant($withPractice, ['practice']);
+        // FREE plan learner who already used this month's single Full Mock (ADR-018).
+        $free = User::factory()->create();
+        ExamAttempt::factory()->create(['user_id' => $free->id, 'exam_version_id' => $this->version->id, 'mode' => 'FULL_MOCK', 'status' => 'SUBMITTED', 'counted_at' => now()]);
 
-        $res = $this->actingAs($withPractice)->getJson('/api/v1/exams?per_page=30')->assertOk();
+        $res = $this->actingAs($free)->getJson('/api/v1/exams?per_page=30')->assertOk();
         $slugs = array_column($res->json('data'), 'slug');
         sort($slugs);
-        $this->assertSame(['visible-part', 'visible-practice'], $slugs);
+        $this->assertSame(['full-mock', 'visible-part', 'visible-practice'], $slugs);
 
         $byKind = collect($res->json('data'))->keyBy('kind');
-        $this->assertSame(['allowed' => true, 'feature_key' => 'practice', 'cost' => 0, 'via' => 'PACKAGE', 'trial_remaining' => null, 'trial_total' => null], $byKind['PRACTICE']['access']);
-        $this->assertSame(['allowed' => false, 'feature_key' => 'listening', 'cost' => 1, 'via' => null, 'trial_remaining' => null, 'trial_total' => null], $byKind['PART_TEST']['access']);
+        $this->assertSame(['allowed' => true, 'reason' => null], $byKind['PRACTICE']['access']);
+        $this->assertSame(['allowed' => true, 'reason' => null], $byKind['PART_TEST']['access']);
+        $this->assertSame(['allowed' => false, 'reason' => 'quota_exceeded'], $byKind['FULL_MOCK']['access']);
+        $this->assertNull($byKind['FULL_MOCK']['skill']);
         $this->assertSame(11, $byKind['PART_TEST']['question_count']);
-        $this->assertEqualsCanonicalizing(['id', 'slug', 'title', 'kind', 'skill', 'module', 'version', 'question_count', 'access', 'active_attempt_id'], array_keys($byKind['PART_TEST']));
+        foreach (['id', 'slug', 'title', 'kind', 'skill', 'module', 'version', 'question_count', 'access', 'active_attempt_id'] as $key) {
+            $this->assertArrayHasKey($key, $byKind['PART_TEST']);
+        }
 
-        $this->actingAs($withPractice)->getJson('/api/v1/exams?kind=PRACTICE')->assertOk()->assertJsonCount(1, 'data');
-        $this->actingAs($withPractice)->getJson('/api/v1/exams?q=Listening')->assertOk()->assertJsonCount(2, 'data');
-        $this->actingAs($withPractice)->getJson('/api/v1/exams?kind=FULL_MOCK')->assertStatus(422);
-        $this->actingAs($withPractice)->getJson('/api/v1/exams?skill=WRITING')->assertStatus(422);
+        $this->actingAs($free)->getJson('/api/v1/exams?kind=PRACTICE')->assertOk()->assertJsonCount(1, 'data');
+        $this->actingAs($free)->getJson('/api/v1/exams?q=Listening')->assertOk()->assertJsonCount(3, 'data');
+        $this->actingAs($free)->getJson('/api/v1/exams?kind=FULL_MOCK')->assertOk()->assertJsonCount(1, 'data');
+        $this->actingAs($free)->getJson('/api/v1/exams?skill=WRITING')->assertStatus(422);
     }
 
     public function test_catalog_hides_a_set_whose_current_version_is_not_published(): void

@@ -62,3 +62,11 @@
 .ex-pin:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 .ex-pos { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; }
 .ex-pos .field { flex: 0 1 8rem; }
+
+/* Exam set cover image preview (ADR-018). */
+.adm-logo.ex-thumb img {
+  max-width: min(100%, 320px);
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: var(--r-md);
+}

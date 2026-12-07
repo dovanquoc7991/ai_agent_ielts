@@ -529,6 +529,83 @@ describe('exam sets', () => {
   })
 })
 
+describe('exam set cover image (ADR-018)', () => {
+  const png = (size = 1000) => new File([new Uint8Array(size)], 'cover.png', { type: 'image/png' })
+
+  it('on create, previews the picked image, uploads it right after the set is saved, then opens the set', async () => {
+    const server = mockServer({
+      ...admin,
+      'POST /api/v1/admin/exam-sets': { status: 201, body: { data: setOf() } },
+      'POST /api/v1/admin/exam-sets/S1/thumbnail': { body: { data: setOf({ thumbnail_url: 'https://cdn.test/s1.png' }) } },
+      'GET /api/v1/admin/exam-sets/S1': { body: { data: setOf({ thumbnail_url: 'https://cdn.test/s1.png' }) } },
+    })
+    const user = userEvent.setup()
+    const { router } = renderApp('/admin/exam-sets/new')
+    await screen.findByRole('heading', { level: 1, name: 'Create exam set' }, wait)
+    text(/^Title/, 'Set A')
+    await user.selectOptions(screen.getByLabelText(/^Skill/), 'READING')
+    await user.upload(screen.getByLabelText('Choose image'), png())
+    expect(screen.getByRole('img', { name: 'Cover image preview' })).toHaveAttribute('src', 'blob:preview')
+    await user.click(screen.getByRole('button', { name: /^(Save|Create exam set)$/ }))
+    await waitFor(() => expect(server.count('POST', '/api/v1/admin/exam-sets/S1/thumbnail')).toBe(1), wait)
+    const upload = server.calls.find((c) => c.path === '/api/v1/admin/exam-sets/S1/thumbnail')
+    expect((upload?.body as Record<string, unknown>).thumbnail).toBeInstanceOf(File)
+    // The set is created before the image is sent.
+    const order = server.calls.filter((c) => c.method === 'POST').map((c) => c.path)
+    expect(order).toEqual(['/api/v1/admin/exam-sets', '/api/v1/admin/exam-sets/S1/thumbnail'])
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/exam-sets/S1'), wait)
+  })
+
+  it('keeps the created set and says the upload failed when the image is refused', async () => {
+    mockServer({
+      ...admin,
+      'POST /api/v1/admin/exam-sets': { status: 201, body: { data: setOf() } },
+      'POST /api/v1/admin/exam-sets/S1/thumbnail': {
+        status: 422,
+        body: { message: 'Invalid', code: 'validation_failed', errors: { thumbnail: ['The image could not be read.'] } },
+      },
+      'GET /api/v1/admin/exam-sets/S1': { body: { data: setOf() } },
+    })
+    const user = userEvent.setup()
+    const { router } = renderApp('/admin/exam-sets/new')
+    await screen.findByRole('heading', { level: 1, name: 'Create exam set' }, wait)
+    text(/^Title/, 'Set A')
+    await user.selectOptions(screen.getByLabelText(/^Skill/), 'READING')
+    await user.upload(screen.getByLabelText('Choose image'), png())
+    await user.click(screen.getByRole('button', { name: /^(Save|Create exam set)$/ }))
+    expect(await screen.findByText(/The exam set was created, but the cover image was not uploaded: The image could not be read\./, undefined, wait)).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/exam-sets/S1'), wait)
+  })
+
+  it('checks type and size on the client, and uploads or removes the image on the set page', async () => {
+    const server = mockServer({
+      ...admin,
+      'GET /api/v1/admin/exam-sets/S1': { body: { data: setOf({ thumbnail_url: 'https://cdn.test/s1.png' }) } },
+      'POST /api/v1/admin/exam-sets/S1/thumbnail': { body: { data: setOf({ thumbnail_url: 'https://cdn.test/s1-new.png' }) } },
+      'DELETE /api/v1/admin/exam-sets/S1/thumbnail': { body: { data: setOf({ thumbnail_url: null }) } },
+    })
+    const user = userEvent.setup({ applyAccept: false })
+    renderApp('/admin/exam-sets/S1')
+    expect(await screen.findByRole('img', { name: 'Cover image preview' }, wait)).toHaveAttribute('src', 'https://cdn.test/s1.png')
+    // The visible button is the control; the hidden file input is not a tab stop.
+    expect(screen.getByLabelText('Choose image')).toHaveAttribute('tabindex', '-1')
+
+    await user.upload(screen.getByLabelText('Choose image'), new File(['x'], 'cover.gif', { type: 'image/gif' }))
+    expect(screen.getByText('Use a PNG or JPG image.')).toBeInTheDocument()
+    await user.upload(screen.getByLabelText('Choose image'), png(2048 * 1024 + 1))
+    expect(screen.getByText('The image must be 2 MB or smaller.')).toBeInTheDocument()
+    expect(server.count('POST', '/api/v1/admin/exam-sets/S1/thumbnail')).toBe(0)
+
+    await user.upload(screen.getByLabelText('Choose image'), png())
+    await waitFor(() => expect(server.count('POST', '/api/v1/admin/exam-sets/S1/thumbnail')).toBe(1), wait)
+
+    await user.click(screen.getByRole('button', { name: 'Remove image' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove the cover image?' }, wait)
+    await user.click(within(dialog).getByRole('button', { name: 'Remove image' }))
+    await waitFor(() => expect(server.count('DELETE', '/api/v1/admin/exam-sets/S1/thumbnail')).toBe(1), wait)
+  })
+})
+
 describe('exam set detail without versions', () => {
   // The only draft version can be deleted, leaving a set with no versions (or an API without the `versions` key).
   it.each([

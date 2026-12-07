@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Support\Carbon;
 
 /**
  * Stable container identity. `status`: DRAFT (never published), PUBLISHED, ARCHIVED (hidden from student listings,
@@ -23,7 +24,7 @@ class ExamSet extends Model
 {
     use HasFactory, HasPublicId;
 
-    protected $fillable = ['public_id', 'slug', 'title', 'kind', 'skill', 'module', 'status', 'current_version_id', 'created_by'];
+    protected $fillable = ['public_id', 'slug', 'title', 'thumbnail_path', 'kind', 'skill', 'module', 'status', 'first_published_at', 'scheduled_start_at', 'scheduled_end_at', 'current_version_id', 'created_by'];
 
     protected function casts(): array
     {
@@ -32,6 +33,9 @@ class ExamSet extends Model
             'skill' => Skill::class,
             'module' => Module::class,
             'status' => PublicationStatus::class,
+            'first_published_at' => 'datetime',
+            'scheduled_start_at' => 'datetime',
+            'scheduled_end_at' => 'datetime',
         ];
     }
 
@@ -40,6 +44,36 @@ class ExamSet extends Model
     {
         return $q->where('status', PublicationStatus::PUBLISHED->value)
             ->whereHas('currentVersion', fn (Builder $v) => $v->where('status', PublicationStatus::PUBLISHED->value));
+    }
+
+    /**
+     * Release window state (ADR-019): null without any scheduled_* value, UPCOMING before the start, CLOSED at or after
+     * the end, otherwise OPEN. Pure attribute math, so a list costs no extra query.
+     */
+    public function scheduleState(?Carbon $now = null): ?string
+    {
+        if ($this->scheduled_start_at === null && $this->scheduled_end_at === null) {
+            return null;
+        }
+        $now ??= now();
+
+        return match (true) {
+            $this->scheduled_start_at !== null && $now->lt($this->scheduled_start_at) => 'UPCOMING',
+            $this->scheduled_end_at !== null && $now->gte($this->scheduled_end_at) => 'CLOSED',
+            default => 'OPEN',
+        };
+    }
+
+    /** @return array{starts_at: ?string, ends_at: ?string, state: string}|null the student `schedule` block */
+    public function schedulePayload(?Carbon $now = null): ?array
+    {
+        $state = $this->scheduleState($now);
+
+        return $state === null ? null : [
+            'starts_at' => $this->scheduled_start_at?->toIso8601String(),
+            'ends_at' => $this->scheduled_end_at?->toIso8601String(),
+            'state' => $state,
+        ];
     }
 
     public function versions(): HasMany

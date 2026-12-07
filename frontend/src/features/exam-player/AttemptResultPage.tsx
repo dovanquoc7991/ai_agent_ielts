@@ -3,14 +3,14 @@ import { useParams } from 'react-router'
 import { isApiError, type LocalizedText, type StudentGroup, type StudentQuestion } from '../../api'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
-import { Breadcrumb } from '../../components/ui/Breadcrumb'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { useT } from '../../i18n/i18nContext'
 import type { Locale } from '../../i18n/types'
 import { Seo } from '../../seo'
-import { MODE_KEY } from '../exams/labels'
+import { bandText } from '../dashboard/format'
+import { SKILL_KEY } from '../exams/labels'
 import { list, rec, str } from '../exams/json'
 import { LoadError } from '../exams/shared'
 import { useAttemptResult } from './hooks'
@@ -76,7 +76,7 @@ function ReviewQuestion({ group, q }: { group: StudentGroup; q: StudentQuestion 
   )
 }
 
-/** Raw score and, when the attempt's feedback allows, per-question correctness and explanations. Never a band. */
+/** Raw score, the estimated band when the server has one (a practice estimate), and, when the feedback allows, per-question review. */
 export default function AttemptResultPage() {
   const { t, formatDate, formatNumber } = useT()
   const { attemptId = '' } = useParams()
@@ -105,21 +105,19 @@ export default function AttemptResultPage() {
 
   const { attempt, score, review } = data
   const ended = attempt.submitted_at ?? attempt.expired_at
+  const skillBands = (data.bands ?? []).filter((b) => b.band !== null)
 
   return (
     <div className="stack">
       <Seo title={t('exam.result.seoTitle')} noindex canonicalPath={false} />
-      <Breadcrumb
-        items={[
-          { label: t('exam.history.title'), to: '/dashboard/attempts' },
-          { label: attempt.exam.title },
-        ]}
-      />
       <div className="acct-head">
-        <h1>{t('exam.result.title')}</h1>
-        <p>{attempt.exam.title}</p>
+        {/* The exam title is the page heading. */}
+        <h1 className="xs-title">{attempt.exam.title}</h1>
         <div className="xs-card__badges">
-          <Badge tone="info">{t(MODE_KEY[attempt.mode])}</Badge>
+          {/* The exam's own flag, as on its Library card: the skill, or "Full test" for a full mock. */}
+          <Badge tone="accent">
+            {attempt.exam.kind === 'FULL_MOCK' || attempt.exam.skill === null ? t('library.tags.fullTest') : t(SKILL_KEY[attempt.exam.skill])}
+          </Badge>
           <Badge tone={attempt.status === 'SUBMITTED' ? 'success' : 'neutral'}>{t(ATTEMPT_STATUS_KEY[attempt.status])}</Badge>
         </div>
       </div>
@@ -138,7 +136,20 @@ export default function AttemptResultPage() {
         ) : (
           <p>{t('exam.result.noScore')}</p>
         )}
-        <p className="xs-note">{t('exam.result.estimate')}</p>
+        {data.band != null ? (
+          <p className="xs-score__band">{t('exam.result.band', { band: bandText(data.band) })}</p>
+        ) : (
+          skillBands.length > 0 && (
+            <ul className="xs-bands">
+              {skillBands.map((b) => (
+                <li key={b.skill}>
+                  {t('exam.result.skillBand', { skill: t(SKILL_KEY[b.skill]), band: bandText(b.band ?? 0), score: b.raw_score, max: b.raw_max })}
+                </li>
+              ))}
+            </ul>
+          )
+        )}
+        <p className="xs-note">{data.band != null || skillBands.length > 0 ? t('exam.result.bandNote') : t('exam.result.estimate')}</p>
         <dl className="xs-facts">
           {ended && (
             <div>
@@ -187,12 +198,9 @@ export default function AttemptResultPage() {
         </section>
       )}
 
-      <div className="xs-start">
-        <Button to="/dashboard/exams" variant="secondary">
+      <div className="xs-start xs-start--centered">
+        <Button to="/dashboard/library" variant="primary">
           {t('exam.history.browse')}
-        </Button>
-        <Button to="/dashboard/attempts" variant="ghost">
-          {t('exam.catalog.myAttempts')}
         </Button>
       </div>
     </div>

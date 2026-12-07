@@ -31,6 +31,8 @@ Timing: objective grading runs inside the submit transaction (tens of rows, no q
 
 ## 3. Band conversion (configurable tables)
 
+> **Amendment 2026-12-06 (DRAFT, pending approval; user decisions recorded in ADR-018):** a minimal `band_conversions` table (skill, module, raw_min, band) is seeded with indicative Listening and Academic/General Training Reading values (to be verified). The estimated band is computed at finalize by scaling the raw score to /40, and is frozen on `scoring_records.band`. A full mock gets one band per skill and no overall band yet. Versioned, admin-editable tables remain the target design below.
+
 - Tables: `band_conversion_tables(id, skill, module, name, version, status DRAFT|ACTIVE|RETIRED, effective_from, created_by)` and `band_conversion_rows(table_id, raw_min, raw_max, band decimal(2,1))`, unique(table_id, raw_min). The raw-score range is by correct answers (typically 0-40 for a full section; exact totals are configuration).
 - Selection: skill + module + attempt context (Full section = 40 questions). Reading differs by module (Academic vs General Training); Listening conversion is shared across modules in practice, but that is data, not code. The engine does not hardcode any table. PO-DELEGATED (recommendation adopted): tables are admin-editable and versioned (as designed), and the seed data is the commonly published INDICATIVE Listening, Academic Reading and General Training Reading raw-to-band tables, each seeded table named and flagged "indicative, verify against official IELTS guidance" (`band_conversion_tables.name`/a `is_indicative` flag on the table is recommended, ASSUMPTION). The result UI shows "practice estimate, not an official IELTS score". This document still contains no thresholds: the seed values are supplied by the seeder, and the PO verifies them before approval (OPEN: who verifies and when).
 - The `band_table_id` used is stored on the `scoring_records` row, so editing or retiring tables never changes historical results. Tables are append-versioned (activate a new version; old stay).
@@ -99,6 +101,8 @@ After a terminal attempt (engine doc `GET /attempts/{id}/result`), according to 
 - Reports are rendered from stored records and frozen content; never recomputed from live bank rows.
 
 ## 9. Analytics and progress
+
+> **Amendment 2026-12-06 (DRAFT, pending approval; user decisions recorded in ADR-018):** basic progress (`GET /api/v1/progress/summary`: tests taken, latest band, per-skill trend and accuracy, study time and streak derived from attempt times, activity by day, history) is available to every signed-in learner without an `analytics` feature gate. This settles OQ-8 for this scope. Definitions are in `docs/api/API_CONTRACT.md`.
 
 Kept in the existing database, computed with indexed SQL, no warehouse, no new infrastructure.
 - Student: band/raw trend per skill over time (from `scoring_records` latest per attempt), accuracy by question type (from `attempt_answers` joined to the group's `question_type` through the version content), attempts count, weakest types, progress versus `users.target_band` and `users.exam_date`, recent attempts. Charts reuse Recharts (ADR-013).

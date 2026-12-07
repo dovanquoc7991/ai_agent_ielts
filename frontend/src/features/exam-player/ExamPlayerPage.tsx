@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
-import { isApiError, resumeAttempt, submitAttempt } from '../../api'
-import { Alert } from '../../components/ui/Alert'
+import { isApiError, resumeAttempt } from '../../api'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Skeleton } from '../../components/ui/Skeleton'
@@ -12,53 +11,8 @@ import { newClientId } from './clientId'
 import { EndedScreen } from './dialogs'
 import { ExamPlayer } from './ExamPlayer'
 import { ExamPlayerLayout } from './ExamPlayerLayout'
-import { isEntitlementRequired } from './mediaContext'
 import { outcomeOf } from './useExamSession'
 import { attemptResultPath, EXAMS_PATH } from './paths'
-
-/**
- * The package no longer covers this exam, so the attempt cannot be reopened (resume is refused and nothing is claimed).
- * The contract keeps submit open on purpose: a plain submit (no answers, so no client id) scores what was already saved.
- */
-function PackageLapsed({ attemptId }: { attemptId: string }) {
-  const { t } = useT()
-  const [phase, setPhase] = useState<'idle' | 'busy' | 'failed'>('idle')
-  const [outcome, setOutcome] = useState<ReturnType<typeof outcomeOf> | null>(null)
-
-  const submitSaved = async () => {
-    setPhase('busy')
-    try {
-      const result = await submitAttempt(attemptId, {})
-      setOutcome(outcomeOf(result.attempt.status))
-    } catch {
-      setPhase('failed')
-    }
-  }
-
-  if (outcome) return <EndedScreen outcome={outcome} resultHref={attemptResultPath(attemptId)} dashboardHref="/dashboard" />
-  return (
-    <div className="xp-ended">
-      <Alert
-        tone="warning"
-        title={t('exam.player.entitlementTitle')}
-        action={
-          <Button to="/packages" variant="primary">
-            {t('exam.detail.viewPackages')}
-          </Button>
-        }
-      >
-        {t('exam.player.entitlementText')} {t('exam.player.submitSavedText')}
-      </Alert>
-      {phase === 'failed' && <Alert tone="error">{t('exam.player.submitSavedFailed')}</Alert>}
-      <Button variant="secondary" loading={phase === 'busy'} disabled={phase === 'busy'} onClick={() => void submitSaved()}>
-        {t('exam.player.submitSaved')}
-      </Button>
-      <Button to={EXAMS_PATH} variant="secondary">
-        {t('exam.player.backToExams')}
-      </Button>
-    </div>
-  )
-}
 
 /**
  * Route element of the player (no site chrome). Opening it always claims the attempt for this tab (`resume`), which
@@ -92,15 +46,6 @@ export default function ExamPlayerPage() {
           <Skeleton variant="title" width="40%" />
           <Skeleton variant="card" />
         </div>
-      </ExamPlayerLayout>
-    )
-  }
-
-  if (isEntitlementRequired(query.error)) {
-    return (
-      <ExamPlayerLayout>
-        {seo}
-        <PackageLapsed attemptId={attemptId} />
       </ExamPlayerLayout>
     )
   }

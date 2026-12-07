@@ -1,10 +1,6 @@
 import { createContext, useContext } from 'react'
 import { isApiError, type MediaGrant } from '../../api'
 
-/** 403 entitlement_required: the package no longer covers the exam (it can lapse mid-attempt for gate-only Practice). */
-export const isEntitlementRequired = (err: unknown): boolean =>
-  isApiError(err) && err.status === 403 && err.reason === 'entitlement_required'
-
 /** 429: the media throttle (30 per minute per user) is used up; the same request works a moment later. */
 export const isRateLimited = (err: unknown): boolean => isApiError(err) && err.status === 429
 

@@ -236,7 +236,7 @@ describe('logout destination and expiry redirect', () => {
   })
 
   it('session expiry (401 on an authenticated request) still goes to sign-in with next', async () => {
-    mockServer({ [SESSION]: { body: { data: makeUser() } }, 'GET /api/v1/account/overview': unauthenticated })
+    mockServer({ [SESSION]: { body: { data: makeUser() } }, 'GET /api/v1/account/overview': unauthenticated, 'GET /api/v1/me/plan': unauthenticated })
     const { router } = renderApp('/dashboard')
     const dialog = await screen.findByRole('alertdialog', { name: 'Your session expired' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Sign In' }))
@@ -343,6 +343,41 @@ describe('account cache and session expiry (F3)', () => {
   })
 })
 
+describe('per-user browser storage is cleared on logout and on session expiry', () => {
+  const seed = () => {
+    window.localStorage.setItem('notifications.desktop.v1.1', 'off')
+    window.localStorage.setItem('notifications.notified.v1.1', '["k1"]')
+    window.localStorage.setItem('notifications.shown.v1.1', '["k1"]')
+    window.localStorage.setItem('quota-banner-dismissed.1', '1')
+    window.localStorage.setItem('quota-banner-dismissed', '1')
+    window.localStorage.setItem('unrelated', 'keep')
+  }
+  const expectCleared = () => {
+    for (const key of ['notifications.desktop.v1.1', 'notifications.notified.v1.1', 'notifications.shown.v1.1', 'quota-banner-dismissed.1', 'quota-banner-dismissed'])
+      expect(window.localStorage.getItem(key)).toBeNull()
+    expect(window.localStorage.getItem('unrelated')).toBe('keep')
+  }
+  afterEach(() => window.localStorage.clear())
+
+  it('logout', async () => {
+    mockServer({ [SESSION]: { body: { data: makeUser() } }, 'POST /api/v1/auth/logout': { status: 204 } })
+    seed()
+    renderApp('/about')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ann, account menu' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }))
+    expect(await screen.findByText('You have been logged out.')).toBeInTheDocument()
+    expectCleared()
+  })
+
+  it('session expiry (401)', async () => {
+    mockServer({ [SESSION]: { body: { data: makeUser() } }, 'GET /api/v1/account/overview': unauthenticated, 'GET /api/v1/me/plan': unauthenticated })
+    seed()
+    renderApp('/dashboard')
+    expect(await screen.findByRole('alertdialog', { name: 'Your session expired' })).toBeInTheDocument()
+    expectCleared()
+  })
+})
+
 describe('logout clears per-session drafts (S2)', () => {
   it('removes the contact draft and the checkout idempotency key from sessionStorage', async () => {
     mockServer({ [SESSION]: { body: { data: makeUser() } }, 'POST /api/v1/auth/logout': { status: 204 } })
@@ -359,7 +394,7 @@ describe('logout clears per-session drafts (S2)', () => {
   })
 
   it('session expiry (401) also removes the contact draft and the checkout idempotency key', async () => {
-    mockServer({ [SESSION]: { body: { data: makeUser() } }, 'GET /api/v1/account/overview': unauthenticated })
+    mockServer({ [SESSION]: { body: { data: makeUser() } }, 'GET /api/v1/account/overview': unauthenticated, 'GET /api/v1/me/plan': unauthenticated })
     window.sessionStorage.setItem(CONTACT_DRAFT_KEY, JSON.stringify({ name: 'Ann', message: 'private draft' }))
     window.sessionStorage.setItem('checkout-key', JSON.stringify({ fingerprint: '12:2||manual', key: 'k-123456789' }))
     window.sessionStorage.setItem('unrelated', 'keep')

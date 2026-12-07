@@ -18,7 +18,7 @@ use Illuminate\Http\UploadedFile;
  * exercises every Reading question type: true/false/not given, yes/no/not given, single and choose-TWO multiple choice,
  * matching headings, information, features and sentence endings, sentence, summary (with and without a word bank),
  * note/table/flow-chart and short-answer completion, and a labelled diagram (drawn with GD). Passage 3 is 900+ words
- * with lettered paragraphs A-G. The free trial (3 attempts per skill) is granted by ListeningSampleSeeder or at sign-up.
+ * with lettered paragraphs A-G. Learners start it within their plan's monthly quota (ADR-018).
  * Idempotent: the exam is built once, by slug.
  */
 class ReadingSampleSeeder extends Seeder
