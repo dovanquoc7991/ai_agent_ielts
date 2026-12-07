@@ -29,6 +29,7 @@ class PackageResource extends JsonResource
             'name' => $p->name,
             'short_description' => $p->short_description,
             'type' => $p->type->value,
+            'tier' => $p->tier?->value, // PLUS | PREMIUM; null for legacy non-subscription packages (ADR-018)
             'price' => ['amount' => $p->price_amount, 'currency' => $p->currency],
             'original_price' => $p->original_price_amount !== null
                 ? ['amount' => $p->original_price_amount, 'currency' => $p->currency]

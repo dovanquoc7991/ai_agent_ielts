@@ -7,13 +7,15 @@ interface Props {
   status: NavStatus & Partial<Pick<NavCell, 'from' | 'to'>>
   onSelect: (id: string) => void
   tabIndex?: number
+  /** Section name in a multi-section attempt, where numbers restart in each section. */
+  section?: string
 }
 
 /**
  * One numbered button. State is shape + text + colour: a check mark (answered), a flag icon with a warning border
  * (flagged), a ring (current), reduced opacity (locked). It only ever receives status, never answer content.
  */
-export function QuestionNavigatorItem({ status, onSelect, tabIndex }: Props) {
+export function QuestionNavigatorItem({ status, onSelect, tabIndex, section }: Props) {
   const { t } = useT()
   const from = status.from ?? status.number
   const to = status.to ?? status.number
@@ -38,9 +40,13 @@ export function QuestionNavigatorItem({ status, onSelect, tabIndex }: Props) {
       aria-current={status.current ? 'true' : undefined}
       aria-disabled={status.locked ? 'true' : undefined}
       aria-label={
-        to === from
-          ? t('exam.nav.itemLabel', { n: from, state: states.join(', ') })
-          : t('exam.nav.rangeLabel', { from, to, state: states.join(', ') })
+        section
+          ? to === from
+            ? t('exam.nav.sectionItemLabel', { section, n: from, state: states.join(', ') })
+            : t('exam.nav.sectionRangeLabel', { section, from, to, state: states.join(', ') })
+          : to === from
+            ? t('exam.nav.itemLabel', { n: from, state: states.join(', ') })
+            : t('exam.nav.rangeLabel', { from, to, state: states.join(', ') })
       }
       onClick={() => {
         if (!status.locked) onSelect(status.id)

@@ -5,6 +5,7 @@ import { Modal } from '../../components/ui/Modal'
 import { useBreakpoint } from '../../components/ui/useMediaQuery'
 import { useT } from '../../i18n/i18nContext'
 import { navCells } from './logic/content'
+import { sectionName } from './labels'
 import { QuestionNavigator } from './QuestionNavigator'
 import type { ExamSession } from './useExamSession'
 
@@ -22,6 +23,9 @@ export function ExamFooter({ session, onReview }: { session: ExamSession; onRevi
   const flagged = current ? (session.answers[current.id]?.flagged ?? false) : false
   const reviewLabel = last ? t('exam.footer.finish') : t('exam.footer.review')
 
+  // A full mock numbers each section from 1: name the section and count within it.
+  const section = sectionName(t, current ? model.parts[current.partIndex] : undefined)
+  const sectionTotal = current ? model.questions.filter((q) => q.sectionIndex === current.sectionIndex).length : 0
   const cells = useMemo(() => navCells(model.questions, statuses), [model.questions, statuses])
 
   const pick = (id: string) => {
@@ -35,7 +39,11 @@ export function ExamFooter({ session, onReview }: { session: ExamSession; onRevi
       <div className="xp-footer__nav">
         {breakpoint === 'mobile' ? (
           <div className="xp-footer__mobile">
-            <span className="xp-footer__count">{t('exam.footer.questionOf', { n: current?.number ?? 0, total: model.questions.length })}</span>
+            <span className="xp-footer__count">
+              {section
+                ? t('exam.footer.sectionQuestionOf', { section, n: current?.number ?? 0, total: sectionTotal })
+                : t('exam.footer.questionOf', { n: current?.number ?? 0, total: model.questions.length })}
+            </span>
             <Button variant="secondary" size="sm" leftIcon={<ListChecks size={16} aria-hidden="true" />} onClick={() => setSheet(true)}>
               {t('exam.footer.questions')}
             </Button>

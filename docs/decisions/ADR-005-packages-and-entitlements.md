@@ -2,6 +2,8 @@
 
 Status: Accepted (user-approved 2026-11-28, decisions #5, #6, #7, #8, #12, #13, #14; migrated 2026-11-29)
 
+> Note (2026-12-06): the user decided to replace per-test charging for exams with monthly plan quotas and to sell subscriptions only; see ADR-018 (DRAFT, formal approval pending). The charging rules below no longer apply to exam attempts once ADR-018 ships.
+
 ## Context
 Phase 1 sells access to IELTS practice. Future learning modules must check "can this user access feature X?".
 

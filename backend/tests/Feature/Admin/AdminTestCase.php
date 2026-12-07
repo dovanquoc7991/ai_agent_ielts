@@ -41,9 +41,12 @@ abstract class AdminTestCase extends CommerceTestCase
         return $over + [
             'name' => 'Pro Pack 20',
             'short_description' => 'Twenty full mock tests.',
-            'type' => 'TEST_QUANTITY',
+            // Only subscriptions are sold (ADR-018): a MONTHLY or YEARLY package with a PLUS or PREMIUM tier.
+            'type' => 'MONTHLY',
+            'tier' => 'PLUS',
             'price_amount' => 5900,
-            'tests_total' => 20,
+            'validity_value' => 1,
+            'validity_unit' => 'MONTH',
             'status' => 'ACTIVE',
             'features' => [['label' => 'Full-length tests'], ['label' => 'Instant access', 'is_highlight' => true]],
         ];

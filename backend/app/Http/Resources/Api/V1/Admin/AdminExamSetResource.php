@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1\Admin;
 
 use App\Models\ExamSet;
+use App\Services\Exams\ExamAdminService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -22,6 +23,10 @@ class AdminExamSetResource extends JsonResource
             'skill' => $s->skill?->value,
             'module' => $s->module->value,
             'status' => $s->status->value,
+            'thumbnail_url' => ExamAdminService::thumbnailUrl($s->thumbnail_path),
+            'first_published_at' => $s->first_published_at?->toIso8601String(),
+            'scheduled_start_at' => $s->scheduled_start_at?->toIso8601String(),
+            'scheduled_end_at' => $s->scheduled_end_at?->toIso8601String(),
             'current_version' => $this->whenLoaded('currentVersion', fn () => $s->currentVersion ? $summary($s->currentVersion) : null),
             'versions' => $this->whenLoaded('versions', fn () => $s->versions->map($summary)->values()->all()),
             // Present when the controller counted attempts (list and detail): a set with attempts is "in use".

@@ -1,41 +1,21 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
+import { QUOTA_KINDS } from '../../api'
 import { Button } from '../../components/ui/Button'
 import { useT } from '../../i18n'
-import type { MessageKey } from '../../i18n/types'
-import { PLAN_KEYS, planCopyKeys, PRICES, type PlanKey } from './plans'
+import { useMyPlan } from '../plan/usePlan'
+import { currencyFromBrowser, formatPlanPrice, PLAN_KEYS, PLAN_QUOTAS, planCopyKeys, planKeyOf, PRICES } from './plans'
 import '../../pages/pricing.css'
 
-type Currency = 'VND' | 'USD'
 type BillingPeriod = 'monthly' | 'yearly'
 
-function currencyFromBrowser(): Currency {
-  const preferredLanguage = navigator.languages?.[0] ?? navigator.language
-  return /^vi(?:-|$)/i.test(preferredLanguage) || /-VN(?:-|$)/i.test(preferredLanguage) ? 'VND' : 'USD'
-}
-
-function formatPrice(amount: number, currency: Currency): string {
-  return new Intl.NumberFormat(currency === 'VND' ? 'vi-VN' : 'en-US', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: currency === 'VND' ? 0 : 2,
-  }).format(amount)
-}
-
-const planFeatures: Record<PlanKey, MessageKey[]> = {
-  free: ['pricing.plans.free.featureOne', 'pricing.plans.free.featureTwo', 'pricing.plans.free.featureThree'],
-  plus: ['pricing.plans.plus.featureOne', 'pricing.plans.plus.featureTwo', 'pricing.plans.plus.featureThree'],
-  premium: [
-    'pricing.plans.premium.featureOne',
-    'pricing.plans.premium.featureTwo',
-    'pricing.plans.premium.featureThree',
-  ],
-}
-
-export function PricingPlans({ context = 'public' }: { context?: 'public' | 'account' }) {
+export function PricingPlans() {
   const { t } = useT()
   const currency = currencyFromBrowser()
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>('monthly')
+  // Signed in: mark the learner's plan (guests have none, the query stays idle).
+  const plan = useMyPlan().data
+  const currentKey = plan ? planKeyOf(plan.tier) : null
 
   return (
     <>
@@ -56,6 +36,7 @@ export function PricingPlans({ context = 'public' }: { context?: 'public' | 'acc
           const featured = planKey === 'plus'
           const price = PRICES[planKey][currency][billingPeriod]
           const isFree = planKey === 'free'
+          const isCurrent = planKey === currentKey
 
           return (
             <article
@@ -63,13 +44,14 @@ export function PricingPlans({ context = 'public' }: { context?: 'public' | 'acc
               className={`pricing-card${featured ? ' pricing-card--featured' : ''}`}
               aria-labelledby={`pricing-${planKey}-title`}
             >
-              {featured && <span className="pricing-card__badge">{t('pricing.popular')}</span>}
+              {/* Only the learner's current plan is flagged; the purple "Most popular" pill was removed. */}
+              {isCurrent && <span className="pricing-card__badge pricing-card__badge--current">{t('plan.currentPlan')}</span>}
               <header className="pricing-card__head">
                 <h2 id={`pricing-${planKey}-title`}>{t(planCopyKeys[planKey].name)}</h2>
                 <p>{t(planCopyKeys[planKey].description)}</p>
               </header>
               <div className="pricing-card__price">
-                <strong>{formatPrice(price, currency)}</strong>
+                <strong>{formatPlanPrice(price, currency)}</strong>
                 <span>
                   {isFree
                     ? t('pricing.freeForever')
@@ -82,16 +64,19 @@ export function PricingPlans({ context = 'public' }: { context?: 'public' | 'acc
                 <p className="pricing-card__billing-note">{t('pricing.billedYearly')}</p>
               )}
               <ul className="pricing-card__features">
-                {planFeatures[planKey].map((featureKey) => (
-                  <li key={featureKey}>
-                    <Check size={18} aria-hidden="true" />
-                    <span>{t(featureKey)}</span>
-                  </li>
-                ))}
+                {QUOTA_KINDS.map((kind) => {
+                  const limit = PLAN_QUOTAS[planKey][kind]
+                  return (
+                    <li key={kind}>
+                      <Check size={18} aria-hidden="true" />
+                      <span>{limit === null ? t(`plan.unlimited.${kind}`) : t(`plan.perMonth.${kind}`, { count: limit })}</span>
+                    </li>
+                  )
+                })}
               </ul>
-              {context === 'account' ? (
+              {isCurrent ? (
                 <Button type="button" disabled fullWidth className="pricing-card__action">
-                  {isFree ? t('pricing.selectFree') : t('pricing.upgrade')}
+                  {t('plan.currentPlan')}
                 </Button>
               ) : isFree ? (
                 <Button to="/register" fullWidth className="pricing-card__action">

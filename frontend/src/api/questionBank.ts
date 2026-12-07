@@ -308,6 +308,12 @@ export interface AdminExamSet {
   status: PublicationStatus
   current_version?: VersionSummary | null
   versions?: VersionSummary[]
+  /** Public cover art (ADR-018), null when none. */
+  thumbnail_url?: string | null
+  /** Release window (ADR-019); both null when the exam is not scheduled. */
+  scheduled_start_at?: string | null
+  scheduled_end_at?: string | null
+  first_published_at?: string | null
   created_at: string
   updated_at: string
 }
@@ -328,6 +334,17 @@ export const createAdminExamSet = (body: ExamSetBody) =>
   api.post<{ data: AdminExamSet }>(`${A}/exam-sets`, body).then((r) => r.data)
 export const updateAdminExamSet = (id: string, body: ExamSetBody) =>
   api.patch<{ data: AdminExamSet }>(`${A}/exam-sets/${seg(id)}`, body).then((r) => r.data)
+/** Cover image: multipart field `thumbnail`, PNG or JPEG up to 2 MB (re-encoded by the server). */
+export const uploadExamSetThumbnail = (id: string, file: File) => {
+  const form = new FormData()
+  form.append('thumbnail', file)
+  return api.post<{ data: AdminExamSet }>(`${A}/exam-sets/${seg(id)}/thumbnail`, form).then((r) => r.data)
+}
+export const removeExamSetThumbnail = (id: string) =>
+  api.delete<{ data: AdminExamSet }>(`${A}/exam-sets/${seg(id)}/thumbnail`).then((r) => r?.data)
+/** Sets or clears (both null) the release window of an exam set. */
+export const setAdminExamSetSchedule = (id: string, body: { scheduled_start_at: string | null; scheduled_end_at: string | null }) =>
+  api.put<{ data: AdminExamSet }>(`${A}/exam-sets/${seg(id)}/schedule`, body).then((r) => r.data)
 export const deleteAdminExamSet = (id: string) => api.delete<void>(`${A}/exam-sets/${seg(id)}`)
 export const archiveAdminExamSet = (id: string) => api.post<{ data: AdminExamSet }>(`${A}/exam-sets/${seg(id)}/archive`)
 export const restoreAdminExamSet = (id: string) => api.post<{ data: AdminExamSet }>(`${A}/exam-sets/${seg(id)}/restore`)

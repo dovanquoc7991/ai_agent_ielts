@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/Button'
 import { RadioGroup } from '../../components/ui/fields'
 import { useT } from '../../i18n/i18nContext'
 import type { SubmitFailure } from './logic/playerMachine'
+import { partTitle, sectionName } from './labels'
 import { QuestionNavigatorItem } from './QuestionNavigatorItem'
 import type { ExamSession } from './useExamSession'
 
@@ -86,11 +87,11 @@ export function SubmissionSummary({ session, failure, onReturn, onSubmit }: Prop
           if (items.length === 0) return null
           return (
             <div key={part.key} className="xp-summary__part">
-              <h3 className="xp-summary__partlabel">{part.label}</h3>
+              <h3 className="xp-summary__partlabel">{partTitle(t, part)}</h3>
               <ul className="xp-nav__items">
                 {items.map((s) => (
                   <li key={s.id}>
-                    <QuestionNavigatorItem status={s} onSelect={session.goTo} />
+                    <QuestionNavigatorItem status={s} onSelect={session.goTo} section={sectionName(t, part)} />
                   </li>
                 ))}
               </ul>

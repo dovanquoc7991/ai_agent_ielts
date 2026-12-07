@@ -10,8 +10,22 @@ export const queryKeys = {
   cart: { server: ['cart', 'server'] as const },
   paymentMethods: ['payment-methods'] as const,
   me: {
+    plan: ['me', 'plan'] as const,
     sessions: ['me', 'sessions'] as const,
     socialAccounts: ['me', 'social-accounts'] as const,
+  },
+  schedule: {
+    all: ['schedule'] as const,
+    range: (from: string, to: string) => ['schedule', from, to] as const,
+  },
+  studySessions: {
+    all: ['study-sessions'] as const,
+    range: (from: string, to: string) => ['study-sessions', from, to] as const,
+  },
+  notifications: ['notifications'] as const,
+  courses: ['courses'] as const,
+  progress: {
+    summary: (range: string) => ['progress', 'summary', range] as const,
   },
   account: {
     overview: ['account', 'overview'] as const,

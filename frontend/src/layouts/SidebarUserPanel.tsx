@@ -4,41 +4,30 @@ import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { Menu, MenuItem, MenuSeparator } from '../components/ui/Menu'
 import { AccountActionDialogs, type AccountActionDialog } from './AccountActionDialogs'
-import { useOverview } from '../features/account/hooks'
 import { useAuth } from '../features/auth/authContext'
 import { ADMIN_AREA_AVAILABLE } from '../features/auth/redirect'
 import { useLogout } from '../features/auth/useLogout'
+import { nextTier } from '../features/plan/quota'
+import { useMyPlan } from '../features/plan/usePlan'
+import { planCopyKeys, planKeyOf, PRICING_PATH } from '../features/pricing/plans'
 import { useT } from '../i18n/i18nContext'
 import type { DashboardVariant } from './dashboardContext'
 
-/** Customer plan subtitle: the active package from the account overview. */
+/** Customer plan subtitle: the plan tier the server reports (ADR-018). */
 function PlanName() {
   const { t } = useT()
-  const query = useOverview()
-  if (!query.data) return null
-  const name = query.data.active_package?.package_name
-  return (
-    <span className="sidebar-user__plan" title={name ?? undefined}>
-      {name ?? t('pricing.plans.free.name')}
-    </span>
-  )
-}
-
-function getUpgradePlan(packageName: string | null | undefined): 'plus' | 'premium' | null {
-  const normalizedName = packageName?.toLowerCase() ?? ''
-  if (/\bpremium\b/.test(normalizedName)) return null
-  return /\bplus\b/.test(normalizedName) ? 'premium' : 'plus'
-}
-
-function UpgradeCard({ onExplore }: { onExplore: () => void }) {
-  const { t } = useT()
-  const query = useOverview()
-  if (!query.data) return null
-  const packageName = query.data.active_package?.package_name
-  const plan = getUpgradePlan(packageName)
+  const plan = useMyPlan().data
   if (!plan) return null
+  return <span className="sidebar-user__plan">{t(planCopyKeys[planKeyOf(plan.tier)].name)}</span>
+}
 
-  const titleKey = plan === 'plus' ? 'pricing.plans.plus.name' : 'pricing.plans.premium.name'
+function UpgradeCard() {
+  const { t } = useT()
+  const plan = useMyPlan().data
+  const target = plan ? nextTier(plan.tier) : null
+  if (!target) return null
+
+  const titleKey = target === 'PLUS' ? 'pricing.plans.plus.name' : 'pricing.plans.premium.name'
   return (
     <div className="sidebar-upgrade">
       <div className="sidebar-upgrade__intro">
@@ -50,13 +39,7 @@ function UpgradeCard({ onExplore }: { onExplore: () => void }) {
         </div>
         <span className="sidebar-upgrade__description">{t('pricing.upgradePromptDescription')}</span>
       </div>
-      <Button
-        variant="accent"
-        size="sm"
-        fullWidth
-        className="sidebar-upgrade__action"
-        onClick={onExplore}
-      >
+      <Button to={PRICING_PATH} variant="accent" size="sm" fullWidth className="sidebar-upgrade__action">
         {t('pricing.upgrade')}
       </Button>
     </div>
@@ -72,7 +55,7 @@ export function SidebarUserPanel({ variant }: { variant: DashboardVariant }) {
   if (!user) return null
   return (
     <div className="sidebar-user">
-      {variant !== 'admin' && <UpgradeCard onExplore={() => setActiveDialog('plans')} />}
+      {variant !== 'admin' && <UpgradeCard />}
       <div className="sidebar-user__card">
         <Avatar name={user.name} emoji={user.avatar_emoji} avatarId={user.avatar_id} imageUrl={user.avatar_image_url} size={40} />
         <div className="sidebar-user__who">
@@ -98,7 +81,7 @@ export function SidebarUserPanel({ variant }: { variant: DashboardVariant }) {
           <MenuItem onSelect={() => setActiveDialog('profile')} icon={<UserIcon size={18} />}>
             {t('nav.profile')}
           </MenuItem>
-          <MenuItem onSelect={() => setActiveDialog('plans')} icon={<Package size={18} />}>
+          <MenuItem to={PRICING_PATH} icon={<Package size={18} />}>
             {t('nav.browsePackages')}
           </MenuItem>
           {variant === 'admin' ? (

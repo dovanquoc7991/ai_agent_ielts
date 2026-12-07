@@ -20,6 +20,7 @@ import { clearIdempotencyKey } from '../checkout/idempotency'
 import { clearContactDraft } from '../contact/schema'
 import { AuthContext, type AuthContextValue, type AuthStatus, type SessionProblem } from './authContext'
 import { SessionCheckBanner } from './SessionCheckBanner'
+import { clearUserStorage } from './userStorage'
 import { isProtectedPath, SessionExpiredDialog } from './SessionExpiredDialog'
 
 interface AuthState {
@@ -116,6 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Same shared-device hygiene as logout.
     clearContactDraft()
     clearIdempotencyKey()
+    clearUserStorage()
     setSessionExpired(true)
   }, [apply, queryClient])
   useEffect(() => setUnauthorizedHandler(expireSession), [expireSession])
@@ -169,6 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Per-session drafts must not survive into the next user's session on a shared device.
     clearContactDraft()
     clearIdempotencyKey()
+    clearUserStorage()
     setSessionExpired(false)
     setFailure(null)
     // Guards must not bounce a deliberate logout to /login?next=...; the caller navigates home.

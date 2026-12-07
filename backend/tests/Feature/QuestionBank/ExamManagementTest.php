@@ -208,34 +208,59 @@ class ExamManagementTest extends QuestionBankTestCase
         $this->getJson(self::BASE."/question-groups/{$shared->public_id}")->assertJsonCount(2, 'meta.usage');
     }
 
-    public function test_a_full_mock_with_all_four_skills_publishes_and_previews_in_every_mode(): void
+    public function test_a_full_mock_of_the_served_skills_publishes_and_previews_in_every_mode(): void
     {
+        config(['exam.served_skills' => ['LISTENING', 'READING']]);
         $listening = $this->listeningPassage();
         $listeningGroup = $this->readyGroup(['skill' => 'LISTENING', 'title' => 'L1'], 4);
         $reading = Passage::factory()->create();
         $readingGroup = $this->readyGroup(['title' => 'R1'], 5);
         $writing = $this->postJson(self::BASE.'/question-groups', $this->groupBody(QuestionType::WRITING_TASK_2))->assertCreated()->json('data.id');
         $speaking = $this->postJson(self::BASE.'/question-groups', $this->groupBody(QuestionType::SPEAKING_PART_2))->assertCreated()->json('data.id');
-
-        $set = $this->newSet(['title' => 'Full mock 1', 'kind' => 'FULL_MOCK', 'skill' => null, 'module' => 'BOTH']);
-        $this->putVersion($set, ['allowed_modes' => ['FULL_MOCK', 'PRACTICE', 'PART_TEST'], 'sections' => [
+        $lr = [
             ['skill' => 'LISTENING', 'title' => 'Listening', 'parts' => [['label' => 'Part 1', 'passage_id' => $listening->public_id, 'items' => [['question_group_id' => $listeningGroup->public_id]]]]],
             ['skill' => 'READING', 'title' => 'Reading', 'parts' => [['label' => 'Passage 1', 'passage_id' => $reading->public_id, 'items' => [['question_group_id' => $readingGroup->public_id]]]]],
+        ];
+        $set = $this->newSet(['title' => 'Full mock 1', 'kind' => 'FULL_MOCK', 'skill' => null, 'module' => 'BOTH']);
+
+        // ADR-018: a full mock contains exactly the served skills; Writing and Speaking sections block FULL_MOCK.
+        $this->putVersion($set, ['allowed_modes' => ['FULL_MOCK', 'PRACTICE', 'PART_TEST'], 'sections' => [...$lr,
             ['skill' => 'WRITING', 'title' => 'Writing', 'parts' => [['label' => 'Task 2', 'items' => [['question_group_id' => $writing]]]]],
             ['skill' => 'SPEAKING', 'title' => 'Speaking', 'parts' => [['label' => 'Part 2', 'items' => [['question_group_id' => $speaking]]]]],
         ]])->assertOk();
+        $this->assertPublishBlocked($this->publish($set), 'Mode FULL_MOCK may only contain the served skills (LISTENING, READING); remove: WRITING, SPEAKING.');
 
+        $this->putVersion($set, ['sections' => [$lr[0]]])->assertOk();
+        $this->assertPublishBlocked($this->publish($set), 'Mode FULL_MOCK needs a section for every served skill; missing: READING.');
+
+        $this->putVersion($set, ['sections' => $lr])->assertOk();
         $res = $this->publish($set)->assertOk();
-        // numbering restarts per section; Writing and Speaking are not numbered
+        // numbering restarts per section
         $this->assertSame([1, 4], [$res->json('data.sections.0.parts.0.items.0.number_start'), $res->json('data.sections.0.parts.0.items.0.number_end')]);
         $this->assertSame([1, 5], [$res->json('data.sections.1.parts.0.items.0.number_start'), $res->json('data.sections.1.parts.0.items.0.number_end')]);
-        $this->assertNull($res->json('data.sections.2.parts.0.items.0.number_start'));
-        $this->assertNull($res->json('data.sections.3.parts.0.items.0.number_start'));
 
         foreach (['PRACTICE', 'PART_TEST', 'FULL_MOCK'] as $mode) {
             $p = $this->getJson(self::SETS."/{$set->public_id}/versions/1/preview?mode=$mode")->assertOk()->assertJsonPath('data.mode', $mode)->assertJsonPath('data.is_preview', true);
-            $this->assertCount(4, $p->json('data.sections'));
+            $this->assertCount(2, $p->json('data.sections'));
         }
+    }
+
+    public function test_first_published_at_is_set_at_the_first_publish_and_kept_on_republish(): void
+    {
+        $this->travelTo('2026-12-01 08:00:00');
+        $set = $this->publishableSet();
+        $this->assertNull($set->fresh()->first_published_at);
+        $this->publish($set)->assertOk();
+        $this->assertSame('2026-12-01 08:00:00', $set->fresh()->first_published_at->format('Y-m-d H:i:s'));
+
+        $this->travelTo('2026-12-05 09:00:00');
+        $this->postJson(self::SETS."/{$set->public_id}/versions")->assertCreated();
+        $this->publish($set, 2)->assertOk();
+        $fresh = $set->fresh();
+        $this->assertSame(2, $fresh->currentVersion->version);
+        $this->assertSame('2026-12-01 08:00:00', $fresh->first_published_at->format('Y-m-d H:i:s'));
+        $this->getJson(self::SETS."/{$set->public_id}")->assertJsonPath('data.first_published_at', '2026-12-01T08:00:00+00:00')
+            ->assertJsonPath('data.thumbnail_url', null);
     }
 
     // ---- publish validation (EX-06, QB-10) -------------------------------------------------------------------
@@ -324,11 +349,12 @@ class ExamManagementTest extends QuestionBankTestCase
 
     public function test_publish_is_blocked_for_modes_that_are_not_allowed(): void
     {
+        config(['exam.served_skills' => ['LISTENING', 'READING']]);
         $set = $this->publishableSet();
         $this->putVersion($set, ['allowed_modes' => ['FULL_MOCK']])->assertOk();
         $res = $this->publish($set);
         $this->assertPublishBlocked($res, 'Mode FULL_MOCK is not allowed: this set is limited to READING');
-        $this->assertStringContainsString('missing: LISTENING, WRITING, SPEAKING', $this->issueText($res));
+        $this->assertStringContainsString('missing: LISTENING.', $this->issueText($res)); // served skills (ADR-018)
 
         $this->putVersion($set, ['allowed_modes' => ['PRACTICE'], 'config' => ['PART_TEST' => ['audio' => ['replay' => true]]]])->assertOk();
         $this->assertPublishBlocked($this->publish($set), 'Configuration exists for PART_TEST, which is not an allowed mode');
@@ -337,26 +363,11 @@ class ExamManagementTest extends QuestionBankTestCase
         $this->publish($set)->assertOk();
     }
 
-    public function test_paid_modes_must_charge_at_least_one_test_while_practice_may_be_free(): void
+    public function test_a_paid_mode_with_a_zero_entitlement_cost_publishes_because_exams_no_longer_charge_credits(): void
     {
-        $set = $this->publishableSet(); // allowed_modes PRACTICE + PART_TEST, default costs 0 / 1
+        $set = $this->publishableSet(); // ADR-018: access is a monthly plan quota, `entitlement.cost` has no effect
 
         $this->putVersion($set, ['config' => ['PART_TEST' => ['entitlement' => ['cost' => 0]]]])->assertOk();
-        $res = $this->publish($set);
-        $this->assertPublishBlocked($res, 'Mode PART_TEST must charge at least 1 test');
-        $this->assertArrayHasKey('config.PART_TEST.entitlement.cost', $res->json('errors'));
-
-        // A single-section version resolves the section override too, exactly as the attempt will.
-        $this->putVersion($set, ['config' => ['PART_TEST' => ['entitlement' => ['cost' => 2]]]])->assertOk();
-        $version = $set->versions()->latest('id')->first();
-        $version->sections()->first()->update(['config' => ['entitlement' => ['cost' => 0]]]);
-        $res = $this->publish($set);
-        $this->assertPublishBlocked($res, 'Mode PART_TEST must charge at least 1 test');
-        $this->assertArrayHasKey('sections.0.config.entitlement.cost', $res->json('errors'));
-
-        // Practice at cost 0 (default) is fine once the paid mode charges.
-        $version->sections()->first()->update(['config' => null]);
-        $this->putVersion($set, ['config' => ['PRACTICE' => ['entitlement' => ['cost' => 0]], 'PART_TEST' => ['entitlement' => ['cost' => 1]]]])->assertOk();
         $this->publish($set)->assertOk();
     }
 

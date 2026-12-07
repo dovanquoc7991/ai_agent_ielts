@@ -5,10 +5,12 @@ namespace App\Http\Resources\Api\V1\Exam;
 use App\Models\ExamAttempt;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Arr;
 
 /**
  * Result of an ended attempt, read from stored rows (never recomputed). `review` is built by the caller from the
- * attempt's feedback configuration (null when feedback is `none`). `band` is always null in Sprint 8.
+ * attempt's feedback configuration (null when feedback is `none`). `band` is the stored practice estimate of a
+ * single-skill attempt (null for a full mock, which has no OVERALL band yet); `bands` lists it per skill.
  *
  * @mixin ExamAttempt
  */
@@ -40,8 +42,9 @@ class StudentAttemptResultResource extends JsonResource
                 'time_taken_seconds' => $endedAt !== null ? max(0, (int) $a->started_at->diffInSeconds($endedAt, false)) : null,
                 'exam' => StudentExamResource::summary($a->version->set, $a->version),
             ],
-            'score' => $score === null ? null : $score + ['source' => 'AUTO', 'status' => 'VERIFIED'],
-            'band' => null,
+            'score' => $score === null ? null : Arr::except($score, ['band', 'bands']) + ['source' => 'AUTO', 'status' => 'VERIFIED'],
+            'band' => $score['band'] ?? null,
+            'bands' => $score['bands'] ?? [],
             'review' => $this->review,
         ];
     }

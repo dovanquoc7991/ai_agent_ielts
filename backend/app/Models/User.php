@@ -12,6 +12,7 @@ use App\Notifications\VerifyEmailNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -45,7 +46,11 @@ class User extends Authenticatable implements MustVerifyEmail
             'exam_date' => 'date',
             'study_purpose' => StudyPurpose::class,
             'current_level' => CurrentLevel::class,
+            'daily_study_minutes' => 'integer',
+            'weekly_study_minutes' => 'integer',
+            'monthly_study_minutes' => 'integer',
             'onboarding_completed_at' => 'datetime',
+            'notifications_read_before' => 'datetime',
         ];
     }
 
@@ -92,5 +97,15 @@ class User extends Authenticatable implements MustVerifyEmail
     public function cart(): HasOne
     {
         return $this->hasOne(Cart::class);
+    }
+
+    public function courses(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'course_enrollments')->withPivot('enrolled_at')->withTimestamps();
+    }
+
+    public function studySessions(): HasMany
+    {
+        return $this->hasMany(StudySession::class);
     }
 }

@@ -179,55 +179,35 @@ class ReadingAttemptTest extends AttemptTestCase
     // Start, resume, entitlement, timer
     // -------------------------------------------------------------------------------------------------------------
 
-    public function test_reading_part_test_start_charges_the_reading_feature_once_and_defaults_to_3600_seconds(): void
+    public function test_reading_part_test_start_charges_nothing_and_defaults_to_3600_seconds(): void
     {
         $this->makeReadingExam(ExamMode::PART_TEST);
-        $user = User::factory()->create();
-        $this->grant($user, ['reading'], 3);
+        $user = User::factory()->create(); // FREE plan: no entitlement is needed (ADR-018)
 
         $res = $this->startAttempt($user, key: 'reading-start-001')->assertCreated();
         $res->assertJsonPath('data.mode', 'PART_TEST')->assertJsonPath('data.exam.skill', 'READING')->assertJsonPath('meta.resumed', false);
         $attempt = ExamAttempt::firstOrFail();
         $this->assertSame(3600, (int) $attempt->started_at->diffInSeconds($attempt->deadline_at));
-        $this->assertSame(1, $this->used($user));
-        $this->assertSame('reading', EntitlementUsage::firstOrFail()->feature_key);
+        $this->assertSame(0, EntitlementUsage::count());
+        $this->assertNull($attempt->counted_at);
 
-        // The same key replays, a second key resumes: nothing is charged again.
+        // The same key replays, a second key resumes.
         $this->startAttempt($user, key: 'reading-start-001')->assertOk();
         $this->startAttempt($user, key: 'reading-start-002', client: self::CLIENT_B)->assertOk()->assertJsonPath('meta.resumed', true);
-        $this->assertSame(1, $this->used($user));
         $this->assertSame(1, ExamAttempt::count());
     }
 
-    public function test_reading_practice_is_gated_by_practice_only_has_no_deadline_and_never_charges(): void
+    public function test_reading_practice_has_no_deadline_and_never_charges(): void
     {
         $this->makeReadingExam(ExamMode::PRACTICE);
         $user = User::factory()->create();
-        $this->grant($user, ['practice'], 1);
 
         $res = $this->startAttempt($user, key: 'reading-practice-1')->assertCreated();
         $res->assertJsonPath('data.mode', 'PRACTICE')->assertJsonPath('data.deadline_at', null);
-        $this->assertSame(0, $this->used($user));
+        $this->assertSame(0, EntitlementUsage::count());
         $this->startAttempt($user, key: 'reading-practice-1')->assertOk();
         $this->startAttempt($user, key: 'reading-practice-2', client: self::CLIENT_B)->assertOk()->assertJsonPath('meta.resumed', true);
         $this->assertSame(1, ExamAttempt::count());
-    }
-
-    public function test_a_listening_or_unrelated_feature_does_not_unlock_reading(): void
-    {
-        $this->makeReadingExam(ExamMode::PART_TEST);
-        $listeningOnly = User::factory()->create();
-        $this->grant($listeningOnly, ['listening'], 5);
-        $this->startAttempt($listeningOnly)->assertForbidden()->assertJsonPath('reason', 'entitlement_required');
-
-        $practiceOnly = User::factory()->create();
-        $this->grant($practiceOnly, ['practice'], 5);
-        $this->startAttempt($practiceOnly)->assertForbidden()->assertJsonPath('reason', 'entitlement_required');
-
-        $reading = User::factory()->create();
-        $this->grant($reading, ['reading'], 5);
-        $this->startAttempt($reading)->assertCreated();
-        $this->assertSame(0, ExamAttempt::query()->where('user_id', $listeningOnly->id)->count());
     }
 
     public function test_catalog_filters_by_skill_and_reports_the_reading_feature_and_timer(): void
@@ -235,12 +215,11 @@ class ReadingAttemptTest extends AttemptTestCase
         $this->makeExam(ExamMode::PART_TEST, slug: 'listening-one');
         $this->makeReadingExam(ExamMode::PART_TEST, 'reading-one');
         $user = User::factory()->create();
-        $this->grant($user, ['reading'], 2);
 
         $this->actingAs($user)->getJson('/api/v1/exams?per_page=30')->assertOk()->assertJsonCount(2, 'data');
         $reading = $this->actingAs($user)->getJson('/api/v1/exams?skill=READING')->assertOk();
         $reading->assertJsonCount(1, 'data')->assertJsonPath('data.0.slug', 'reading-one')->assertJsonPath('data.0.question_count', 16)
-            ->assertJsonPath('data.0.access', ['allowed' => true, 'feature_key' => 'reading', 'cost' => 1, 'via' => 'PACKAGE', 'trial_remaining' => null, 'trial_total' => null]);
+            ->assertJsonPath('data.0.access', ['allowed' => true, 'reason' => null]);
         $this->actingAs($user)->getJson('/api/v1/exams?skill=LISTENING')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.slug', 'listening-one');
         $this->actingAs($user)->getJson('/api/v1/exams?skill=WRITING')->assertStatus(422);
 

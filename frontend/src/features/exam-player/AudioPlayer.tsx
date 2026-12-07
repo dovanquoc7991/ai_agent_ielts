@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { buildUrl, isApiError, type StudentMedia } from '../../api'
 import { Alert } from '../../components/ui/Alert'
-import { Button } from '../../components/ui/Button'
 import { useT } from '../../i18n/i18nContext'
 import { AudioGate } from './AudioGate'
 import type { AudioState } from './logic/audio'
 import type { PlayerFlags } from './logic/config'
-import { isEntitlementRequired, isRateLimited, useGrantMedia } from './mediaContext'
+import { isRateLimited, useGrantMedia } from './mediaContext'
 
 interface Props {
   media: StudentMedia
@@ -39,6 +38,20 @@ export function AudioPlayer({ media, label, audio, disabled = false, onStateChan
     onStateChange?.(state)
   }, [state, onStateChange])
 
+  // Unmounted while playing (a full mock moving on from Listening to the Reading workspace): stop the recording and
+  // tell the shell, so the header does not keep reporting audio that no longer exists.
+  const reportRef = useRef(onStateChange)
+  useEffect(() => {
+    reportRef.current = onStateChange
+  })
+  useEffect(() => {
+    const el = ref.current
+    return () => {
+      el?.pause()
+      reportRef.current?.('idle')
+    }
+  }, [])
+
   const playNow = async () => {
     const el = ref.current
     if (!el) return
@@ -65,7 +78,7 @@ export function AudioPlayer({ media, label, audio, disabled = false, onStateChan
       setLoaded(true)
       await playNow()
     } catch (err) {
-      setState(isEntitlementRequired(err) ? 'entitlement' : isRateLimited(err) ? 'rate' : isApiError(err) && err.reason === 'audio_already_played' ? 'already_played' : 'error')
+      setState(isRateLimited(err) ? 'rate' : isApiError(err) && err.reason === 'audio_already_played' ? 'already_played' : 'error')
     }
   }
 
@@ -108,18 +121,6 @@ export function AudioPlayer({ media, label, audio, disabled = false, onStateChan
       {state === 'already_played' && (
         <Alert tone="info" role="status">
           {t('exam.audio.alreadyPlayed')}
-        </Alert>
-      )}
-      {state === 'entitlement' && (
-        <Alert
-          tone="warning"
-          action={
-            <Button to="/packages" variant="secondary" size="sm">
-              {t('exam.detail.viewPackages')}
-            </Button>
-          }
-        >
-          {t('exam.audio.entitlement')}
         </Alert>
       )}
       {state === 'rate' && <Alert tone="warning">{t('exam.audio.rate')}</Alert>}

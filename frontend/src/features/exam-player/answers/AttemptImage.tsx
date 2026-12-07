@@ -1,18 +1,16 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Maximize2 } from 'lucide-react'
 import { buildUrl } from '../../../api'
-import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { Modal } from '../../../components/ui/Modal'
 import { Skeleton } from '../../../components/ui/Skeleton'
 import { useT } from '../../../i18n/i18nContext'
-import { isEntitlementRequired, isRateLimited, useGrantImage } from '../mediaContext'
+import { isRateLimited, useGrantImage } from '../mediaContext'
 
 type Load =
   | { id: string; status: 'ok'; src: string }
   | { id: string; status: 'failed' }
-  | { id: string; status: 'entitlement' }
   | { id: string; status: 'rate' }
 
 /**
@@ -34,7 +32,7 @@ export function AttemptImage({ mediaId, alt, children }: { mediaId: string; alt:
         if (!cancelled) setLoad({ id: mediaId, status: 'ok', src: buildUrl(g.url) })
       })
       .catch((err: unknown) => {
-        if (!cancelled) setLoad({ id: mediaId, status: isEntitlementRequired(err) ? 'entitlement' : isRateLimited(err) ? 'rate' : 'failed' })
+        if (!cancelled) setLoad({ id: mediaId, status: isRateLimited(err) ? 'rate' : 'failed' })
       })
     return () => {
       cancelled = true
@@ -48,20 +46,6 @@ export function AttemptImage({ mediaId, alt, children }: { mediaId: string; alt:
 
   const current = load?.id === mediaId ? load : null
   if (!current) return <Skeleton variant="rect" height={200} width="100%" />
-  if (current.status === 'entitlement') {
-    return (
-      <Alert
-        tone="warning"
-        action={
-          <Button to="/packages" variant="secondary" size="sm">
-            {t('exam.detail.viewPackages')}
-          </Button>
-        }
-      >
-        {t('exam.audio.entitlement')}
-      </Alert>
-    )
-  }
   if (current.status === 'failed' || current.status === 'rate') {
     return <ErrorState variant="inline" title={t('exam.player.imageFailedTitle')} message={current.status === 'rate' ? t('exam.player.imageRate') : t('exam.player.imageFailed')} onRetry={retry} retryLabel={t('common.tryAgain')} />
   }

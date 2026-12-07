@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './errors'
-import { getStudentExam, grantMedia, listAttempts, resumeAttempt, saveAnswers, startAttempt, submitAttempt } from './exams'
+import { getStudentExam, grantMedia, listAttempts, quotaRefusalOf, resumeAttempt, saveAnswers, startAttempt, submitAttempt } from './exams'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -63,11 +63,14 @@ describe('student exam API client', () => {
   })
 
   it('exposes the machine-readable reason of a 403 and a 429 so callers never branch on the message', async () => {
-    stub({ message: 'x', code: 'forbidden', reason: 'entitlement_required' }, 403)
+    const quota = { mode: 'PART_TEST', tier: 'FREE', limit: 5, used: 4, open: 1, remaining: 0, resets_at: '2027-01-01T00:00:00+07:00', timezone: 'Asia/Ho_Chi_Minh' }
+    stub({ message: 'x', code: 'forbidden', reason: 'quota_exceeded', quota, links: { pricing: '/pricing' } }, 403)
     const denied = await getStudentExam('s').catch((e: unknown) => e)
     expect(denied).toBeInstanceOf(ApiError)
     expect((denied as ApiError).status).toBe(403)
-    expect((denied as ApiError).reason).toBe('entitlement_required')
+    expect((denied as ApiError).reason).toBe('quota_exceeded')
+    // The top-level `quota` of the refusal is kept and read back typed.
+    expect(quotaRefusalOf((denied as ApiError).data)).toMatchObject({ limit: 5, remaining: 0, tier: 'FREE', resets_at: quota.resets_at })
 
     stub({ message: 'y', code: 'too_many_requests', reason: 'practice_start_limit' }, 429)
     const limited = await getStudentExam('s').catch((e: unknown) => e)

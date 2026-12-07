@@ -252,6 +252,7 @@ Refund: entitlements REVOKED (or tests reduced) per policy A8, order REFUNDED, a
 ## 5. Enumerations (PHP backed enums, string-stored)
 - Role: CUSTOMER, ADMIN. UserStatus: ACTIVE, SUSPENDED.
 - PackageType: TEST_QUANTITY, MONTHLY, YEARLY, HYBRID. PackageStatus: DRAFT, ACTIVE, INACTIVE. DurationUnit: DAY, MONTH, YEAR.
+- PlanTier (DRAFT 2026-12-06, ADR-018 proposed; section 13): FREE, PLUS, PREMIUM with `rank()` 0/1/2. FREE is implicit and never stored.
 - OrderStatus: PENDING, CONFIRMED, CANCELLED, REFUNDED. PaymentStatus: PENDING, PAID, FAILED, CANCELLED, REFUNDED.
 - EntitlementStatus: ACTIVE, EXPIRED, EXHAUSTED, REVOKED, SUSPENDED. EntitlementSource: PURCHASE, ADMIN_GRANT, PROMO.
 - DiscountType: PERCENT, FIXED. ContactStatus: NEW, READ, REPLIED, SPAM.
@@ -272,6 +273,7 @@ Listing: packages(status, deleted_at, display_order), (type,status), (price_amou
 ## 8. Seeding strategy
 - `DatabaseSeeder` calls environment-aware seeders. ALWAYS (safe in prod, idempotent via `updateOrCreate`): `WebsiteSettingsSeeder` (defaults: site name, empty contact placeholders flagged for admin to fill, FAQ), no packages.
 - Local/testing only (guarded by `app()->environment(['local','testing'])`): `AdminUserSeeder` (credentials from env `SEED_ADMIN_EMAIL/PASSWORD`, never hard-coded; fail if missing in production), `PackageSeeder` (one example per type A-D, DRAFT/ACTIVE mix, clearly sample data), `CouponSeeder`, demo customer with orders via factories.
+- DRAFT 2026-12-06 (ADR-018 proposed): `BandConversionSeeder` runs in ALL environments (reference data, idempotent `updateOrCreate` on skill/module/raw_min). `PackageSeeder` is now subscriptions-only: TEST_QUANTITY and HYBRID samples are INACTIVE (kept, not deleted; `sample-draft` stays DRAFT), 1- and 3-month packages have tier PLUS, the 1-year package PREMIUM; a re-run re-applies `tier` and `status` to existing rows.
 - Production admin: created by artisan command `app:create-admin` (prompts), not seeders.
 - Factories for every model (needed by Pest tests); factory states `active()`, `expired()`, `exhausted()`, `paid()`.
 - No fake sample reviews/testimonials presented as real (spec: no placeholder content). Seeded demo data is flagged by `is_demo`-style naming only in dev.
@@ -379,8 +381,80 @@ The attempt row is the idempotency owner of a start. Charge link: `exam_attempts
 - State machines (`status`, `result_status`, scoring `status`) and "terminal attempts are immutable" are enforced by enums, `SELECT ... FOR UPDATE` on the attempt row and services; the database holds no triggers.
 - `scoring_records` is append-only in application logic: corrections insert a new row with `supersedes_id`; the only permitted update of an existing row is flipping its `status` to SUPERSEDED. There is no unique key preventing two non-superseded records for one attempt and skill (MySQL has no partial unique index); the submit transaction under the attempt lock is the guard.
 - `exam_attempts.status` has no DB check that `submitted_at`/`expired_at` agree with it; the service sets them together.
-- Sprint 8 stores only raw scores (`raw_score`, `raw_max`) from `source = AUTO`. Band, criteria, feedback, rubric/band-table references, evaluator and AI metadata columns are added by additive migrations in Sprints 10 and 13.
+- Sprint 8 stores only raw scores (`raw_score`, `raw_max`) from `source = AUTO`. `band` was added on 2026-12-06 (section 13). Criteria, feedback, rubric/band-table references, evaluator and AI metadata columns are added by additive migrations in Sprints 10 and 13.
 
 ### Deliberately not created
 
 `attempt_sections` (Sprint 8 attempts are single-scope: the whole Practice or Part Test version, so `exam_attempts.deadline_at` is the one timer; the table is added with Full Mock sequencing and `scoring_records.attempt_section_id` then), `attempt_events` (no Sprint 8 requirement; the only need, play-once audio, is `attempt_media_plays`), recording tables (Sprint 11), `examiner_feedback`, band conversion tables (Sprint 13). Also omitted from the design columns: `exam_attempts.is_preview` (Sprint 7 preview never creates attempts), `attempt_answers.word_count` (Writing, Sprint 10), `scoring_records.scoring_rules_version`.
+
+## 13. Subscription plans, monthly quotas, exam thumbnails, bands (DRAFT 2026-12-06, ADR-018 proposed)
+
+Added by `2026_12_06_100000_add_plans_quotas_thumbnails_bands` (forward-only, empty `down()`). Additive only: every new column is nullable, no existing column or row is removed. This supersedes the "band conversion tables do not exist yet" notes in sections 11 and 12 for `band_conversions` and `scoring_records.band`; the other later-sprint tables there are still absent.
+
+| table | new columns | constraints and indexes |
+|---|---|---|
+| `packages` | `tier` string(16) null after `type` (`App\Enums\PlanTier`: PLUS/PREMIUM; null = no plan tier) | none (catalogue is small; no query filters by tier yet) |
+| `user_entitlements` | `tier` string(16) null after `kind`: snapshot of `packages.tier` at grant, so later package edits do not change an existing entitlement | none |
+| `exam_sets` | `thumbnail_path` string(255) null after `title` (storage path, not a URL); `first_published_at` timestamp null after `status` | index(status, first_published_at) (published catalog ordered by first publication / "new" exams) |
+| `exam_attempts` | `counted_at` timestamp null after `started_at`: moment the attempt starts consuming the monthly quota (null = not counted) | index(user_id, mode, counted_at) (monthly quota count per user and mode); index(user_id, started_at) (per-user attempts in a period regardless of status; the existing (user_id, status, started_at) needs a status prefix) |
+| `scoring_records` | `band` decimal(2,1) null after `raw_max` | none |
+
+Active study time, added by `2026_12_07_100000_add_active_seconds_to_exam_attempts` (forward-only, empty `down()`, DRAFT): `exam_attempts.active_seconds` unsigned integer NOT NULL default 0 and `exam_attempts.active_seconds_tracked` boolean NOT NULL default false (after `last_activity_at`; no index). `active_seconds` accumulates the gaps between activity signals (start, heartbeat, answers save, resume, submit) that are at most `exam.attempt.heartbeat_gap_seconds` (default 90); longer gaps add 0. `active_seconds_tracked` is true only for attempts started after this change; legacy rows stay false and keep the wall-clock estimate in the progress summary.
+| `band_conversions` (new) | `skill` string(16) (`App\Enums\Skill`); `module` string(24) null (`App\Enums\Module` ACADEMIC/GENERAL_TRAINING; null = any module); `raw_min` tinyint unsigned (0..40, raw out of 40); `band` decimal(2,1); timestamps | unique(skill, module, raw_min) (also serves the lookup) |
+
+Notes:
+
+- Backfill: `exam_sets.first_published_at = MIN(exam_versions.published_at)` per set, only for sets with at least one non-null `published_at` (plain `UPDATE ... = (SELECT MIN ...) WHERE EXISTS (...)`). Keeping it set on later publishes is the publishing service's job.
+- Band lookup rule (application): the row with the largest `raw_min <= raw` for the skill and module, falling back to `module IS NULL`. Seeded tables (`BandConversionSeeder`, indicative values, verify against official IELTS guidance): LISTENING (module null), READING ACADEMIC, READING GENERAL_TRAINING, 15 rows each, floor `raw_min = 0`.
+- Integrity: MySQL unique indexes treat NULLs as distinct, so unique(skill, module, raw_min) does NOT stop duplicate rows with `module = NULL`. The seeder matches with `updateOrCreate` (IS NULL) for that reason; any admin write path must check before inserting.
+- `tier` values and "FREE is never stored" are enforced by the PHP enum and services, not by the database. No FK or check constraint is added.
+- Models: `Package.tier`, `UserEntitlement.tier` cast to `PlanTier`; `ExamSet.thumbnail_path`, `first_published_at` (datetime); `ExamAttempt.counted_at` (datetime); `ScoringRecord.band` (`decimal:1`); new `App\Models\BandConversion`.
+
+## 14. Study goals (DRAFT 2026-12-07)
+
+Added by `2026_12_07_110000_add_study_goal_minutes_to_users` (forward-only, empty `down()`). Additive: three nullable `unsignedSmallInteger` columns on `users`, after `current_level`, no indexes (read only with the owner's row).
+
+| column | type | notes |
+|---|---|---|
+| daily_study_minutes | smallint unsigned null | app range 5..720 |
+| weekly_study_minutes | smallint unsigned null | app range 5..5040 |
+| monthly_study_minutes | smallint unsigned null | app range 5..21600 |
+
+null = the learner never set the goal (clients show 60 / 480 / 1800). `weekly >= daily` and `monthly >= weekly` (when both non-null) are enforced by `PATCH /me` validation, not by the database. Written with `forceFill()` from validated input; reset to null with the other profile fields when a Google sign-in claims an unverified local account.
+
+## 15. Schedule, minimal courses and derived notifications (DRAFT 2026-12-08, ADR-019 proposed)
+
+Added by `2026_12_08_100000_create_schedule_tables` (forward-only, empty `down()`). Additive; no existing data is rewritten. Enums are PHP backed enums stored as strings: `EventStatus`, `CourseStatus`, `ScheduleKind` (EXAM/COURSE/EVENT, not stored), `NotificationTrigger` (BEFORE_30/BEFORE_15/START/END, not stored; `minutesBefore()` returns 30/15/0/null).
+
+| table | columns | indexes / constraints |
+|---|---|---|
+| events | id, public_id (ULID), title 160, description text null, starts_at, ends_at null, all_day bool default 0, status (ACTIVE/CANCELLED, default ACTIVE), created_by null, timestamps | unique public_id; index (status, starts_at); FK created_by to users, nullOnDelete |
+| courses | id, public_id (ULID), title 160, description text null, status (DRAFT/PUBLISHED/ARCHIVED, default DRAFT), created_by null, timestamps, deleted_at | unique public_id; index status; FK created_by nullOnDelete |
+| course_sessions | id, course_id, title 160, starts_at, ends_at, timestamps | index (course_id, starts_at); index starts_at (range queries across courses); FK course_id cascadeOnDelete |
+| course_enrollments | id, user_id, course_id, enrolled_at, timestamps | unique (user_id, course_id); index course_id (enrolled count); both FKs cascadeOnDelete |
+| exam_sets (added) | scheduled_start_at null, scheduled_end_at null (after first_published_at) | index scheduled_start_at; index scheduled_end_at |
+| notification_reads | id, user_id, key 80, read_at (no created/updated timestamps) | unique (user_id, key); FK user_id cascadeOnDelete |
+| users (added) | notifications_read_before null | none (read with the owner's row) |
+
+Notification-read design: notifications are derived, there are no per-user notification rows and no fan-out. The server computes, per request, the triggers that already fired (key `{type}:{id}:{trigger}`) for items visible to the user. A notification is unread when it fired after `users.notifications_read_before` and its key is not in `notification_reads`. "Mark all read" sets `notifications_read_before = now()`; marking one item inserts a `notification_reads` row (idempotent through the unique index; use insert-or-ignore).
+
+Integrity notes:
+- `ends_at >= starts_at`, `scheduled_end_at > scheduled_start_at` and the daily range rules are validated in the application, not by check constraints.
+- `courses` is soft-deleted like `packages`; enrollments and sessions of a soft-deleted course stay and must be hidden by the services (queries go through the Course model).
+- `created_by` is nullable with nullOnDelete (unlike `exam_sets.created_by`, restrictOnDelete) so deleting an admin never blocks or removes schedule content.
+- `notification_reads.key` has no FK to its source item; stale keys are harmless and removed with the user. Deliberately not created: per-user notification table, reminder jobs table, course lessons/video tables.
+- Models: `Event`, `Course`, `CourseSession`, `CourseEnrollment`, `NotificationRead`; `ExamSet.scheduled_*` and `User.notifications_read_before` cast to datetime; `User::courses()`; factories for Event, Course, CourseSession.
+
+## 16. Personal study sessions (DRAFT 2026-12-09)
+
+Added by `2026_12_09_100000_create_study_sessions_table` (forward-only, empty `down()`). Additive; replaces the learner's old browser-storage study sessions, which are now stored per account.
+
+| table | columns | indexes / constraints |
+|---|---|---|
+| study_sessions | id, public_id (ULID), user_id, title 70, starts_at, ends_at, notes 500 null, timestamps | unique public_id; index (user_id, starts_at) for the owner's range listing; FK user_id cascadeOnDelete |
+
+Notes:
+- Personal to the account: only the owner reads or writes them. They are not part of the derived notification feed (section 15) and create no `notification_reads` rows.
+- `ends_at > starts_at` and the title/notes limits are validated in the application, not by check constraints.
+- Existing browser-storage data is not migrated by the server.
+- Models: `App\Models\StudySession` (datetime casts, `user()`), `User::studySessions()`, `StudySessionFactory`.

@@ -21,6 +21,7 @@ use App\Services\Exams\AttemptStateService;
 use App\Services\Exams\AttemptSubmitService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * Student attempt lifecycle. Every lookup goes through AttemptStateService::find (own attempts only, 404 otherwise,
@@ -40,6 +41,7 @@ class AttemptController extends Controller
         $set = $this->start->catalogQuery()->where('slug', $slug)->with('currentVersion')->firstOrFail();
         $result = $this->start->start(
             $request->user(), $set, ExamMode::from($request->validated('mode')), $request->idempotencyKey(), $request->validated('client_id'),
+            (bool) $request->validated('restart', false),
         );
 
         $response = $this->attempt($result->attempt, $request, ['meta' => ['resumed' => $result->resumed]], $result->created() ? 201 : 200);
@@ -55,6 +57,10 @@ class AttemptController extends Controller
             if (isset($v[$filter])) {
                 $query->where($filter, $v[$filter]);
             }
+        }
+
+        if ($request->boolean('counted')) {
+            $query->whereNotNull('counted_at');
         }
 
         return StudentAttemptSummaryResource::collection(
@@ -82,6 +88,13 @@ class AttemptController extends Controller
         $data = $this->answers->save($attempt, $request->validated('client_id'), $request->items(), $request->lastPosition());
 
         return response()->json(['data' => $data])->header('Cache-Control', 'no-store, private');
+    }
+
+    public function heartbeat(Request $request, string $id): Response
+    {
+        $this->state->heartbeat($this->state->find($request->user(), $id));
+
+        return response()->noContent();
     }
 
     public function submit(SubmitAttemptRequest $request, string $id): JsonResponse

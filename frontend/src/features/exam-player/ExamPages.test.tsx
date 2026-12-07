@@ -1,9 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AttemptSummary, StudentContent } from '../../api'
+import type { StudentContent } from '../../api'
 import { listOf, polyfillDialog, resetViewport, setViewport } from '../../test/helpers'
 import { makeUser, mockServer, setXsrfCookie, type ServerReply } from '../../test/authHelpers'
+import { makePlan, planReply } from '../../test/planHelpers'
 import { renderApp } from '../../test/renderApp'
 import { resetThrottlesForTests } from '../auth/throttle'
 import { makeAttempt, makeContent, makeExam, makeExamDetail, NOW, PRACTICE_CONFIG } from './examFixtures'
@@ -33,14 +34,50 @@ describe('Listening catalog', () => {
       'GET /api/v1/exams': {
         body: listOf([
           makeExam(),
-          makeExam({ id: 'EX2', slug: 'practice-2', title: 'Listening Practice 2', kind: 'PRACTICE', access: { allowed: false, feature_key: 'listening', cost: 0 } }),
+          makeExam({ id: 'EX2', slug: 'practice-2', title: 'Listening Practice 2', kind: 'PRACTICE', access: { allowed: false, reason: 'quota_exceeded' } }),
         ]),
       },
     })
     renderApp('/dashboard/exams')
     expect(await screen.findByText('Listening Test 1', undefined, wait)).toBeInTheDocument()
     expect(screen.getByText('Listening Practice 2')).toBeInTheDocument()
-    expect(screen.getByText('Package required')).toBeInTheDocument()
+    const locked = screen.getByRole('article', { name: 'Listening Practice 2' })
+    expect(within(locked).getByText('Monthly limit reached')).toBeInTheDocument()
+    expect(within(locked).getByRole('link', { name: 'Upgrade for more tests' })).toHaveAttribute('href', '/packages')
+    expect(within(screen.getByRole('article', { name: 'Listening Test 1' })).queryByText('Monthly limit reached')).toBeNull()
+  })
+
+  it('has a Full tests tab that asks for FULL_MOCK sets without a skill, and shows this month\'s remaining starts', async () => {
+    const user = userEvent.setup()
+    const server = mockServer({
+      ...me,
+      'GET /api/v1/me/plan': planReply(makePlan('FREE', { PART_TEST: { used: 2 } })),
+      'GET /api/v1/exams': (url) =>
+        url.searchParams.get('kind') === 'FULL_MOCK'
+          ? { body: listOf([makeExam({ id: 'F1', slug: 'mock-1', title: 'Full Mock 1', kind: 'FULL_MOCK', skill: null, is_new: true })]) }
+          : { body: listOf([makeExam()]) },
+    })
+    renderApp('/dashboard/exams')
+    await screen.findByText('Listening Test 1', undefined, wait)
+    expect(await screen.findByText('Part tests left this month: 3', undefined, wait)).toBeInTheDocument()
+    expect(screen.getByText('Full tests left this month: 1')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Full tests' }))
+    const card = await screen.findByRole('article', { name: 'Full Mock 1' }, wait)
+    expect(within(card).getByText('Full mock')).toBeInTheDocument()
+    expect(within(card).getByText('New')).toBeInTheDocument()
+    const asked = server.calls.filter((c) => c.path.startsWith('/api/v1/exams?') && c.path.includes('kind=FULL_MOCK'))
+    expect(asked.length).toBeGreaterThan(0)
+    expect(asked.every((c) => !c.path.includes('skill='))).toBe(true)
+    // No type filter on the full-test tab.
+    expect(screen.queryByRole('combobox', { name: 'Type' })).toBeNull()
+  })
+
+  it('links Continue on a card straight to the running attempt', async () => {
+    mockServer({ ...me, 'GET /api/v1/exams': { body: listOf([makeExam({ active_attempt_id: 'ATT7', access: { allowed: false, reason: 'quota_exceeded' } })]) } })
+    renderApp('/dashboard/exams')
+    const card = await screen.findByRole('article', { name: 'Listening Test 1' }, wait)
+    expect(within(card).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/exam/attempts/ATT7')
+    expect(within(card).queryByText('Monthly limit reached')).toBeNull()
   })
 
   it('shows an empty state when nothing is published', async () => {
@@ -89,24 +126,46 @@ describe('exam detail and start', () => {
     expect(await screen.findByRole('heading', { name: 'Your answers were submitted' }, wait)).toBeInTheDocument()
   })
 
-  it('shows the blocked state with a packages link when the package does not cover the exam', async () => {
-    mockServer(detail({ access: { allowed: false, feature_key: 'listening', cost: 1 } }))
+  it('shows the monthly-limit notice with the plan, the reset date and an upgrade link when the catalog says the quota is used up', async () => {
+    mockServer({
+      ...detail({ access: { allowed: false, reason: 'quota_exceeded' } }),
+      'GET /api/v1/me/plan': planReply(makePlan('FREE', { PART_TEST: { used: 5 } })),
+    })
     open()
-    expect(await screen.findByText('A package is required', undefined, wait)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View packages' })).toHaveAttribute('href', '/packages')
+    expect(await screen.findByText('Monthly limit reached', undefined, wait)).toBeInTheDocument()
+    expect(await screen.findByText(/monthly limit for part tests on your Free plan \(5 per month\)/, undefined, wait)).toBeInTheDocument()
+    expect(screen.getByText(/Your tests reset on January 1, 2027/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Upgrade plan' })).toHaveAttribute('href', '/packages')
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+    expect(screen.getByText('Part tests left this month: 0')).toBeInTheDocument()
   })
 
-  it('shows the blocked state when starting is refused (403 entitlement_required), including a start that would resume', async () => {
+  it('shows the monthly-limit notice when a start is refused (403 quota_exceeded), using the quota sent with the refusal', async () => {
     const user = userEvent.setup()
-    mockServer({
+    const server = mockServer({
       ...detail({ kind: 'PRACTICE', config: PRACTICE_CONFIG, time_limit_seconds: null }),
-      [START]: { status: 403, body: { message: 'x', code: 'forbidden', reason: 'entitlement_required' } },
+      [START]: {
+        status: 403,
+        body: {
+          message: 'Limit reached.',
+          code: 'forbidden',
+          reason: 'quota_exceeded',
+          quota: { mode: 'PRACTICE', tier: 'PLUS', limit: 50, used: 49, open: 1, remaining: 0, resets_at: '2027-02-01T00:00:00+07:00', timezone: 'Asia/Ho_Chi_Minh' },
+          links: { pricing: '/pricing' },
+        },
+      },
     })
     open()
     await user.click(await startButton())
-    expect(await screen.findByText('A package is required', undefined, wait)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View packages' })).toHaveAttribute('href', '/packages')
+    expect(await screen.findByText('Monthly limit reached', undefined, wait)).toBeInTheDocument()
+    expect(screen.getByText(/monthly limit for skill tests on your Plus plan \(50 per month\)/)).toBeInTheDocument()
+    expect(screen.getByText(/Your tests reset on February 1, 2027/)).toBeInTheDocument()
+    expect(screen.getByText('You can still continue any test you have already started.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Upgrade plan' })).toHaveAttribute('href', '/packages')
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+    // Nothing about packages or credits any more.
+    expect(within(screen.getByRole('main')).queryByText(/package/i)).toBeNull()
+    expect(server.count('POST', '/api/v1/exams/listening-test-1/attempts')).toBe(1)
   })
 
   it('tells the learner about the daily practice limit (429 practice_start_limit) and not the generic rate message', async () => {
@@ -117,7 +176,7 @@ describe('exam detail and start', () => {
     })
     open()
     await user.click(await startButton())
-    expect(await screen.findByText(/limit of practice starts for today/, undefined, wait)).toBeInTheDocument()
+    expect(await screen.findByText(/started many tests in the last 24 hours/, undefined, wait)).toBeInTheDocument()
     expect(screen.queryByText(/Too many attempts to start/)).toBeNull()
     // The learner can try again later: the button is usable again.
     expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
@@ -134,6 +193,111 @@ describe('exam detail and start', () => {
     expect(await screen.findByText(/Too many attempts to start/, undefined, wait)).toBeInTheDocument()
   })
 
+  it('starts over from the Library (?restart=1): Start over sends restart: true and opens the new attempt', async () => {
+    const user = userEvent.setup()
+    const server = mockServer({
+      ...detail({ kind: 'PRACTICE', config: PRACTICE_CONFIG, time_limit_seconds: null, active_attempt_id: 'ATT9' }),
+      [START]: { status: 201, body: { data: makeAttempt({ id: 'FRESH', mode: 'PRACTICE', config: PRACTICE_CONFIG, deadline_at: null }) } },
+    })
+    const { router } = renderApp('/dashboard/exams/listening-test-1?restart=1')
+    // Continuing is still offered next to starting over.
+    expect(await screen.findByText('You have an attempt in progress', undefined, wait)).toBeInTheDocument()
+    expect(screen.getByText(/Starting over ends your unfinished attempt/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Start over' }))
+    await waitFor(() => expect(server.count('POST', '/api/v1/exams/listening-test-1/attempts')).toBe(1), wait)
+    expect(server.calls.find((c) => c.method === 'POST' && c.path.startsWith('/api/v1/exams/'))?.body).toEqual({ mode: 'PRACTICE', client_id: expect.any(String), restart: true })
+    await waitFor(() => expect(router.state.location.pathname).toBe('/exam/attempts/FRESH'), wait)
+  })
+
+  it('sends no restart flag for a plain start, even with ?restart=1 when nothing is in progress', async () => {
+    const user = userEvent.setup()
+    const server = mockServer({
+      ...detail({ kind: 'PRACTICE', config: PRACTICE_CONFIG, time_limit_seconds: null }),
+      [START]: { status: 201, body: { data: makeAttempt({ mode: 'PRACTICE', config: PRACTICE_CONFIG, deadline_at: null }) } },
+    })
+    renderApp('/dashboard/exams/listening-test-1?restart=1')
+    await user.click(await startButton())
+    await waitFor(() => expect(server.count('POST', '/api/v1/exams/listening-test-1/attempts')).toBe(1), wait)
+    expect(server.calls.find((c) => c.method === 'POST' && c.path.startsWith('/api/v1/exams/'))?.body).toEqual({ mode: 'PRACTICE', client_id: expect.any(String) })
+  })
+
+  it('shows the visible exam title and the exam flag (skill or Full test) instead of the mode, and centres Back to Library next to Start', async () => {
+    mockServer({ ...detail(), 'GET /api/v1/exams': { body: listOf([]) } })
+    open()
+    // The exam title is visible and bold at the top of the page.
+    const h1 = await screen.findByRole('heading', { level: 1, name: 'Listening Test 1' }, wait)
+    expect(h1).toHaveClass('xs-title')
+    expect(h1).not.toHaveClass('visually-hidden')
+    expect(screen.queryByRole('navigation', { name: /breadcrumb/i })).toBeNull()
+    const main = screen.getByRole('main')
+    expect(within(main).getByText('Listening', { selector: '.badge' })).toBeInTheDocument()
+    expect(within(main).queryByText('Part test', { selector: '.badge' })).toBeNull()
+    expect(within(main).queryByText('Practice', { selector: '.badge' })).toBeNull()
+    const actions = (await startButton()).closest('.xs-start__actions') as HTMLElement
+    const buttons = Array.from(actions.querySelectorAll('a, button'))
+    expect(buttons.map((b) => b.textContent)).toEqual(['Back to Library', 'Start'])
+    expect(within(actions).getByRole('link', { name: 'Back to Library' })).toHaveAttribute('href', '/dashboard/library')
+    // The right rail is the Library's.
+    expect(await within(document.querySelector<HTMLElement>('.dash__rail')!).findByRole('region', { name: 'Learning activity' }, wait)).toBeInTheDocument()
+  })
+
+  it('notes the latest completion under the flag, and nothing when never completed', async () => {
+    mockServer(detail({ last_result: { attempt_id: 'D1', submitted_at: '2026-12-05T03:30:00Z', score: { raw_score: 7, raw_max: 9, percentage: 77.8, band: 6.0 } } }))
+    open()
+    await screen.findByRole('heading', { level: 1, name: 'Listening Test 1' }, wait)
+    const note = screen.getByRole('main').querySelector('.last-result')
+    expect(note?.textContent).toMatch(/^Last completed .+ · 7\/9 \(78%\) · Band 6\.0 est\.$/)
+  })
+
+  it('shows no completion note for an exam never completed', async () => {
+    mockServer(detail())
+    open()
+    await screen.findByRole('heading', { level: 1, name: 'Listening Test 1' }, wait)
+    expect(screen.getByRole('main').querySelector('.last-result')).toBeNull()
+  })
+
+  it('UPCOMING: says when the test opens and offers no Start', async () => {
+    mockServer(detail({ schedule: { starts_at: '2026-12-20T02:00:00Z', ends_at: null, state: 'UPCOMING' }, access: { allowed: false, reason: 'exam_not_open' } }))
+    open()
+    expect(await screen.findByText('Opens soon', undefined, wait)).toBeInTheDocument()
+    expect(screen.getByText(/^This test opens on .+2026/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+    // Not the monthly-limit notice.
+    expect(screen.queryByText('Monthly limit reached')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Back to Library' })).toBeInTheDocument()
+  })
+
+  it('CLOSED: says the test is closed and blocks a new start, while an attempt in progress can be continued', async () => {
+    mockServer(detail({ schedule: { starts_at: null, ends_at: '2026-12-01T10:00:00Z', state: 'CLOSED' }, access: { allowed: false, reason: 'exam_closed' }, active_attempt_id: 'ATT9' }))
+    open()
+    expect(await screen.findByText('Closed', { selector: '.alert__title' }, wait)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/exam/attempts/ATT9')
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+  })
+
+  it('maps a start refused as exam_not_open to the "Opens soon" notice', async () => {
+    const user = userEvent.setup()
+    mockServer({
+      ...detail({ kind: 'PRACTICE', config: PRACTICE_CONFIG, time_limit_seconds: null }),
+      [START]: {
+        status: 403,
+        body: { message: 'Not open.', code: 'forbidden', reason: 'exam_not_open', schedule: { starts_at: '2026-12-20T02:00:00Z', ends_at: null, state: 'UPCOMING' } },
+      },
+    })
+    open()
+    await user.click(await startButton())
+    expect(await screen.findByText('Opens soon', undefined, wait)).toBeInTheDocument()
+    expect(screen.getByText('This test is not open yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+  })
+
+  it('flags a full mock as "Full test"', async () => {
+    mockServer(detail({ kind: 'FULL_MOCK', skill: null }))
+    open()
+    await screen.findByRole('heading', { level: 1, name: 'Listening Test 1' }, wait)
+    expect(within(screen.getByRole('main')).getByText('Full test', { selector: '.badge' })).toBeInTheDocument()
+  })
+
   it('offers Continue instead of Start when an attempt is in progress', async () => {
     mockServer(detail({ active_attempt_id: 'ATT9' }))
     open()
@@ -143,39 +307,11 @@ describe('exam detail and start', () => {
   })
 })
 
-describe('attempt history', () => {
-  const row = (over: Partial<AttemptSummary>): AttemptSummary => ({
-    id: 'ATT1',
-    mode: 'PART_TEST',
-    status: 'SUBMITTED',
-    result_status: 'COMPLETE',
-    exam: makeAttempt().exam,
-    started_at: NOW,
-    deadline_at: null,
-    submitted_at: NOW,
-    expired_at: null,
-    score: { raw_score: 7, raw_max: 9, percentage: 77.8 },
-    ...over,
-  })
-
-  it('links finished attempts to the result, a running one to the player, and an abandoned one to nothing', async () => {
-    mockServer({
-      ...me,
-      'GET /api/v1/attempts': {
-        body: listOf([
-          row({ id: 'DONE' }),
-          row({ id: 'RUN', status: 'IN_PROGRESS', result_status: 'PENDING', score: null, submitted_at: null }),
-          row({ id: 'GONE', status: 'ABANDONED', result_status: 'PENDING', score: null, submitted_at: null }),
-        ]),
-      },
-    })
+describe('attempts list (removed)', () => {
+  it('has no /dashboard/attempts page any more: past tests are in Progress, results keep their own page', async () => {
+    mockServer(me)
     renderApp('/dashboard/attempts')
-    await waitFor(() => expect(screen.getAllByRole('link', { name: 'View result' }).length).toBeGreaterThan(0), wait)
-    const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(links).toContain('/dashboard/attempts/DONE/result')
-    expect(links).toContain('/exam/attempts/RUN')
-    expect(links.some((h) => h?.includes('GONE'))).toBe(false)
-    expect(screen.getByText('7 / 9')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /not found/i }, wait)).toBeInTheDocument()
   })
 })
 
@@ -205,14 +341,58 @@ describe('result page', () => {
     },
   })
 
-  it('shows the raw score as a practice estimate and never a band', async () => {
+  it('shows the exam title as a bold visible heading with the exam flag (no mode badge), a centred primary Browse tests button, and the Library rail', async () => {
+    mockServer({ ...me, [RESULT]: result({}) })
+    renderApp('/dashboard/attempts/ATT1/result')
+    const h1 = await screen.findByRole('heading', { level: 1, name: 'Listening Test 1' }, wait)
+    expect(h1).toHaveClass('xs-title')
+    expect(h1).not.toHaveClass('visually-hidden')
+    const main = screen.getByRole('main')
+    expect(within(main).getByText('Listening', { selector: '.badge' })).toBeInTheDocument()
+    for (const mode of ['Part test', 'Practice', 'Full mock']) expect(within(main).queryByText(mode, { selector: '.badge' })).toBeNull()
+    expect(within(main).queryByRole('heading', { name: 'Your result' })).toBeNull()
+    expect(within(main).queryByRole('link', { name: 'My attempts' })).toBeNull()
+    expect(within(main).queryByRole('navigation', { name: /breadcrumb/i })).toBeNull()
+    const browse = within(main).getByRole('link', { name: 'Browse tests' })
+    expect(browse).toHaveAttribute('href', '/dashboard/library')
+    expect(browse).toHaveClass('btn--primary')
+    expect(browse.closest('.xs-start--centered')).not.toBeNull()
+    expect(await within(document.querySelector<HTMLElement>('.dash__rail')!).findByRole('region', { name: 'Learning activity' }, wait)).toBeInTheDocument()
+  })
+
+  it('shows the raw score as a practice estimate and no band when the server has none', async () => {
     mockServer({ ...me, [RESULT]: result({}) })
     renderApp('/dashboard/attempts/ATT1/result')
     expect(await screen.findByText('Raw score', undefined, wait)).toBeInTheDocument()
     expect(document.body.textContent).toMatch(/5\s*\/\s*9/)
     expect(screen.getByText(/practice estimate/)).toBeInTheDocument()
-    expect(screen.queryByText(/^Band/i)).toBeNull()
+    expect(screen.queryByText(/Estimated band/)).toBeNull()
     expect(screen.getByText('Detailed feedback is not shown for this attempt.')).toBeInTheDocument()
+  })
+
+  it('shows the estimated band with the practice-estimate label', async () => {
+    mockServer({ ...me, [RESULT]: result({ band: 6.5, bands: [{ skill: 'LISTENING', raw_score: 5, raw_max: 9, band: 6.5 }] }) })
+    renderApp('/dashboard/attempts/ATT1/result')
+    expect(await screen.findByText('Estimated band: 6.5', undefined, wait)).toBeInTheDocument()
+    expect(screen.getByText('Practice estimate, not an official IELTS score.')).toBeInTheDocument()
+  })
+
+  it('shows one band per skill for a full mock (no single band)', async () => {
+    mockServer({
+      ...me,
+      [RESULT]: result({
+        band: null,
+        bands: [
+          { skill: 'LISTENING', raw_score: 30, raw_max: 40, band: 7.0 },
+          { skill: 'READING', raw_score: 25, raw_max: 40, band: 6.0 },
+        ],
+      }),
+    })
+    renderApp('/dashboard/attempts/ATT1/result')
+    expect(await screen.findByText('Listening: band 7.0 (30 / 40)', undefined, wait)).toBeInTheDocument()
+    expect(screen.getByText('Reading: band 6.0 (25 / 40)')).toBeInTheDocument()
+    expect(screen.queryByText(/Estimated band/)).toBeNull()
+    expect(screen.getByText('Practice estimate, not an official IELTS score.')).toBeInTheDocument()
   })
 
   it('Part Test: shows per-question correctness only, with no correct answers, explanations or transcripts', async () => {

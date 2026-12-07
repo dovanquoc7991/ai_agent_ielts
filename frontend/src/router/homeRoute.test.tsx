@@ -120,7 +120,7 @@ describe('HomeRoute', () => {
     mockServer({ ...publicApi, [SESSION]: { body: { data: makeUser({ role: 'ADMIN' }) } } })
     const packages = renderApp('/packages')
     expect(await screen.findByRole('button', { name: 'Ann, account menu' })).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { level: 1, name: 'The right plan for your IELTS journey' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Choose the plan that fits your IELTS journey' })).toBeInTheDocument()
     expect(packages.router.state.location.pathname).toBe('/packages')
   })
 })

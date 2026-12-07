@@ -163,7 +163,6 @@ class AttemptTimerTest extends AttemptTestCase
         $this->assertNotSame($this->id, $new);
         $this->assertSame('EXPIRED', $this->attemptModel($this->id)->status->value);
         $this->assertSame(2, ExamAttempt::count());
-        $this->assertSame(2, $this->used($this->user));
     }
 
     public function test_grace_comes_from_the_attempt_snapshot(): void

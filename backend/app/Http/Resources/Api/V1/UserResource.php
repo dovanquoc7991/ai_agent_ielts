@@ -42,6 +42,9 @@ class UserResource extends JsonResource
             'exam_date' => $u->exam_date?->toDateString(),
             'study_purpose' => $u->study_purpose?->value,
             'current_level' => $u->current_level?->value,
+            'daily_study_minutes' => $u->daily_study_minutes,
+            'weekly_study_minutes' => $u->weekly_study_minutes,
+            'monthly_study_minutes' => $u->monthly_study_minutes,
         ];
     }
 }

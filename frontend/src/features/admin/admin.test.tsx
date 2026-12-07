@@ -112,15 +112,18 @@ describe('package form rules', () => {
     expect(body).toMatchObject({ type: 'YEARLY', unlimited_tests: true, tests_total: null, validity_unit: 'YEAR', max_quantity_per_order: 1, price_amount: 4900 })
   })
 
-  it('validates per type', () => {
-    expect(validatePackage({ ...base(), type: 'TEST_QUANTITY' }, 'USD').tests_total).toBeTruthy()
-    expect(validatePackage({ ...base(), type: 'TEST_QUANTITY', unlimited_tests: true }, 'USD').tests_total).toBeUndefined()
-    expect(validatePackage({ ...base(), type: 'MONTHLY' }, 'USD').validity_value).toBeTruthy()
-    expect(validatePackage({ ...base(), type: 'HYBRID', tests_total: '5' }, 'USD').validity_value).toBeTruthy()
-    expect(validatePackage({ ...base(), type: 'HYBRID', tests_total: '5', validity_value: '1' }, 'USD')).toEqual({})
-    expect(validatePackage({ ...base(), tests_total: '5', original_price: '40.00' }, 'USD').original_price).toBe('Original price must be higher than the price.')
-    expect(validatePackage({ ...base(), tests_total: '5', status: 'ACTIVE', price: '0' }, 'USD').price).toBeTruthy()
-    expect(validatePackage({ ...base(), tests_total: '5', price: '49.999' }, 'USD').price).toBeTruthy()
+  it('accepts only Monthly or Yearly with a tier (ADR-018) and validates prices', () => {
+    const sub = () => ({ ...base(), type: 'MONTHLY' as const, tier: 'PLUS' as const, validity_value: '1' })
+    expect(validatePackage({ ...sub(), type: 'TEST_QUANTITY' }, 'USD').type).toBe('Choose Monthly or Yearly. Credit and hybrid packages are no longer sold.')
+    expect(validatePackage({ ...sub(), type: 'HYBRID' }, 'USD').type).toBeTruthy()
+    expect(validatePackage({ ...sub(), tier: '' }, 'USD').tier).toBe('Choose the plan this subscription grants.')
+    expect(validatePackage({ ...sub(), validity_value: '' }, 'USD').validity_value).toBeTruthy()
+    expect(validatePackage(sub(), 'USD')).toEqual({})
+    expect(validatePackage({ ...sub(), type: 'YEARLY', tier: 'PREMIUM' }, 'USD')).toEqual({})
+    expect(validatePackage({ ...sub(), original_price: '40.00' }, 'USD').original_price).toBe('Original price must be higher than the price.')
+    expect(validatePackage({ ...sub(), status: 'ACTIVE', price: '0' }, 'USD').price).toBeTruthy()
+    expect(validatePackage({ ...sub(), price: '49.999' }, 'USD').price).toBeTruthy()
+    expect(toBody({ ...sub(), tier: 'PREMIUM' }, 'USD')).toMatchObject({ type: 'MONTHLY', tier: 'PREMIUM', unlimited_tests: true, tests_total: null })
   })
 
   it('reflects the type in the form and posts minor units', async () => {
@@ -132,8 +135,11 @@ describe('package form rules', () => {
     renderApp('/admin/packages/new')
     expect(await screen.findByRole('heading', { level: 1, name: 'Create package' }, wait)).toBeInTheDocument()
 
+    // Only subscriptions are offered; the credit controls are gone.
+    expect(Array.from((screen.getByLabelText(/^Type/) as HTMLSelectElement).options).map((o) => o.value).filter(Boolean)).toEqual(['MONTHLY', 'YEARLY'])
     await user.selectOptions(screen.getByLabelText(/^Type/), 'MONTHLY')
     expect(screen.queryByLabelText(/Number of tests/)).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Unlimited tests' })).toBeNull()
     expect(screen.getByLabelText(/Max quantity per order/)).toHaveAttribute('readonly')
     expect(screen.getByLabelText('Validity unit')).toBeDisabled()
     expect(screen.getAllByText(/limited to 1 per order/).length).toBeGreaterThan(0)
@@ -141,7 +147,10 @@ describe('package form rules', () => {
     await user.click(screen.getByRole('button', { name: 'Create package' }))
     expect((await screen.findAllByText('Enter a name of at least 2 characters.')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Enter how long access lasts.').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Choose the plan this subscription grants.').length).toBeGreaterThan(0)
     expect(server.count('POST', '/api/v1/admin/packages')).toBe(0)
+
+    await user.selectOptions(screen.getByLabelText(/^Plan tier/), 'PLUS')
 
     await user.type(screen.getByLabelText(/^Name/), 'Monthly Pro')
     await user.type(screen.getByLabelText(/^Short description/), 'Unlimited practice')
@@ -156,6 +165,7 @@ describe('package form rules', () => {
       name: 'Monthly Pro',
       slug: 'monthly-pro',
       type: 'MONTHLY',
+      tier: 'PLUS',
       price_amount: 4900,
       original_price_amount: 7900,
       unlimited_tests: true,
@@ -164,6 +174,27 @@ describe('package form rules', () => {
       validity_unit: 'MONTH',
       max_quantity_per_order: 1,
     })
+  })
+
+  it('editing a legacy credit package keeps its type visible but requires Monthly or Yearly and a tier to save', async () => {
+    const user = userEvent.setup()
+    const legacy = {
+      id: 3, slug: 'ten-tests', name: 'Ten tests', short_description: 'Old pack', type: 'TEST_QUANTITY', tier: null,
+      price: money(1000), original_price: null, discount_percent: null, tests_total: 10, unlimited_tests: false, validity: null,
+      expires_with_duration: false, is_featured: false, max_quantity_per_order: 5, description: null, usage_restrictions: null,
+      status: 'INACTIVE', display_order: 0, meta_title: null, meta_description: null, features: [], order_items_count: 2,
+      archived_at: null, created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z',
+    }
+    const server = mockServer({ ...admin, 'GET /api/v1/admin/packages/3': { body: { data: legacy } } })
+    renderApp('/admin/packages/3')
+    const type = (await screen.findByLabelText(/^Type/, undefined, wait)) as HTMLSelectElement
+    expect(type.value).toBe('TEST_QUANTITY')
+    expect(screen.getByRole('option', { name: 'Test quantity (no longer sold)' })).toBeInTheDocument()
+    await user.type(screen.getByLabelText(/^Name/), ' pack')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect((await screen.findAllByText('Choose Monthly or Yearly. Credit and hybrid packages are no longer sold.')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Choose the plan this subscription grants.').length).toBeGreaterThan(0)
+    expect(server.count('PATCH', '/api/v1/admin/packages/3')).toBe(0)
   })
 
   it('maps a 422 to the field', async () => {
@@ -179,7 +210,8 @@ describe('package form rules', () => {
     await screen.findByRole('heading', { level: 1, name: 'Create package' }, wait)
     await user.type(screen.getByLabelText(/^Name/), 'Dup Pack')
     await user.type(screen.getByLabelText(/^Short description/), 'Something')
-    await user.type(screen.getByLabelText(/Number of tests/), '5')
+    await user.selectOptions(screen.getByLabelText(/^Plan tier/), 'PREMIUM')
+    await user.type(screen.getByLabelText(/^Validity$|^Validity \(required\)/), '1')
     await user.type(screen.getByRole('textbox', { name: /^Price/ }), '10')
     await user.click(screen.getByRole('button', { name: 'Create package' }))
     expect(await screen.findByText('This URL is already used.')).toBeInTheDocument()
@@ -214,7 +246,8 @@ describe('query invalidation after admin mutations', () => {
     await screen.findByRole('heading', { level: 1, name: 'Create package' }, wait)
     await user.type(screen.getByLabelText(/^Name/), 'Cache Pack')
     await user.type(screen.getByLabelText(/^Short description/), 'Something')
-    await user.type(screen.getByLabelText(/Number of tests/), '5')
+    await user.selectOptions(screen.getByLabelText(/^Plan tier/), 'PREMIUM')
+    await user.type(screen.getByLabelText(/^Validity$|^Validity \(required\)/), '1')
     await user.type(screen.getByRole('textbox', { name: /^Price/ }), '10')
     await user.click(screen.getByRole('button', { name: 'Create package' }))
     await waitFor(() => expect(server.count('POST', '/api/v1/admin/packages')).toBe(1), wait)
@@ -823,7 +856,7 @@ describe('F7: useUnsavedChangesGuard re-arms after allowNext()', () => {
 })
 
 describe('F11: server caps mirrored on the client', () => {
-  const base = () => ({ ...emptyValues(), name: 'Pro', short_description: 'Short text', price: '49.00', type: 'HYBRID' as const, tests_total: '5' })
+  const base = () => ({ ...emptyValues(), name: 'Pro', short_description: 'Short text', price: '49.00', type: 'MONTHLY' as const, tier: 'PLUS' as const })
 
   it('package validity is capped per unit (YEAR 10, MONTH 120, DAY 3650)', () => {
     const err = (unit: 'DAY' | 'MONTH' | 'YEAR', value: string) => validatePackage({ ...base(), validity_unit: unit, validity_value: value }, 'USD').validity_value

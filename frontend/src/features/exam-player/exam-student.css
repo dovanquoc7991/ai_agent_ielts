@@ -84,6 +84,18 @@
   align-items: center;
   gap: var(--space-3);
 }
+/* Centred action area: notes on their own lines, the buttons side by side in the middle. */
+.xs-start--centered {
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+.xs-start__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
 .xs-score__value {
   margin: 0;
   font-size: var(--fs-display);
@@ -137,4 +149,41 @@
 .xs-transcript summary {
   cursor: pointer;
   font-weight: 600;
+}
+
+/* This month's remaining starts per kind (ADR-018). */
+.xs-quota {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.xs-score__band {
+  margin: var(--space-2) 0 0;
+  font-weight: 700;
+}
+
+.xs-bands {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-5);
+  font-weight: 600;
+}
+
+/* The exam summary page uses plain surface cards (white in light, the surface colour in dark) instead of the
+   dashboard's accent-tinted card background (--dash-card-bg in layouts/dashboard.css). */
+.dash .xs-detail .card:not(.card--featured):not(.card--glass) {
+  background: var(--surface);
+}
+
+/* Visible exam title at the top of the summary and result pages. */
+.xs-title {
+  margin: 0;
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  line-height: 1.25;
 }

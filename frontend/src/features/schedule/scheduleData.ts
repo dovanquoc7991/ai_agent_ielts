@@ -1,8 +1,9 @@
-import { z } from 'zod'
-import type { MessageKey } from '../../i18n/types'
+import type { ScheduleItem, ScheduleKind, StudySessionBody, StudySessionItem } from '../../api'
 
-export type ScheduleKind = 'study' | 'course' | 'system'
+/** study = the learner's own sessions (stored per account on the server); exam, course and event are the schedule. */
+export type CalendarKind = 'study' | ScheduleKind
 
+/** A personal study session placed on the calendar, in the browser time zone. */
 export interface StudySession {
   id: string
   kind: 'study'
@@ -11,39 +12,28 @@ export interface StudySession {
   startTime: string
   endTime: string
   notes: string
-  reminder: boolean
 }
 
-export interface FixedScheduleEvent {
+/** A server schedule item placed on the calendar, in the browser time zone. */
+export interface ServerCalendarEvent {
   id: string
-  kind: 'course' | 'system'
-  titleKey: MessageKey
-  descriptionKey: MessageKey
+  kind: ScheduleKind
+  title: string
+  description: string | null
   date: string
   startTime: string
   endTime: string
-  allDay?: boolean
+  allDay: boolean
+  link: string | null
+  startsAt: string
+  endsAt: string | null
 }
 
-export type CalendarEvent = StudySession | FixedScheduleEvent
+export type CalendarEvent = StudySession | ServerCalendarEvent
 
-const STUDY_SESSION_SCHEMA = z.object({
-  id: z.string().min(1),
-  kind: z.literal('study'),
-  title: z.string().trim().min(1).max(70),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  startTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
-  endTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
-  notes: z.string().max(500),
-  reminder: z.boolean(),
-})
-
-const STORED_SCHEDULE_SCHEMA = z.object({
-  version: z.literal(1),
-  studySessions: z.array(STUDY_SESSION_SCHEMA),
-})
-
-const STORAGE_KEY = 'my-schedule.v1'
+/** The old browser-only store (shared by every account on the browser) and its sample sessions; dropped on load. */
+const LEGACY_STORAGE_KEY = 'my-schedule.v1'
+const LEGACY_SAMPLE_PREFIX = 'sample-study-'
 
 function dateKey(date: Date): string {
   const year = date.getFullYear()
@@ -74,146 +64,73 @@ export function parseCalendarDate(value: string): Date {
   return new Date(year, month - 1, day, 12)
 }
 
-export function createSampleSchedule(now = new Date()): {
-  studySessions: StudySession[]
-  fixedEvents: FixedScheduleEvent[]
-} {
-  const monday = startOfCalendarWeek(now)
-  const date = (offset: number) => dateKey(addCalendarDays(monday, offset))
+const timeOf = (date: Date) => `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 
+/**
+ * Day and times of a block in the browser time zone. Without an end, or ending on another day, the block runs to 30
+ * minutes after the start or to the end of the start day.
+ */
+function placement(startsAt: string, endsAt: string | null) {
+  const start = new Date(startsAt)
+  const end = endsAt ? new Date(endsAt) : null
+  const sameDay = end !== null && dateKey(end) === dateKey(start)
+  const endTime = end && sameDay && end > start ? timeOf(end) : end ? '23:59' : timeOf(new Date(start.getTime() + 30 * 60_000))
+  return { date: dateKey(start), startTime: timeOf(start), endTime: endTime > timeOf(start) ? endTime : '23:59' }
+}
+
+/** Places a server item on the calendar in the browser time zone. */
+export function toCalendarEvent(item: ScheduleItem): ServerCalendarEvent {
   return {
-    studySessions: [
-      {
-        id: 'sample-study-writing',
-        kind: 'study',
-        title: 'Writing Task 2',
-        date: date(0),
-        startTime: '09:00',
-        endTime: '10:00',
-        notes: 'Practice an opinion essay.',
-        reminder: true,
-      },
-      {
-        id: 'sample-study-reading',
-        kind: 'study',
-        title: 'Reading: Passage 2',
-        date: date(1),
-        startTime: '11:00',
-        endTime: '11:45',
-        notes: '',
-        reminder: true,
-      },
-      {
-        id: 'sample-study-review',
-        kind: 'study',
-        title: 'Review feedback',
-        date: date(2),
-        startTime: '14:00',
-        endTime: '15:00',
-        notes: 'Review feedback from your last writing task.',
-        reminder: true,
-      },
-      {
-        id: 'sample-study-speaking',
-        kind: 'study',
-        title: 'Speaking mock prep',
-        date: date(4),
-        startTime: '10:00',
-        endTime: '11:00',
-        notes: '',
-        reminder: false,
-      },
-      {
-        id: 'sample-study-mock',
-        kind: 'study',
-        title: 'Full mock test',
-        date: date(5),
-        startTime: '09:00',
-        endTime: '11:00',
-        notes: 'Set aside a quiet room and bring headphones.',
-        reminder: true,
-      },
-    ],
-    fixedEvents: [
-      {
-        id: 'sample-course-writing',
-        kind: 'course',
-        titleKey: 'schedulePage.courses.items.writing',
-        descriptionKey: 'schedulePage.courses.items.writingDescription',
-        date: date(3),
-        startTime: '17:00',
-        endTime: '18:00',
-      },
-      {
-        id: 'sample-course-speaking',
-        kind: 'course',
-        titleKey: 'schedulePage.courses.items.speaking',
-        descriptionKey: 'schedulePage.courses.items.speakingDescription',
-        date: date(6),
-        startTime: '10:00',
-        endTime: '11:00',
-      },
-      {
-        id: 'sample-system-mock',
-        kind: 'system',
-        titleKey: 'schedulePage.system.items.mock',
-        descriptionKey: 'schedulePage.system.items.mockDescription',
-        date: date(4),
-        startTime: '08:00',
-        endTime: '08:30',
-        allDay: true,
-      },
-      {
-        id: 'sample-system-maintenance',
-        kind: 'system',
-        titleKey: 'schedulePage.system.items.maintenance',
-        descriptionKey: 'schedulePage.system.items.maintenanceDescription',
-        date: date(12),
-        startTime: '00:00',
-        endTime: '02:00',
-        allDay: true,
-      },
-    ],
+    id: item.id,
+    kind: item.kind,
+    title: item.title,
+    description: item.description,
+    ...placement(item.starts_at, item.ends_at),
+    allDay: item.all_day,
+    link: item.link,
+    startsAt: item.starts_at,
+    endsAt: item.ends_at,
   }
 }
 
-export type ScheduleStorageError = 'invalid' | 'unavailable'
-
-export interface LoadedSchedule {
-  studySessions: StudySession[]
-  error?: ScheduleStorageError
+/** Places a personal study session on the calendar in the browser time zone. */
+export function toStudySession(item: StudySessionItem): StudySession {
+  return { id: item.id, kind: 'study', title: item.title, ...placement(item.starts_at, item.ends_at), notes: item.notes ?? '' }
 }
 
-export function loadStudySessions(): LoadedSchedule {
-  const sampleSessions = createSampleSchedule().studySessions
-  let raw: string | null
-  try {
-    raw = localStorage.getItem(STORAGE_KEY)
-  } catch (error) {
-    if (error instanceof DOMException) return { studySessions: sampleSessions, error: 'unavailable' }
-    throw error
+/** The request body for a session entered as a local date and start/end times ("HH:mm"); instants are sent in UTC. */
+export function toStudySessionBody(form: { title: string; date: string; startTime: string; endTime: string; notes: string }): StudySessionBody {
+  const at = (time: string) => {
+    const [hour, minute] = time.split(':').map(Number)
+    const day = parseCalendarDate(form.date)
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute).toISOString()
   }
-  if (!raw) return { studySessions: sampleSessions }
-
-  let value: unknown
-  try {
-    value = JSON.parse(raw)
-  } catch (error) {
-    if (error instanceof SyntaxError) return { studySessions: sampleSessions, error: 'invalid' }
-    throw error
-  }
-  const parsed = STORED_SCHEDULE_SCHEMA.safeParse(value)
-  if (!parsed.success) return { studySessions: sampleSessions, error: 'invalid' }
-
-  return { studySessions: parsed.data.studySessions }
+  const notes = form.notes.trim()
+  return { title: form.title.trim(), starts_at: at(form.startTime), ends_at: at(form.endTime), ...(notes ? { notes } : {}) }
 }
 
-export function saveStudySessions(studySessions: StudySession[]): boolean {
+/** The ISO range of the Monday-Sunday week that starts on `weekStart`, in the browser time zone ([from, to)). */
+export function weekRange(weekStart: Date): { from: string; to: string } {
+  const from = new Date(weekStart)
+  from.setHours(0, 0, 0, 0)
+  const to = new Date(from)
+  to.setDate(to.getDate() + 7)
+  return { from: from.toISOString(), to: to.toISOString() }
+}
+
+/**
+ * Removes the old browser-only study sessions (and any sample sessions an earlier version stored) once. Storage that
+ * cannot be read is left alone: there is nothing of ours to clean up there.
+ */
+export function clearLegacyStudySessions(): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, studySessions }))
-    return true
+    const stale: string[] = []
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i)
+      if (key === LEGACY_STORAGE_KEY || key?.startsWith(LEGACY_SAMPLE_PREFIX)) stale.push(key)
+    }
+    stale.forEach((key) => localStorage.removeItem(key))
   } catch (error) {
-    if (error instanceof DOMException) return false
-    throw error
+    if (!(error instanceof DOMException)) throw error
   }
 }

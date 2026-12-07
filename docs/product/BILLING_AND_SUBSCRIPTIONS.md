@@ -87,14 +87,16 @@ Exact states and transitions require payment-provider and business review.
 - Supported currencies.
 - Supported countries.
 - Tax and invoice requirements.
-- Free plan limits. (Decided by the PO on 2026-12-05: 3 free attempts per skill, Practice and Part Test both count, new and existing users, once per account, no expiry.)
+- Free plan limits. (Decided by the PO on 2026-12-05: 3 free attempts per skill. Superseded by the user decision of 2026-12-06, ADR-018: monthly quotas per plan; FREE 1 full / 3 skill / 5 part tests, PLUS 30 / 50 / 70, PREMIUM unlimited; free trials retired.)
 - Premium feature matrix.
 - Trial period. (Decided by the PO on 2026-12-05: see "Free plan limits"; the trial is attempts, not time, and does not expire.)
 - Auto-renewal policy.
 - Refund policy.
 - Subscription grace period.
 - Local payment methods.
-- Whether recurring subscriptions replace or extend the current package and entitlement model.
+- Whether recurring subscriptions replace or extend the current package and entitlement model. (2026-12-06, ADR-018: only subscription packages (MONTHLY/YEARLY) with a PLUS or PREMIUM tier are sold; credit packs are retired. Auto-renewal is still open.)
+- Plan for existing credit-pack holders, who fall to FREE under ADR-018 (open).
+- How subscription refunds judge usage, now that exams no longer use credits (open).
 
 ### Phase 1 assumptions awaiting business confirmation (implemented as reversible defaults)
 

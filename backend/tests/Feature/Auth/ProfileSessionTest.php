@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Enums\Role;
+use App\Models\AuditLog;
 use App\Notifications\VerifyEmailNotification;
 use App\Support\UserSessions;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +25,7 @@ class ProfileSessionTest extends AuthTestCase
                 'avatar_emoji', 'avatar_id', 'avatar_image_url', 'date_of_birth', 'gender', 'learning_goals', 'onboarding_completed'],
             array_keys($r->json('data'))
         );
-        $this->assertEqualsCanonicalizing(['target_band', 'exam_date', 'study_purpose', 'current_level'], array_keys($r->json('data.learning_goals')));
+        $this->assertEqualsCanonicalizing(['target_band', 'exam_date', 'study_purpose', 'current_level', 'daily_study_minutes', 'weekly_study_minutes', 'monthly_study_minutes'], array_keys($r->json('data.learning_goals')));
         // The session probe returns the very same User object.
         $this->assertSame($r->json('data'), $this->getJson('/api/v1/auth/session')->assertOk()->json('data'));
         $this->assertStringNotContainsString('password', $r->getContent());
@@ -43,6 +44,73 @@ class ProfileSessionTest extends AuthTestCase
         $this->assertSame('en-US', $fresh->locale);
         $this->assertSame(Role::CUSTOMER, $fresh->role);
         $this->assertSame('ACTIVE', $fresh->status->value);
+    }
+
+    public function test_study_goals_default_to_null_then_set_and_clear(): void
+    {
+        $user = $this->customer();
+        $other = $this->customer();
+        $this->actingAs($user)->getJson('/api/v1/me')->assertOk()
+            ->assertJsonPath('data.learning_goals.daily_study_minutes', null)
+            ->assertJsonPath('data.learning_goals.weekly_study_minutes', null)
+            ->assertJsonPath('data.learning_goals.monthly_study_minutes', null);
+
+        $this->patchJson('/api/v1/me', ['daily_study_minutes' => 90, 'weekly_study_minutes' => 600, 'monthly_study_minutes' => 2400])
+            ->assertOk()
+            ->assertJsonPath('data.learning_goals.daily_study_minutes', 90)
+            ->assertJsonPath('data.learning_goals.weekly_study_minutes', 600)
+            ->assertJsonPath('data.learning_goals.monthly_study_minutes', 2400);
+        $this->assertStringContainsString('"daily_study_minutes":90,', $this->getJson('/api/v1/me')->getContent());
+
+        // Other fields and unsent goals are untouched; null clears one value.
+        $this->patchJson('/api/v1/me', ['weekly_study_minutes' => null])->assertOk()
+            ->assertJsonPath('data.learning_goals.daily_study_minutes', 90)
+            ->assertJsonPath('data.learning_goals.weekly_study_minutes', null)
+            ->assertJsonPath('data.learning_goals.monthly_study_minutes', 2400);
+        $this->patchJson('/api/v1/me', ['name' => 'Renamed'])->assertOk()
+            ->assertJsonPath('data.learning_goals.daily_study_minutes', 90);
+        $this->patchJson('/api/v1/me', ['daily_study_minutes' => null, 'monthly_study_minutes' => null])->assertOk()
+            ->assertJsonPath('data.learning_goals.daily_study_minutes', null)
+            ->assertJsonPath('data.learning_goals.monthly_study_minutes', null);
+
+        $o = $other->fresh();
+        $this->assertNull($o->daily_study_minutes);
+        $this->assertNull($o->weekly_study_minutes);
+        $this->assertNull($o->monthly_study_minutes);
+    }
+
+    public function test_study_goal_bounds(): void
+    {
+        $this->actingAs($this->customer());
+        foreach ([
+            ['daily_study_minutes', 4], ['daily_study_minutes', 721], ['daily_study_minutes', 'abc'], ['daily_study_minutes', 60.5],
+            ['weekly_study_minutes', 4], ['weekly_study_minutes', 5041],
+            ['monthly_study_minutes', 4], ['monthly_study_minutes', 21601],
+        ] as [$field, $value]) {
+            $this->patchJson('/api/v1/me', [$field => $value])->assertStatus(422)->assertJsonValidationErrors($field);
+        }
+        $this->patchJson('/api/v1/me', ['daily_study_minutes' => 5, 'weekly_study_minutes' => 5, 'monthly_study_minutes' => 5])->assertOk();
+        $this->patchJson('/api/v1/me', ['daily_study_minutes' => 720, 'weekly_study_minutes' => 5040, 'monthly_study_minutes' => 21600])->assertOk();
+    }
+
+    public function test_study_goal_cross_field_rules_use_stored_values(): void
+    {
+        $user = $this->customer();
+        $this->actingAs($user);
+        $this->patchJson('/api/v1/me', ['daily_study_minutes' => 60, 'weekly_study_minutes' => 30])
+            ->assertStatus(422)->assertJsonValidationErrors('weekly_study_minutes');
+        $this->patchJson('/api/v1/me', ['weekly_study_minutes' => 400, 'monthly_study_minutes' => 300])
+            ->assertStatus(422)->assertJsonValidationErrors('monthly_study_minutes');
+        $this->assertNull($user->fresh()->weekly_study_minutes);
+
+        $this->patchJson('/api/v1/me', ['daily_study_minutes' => 60, 'weekly_study_minutes' => 400, 'monthly_study_minutes' => 1600])->assertOk();
+        // Raising daily above the stored weekly fails on the field sent.
+        $this->patchJson('/api/v1/me', ['daily_study_minutes' => 500])->assertStatus(422)->assertJsonValidationErrors('daily_study_minutes');
+        // Lowering monthly below the stored weekly fails.
+        $this->patchJson('/api/v1/me', ['monthly_study_minutes' => 300])->assertStatus(422)->assertJsonValidationErrors('monthly_study_minutes');
+        // Null on one side skips the rule.
+        $this->patchJson('/api/v1/me', ['weekly_study_minutes' => null, 'daily_study_minutes' => 700])->assertOk();
+        $this->assertSame(700, $user->fresh()->daily_study_minutes);
     }
 
     public function test_profile_validation(): void
@@ -95,7 +163,7 @@ class ProfileSessionTest extends AuthTestCase
         $this->assertTrue(Hash::check('NewStr0ngPass!', $user->fresh()->password));
         $this->assertDatabaseHas('audit_logs', ['action' => 'auth.password_changed', 'actor_id' => $user->id]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'auth.password_change_failed', 'actor_id' => $user->id]);
-        $this->assertStringNotContainsString('NewStr0ng', json_encode(\App\Models\AuditLog::all()->toArray()));
+        $this->assertStringNotContainsString('NewStr0ng', json_encode(AuditLog::all()->toArray()));
     }
 
     public function test_password_change_is_throttled(): void

@@ -1,0 +1,265 @@
+/* "Set your goals" dialog (casual version) and the edit button of the goal cards. Tokens only, light and dark. */
+
+/* The visible title and subtitle live in the hero band; the dialog's own title and description stay for assistive
+   technology (dialog name and description) but are visually hidden, and the close button floats over the band. */
+.goals-modal .modal__header {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-2);
+  right: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.goals-modal .modal__panel {
+  position: relative;
+}
+.goals-modal .modal__body {
+  padding-top: 0;
+}
+.goals-modal .modal__title,
+.goals-modal .modal__desc {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.goals-hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-4);
+  /* Bleeds to the panel edges: the modal body has 24px side padding (see components/ui/modal.css). */
+  flex: none;
+  margin: 0 calc(var(--space-6) * -1) var(--space-2);
+  padding: var(--space-6) var(--space-10) var(--space-5) var(--space-6);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.goals-hero__text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.goals-hero__label {
+  color: var(--accent-text);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.goals-hero__title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.goals-hero__subtitle {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.goals-hero__art {
+  position: relative;
+  width: 104px;
+  height: 92px;
+}
+.goals-hero__target {
+  position: absolute;
+  top: 10px;
+  left: 16px;
+}
+.goals-hero__spark {
+  position: absolute;
+}
+.goals-hero__spark--a {
+  top: 0;
+  right: 2px;
+}
+.goals-hero__spark--b {
+  bottom: 6px;
+  left: 0;
+}
+.goals-hero__trophy {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .goals-hero__spark {
+    animation: goals-twinkle 2.4s ease-in-out infinite alternate;
+  }
+  .goals-hero__spark--b {
+    animation-delay: 1.2s;
+  }
+}
+@keyframes goals-twinkle {
+  from {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+/* On very narrow screens the illustration would crowd the question: drop it. */
+@media (max-width: 420px) {
+  .goals-hero {
+    grid-template-columns: 1fr;
+  }
+  .goals-hero__art {
+    display: none;
+  }
+}
+
+.goals-form {
+  display: grid;
+  gap: var(--space-5);
+}
+.goals-section {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.goals-section__q {
+  margin: 0;
+  font-weight: 700;
+}
+
+.goals-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+@media (max-width: 560px) {
+  .goals-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.goals-card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.goals-card:hover {
+  border-color: var(--accent);
+}
+.goals-card.is-selected {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+}
+.goals-card__name {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.goals-card__detail {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.goals-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.goals-pill {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.goals-pill:hover {
+  border-color: var(--accent);
+}
+.goals-pill.is-selected {
+  border-color: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent);
+}
+@media (pointer: coarse) {
+  .goals-pill,
+  .goals-card {
+    min-height: 44px;
+  }
+}
+.goals-card:focus-visible,
+.goals-pill:focus-visible,
+.goals-exact__toggle:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.goals-summary {
+  margin: 0;
+  color: var(--success);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.goals-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.goals-exact__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-1);
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.goals-exact__toggle svg {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.goals-exact__toggle svg.is-open {
+  transform: rotate(180deg);
+}
+.goals-exact__fields {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.goals-footer__reset {
+  margin-inline-end: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goals-card,
+  .goals-pill,
+  .goals-exact__toggle svg {
+    transition: none;
+  }
+}
+
+.goals-edit {
+  flex: none;
+  margin-inline-start: auto;
+}

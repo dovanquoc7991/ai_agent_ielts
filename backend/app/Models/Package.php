@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DurationUnit;
 use App\Enums\PackageStatus;
 use App\Enums\PackageType;
+use App\Enums\PlanTier;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,7 +17,7 @@ class Package extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'slug', 'name', 'short_description', 'description', 'type', 'price_amount', 'original_price_amount',
+        'slug', 'name', 'short_description', 'description', 'type', 'tier', 'price_amount', 'original_price_amount',
         'currency', 'tests_total', 'unlimited_tests', 'validity_value', 'validity_unit', 'expires_with_duration',
         'usage_restrictions', 'status', 'is_featured', 'display_order', 'max_quantity_per_order',
         'meta_title', 'meta_description',
@@ -26,6 +27,7 @@ class Package extends Model
     {
         return [
             'type' => PackageType::class,
+            'tier' => PlanTier::class,
             'status' => PackageStatus::class,
             'validity_unit' => DurationUnit::class,
             'price_amount' => 'integer',

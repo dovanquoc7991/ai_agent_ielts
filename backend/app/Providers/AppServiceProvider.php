@@ -7,11 +7,11 @@ use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\Payments\PaymentProviderRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
@@ -62,6 +62,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('checkout', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('order-cancel', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('test-payment', fn (Request $r) => Limit::perMinute(20)->by($uid($r)));
+        // Schedule (ADR-019): marking notifications read and enrolling in courses.
+        RateLimiter::for('notification-read', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
+        RateLimiter::for('course-enroll', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
+        RateLimiter::for('study-session-write', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
         RateLimiter::for('admin-confirm', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         // Admin (Sprint 5). Per admin user, in addition to the global 60/min.
         RateLimiter::for('admin-write', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
@@ -72,6 +76,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('admin-exam-check', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         // Sprint 8 student attempts. Autosave and the media stream have their own buckets (the route removes the global 60/min).
         RateLimiter::for('exam-start', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
+        RateLimiter::for('exam-heartbeat', fn (Request $r) => Limit::perMinute(12)->by($uid($r).'|'.$r->route('id')));
         RateLimiter::for('exam-autosave', fn (Request $r) => Limit::perMinute(90)->by($uid($r)));
         RateLimiter::for('exam-submit', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('exam-media', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));

@@ -162,8 +162,11 @@ export function makeExam(over: Partial<StudentExam> = {}): StudentExam {
     module: 'ACADEMIC',
     version: 1,
     question_count: 9,
-    access: { allowed: true, feature_key: 'listening', cost: 1 },
+    access: { allowed: true, reason: null },
     active_attempt_id: null,
+    thumbnail_url: null,
+    first_published_at: null,
+    is_new: false,
     ...over,
   }
 }

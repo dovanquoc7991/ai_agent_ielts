@@ -3,6 +3,9 @@ import { Menu as MenuIcon, X } from 'lucide-react'
 import { Outlet, useLocation } from 'react-router'
 import { useMediaQuery } from '../components/ui/useMediaQuery'
 import { VerifyEmailBanner } from '../features/auth/VerifyEmailBanner'
+import { NotificationBell } from '../features/notifications/NotificationBell'
+import { useDesktopNotifications } from '../features/notifications/useDesktopNotifications'
+import { QuotaBanner } from '../features/plan/QuotaBanner'
 import { useT } from '../i18n/i18nContext'
 import { LanguageSwitcher } from '../i18n/LanguageSwitcher'
 import type { Translate } from '../i18n/types'
@@ -46,6 +49,8 @@ export function DashboardLayout({ variant = 'customer', basePath }: DashboardLay
   const { pathname } = useLocation()
   const wide = useMediaQuery('(min-width: 1280px)')
   const drawerMode = !useMediaQuery('(min-width: 1024px)')
+  // OS desktop notifications for new feed items (the bell list is the only in-page surface).
+  useDesktopNotifications()
 
   const navGroups = (variant === 'admin' ? adminNav(base) : customerNav(base)).map((g) => ({
     id: g.labelKey,
@@ -147,11 +152,13 @@ export function DashboardLayout({ variant = 'customer', basePath }: DashboardLay
               <div className="dash__bar-right">
                 <LanguageSwitcher />
                 <ThemeToggle />
+                <NotificationBell />
               </div>
             </div>
           )}
           <main id="main" tabIndex={-1} className="dash__main">
             <VerifyEmailBanner />
+            {variant === 'customer' && <QuotaBanner />}
             <Outlet />
           </main>
           {!wide && <MiniFooter />}

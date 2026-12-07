@@ -56,10 +56,11 @@ class ProfileController extends Controller
 
         $avatar = $images->prepare($user, $request->safe()->only(ProfileFieldRules::FIELDS), $request->file('avatar_image'));
         try {
-            DB::transaction(function () use ($user, $data, $avatar, $emailChanged) {
+            DB::transaction(function () use ($request, $user, $data, $avatar, $emailChanged) {
                 $user->fill($data);
                 // Profile columns are not mass assignable: only the validated, whitelisted keys are written.
                 $user->forceFill($avatar['fields']);
+                $user->forceFill($request->safe()->only(UpdateProfileRequest::STUDY_GOALS));
                 if ($emailChanged) {
                     $user->email_verified_at = null;
                 }

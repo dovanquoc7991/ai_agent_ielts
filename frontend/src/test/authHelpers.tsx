@@ -23,7 +23,15 @@ export function makeUser(over: Record<string, unknown> = {}) {
     avatar_image_url: null,
     date_of_birth: null,
     gender: null,
-    learning_goals: { target_band: null, exam_date: null, study_purpose: null, current_level: null },
+    learning_goals: {
+      target_band: null,
+      exam_date: null,
+      study_purpose: null,
+      current_level: null,
+      daily_study_minutes: null,
+      weekly_study_minutes: null,
+      monthly_study_minutes: null,
+    },
     // Existing accounts are onboarded (ADR-014); pass onboarding_completed: false to test the survey.
     onboarding_completed: true,
     ...over,

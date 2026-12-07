@@ -1,6 +1,6 @@
 import { api, type QueryParams } from './client'
 import type { OrderDetail, UserRole } from './auth'
-import type { Money, PackageType, Paginated, ValidityUnit } from './types'
+import type { Money, PackageTier, PackageType, Paginated, ValidityUnit } from './types'
 
 /** Typed calls for the Sprint 5 admin API (docs/api-contract.md "Admin API (Sprint 5)"). */
 
@@ -65,6 +65,7 @@ export interface AdminPackage {
   name: string
   short_description: string
   type: PackageType
+  tier?: PackageTier | null
   price: Money
   original_price: Money | null
   discount_percent: number | null
@@ -96,6 +97,7 @@ export interface AdminPackageBody {
   meta_title?: string | null
   meta_description?: string | null
   type?: PackageType
+  tier?: PackageTier
   price_amount?: number
   original_price_amount?: number | null
   tests_total?: number | null
@@ -377,3 +379,87 @@ export interface AdminAuditLog {
 
 export const listAuditLogs = (params: AdminParams, signal?: AbortSignal) =>
   api.get<Paginated<AdminAuditLog>>(`${A}/audit-logs`, { query: params, signal })
+
+/* ---------- Schedule: events, courses and the combined list (DRAFT ADR-019) ---------- */
+
+export type AdminScheduleType = 'EXAM' | 'COURSE' | 'EVENT'
+
+/** A row of GET /admin/schedule; `extra` is {skill, kind} for exams, {sessions_count, enrolled_count} for courses. */
+export interface AdminScheduleRow {
+  type: AdminScheduleType
+  id: string
+  title: string
+  starts_at: string | null
+  ends_at: string | null
+  status: string
+  extra: { skill?: string | null; kind?: string; sessions_count?: number; enrolled_count?: number }
+}
+
+export type AdminEventStatus = 'ACTIVE' | 'CANCELLED'
+
+export interface AdminEvent {
+  id: string
+  title: string
+  description: string | null
+  starts_at: string
+  ends_at: string | null
+  all_day: boolean
+  status: AdminEventStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminEventBody {
+  title: string
+  description: string | null
+  starts_at: string
+  ends_at: string | null
+  all_day: boolean
+  status: AdminEventStatus
+}
+
+export type AdminCourseStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
+
+export interface AdminCourseSession {
+  id: number
+  title: string
+  starts_at: string
+  ends_at: string
+}
+
+export interface AdminCourse {
+  id: string
+  title: string
+  description: string | null
+  status: AdminCourseStatus
+  enrolled_count: number
+  sessions_count: number
+  sessions: AdminCourseSession[]
+  created_at: string
+  updated_at: string
+}
+
+/** `sessions` replaces the list when present: a row with `id` is updated, without is created, unlisted rows are removed. */
+export interface AdminCourseBody {
+  title: string
+  description: string | null
+  status: AdminCourseStatus
+  sessions: { id?: number; title: string; starts_at: string; ends_at: string }[]
+}
+
+export const listAdminSchedule = (params: AdminParams, signal?: AbortSignal) =>
+  api.get<Paginated<AdminScheduleRow>>(`${A}/schedule`, { query: params, signal })
+
+export const getAdminEvent = (id: string, signal?: AbortSignal) =>
+  api.get<{ data: AdminEvent }>(`${A}/events/${seg(id)}`, { signal }).then((r) => r.data)
+export const createAdminEvent = (body: AdminEventBody) => api.post<{ data: AdminEvent }>(`${A}/events`, body).then((r) => r.data)
+export const updateAdminEvent = (id: string, body: AdminEventBody) =>
+  api.patch<{ data: AdminEvent }>(`${A}/events/${seg(id)}`, body).then((r) => r.data)
+export const deleteAdminEvent = (id: string) => api.delete<void>(`${A}/events/${seg(id)}`)
+
+export const getAdminCourse = (id: string, signal?: AbortSignal) =>
+  api.get<{ data: AdminCourse }>(`${A}/courses/${seg(id)}`, { signal }).then((r) => r.data)
+export const createAdminCourse = (body: AdminCourseBody) => api.post<{ data: AdminCourse }>(`${A}/courses`, body).then((r) => r.data)
+export const updateAdminCourse = (id: string, body: AdminCourseBody) =>
+  api.patch<{ data: AdminCourse }>(`${A}/courses/${seg(id)}`, body).then((r) => r.data)
+export const deleteAdminCourse = (id: string) => api.delete<void>(`${A}/courses/${seg(id)}`)

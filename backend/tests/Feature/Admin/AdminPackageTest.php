@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\AuditLog;
 use App\Models\Package;
 
 class AdminPackageTest extends AdminTestCase
@@ -12,7 +13,7 @@ class AdminPackageTest extends AdminTestCase
     {
         $res = $this->asAdmin()->postJson(self::URL, $this->validPackage())->assertCreated();
 
-        $res->assertJsonPath('data.slug', 'pro-pack-20')
+        $res->assertJsonPath('data.slug', 'pro-pack-20')->assertJsonPath('data.type', 'MONTHLY')->assertJsonPath('data.tier', 'PLUS')
             ->assertJsonPath('data.price.amount', 5900)->assertJsonPath('data.price.currency', 'USD')
             ->assertJsonPath('data.features.0.label', 'Full-length tests')->assertJsonPath('data.features.0.sort_order', 0)
             ->assertJsonPath('data.features.1.sort_order', 1)->assertJsonPath('data.features.1.is_highlight', true);
@@ -22,6 +23,7 @@ class AdminPackageTest extends AdminTestCase
         $this->assertSame($this->admin->id, $log->actor_id);
         $this->assertSame('ADMIN', $log->actor_role);
         $this->assertSame('Pro Pack 20', $log->after['name']);
+        $this->assertSame('PLUS', $log->after['tier']);
         $this->assertNotNull($log->ip_address);
         $this->assertNull($log->before);
     }
@@ -41,15 +43,13 @@ class AdminPackageTest extends AdminTestCase
     {
         $this->asAdmin();
         $cases = [
-            'quantity without tests or unlimited' => [['tests_total' => null], 'tests_total'],
-            'unlimited with a tests_total' => [['unlimited_tests' => true, 'tests_total' => 5], 'tests_total'],
-            'monthly without validity' => [['type' => 'MONTHLY', 'tests_total' => null], 'validity_value'],
-            'monthly with year unit' => [['type' => 'MONTHLY', 'tests_total' => null, 'validity_value' => 1, 'validity_unit' => 'YEAR'], 'validity_unit'],
-            'yearly with month unit' => [['type' => 'YEARLY', 'tests_total' => null, 'validity_value' => 1, 'validity_unit' => 'MONTH'], 'validity_unit'],
+            'monthly without validity' => [['validity_value' => null, 'validity_unit' => null], 'validity_value'],
+            'monthly with year unit' => [['validity_value' => 1, 'validity_unit' => 'YEAR'], 'validity_unit'],
+            'yearly with month unit' => [['type' => 'YEARLY', 'validity_value' => 1, 'validity_unit' => 'MONTH'], 'validity_unit'],
             'subscription with tests' => [['type' => 'YEARLY', 'tests_total' => 3, 'validity_value' => 1, 'validity_unit' => 'YEAR'], 'tests_total'],
-            'subscription quantity above 1' => [['type' => 'MONTHLY', 'tests_total' => null, 'validity_value' => 1, 'validity_unit' => 'MONTH', 'max_quantity_per_order' => 3], 'max_quantity_per_order'],
-            'hybrid without validity' => [['type' => 'HYBRID'], 'validity_value'],
-            'validity value without unit' => [['validity_value' => 2], 'validity_value'],
+            'unlimited with a tests_total' => [['unlimited_tests' => true, 'tests_total' => 5], 'tests_total'],
+            'subscription quantity above 1' => [['max_quantity_per_order' => 3], 'max_quantity_per_order'],
+            'validity value without unit' => [['validity_unit' => null], 'validity_value'],
             'active without price' => [['price_amount' => 0], 'price_amount'],
             'original price not above price' => [['original_price_amount' => 5900], 'original_price_amount'],
             'unknown type' => [['type' => 'LIFETIME'], 'type'],
@@ -61,16 +61,52 @@ class AdminPackageTest extends AdminTestCase
         }
     }
 
+    public function test_only_subscription_types_with_a_plus_or_premium_tier_can_be_created(): void
+    {
+        $this->asAdmin();
+        // ADR-018: credit packs and hybrids are no longer sold.
+        $this->postJson(self::URL, $this->validPackage(['type' => 'TEST_QUANTITY', 'tests_total' => 20, 'validity_value' => null, 'validity_unit' => null]))
+            ->assertStatus(422)->assertJsonValidationErrors('type');
+        $this->postJson(self::URL, $this->validPackage(['type' => 'HYBRID', 'tests_total' => 10]))->assertStatus(422)->assertJsonValidationErrors('type');
+        // The tier is required and FREE is implicit, never sold.
+        $this->postJson(self::URL, array_diff_key($this->validPackage(), ['tier' => 1]))->assertStatus(422)->assertJsonValidationErrors('tier');
+        $this->postJson(self::URL, $this->validPackage(['tier' => 'FREE']))->assertStatus(422)->assertJsonValidationErrors('tier');
+        $this->postJson(self::URL, $this->validPackage(['tier' => 'GOLD']))->assertStatus(422)->assertJsonValidationErrors('tier');
+        $this->postJson(self::URL, $this->validPackage(['tier' => null]))->assertStatus(422)->assertJsonValidationErrors('tier');
+        $this->assertSame(0, Package::count());
+    }
+
+    public function test_a_type_or_tier_update_is_validated_and_legacy_packages_stay_editable(): void
+    {
+        $id = $this->asAdmin()->postJson(self::URL, $this->validPackage())->assertCreated()->json('data.id');
+        $this->patchJson(self::URL."/$id", ['type' => 'TEST_QUANTITY'])->assertStatus(422)->assertJsonValidationErrors('type');
+        $this->patchJson(self::URL."/$id", ['tier' => 'FREE'])->assertStatus(422)->assertJsonValidationErrors('tier');
+        $this->patchJson(self::URL."/$id", ['tier' => 'PREMIUM'])->assertOk()->assertJsonPath('data.tier', 'PREMIUM');
+        $this->getJson('/api/v1/packages/'.Package::find($id)->slug)->assertOk()->assertJsonPath('data.tier', 'PREMIUM');
+
+        // A legacy credit pack (created before ADR-018) can still be deactivated or renamed.
+        $legacy = $this->pkg(['name' => 'Legacy pack', 'tests_total' => 10, 'status' => 'ACTIVE']);
+        $this->patchJson(self::URL."/{$legacy->id}", ['status' => 'INACTIVE', 'name' => 'Legacy pack (retired)'])->assertOk()
+            ->assertJsonPath('data.type', 'TEST_QUANTITY')->assertJsonPath('data.tier', null);
+        // ...but it can never get a tier: a credit pack with a tier would grant a plan with no end.
+        $this->patchJson(self::URL."/{$legacy->id}", ['tier' => 'PREMIUM'])->assertStatus(422)->assertJsonValidationErrors('tier');
+        // `trial_*` feature keys are reserved for legacy trial rows.
+        $this->patchJson(self::URL."/$id", ['features' => [['label' => 'Trial', 'feature_key' => 'trial_listening']]])
+            ->assertStatus(422)->assertJsonValidationErrors('features.0.feature_key');
+        // A legacy subscription without a tier must get one on its next edit.
+        $sub = $this->pkg(['name' => 'Legacy monthly', 'tier' => null], 'monthly');
+        $this->patchJson(self::URL."/{$sub->id}", ['name' => 'Legacy monthly v2'])->assertStatus(422)->assertJsonValidationErrors('tier');
+        $this->patchJson(self::URL."/{$sub->id}", ['tier' => 'PLUS'])->assertOk()->assertJsonPath('data.tier', 'PLUS');
+    }
+
     public function test_valid_variants_per_type_are_accepted_and_subscription_is_normalized(): void
     {
         $this->asAdmin();
-        $this->postJson(self::URL, $this->validPackage(['name' => 'Monthly', 'type' => 'MONTHLY', 'tests_total' => null, 'validity_value' => 3, 'validity_unit' => 'MONTH']))
+        $this->postJson(self::URL, $this->validPackage(['name' => 'Monthly', 'validity_value' => 3, 'unlimited_tests' => false]))
             ->assertCreated()->assertJsonPath('data.unlimited_tests', true)->assertJsonPath('data.tests_total', null)
-            ->assertJsonPath('data.validity.unit', 'MONTH');
-        $this->postJson(self::URL, $this->validPackage(['name' => 'Hybrid', 'type' => 'HYBRID', 'tests_total' => 10, 'validity_value' => 1, 'validity_unit' => 'MONTH']))
-            ->assertCreated()->assertJsonPath('data.tests_total', 10);
-        $this->postJson(self::URL, $this->validPackage(['name' => 'Unlimited quantity', 'tests_total' => null, 'unlimited_tests' => true]))
-            ->assertCreated()->assertJsonPath('data.unlimited_tests', true);
+            ->assertJsonPath('data.validity.unit', 'MONTH')->assertJsonPath('data.tier', 'PLUS');
+        $this->postJson(self::URL, $this->validPackage(['name' => 'Yearly', 'type' => 'YEARLY', 'tier' => 'PREMIUM', 'validity_unit' => 'YEAR']))
+            ->assertCreated()->assertJsonPath('data.tier', 'PREMIUM')->assertJsonPath('data.unlimited_tests', true);
         $this->postJson(self::URL, $this->validPackage(['name' => 'Draft free', 'status' => 'DRAFT', 'price_amount' => 0]))->assertCreated();
     }
 
@@ -88,9 +124,9 @@ class AdminPackageTest extends AdminTestCase
         $this->assertFalse($log->before['is_featured']);
         $this->assertTrue($log->after['is_featured']);
 
-        // Switching type alone must re-validate the merged state (no validity on a monthly).
-        $this->patchJson(self::URL."/$id", ['type' => 'MONTHLY'])->assertStatus(422)->assertJsonValidationErrors('validity_value');
-        $this->assertSame('TEST_QUANTITY', Package::find($id)->type->value);
+        // Switching type alone must re-validate the merged state (a yearly needs the YEAR unit).
+        $this->patchJson(self::URL."/$id", ['type' => 'YEARLY'])->assertStatus(422)->assertJsonValidationErrors('validity_unit');
+        $this->assertSame('MONTHLY', Package::find($id)->type->value);
         // Slug may be kept by the same package, but not stolen.
         $other = $this->postJson(self::URL, $this->validPackage(['name' => 'Other']))->json('data.id');
         $this->patchJson(self::URL."/$other", ['slug' => 'pro-pack-20'])->assertStatus(422)->assertJsonValidationErrors('slug');
@@ -124,7 +160,7 @@ class AdminPackageTest extends AdminTestCase
 
         // Idempotent: no second audit row.
         $this->deleteJson(self::URL."/$id")->assertOk();
-        $this->assertSame(1, \App\Models\AuditLog::where('action', 'package.archived')->count());
+        $this->assertSame(1, AuditLog::where('action', 'package.archived')->count());
 
         $this->postJson(self::URL."/$id/restore")->assertOk()->assertJsonPath('data.archived_at', null);
         $this->getJson("/api/v1/packages/$slug")->assertOk();

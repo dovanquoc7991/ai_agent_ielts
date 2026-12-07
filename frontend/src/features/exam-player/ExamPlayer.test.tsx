@@ -746,15 +746,7 @@ describe('exit and help', () => {
 })
 
 describe('hardened backend contract', () => {
-  const entitlement = { status: 403, body: { message: 'x', code: 'forbidden', reason: 'entitlement_required' } }
-
-  it('shows the blocked state with a packages link when resuming is refused (403 entitlement_required)', async () => {
-    mockServer({ ...me, 'POST /api/v1/attempts/ATT1/resume': entitlement })
-    renderApp('/exam/attempts/ATT1')
-    expect(await screen.findByText('Your package no longer covers this exam', undefined, wait)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View packages' })).toHaveAttribute('href', '/packages')
-    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
-  })
+  const refused = { status: 403, body: { message: 'x', code: 'forbidden' } }
 
   it('shows an abandoned attempt as closed, with no result link', async () => {
     boot({ attempt: makeAttempt({ status: 'ABANDONED', content: null }) })
@@ -775,16 +767,16 @@ describe('hardened backend contract', () => {
     expect(screen.queryByRole('link', { name: 'View result' })).toBeNull()
   })
 
-  it('keeps autosave and submit working when the audio grant is refused after the package lapsed', async () => {
+  it('keeps autosave working when the audio grant is refused, with no package wording (ADR-018: running attempts are never gated)', async () => {
     const user = userEvent.setup()
     const { server, flat } = boot({
       attempt: makeAttempt({ mode: 'PRACTICE', config: PRACTICE_CONFIG, deadline_at: null }),
-      extra: { 'POST /api/v1/attempts/ATT1/media/AUD1/grant': entitlement },
+      extra: { 'POST /api/v1/attempts/ATT1/media/AUD1/grant': refused },
     })
     await ready()
     await user.click(gatePlay())
-    expect(await screen.findByText(/no longer covers this exam, so the audio cannot be loaded/, undefined, wait)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View packages' })).toHaveAttribute('href', '/packages')
+    expect(await screen.findByText('The audio could not be played. Try again.', undefined, wait)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'View packages' })).toBeNull()
     await user.click(q1('A. Library'))
     await waitFor(() => expect(flat()).toHaveLength(1), wait)
     expect(server.count('PUT', '/api/v1/attempts/ATT1/answers')).toBe(1)
@@ -1056,33 +1048,3 @@ describe('media grants and window identity', () => {
   })
 })
 
-describe('package lapsed on an attempt that already has answers', () => {
-  const lapsed = { status: 403, body: { message: 'x', code: 'forbidden', reason: 'entitlement_required' } }
-
-  it('lets the learner submit what is saved with a plain submit (no answers, no client id) and shows the outcome', async () => {
-    const user = userEvent.setup()
-    const server = mockServer({
-      ...me,
-      'POST /api/v1/attempts/ATT1/resume': lapsed,
-      'POST /api/v1/attempts/ATT1/submit': {
-        body: { data: { attempt: { id: 'ATT1', mode: 'PRACTICE', status: 'SUBMITTED', started_at: NOW, submitted_at: NOW, expired_at: null, time_taken_seconds: 60, exam: {} }, score: null, band: null, review: null } },
-      },
-    })
-    renderApp('/exam/attempts/ATT1')
-    expect(await screen.findByText('Your package no longer covers this exam', undefined, wait)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View packages' })).toHaveAttribute('href', '/packages')
-    await user.click(screen.getByRole('button', { name: 'Submit what I have' }))
-    expect(await screen.findByRole('heading', { name: 'Your answers were submitted' }, wait)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View result' })).toHaveAttribute('href', '/dashboard/attempts/ATT1/result')
-    expect(server.calls.find((c) => c.path.endsWith('/submit'))?.body).toEqual({})
-  })
-
-  it('says so and allows another try when that submit fails', async () => {
-    const user = userEvent.setup()
-    mockServer({ ...me, 'POST /api/v1/attempts/ATT1/resume': lapsed, 'POST /api/v1/attempts/ATT1/submit': { status: 503, body: { message: 'down', code: 'server_error' } } })
-    renderApp('/exam/attempts/ATT1')
-    await user.click(await screen.findByRole('button', { name: 'Submit what I have' }, wait))
-    expect(await screen.findByText('We could not submit your answers. Please try again.', undefined, wait)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Submit what I have' })).toBeEnabled()
-  })
-})

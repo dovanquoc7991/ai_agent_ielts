@@ -310,11 +310,14 @@
 .sidebar-user__who {
   display: grid;
   flex: 1;
+  align-content: center;
   gap: 2px;
   min-width: 0;
+  min-height: 40px;
 }
 .sidebar-user__name {
   min-width: 0;
+  line-height: var(--lh-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

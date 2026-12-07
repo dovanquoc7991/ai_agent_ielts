@@ -10,7 +10,7 @@ import {
 } from '../../api'
 import { AutosaveQueue, MAX_BATCH } from './logic/autosave'
 import { resolveFlags } from './logic/config'
-import { answersFromServer, buildContent, countAnswers, navStatuses, type AnswerMap } from './logic/content'
+import { answersFromServer, buildContent, countAnswers, crossesSection, navStatuses, type AnswerMap } from './logic/content'
 import { initialPlayerState, playerReducer, type SubmitFailure } from './logic/playerMachine'
 import { clockOffset, remainingSeconds } from './logic/timer'
 
@@ -199,16 +199,34 @@ export function useExamSession(attempt: StudentAttempt, clientId: string, previe
   const statuses = useMemo(() => navStatuses(model.questions, answers, currentId, flags), [model.questions, answers, currentId, flags])
   const counts = useMemo(() => countAnswers(model.questions, answers), [model.questions, answers])
 
+  const moveTo = useCallback((id: string) => {
+    setCurrentId(id)
+    setFocusSeq((n) => n + 1)
+    dispatch({ type: 'CLOSE_REVIEW' })
+  }, [])
+
+  /** A move into the next section that would lock the current one waits for the candidate to confirm it. */
+  const [pendingSection, setPendingSection] = useState<string | null>(null)
+
   const goTo = useCallback(
     (id: string) => {
       const status = statuses.find((s) => s.id === id)
       if (!status || status.locked) return
-      setCurrentId(id)
-      setFocusSeq((n) => n + 1)
-      dispatch({ type: 'CLOSE_REVIEW' })
+      if (crossesSection(model.questions, currentId, id, flags.navigation.returnToPreviousSection)) {
+        setPendingSection(id)
+        return
+      }
+      moveTo(id)
     },
-    [statuses],
+    [statuses, model.questions, currentId, flags.navigation.returnToPreviousSection, moveTo],
   )
+
+  const confirmSection = useCallback(() => {
+    if (pendingSection !== null) moveTo(pendingSection)
+    setPendingSection(null)
+  }, [pendingSection, moveTo])
+  const cancelSection = useCallback(() => setPendingSection(null), [])
+  const pendingTarget = pendingSection === null ? null : (model.questions.find((q) => q.id === pendingSection) ?? null)
 
   const step = useCallback(
     (delta: 1 | -1) => {
@@ -327,6 +345,10 @@ export function useExamSession(attempt: StudentAttempt, clientId: string, previe
     setAnswer,
     toggleFlag,
     goTo,
+    /** The question a section change is waiting on (confirm or cancel), null when none. */
+    pendingTarget,
+    confirmSection,
+    cancelSection,
     next: () => step(1),
     previous: () => step(-1),
     flushNow: () => queue.flush(),

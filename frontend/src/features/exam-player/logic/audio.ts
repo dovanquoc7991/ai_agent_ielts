@@ -1,5 +1,5 @@
 /** State of one part's audio player (set by the player, summarised for the header). DOM-free. */
-export type AudioState = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'already_played' | 'entitlement' | 'rate' | 'error'
+export type AudioState = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'already_played' | 'rate' | 'error'
 
 export type AudioHeaderStatus = 'playing' | 'loading' | 'paused' | 'ended' | 'idle'
 

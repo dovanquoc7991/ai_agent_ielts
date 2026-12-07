@@ -57,7 +57,7 @@ describe('router', () => {
 
   it('renders the Free, Plus and Premium pricing plans', async () => {
     renderApp('/packages')
-    expect(await screen.findByRole('heading', { level: 1, name: 'The right plan for your IELTS journey' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Choose the plan that fits your IELTS journey' })).toBeInTheDocument()
     expect(screen.getByRole('article', { name: 'Free' })).toBeInTheDocument()
     expect(screen.getByRole('article', { name: 'Plus' })).toBeInTheDocument()
     expect(screen.getByRole('article', { name: 'Premium' })).toBeInTheDocument()
@@ -119,7 +119,7 @@ describe('router', () => {
     expect(await screen.findByText('No orders yet')).toBeInTheDocument()
   })
 
-  it('from the dashboard account menu, "Browse packages" opens the pricing dialog', async () => {
+  it('from the dashboard account menu, "Browse packages" goes to the pricing page', async () => {
     mockApi({
       '/api/v1/settings/public': { body: settings },
       '/api/v1/me': { body: { data: { ...signedInUser, role: 'CUSTOMER' } } },
@@ -135,9 +135,10 @@ describe('router', () => {
     await userEvent.click(within(drawer).getByRole('button', { name: 'Account actions' }))
     const item = await screen.findByRole('menuitem', { name: 'Browse packages' })
     expect(screen.queryByRole('menuitem', { name: 'Back to site' })).toBeNull()
+    expect(item).toHaveAttribute('href', '/packages')
     await userEvent.click(item)
-    expect(await screen.findByRole('dialog', { name: 'Choose a plan' })).toBeInTheDocument()
-    expect(app.router.state.location.pathname).toBe('/dashboard/orders')
+    await waitFor(() => expect(app.router.state.location.pathname).toBe('/packages'))
+    expect(screen.queryByRole('dialog', { name: 'Choose a plan' })).toBeNull()
   })
 
   it.each([

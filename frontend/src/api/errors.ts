@@ -108,7 +108,8 @@ export function parseErrorEnvelope(status: number, body: unknown, headers: Heade
       requestId: typeof body.request_id === 'string' && body.request_id ? body.request_id : headerId,
       retryAfter,
       reason: typeof body.reason === 'string' && body.reason ? body.reason : undefined,
-      data: body.data,
+      // A quota refusal may carry its details as a top-level `quota` key instead of inside `data`.
+      data: body.data ?? (isRecord(body.quota) ? { quota: body.quota } : undefined),
     })
   }
   return new ApiError({

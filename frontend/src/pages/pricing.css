@@ -9,18 +9,6 @@
   padding-block: var(--space-8) var(--space-4);
   text-align: center;
 }
-.pricing__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
-  border-radius: var(--r-full);
-  color: var(--accent-text);
-  background: var(--accent-soft);
-  font-size: var(--fs-sm);
-  font-weight: 650;
-}
 .pricing__hero h1 {
   margin: 0;
   font-size: var(--fs-display);
@@ -119,6 +107,11 @@
   font-size: var(--fs-xs);
   font-weight: 700;
   white-space: nowrap;
+}
+.pricing-card__badge--current {
+  color: var(--text);
+  background: var(--success-soft);
+  border: 1px solid var(--success);
 }
 .pricing-card__head {
   display: grid;

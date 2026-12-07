@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1\Exam;
 
 use App\Models\ExamSet;
 use App\Models\ExamVersion;
+use App\Services\Exams\ExamAdminService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
@@ -17,7 +18,7 @@ use Illuminate\Support\Arr;
  */
 class StudentExamResource extends JsonResource
 {
-    /** Config groups a student client may see. The entitlement cost is exposed as `access` instead. */
+    /** Config groups a student client may see. Plan quota is exposed as `access` instead. */
     private const CONFIG_GROUPS = ['timer', 'navigation', 'feedback', 'audio', 'review', 'retry', 'autosave'];
 
     public bool $detailed = false;
@@ -55,12 +56,20 @@ class StudentExamResource extends JsonResource
         $out = self::summary($set, $set->currentVersion) + [
             'question_count' => $catalog['question_count'] ?? 0,
             'access' => $catalog['access'] ?? null,
+            'schedule' => $set->schedulePayload(),
             'active_attempt_id' => $catalog['active_attempt_id'] ?? null,
+            'time_limit_seconds' => $catalog['time_limit_seconds'] ?? null,
+            'unfinished' => $catalog['unfinished'] ?? null,
+            'last_result' => $catalog['last_result'] ?? null,
+            'thumbnail_url' => ExamAdminService::thumbnailUrl($set->thumbnail_path),
+            'first_published_at' => $set->first_published_at?->toIso8601String(),
+            // "New" label (ADR-018): within `exam.new_badge_days` of the first publication, never reset by a republish.
+            'is_new' => $set->first_published_at !== null
+                && $set->first_published_at->greaterThanOrEqualTo(now()->subDays((int) config('exam.new_badge_days', 7))),
         ];
         if ($this->detailed) {
             $out += [
                 'config' => self::publicConfig((array) ($catalog['config'] ?? [])),
-                'time_limit_seconds' => $catalog['time_limit_seconds'] ?? null,
                 'sections' => $set->currentVersion->sections->map(fn ($s) => [
                     'title' => $s->title,
                     'skill' => $s->skill->value,

@@ -5,8 +5,9 @@ namespace App\Models;
 use App\Enums\EntitlementKind;
 use App\Enums\EntitlementSource;
 use App\Enums\EntitlementStatus;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Enums\PlanTier;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,7 +18,7 @@ class UserEntitlement extends Model
     use HasFactory;
 
     protected $fillable = [
-        'user_id', 'order_item_id', 'sequence', 'package_id', 'source', 'kind', 'status', 'tests_total',
+        'user_id', 'order_item_id', 'sequence', 'package_id', 'source', 'kind', 'tier', 'status', 'tests_total',
         'tests_used', 'is_unlimited_tests', 'starts_at', 'expires_at', 'metadata',
     ];
 
@@ -26,6 +27,7 @@ class UserEntitlement extends Model
         return [
             'source' => EntitlementSource::class,
             'kind' => EntitlementKind::class,
+            'tier' => PlanTier::class,
             'status' => EntitlementStatus::class,
             'tests_total' => 'integer',
             'tests_used' => 'integer',
@@ -64,7 +66,7 @@ class UserEntitlement extends Model
             ->where(fn ($w) => $w->where('is_unlimited_tests', true)->orWhereColumn('tests_used', '<', 'tests_total'));
     }
 
-    /** Everything but the free trial (the trial is not a package: it is shown through the exam catalog `access`). */
+    /** Everything but the free trial (legacy trial rows are not packages and never confer a plan). */
     public function scopeExcludingTrials(Builder $q): Builder
     {
         return $q->whereDoesntHave('features', fn ($f) => $f->where('feature_key', 'like', 'trial\_%'));

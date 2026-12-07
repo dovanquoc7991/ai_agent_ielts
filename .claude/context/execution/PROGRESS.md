@@ -30,6 +30,36 @@ None recorded.
 
 ## Recent Changes
 
+### 2026-12-09 - Schedule UI aligned with the approved preview, personal sessions per account, desktop notifications only
+
+- **Fixes:** notification panel rendered in a portal with fixed positioning (it was clipped by the right rail), preview-exact glass panel without a schedule link, smaller bell badge; rail cards and empty states as in the approved screenshots; per-kind and per-trigger notification messages (en and vi); in-page popups removed, OS desktop notifications only, with a per-user pill to turn them on or off (browser permission itself cannot be revoked from the page).
+- **Leak and sample data:** personal study sessions moved from the shared browser key `my-schedule.v1` to the server per account (`study_sessions`, `/api/v1/me/study-sessions`); the legacy key and any `sample-study-*` data are removed on load; per-user storage (desktop preference, raised keys, quota banner dismissal) is cleared on logout and on session expiry.
+- **Verification:** backend 843 passed (2 skipped); frontend tsc, lint (0 errors), vitest 1465, build passed. Not checked in the browser (needs sign-in).
+
+### 2026-12-08 - My Schedule on real data, admin scheduling and notifications (ADR-019 DRAFT)
+
+- **Decisions (user, 2026-12-07):** admin schedules tests (release/end on an exam set), courses (minimal Course with sessions and enroll/leave, content later) and events; scheduled tests gate access (UPCOMING / OPEN / CLOSED, resume allowed); personal study sessions stay in the browser with no samples; notifications at 30 min, 15 min, start/release and end as a bell panel with unread count and a bottom-right popup, plus a browser desktop notification while the site is open (no Web Push, no new dependency).
+- **Backend:** migration `2026_12_08_100000_create_schedule_tables` (events, courses, course_sessions, course_enrollments, notification_reads, exam_sets.scheduled_*, users.notifications_read_before); `ScheduleService`, `NotificationFeedService` (derived notifications, no per-user rows, no scheduler; key `{item id}:{base36 starts_at}:{TRIGGER}`; BEFORE triggers only after the item was known to the user; all-day events only START), `ScheduleAdminService`; `GET /me/schedule`, `GET /me/notifications`, `POST /me/notifications/read`, `GET /courses` + enroll/leave, admin events/courses/exam schedule and unified `GET /admin/schedule`; exam gating `exam_not_open` / `exam_closed`; `IsoDateTime` rule (offset required).
+- **Frontend:** My Schedule without sample data, new rail cards (Up next, Courses this week, Important days with zero-data states), notification bell and glass panel, popups with browser notification, Library/summary "Opens soon / Closed", admin Schedule page, `safeLink` helper.
+- **Reviews:** security (no confirmed issues; link guard, offset validation, leave rule applied) and code review (fixes: late BEFORE notices, end-only exam schedules, all-day triggers, desktop notification try/catch, shown-keys, live region).
+- **Verification:** backend `php artisan test` 832 passed, 2 skipped; frontend tsc, lint (0 errors), vitest 1451, build passed. Not done: browser walk-through (needs sign-in), Playwright e2e.
+- **Open:** ADR-019 approval; multi-day items drawn only on their start day; popups/desktop alerts can repeat across tabs; popups can be about a minute late in background tabs and stop when the browser closes (Web Push is a later decision); all-day dates are anchored to the admin's local midnight; courses are a placeholder; scheduled exams of a skill not yet served appear on the calendar but not in the Library.
+
+### 2026-12-06 - Plans, monthly exam quotas, real Library and Progress, thumbnails (ADR-018 DRAFT)
+
+- **Decisions (user, 2026-12-06):** subscriptions only (package `tier` PLUS/PREMIUM, else FREE); monthly quotas replace credits and free trials: FREE 1 full / 3 skill / 5 part tests, PLUS 30 / 50 / 70, PREMIUM unlimited (calendar month, Asia/Ho_Chi_Minh); an attempt counts at 10% answered or on submit, and unfinished attempts can always be resumed; start cap 30/24h kept; release serves Listening + Reading with a Listening + Reading full mock; "New" = 7 days from first publish; Library shows real exams (courses deferred); estimated band scaled to /40.
+- **Backend:** migration `2026_12_06_100000`, `PlanService`, `BandEstimator`, `ProgressService`, `GET /me/plan`, `GET /progress/summary`, exam thumbnail endpoints (public disk), full mock publish/start/score for L+R. Trials and credit charging for exams removed.
+- **Frontend:** Library, Progress, rails, quota banner and notices, plan display, pricing table, admin thumbnail and package tier, full-mock player labels and section confirmation. Reading is released (`READING_ENABLED`).
+- **Reviews:** security review (one medium bypass fixed: uncounted expired attempts get no review; tier only on MONTHLY/YEARLY; `trial_` feature keys rejected) and code review (fixes applied: leftover publish charge rule removed, legacy submitted attempts keep their review; frontend accuracy unit, empty-rail promo fallback and labels sent back to the frontend engineer).
+- **Verification:** backend `php artisan test` 750 passed, 2 skipped; frontend tsc, lint (0 errors), vitest 1363, build passed before the last frontend fixes. Not done: browser walk-through as FREE/PLUS/admin (needs sign-in), Playwright e2e.
+- **Follow-up (2026-12-06):** the right-rail plan/promotion fallback (`PromoRail`) was removed on the user's request. The Progress rail shows the original Study streak, My goal and For you next cards, and the Library rail shows the original Learning activity (Today / This week / This month rings), all with real numbers and zeros when there is no activity. The For you next card is still static placeholder text with a disabled button (no recommendation source yet). Goals are fixed defaults (Progress 60 / 480 / 1800 min, Library 120 / 600 / 2400 min); "month" means the last 30 days. The language switcher lost its chevron.
+- **Open:** ADR-018 formal approval; credit-pack holders drop to FREE; untimed uncounted attempts hold a quota slot up to 7 days (no abandon endpoint, product decision); band seed values and Vietnamese strings need review; refund guard no longer reflects usage; run `BandConversionSeeder` and `PackageSeeder` in every environment.
+
+### 2026-12-06 - Local Listening test from a real recording (seeder)
+
+- **Files or Areas:** `backend/database/seeders/InsuranceClaimListeningSeeder.php` (local-only, idempotent by slug `insurance-claim-listening-practice`, not in `DatabaseSeeder`). Audio expected at `backend/storage/app/seed-audio/63P1-InsuranceClaimForm.mp3` (git-ignored). 1 part, 10 placeholder questions (6 FORM_COMPLETION + 4 MCQ single); answers are invented and do not match the audio. Uses the services directly because the local PHP upload limit (2M) blocks the 7.4 MB file in the admin UI.
+- **Verification:** seeder run (published) and re-run (no-op); read-only tinker check: set + version PUBLISHED, visible to students, numbers 1-6 / 7-10, audio file on the private disk. `pint --test` passed; `php artisan test` 715 passed, 2 skipped. Browser play-through not done (needs a signed-in customer).
+
 ### 2026-12-01 - UI-003 Dashboard home redesign (charts + Fluent Emoji)
 
 - **Status:** Completed (not committed)

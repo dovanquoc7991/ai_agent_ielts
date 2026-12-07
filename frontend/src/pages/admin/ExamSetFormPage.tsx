@@ -1,12 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { createAdminExamSet } from '../../api'
+import { createAdminExamSet, uploadExamSetThumbnail } from '../../api'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { fieldErrors, useAdminMutation } from '../../features/admin/useAdminMutation'
+import { useToast } from '../../components/ui'
+import { errorText as adminErrorText, fieldErrors, useAdminMutation } from '../../features/admin/useAdminMutation'
 import { AdminPageHeader, AdminSeo, FormAlert, useUnsavedChangesGuard } from '../../features/admin/ui'
 import { useErrorText } from '../../features/exams/bankErrors'
 import { ExamSetFields } from '../../features/exams/ExamSetFields'
+import { ThumbnailPicker } from '../../features/exams/ThumbnailPicker'
 import { emptySetValues, toSetBody, type SetValues } from '../../features/exams/setValues'
 import { useT } from '../../i18n/i18nContext'
 import '../pages.css'
@@ -18,20 +20,40 @@ export default function AdminExamSetFormPage() {
   const [values, setValues] = useState<SetValues>(emptySetValues())
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
-  const dirty = JSON.stringify(values) !== JSON.stringify(emptySetValues())
+  const toast = useToast()
+  // The cover is uploaded right after the set is created (the upload needs the set id).
+  const [thumbnail, setThumbnail] = useState<{ file: File; url: string } | null>(null)
+  useEffect(() => () => {
+    if (thumbnail) URL.revokeObjectURL(thumbnail.url)
+  }, [thumbnail])
+  const dirty = JSON.stringify(values) !== JSON.stringify(emptySetValues()) || thumbnail !== null
   const guard = useUnsavedChangesGuard(dirty)
 
-  const create = useAdminMutation(() => createAdminExamSet(toSetBody(values, false)), {
-    success: t('exams.set.created'),
-    onSuccess: (set) => {
-      guard.allowNext()
-      navigate(`/admin/exam-sets/${set.id}`, { replace: true })
+  const create = useAdminMutation(
+    async () => {
+      const set = await createAdminExamSet(toSetBody(values, false))
+      if (!thumbnail) return { set, thumbnailError: null }
+      try {
+        await uploadExamSetThumbnail(set.id, thumbnail.file)
+        return { set, thumbnailError: null }
+      } catch (err) {
+        // The set exists: keep it and say what went wrong, the cover can be uploaded again on its page.
+        return { set, thumbnailError: err }
+      }
     },
-    onError: (err) => {
-      setErrors(fieldErrors(err))
-      setFormError(errorText(err))
+    {
+      success: t('exams.set.created'),
+      onSuccess: ({ set, thumbnailError }) => {
+        if (thumbnailError) toast.error(t('exams.set.thumbnailFailed', { reason: fieldErrors(thumbnailError).thumbnail ?? adminErrorText(thumbnailError) }))
+        guard.allowNext()
+        navigate(`/admin/exam-sets/${set.id}`, { replace: true })
+      },
+      onError: (err) => {
+        setErrors(fieldErrors(err))
+        setFormError(errorText(err))
+      },
     },
-  })
+  )
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -67,6 +89,13 @@ export default function AdminExamSetFormPage() {
           }}
           errors={errors}
           locked={false}
+        />
+      </Card>
+      <Card as="section" padding="lg">
+        <ThumbnailPicker
+          previewUrl={thumbnail?.url ?? null}
+          onPick={(file) => setThumbnail({ file, url: URL.createObjectURL(file) })}
+          onRemove={() => setThumbnail(null)}
         />
       </Card>
       <div className="adm-sticky-bar">

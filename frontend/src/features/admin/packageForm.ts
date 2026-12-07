@@ -1,4 +1,4 @@
-import type { AdminPackage, AdminPackageBody, ApiPackage, PackageStatus, PackageType, ValidityUnit } from '../../api'
+import type { AdminPackage, AdminPackageBody, ApiPackage, PackageStatus, PackageTier, PackageType, ValidityUnit } from '../../api'
 import { discountPercent, fromMinor, toMinor } from './money'
 
 export interface FeatureDraft {
@@ -18,6 +18,8 @@ export interface PackageFormValues {
   meta_title: string
   meta_description: string
   type: PackageType
+  /** Plan tier the subscription grants (ADR-018); '' until chosen. */
+  tier: PackageTier | ''
   /** Major units as typed ("49.00"). */
   price: string
   original_price: string
@@ -33,11 +35,21 @@ export interface PackageFormValues {
   features: FeatureDraft[]
 }
 
+/** Only subscriptions are sold (ADR-018); credit and hybrid packages are legacy. */
 export const TYPE_OPTIONS: { value: PackageType; label: string }[] = [
-  { value: 'TEST_QUANTITY', label: 'Test quantity' },
   { value: 'MONTHLY', label: 'Monthly subscription' },
   { value: 'YEARLY', label: 'Yearly subscription' },
-  { value: 'HYBRID', label: 'Hybrid (tests and time)' },
+]
+
+/** Label of a legacy type, shown only while editing an old package (it must be changed before saving). */
+export const LEGACY_TYPE_LABELS: Partial<Record<PackageType, string>> = {
+  TEST_QUANTITY: 'Test quantity (no longer sold)',
+  HYBRID: 'Hybrid (no longer sold)',
+}
+
+export const TIER_OPTIONS: { value: PackageTier; label: string }[] = [
+  { value: 'PLUS', label: 'Plus' },
+  { value: 'PREMIUM', label: 'Premium' },
 ]
 
 export const UNIT_OPTIONS: { value: ValidityUnit; label: string }[] = [
@@ -60,7 +72,8 @@ export function emptyValues(): PackageFormValues {
     usage_restrictions: '',
     meta_title: '',
     meta_description: '',
-    type: 'TEST_QUANTITY',
+    type: 'MONTHLY',
+    tier: '',
     price: '',
     original_price: '',
     tests_total: '',
@@ -86,6 +99,7 @@ export function fromPackage(p: AdminPackage, currency: string): PackageFormValue
     meta_title: p.meta_title ?? '',
     meta_description: p.meta_description ?? '',
     type: p.type,
+    tier: p.tier ?? '',
     price: fromMinor(p.price.amount, currency),
     original_price: p.original_price ? fromMinor(p.original_price.amount, currency) : '',
     tests_total: p.tests_total === null ? '' : String(p.tests_total),
@@ -130,7 +144,7 @@ const VALIDITY_CAP: Record<ValidityUnit, number> = { DAY: 3650, MONTH: 120, YEAR
 
 export type PackageErrors = Partial<Record<string, string>>
 
-/** Client-side mirror of the type rules in the contract. The server stays authoritative. */
+/** Client-side mirror of the package rules (subscriptions only, ADR-018). The server stays authoritative. */
 export function validatePackage(v: PackageFormValues, currency: string): PackageErrors {
   const e: PackageErrors = {}
   const name = v.name.trim()
@@ -152,24 +166,14 @@ export function validatePackage(v: PackageFormValues, currency: string): Package
     else if (price !== null && orig <= price) e.original_price = 'Original price must be higher than the price.'
   }
 
-  const sub = isSubscription(v.type)
-  const needsValidity = sub || v.type === 'HYBRID'
-  const hasValidityInput = v.validity_value.trim() !== ''
-  if (needsValidity && !hasValidityInput) e.validity_value = 'Enter how long access lasts.'
-  else if (hasValidityInput) {
+  if (!isSubscription(v.type)) e.type = 'Choose Monthly or Yearly. Credit and hybrid packages are no longer sold.'
+  if (v.tier === '') e.tier = 'Choose the plan this subscription grants.'
+  if (v.validity_value.trim() === '') e.validity_value = 'Enter how long access lasts.'
+  else {
     const n = Number(v.validity_value)
     // Server caps per unit (entitlement dates must stay below the 2038 TIMESTAMP limit).
     const cap = VALIDITY_CAP[v.validity_unit]
     if (!isInt(v.validity_value) || n < 1 || n > cap) e.validity_value = `Enter a whole number from 1 to ${cap}.`
-  }
-
-  if (!sub) {
-    if (!v.unlimited_tests) {
-      if (v.tests_total.trim() === '') e.tests_total = 'Enter the number of tests, or choose unlimited.'
-      else if (!isInt(v.tests_total) || Number(v.tests_total) < 1) e.tests_total = 'Enter a whole number of at least 1.'
-    }
-    const max = Number(v.max_quantity_per_order)
-    if (!isInt(v.max_quantity_per_order) || max < 1 || max > 50) e.max_quantity_per_order = 'Enter a whole number from 1 to 50.'
   }
   if (v.display_order.trim() !== '' && !isInt(v.display_order)) e.display_order = 'Enter a whole number of 0 or more.'
   if (v.features.length > 30) e.features = 'Add at most 30 features.'
@@ -192,6 +196,7 @@ export function toBody(raw: PackageFormValues, currency: string): AdminPackageBo
     meta_title: orNull(v.meta_title),
     meta_description: orNull(v.meta_description),
     type: v.type,
+    ...(v.tier !== '' ? { tier: v.tier } : {}),
     price_amount: toMinor(v.price, currency) ?? 0,
     original_price_amount: v.original_price.trim() === '' ? null : toMinor(v.original_price, currency),
     unlimited_tests: sub ? true : v.unlimited_tests,
@@ -224,6 +229,7 @@ export function previewPackage(raw: PackageFormValues, currency: string): ApiPac
     name: v.name.trim() || 'Package name',
     short_description: v.short_description.trim(),
     type: v.type,
+    tier: v.tier === '' ? null : v.tier,
     price: { amount: price, currency },
     original_price: orig !== null && orig > price ? { amount: orig, currency } : null,
     discount_percent: orig !== null ? discountPercent(price, orig) : null,

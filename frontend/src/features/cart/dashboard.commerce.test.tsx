@@ -42,7 +42,8 @@ describe('no cart UI in the shell', () => {
     renderApp('/about')
     await user.click(await screen.findByRole('button', { name: 'Ann, account menu' }))
     const menu = await screen.findByRole('menu')
-    expect(within(menu).getByRole('menuitem', { name: 'Orders' })).toBeInTheDocument()
+    expect(within(menu).getByRole('menuitem', { name: 'Dashboard' })).toBeInTheDocument()
+    expect(within(menu).queryByRole('menuitem', { name: 'Orders' })).toBeNull()
     expect(within(menu).queryByRole('menuitem', { name: /^Cart/ })).toBeNull()
   })
 

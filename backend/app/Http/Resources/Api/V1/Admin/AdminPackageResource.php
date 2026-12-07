@@ -21,6 +21,7 @@ class AdminPackageResource extends JsonResource
             'description' => $p->description,
             'usage_restrictions' => $p->usage_restrictions,
             'type' => $p->type->value,
+            'tier' => $p->tier?->value, // PLUS | PREMIUM; null for legacy non-subscription packages (ADR-018)
             'status' => $p->status->value,
             'price' => Fmt::money($p->price_amount, $p->currency),
             'original_price' => Fmt::money($p->original_price_amount, $p->currency),

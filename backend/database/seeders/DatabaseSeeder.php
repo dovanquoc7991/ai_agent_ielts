@@ -9,7 +9,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // Production-safe, idempotent.
-        $this->call([WebsiteSettingsSeeder::class, FaqSeeder::class]);
+        $this->call([WebsiteSettingsSeeder::class, FaqSeeder::class, BandConversionSeeder::class]);
 
         // Local sample data only.
         if (app()->environment(['local', 'testing'])) {

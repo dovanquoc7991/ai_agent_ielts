@@ -23,9 +23,10 @@ class ListeningScoringService
 
     /**
      * Grades every question of the attempt's version and writes the result onto the existing attempt_answers rows (no
-     * rows are created for unanswered questions). Call inside the attempt lock.
+     * rows are created for unanswered questions). Call inside the attempt lock. `skills` holds the same totals per
+     * section skill (a full mock has one entry per skill), in section order.
      *
-     * @return array{raw_score: float, raw_max: int}
+     * @return array{raw_score: float, raw_max: int, skills: array<string, array{raw_score: float, raw_max: int}>}
      */
     public function grade(ExamAttempt $attempt): array
     {
@@ -38,8 +39,11 @@ class ListeningScoringService
         $given = $rows->map(fn (AttemptAnswer $r) => $r->text())->all();
         $raw = 0.0;
         $max = 0;
+        $skills = [];
 
         foreach ($version->sections as $section) {
+            $skills[$section->skill->value] ??= ['raw_score' => 0.0, 'raw_max' => 0];
+            $perSkill = &$skills[$section->skill->value];
             foreach ($section->parts as $part) {
                 foreach ($part->items as $item) {
                     $group = $item->group;
@@ -52,14 +56,17 @@ class ListeningScoringService
                         $marks = $correct ? (float) $q->marks : 0.0;
                         $raw += $marks;
                         $max += (int) $q->marks;
+                        $perSkill['raw_score'] += $marks;
+                        $perSkill['raw_max'] += (int) $q->marks;
                         // An unanswered question has no row (QUESTION_BANK_DESIGN section 4): it scores 0 and reads as incorrect.
                         $rows->get($q->id)?->forceFill(['is_correct' => $correct, 'marks_awarded' => $marks])->save();
                     }
                 }
             }
+            unset($perSkill);
         }
 
-        return ['raw_score' => $raw, 'raw_max' => $max];
+        return ['raw_score' => $raw, 'raw_max' => $max, 'skills' => $skills];
     }
 
     /**

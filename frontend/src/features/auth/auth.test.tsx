@@ -49,7 +49,9 @@ describe('AuthProvider states', () => {
     const menu = await screen.findByRole('menu')
     expect(within(menu).getByText('ann@example.test')).toBeInTheDocument()
     expect(within(menu).getByRole('menuitem', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard')
-    expect(within(menu).getByRole('menuitem', { name: 'Orders' })).toHaveAttribute('href', '/dashboard/orders')
+    // Orders is no longer in the account menu (the orders pages stay reachable from checkout and the dashboard).
+    expect(within(menu).queryByRole('menuitem', { name: 'Orders' })).toBeNull()
+    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Dashboard', 'Profile', 'Log out'])
     expect(within(menu).getByRole('menuitem', { name: 'Profile' })).not.toHaveAttribute('href')
     expect(within(menu).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
     expect(within(menu).queryByRole('menuitem', { name: 'Admin' })).toBeNull()
@@ -297,6 +299,7 @@ describe('session expiry', () => {
     mockServer({
       'GET /api/v1/me': { body: { data: makeUser() } },
       'GET /api/v1/account/overview': unauthenticated,
+      'GET /api/v1/me/plan': unauthenticated,
     })
     const { router } = renderApp('/dashboard')
     const dialog = await screen.findByRole('alertdialog', { name: 'Your session expired' })

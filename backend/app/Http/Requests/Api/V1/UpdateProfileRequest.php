@@ -8,6 +8,8 @@ use Illuminate\Validation\Validator;
 
 class UpdateProfileRequest extends FormRequest
 {
+    public const STUDY_GOALS = ['daily_study_minutes', 'weekly_study_minutes', 'monthly_study_minutes'];
+
     public function authorize(): bool
     {
         return true;
@@ -46,6 +48,9 @@ class UpdateProfileRequest extends FormRequest
             // Changing the email is sensitive: re-authenticate with the password.
             'current_password' => [Rule::requiredIf(fn () => $this->emailChanged()), 'nullable', 'string', 'max:255'],
             ...ProfileFieldRules::rules($presence, ['sometimes']),
+            'daily_study_minutes' => ['sometimes', 'nullable', 'integer', 'between:5,720'],
+            'weekly_study_minutes' => ['sometimes', 'nullable', 'integer', 'between:5,5040'],
+            'monthly_study_minutes' => ['sometimes', 'nullable', 'integer', 'between:5,21600'],
             'avatar_image' => [
                 'sometimes', 'nullable', 'file', 'mimetypes:image/png,image/jpeg', 'max:2048',
                 'dimensions:min_width=64,min_height=64,max_width=2048,max_height=2048',
@@ -60,7 +65,36 @@ class UpdateProfileRequest extends FormRequest
                 if ($this->user()->isOnboarded()) {
                     ProfileFieldRules::validateAvatarSelection($this, $this->user(), $validator);
                 }
+                $this->validateStudyGoalOrder($validator);
             },
         ];
+    }
+
+    /** Study goals must not shrink with a longer period (weekly >= daily, monthly >= weekly), after merging stored values. */
+    private function validateStudyGoalOrder(Validator $validator): void
+    {
+        if ($validator->errors()->hasAny(self::STUDY_GOALS)) {
+            return;
+        }
+
+        $user = $this->user();
+        $value = fn (string $field) => $this->exists($field) ? $this->input($field) : $user->{$field};
+
+        foreach ([['daily_study_minutes', 'weekly_study_minutes'], ['weekly_study_minutes', 'monthly_study_minutes']] as [$shorter, $longer]) {
+            $low = $value($shorter);
+            $high = $value($longer);
+            if ($low !== null && $high !== null && (int) $high < (int) $low) {
+                // Blame the field the client actually sent.
+                $field = $this->exists($longer) ? $longer : $shorter;
+                $validator->errors()->add($field, $field === $longer
+                    ? "The {$this->label($longer)} must be at least the {$this->label($shorter)}."
+                    : "The {$this->label($shorter)} must not exceed the {$this->label($longer)}.");
+            }
+        }
+    }
+
+    private function label(string $field): string
+    {
+        return str_replace('_', ' ', $field);
     }
 }

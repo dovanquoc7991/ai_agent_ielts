@@ -5,15 +5,20 @@ namespace App\Http\Requests\Api\V1\Admin;
 use App\Enums\DurationUnit;
 use App\Enums\PackageStatus;
 use App\Enums\PackageType;
+use App\Enums\PlanTier;
 use App\Models\Package;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\Rule;
 
-/** Create (POST) and partial update (PATCH) of a package. Currency is NOT client input (website setting). */
+/**
+ * Create (POST) and partial update (PATCH) of a package. Currency is NOT client input (website setting). Only
+ * subscriptions are sold (ADR-018): `type` accepts MONTHLY or YEARLY and a subscription needs a PLUS or PREMIUM `tier`.
+ * Legacy TEST_QUANTITY / HYBRID packages can still be edited (e.g. deactivated) as long as `type` is not sent as one.
+ */
 class PackageRequest extends AdminRequest
 {
     public const FIELDS = [
-        'slug', 'name', 'short_description', 'description', 'type', 'price_amount', 'original_price_amount',
+        'slug', 'name', 'short_description', 'description', 'type', 'tier', 'price_amount', 'original_price_amount',
         'tests_total', 'unlimited_tests', 'validity_value', 'validity_unit', 'expires_with_duration',
         'usage_restrictions', 'status', 'is_featured', 'display_order', 'max_quantity_per_order',
         'meta_title', 'meta_description',
@@ -43,7 +48,8 @@ class PackageRequest extends AdminRequest
                 Rule::unique('packages', 'slug')->ignore($existing?->id)],
             'short_description' => [$req, 'string', 'min:2', 'max:300'],
             'description' => ['sometimes', 'nullable', 'string', 'max:10000'],
-            'type' => [$req, Rule::enum(PackageType::class)],
+            'type' => [$req, Rule::enum(PackageType::class)->only([PackageType::MONTHLY, PackageType::YEARLY])],
+            'tier' => [$req, Rule::enum(PlanTier::class)->only([PlanTier::PLUS, PlanTier::PREMIUM])],
             'price_amount' => [$req, 'integer', 'min:0', 'max:100000000'],
             'original_price_amount' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100000000'],
             'tests_total' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100000'],
@@ -60,7 +66,8 @@ class PackageRequest extends AdminRequest
             'meta_description' => ['sometimes', 'nullable', 'string', 'max:255'],
             'features' => ['sometimes', 'array', 'max:30'],
             'features.*.label' => ['required', 'string', 'min:1', 'max:200'],
-            'features.*.feature_key' => ['nullable', 'string', 'max:48', 'regex:/^[a-z0-9_*]+$/'],
+            // `trial_*` keys are reserved for legacy free-trial rows, which never confer a plan (ADR-018).
+            'features.*.feature_key' => ['nullable', 'string', 'max:48', 'regex:/^[a-z0-9_*]+$/', 'not_regex:/^trial_/'],
             'features.*.is_highlight' => ['sometimes', 'boolean'],
         ];
     }
@@ -116,6 +123,11 @@ class PackageRequest extends AdminRequest
             $e['original_price_amount'] = 'original_price_amount must be greater than price_amount.';
         }
 
+        if (($m['tier'] ?? null) !== null && ! in_array($type, ['MONTHLY', 'YEARLY'], true)) {
+            // A tier on a credit or hybrid package would grant a plan with no end (ADR-018: subscriptions only).
+            $e['tier'] = 'Only subscription packages (MONTHLY or YEARLY) can have a tier.';
+        }
+
         switch ($type) {
             case 'TEST_QUANTITY':
                 if (! $unlimited && $tests === null) {
@@ -124,6 +136,9 @@ class PackageRequest extends AdminRequest
                 break;
             case 'MONTHLY':
             case 'YEARLY':
+                if (($m['tier'] ?? null) === null) {
+                    $e['tier'] = 'A subscription package needs a tier (PLUS or PREMIUM).';
+                }
                 $unit = $type === 'MONTHLY' ? 'MONTH' : 'YEAR';
                 if ($vv === null) {
                     $e['validity_value'] = 'A subscription package needs a validity.';

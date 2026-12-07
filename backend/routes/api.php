@@ -4,27 +4,31 @@ use App\Enums\SocialProvider;
 use App\Http\Controllers\Api\V1\Account\DashboardController;
 use App\Http\Controllers\Api\V1\Account\OnboardingController;
 use App\Http\Controllers\Api\V1\Account\OrderController as AccountOrderController;
+use App\Http\Controllers\Api\V1\Account\PlanController;
 use App\Http\Controllers\Api\V1\Account\ProfileController;
 use App\Http\Controllers\Api\V1\Account\SessionController;
 use App\Http\Controllers\Api\V1\Account\SocialAccountController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\Api\V1\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Api\V1\Admin\CouponController as AdminCouponController;
+use App\Http\Controllers\Api\V1\Admin\CourseController as AdminCourseController;
+use App\Http\Controllers\Api\V1\Admin\EventController as AdminEventController;
 use App\Http\Controllers\Api\V1\Admin\ExamAttemptController as AdminExamAttemptController;
 use App\Http\Controllers\Api\V1\Admin\ExamSetController as AdminExamSetController;
 use App\Http\Controllers\Api\V1\Admin\ExamVersionController as AdminExamVersionController;
-use App\Http\Controllers\Api\V1\Admin\MediaController as AdminMediaController;
-use App\Http\Controllers\Api\V1\Admin\PassageController as AdminPassageController;
-use App\Http\Controllers\Api\V1\Admin\QuestionGroupController as AdminQuestionGroupController;
 use App\Http\Controllers\Api\V1\Admin\FaqController as AdminFaqController;
+use App\Http\Controllers\Api\V1\Admin\MediaController as AdminMediaController;
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\OverviewController as AdminOverviewController;
 use App\Http\Controllers\Api\V1\Admin\PackageController as AdminPackageController;
+use App\Http\Controllers\Api\V1\Admin\PassageController as AdminPassageController;
 use App\Http\Controllers\Api\V1\Admin\PaymentConfirmationController;
 use App\Http\Controllers\Api\V1\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Api\V1\Admin\PingController as AdminPingController;
+use App\Http\Controllers\Api\V1\Admin\QuestionGroupController as AdminQuestionGroupController;
+use App\Http\Controllers\Api\V1\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
-use App\Http\Controllers\Api\V1\Admin\PingController as AdminPingController;
 use App\Http\Controllers\Api\V1\Auth\CurrentSessionController;
 use App\Http\Controllers\Api\V1\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\V1\Auth\LoginController;
@@ -38,12 +42,16 @@ use App\Http\Controllers\Api\V1\Commerce\TestPaymentController;
 use App\Http\Controllers\Api\V1\Exams\AttemptController;
 use App\Http\Controllers\Api\V1\Exams\AttemptMediaController;
 use App\Http\Controllers\Api\V1\Exams\ExamCatalogController;
+use App\Http\Controllers\Api\V1\Exams\ProgressController;
 use App\Http\Controllers\Api\V1\Public\ContactController;
 use App\Http\Controllers\Api\V1\Public\FaqController;
 use App\Http\Controllers\Api\V1\Public\PackageController;
 use App\Http\Controllers\Api\V1\Public\PaymentMethodController;
 use App\Http\Controllers\Api\V1\Public\SettingsController;
 use App\Http\Controllers\Api\V1\Public\SitemapController;
+use App\Http\Controllers\Api\V1\Schedule\CourseController;
+use App\Http\Controllers\Api\V1\Schedule\ScheduleController;
+use App\Http\Controllers\Api\V1\Schedule\StudySessionController;
 use App\Http\Controllers\Api\V1\Webhooks\PaymentWebhookController;
 use App\Http\Controllers\HealthController;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -116,6 +124,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/me', [ProfileController::class, 'show']);
         Route::patch('/me', [ProfileController::class, 'update'])->middleware('throttle:profile');
         Route::post('/me/onboarding', OnboardingController::class)->middleware('throttle:profile');
+        Route::get('/me/plan', PlanController::class); // plan tier + monthly exam quotas (ADR-018); no onboarding needed
         Route::match(['put', 'patch'], '/me/password', [ProfileController::class, 'changePassword'])->middleware('throttle:password-change');
         Route::get('/me/sessions', [SessionController::class, 'index']);
         Route::delete('/me/sessions', [SessionController::class, 'destroyOthers']);
@@ -164,14 +173,30 @@ Route::prefix('v1')->group(function () {
             Route::post('/exams/{slug}/attempts', [AttemptController::class, 'start'])->where('slug', $slug)->middleware('throttle:exam-start');
 
             Route::get('/attempts', [AttemptController::class, 'index']);
+            Route::get('/progress/summary', [ProgressController::class, 'summary']); // ADR-018: no feature gate
             Route::get('/attempts/{id}', [AttemptController::class, 'show'])->where('id', $ulid);
             Route::post('/attempts/{id}/resume', [AttemptController::class, 'resume'])->where('id', $ulid);
             Route::put('/attempts/{id}/answers', [AttemptController::class, 'answers'])->where('id', $ulid)
                 ->withoutMiddleware([ThrottleRequests::class.':api'])->middleware('throttle:exam-autosave');
+            Route::post('/attempts/{id}/heartbeat', [AttemptController::class, 'heartbeat'])->where('id', $ulid)->middleware('throttle:exam-heartbeat');
             Route::post('/attempts/{id}/submit', [AttemptController::class, 'submit'])->where('id', $ulid)->middleware('throttle:exam-submit');
             Route::get('/attempts/{id}/result', [AttemptController::class, 'result'])->where('id', $ulid);
             Route::post('/attempts/{id}/media/{mediaId}/grant', [AttemptMediaController::class, 'grant'])
                 ->where('id', $ulid)->where('mediaId', $ulid)->middleware('throttle:exam-media');
+        });
+
+        // --- Schedule, notifications and courses (ADR-019, DRAFT): owner-scoped, onboarding required ---
+        Route::middleware('onboarded')->group(function () {
+            Route::get('/me/schedule', [ScheduleController::class, 'schedule']);
+            Route::get('/me/notifications', [ScheduleController::class, 'notifications']);
+            Route::post('/me/notifications/read', [ScheduleController::class, 'markRead'])->middleware('throttle:notification-read');
+            Route::get('/me/study-sessions', [StudySessionController::class, 'index']);
+            Route::post('/me/study-sessions', [StudySessionController::class, 'store'])->middleware('throttle:study-session-write');
+            Route::patch('/me/study-sessions/{id}', [StudySessionController::class, 'update'])->where('id', '[A-Za-z0-9]{26}')->middleware('throttle:study-session-write');
+            Route::delete('/me/study-sessions/{id}', [StudySessionController::class, 'destroy'])->where('id', '[A-Za-z0-9]{26}')->middleware('throttle:study-session-write');
+            Route::get('/courses', [CourseController::class, 'index']);
+            Route::post('/courses/{id}/enroll', [CourseController::class, 'enroll'])->where('id', '[A-Za-z0-9]{26}')->middleware('throttle:course-enroll');
+            Route::delete('/courses/{id}/enroll', [CourseController::class, 'leave'])->where('id', '[A-Za-z0-9]{26}')->middleware('throttle:course-enroll');
         });
 
         // --- Admin (Sprint 5): EVERY route under /api/v1/admin lives in this one group
@@ -268,6 +293,8 @@ Route::prefix('v1')->group(function () {
             Route::delete('/exam-sets/{publicId}', [AdminExamSetController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
             Route::post('/exam-sets/{publicId}/archive', [AdminExamSetController::class, 'archive'])->where('publicId', $ulid)->middleware($w);
             Route::post('/exam-sets/{publicId}/restore', [AdminExamSetController::class, 'restore'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/exam-sets/{publicId}/thumbnail', [AdminExamSetController::class, 'uploadThumbnail'])->where('publicId', $ulid)->middleware('throttle:admin-upload');
+            Route::delete('/exam-sets/{publicId}/thumbnail', [AdminExamSetController::class, 'removeThumbnail'])->where('publicId', $ulid)->middleware($w);
 
             Route::post('/exam-sets/{publicId}/versions', [AdminExamVersionController::class, 'store'])->where('publicId', $ulid)->middleware($w);
             Route::get('/exam-sets/{publicId}/versions/{version}', [AdminExamVersionController::class, 'show'])->where('publicId', $ulid)->where('version', $ver);
@@ -278,6 +305,22 @@ Route::prefix('v1')->group(function () {
             Route::post('/exam-sets/{publicId}/versions/{version}/archive', [AdminExamVersionController::class, 'archive'])->where('publicId', $ulid)->where('version', $ver)->middleware($w);
             // Sprint 8: read-only attempts of an exam set ("in use").
             Route::get('/exam-sets/{publicId}/attempts', [AdminExamAttemptController::class, 'index'])->where('publicId', $ulid)->defaults('resource', 'exam_attempts');
+            // ADR-019 (DRAFT): schedule, events and courses.
+            Route::put('/exam-sets/{publicId}/schedule', [AdminExamSetController::class, 'schedule'])->where('publicId', $ulid)->middleware($w);
+            Route::get('/schedule', [AdminScheduleController::class, 'index'])->defaults('resource', 'schedule');
+
+            Route::get('/events', [AdminEventController::class, 'index'])->defaults('resource', 'events');
+            Route::post('/events', [AdminEventController::class, 'store'])->middleware($w);
+            Route::get('/events/{publicId}', [AdminEventController::class, 'show'])->where('publicId', $ulid);
+            Route::match(['put', 'patch'], '/events/{publicId}', [AdminEventController::class, 'update'])->where('publicId', $ulid)->middleware($w);
+            Route::delete('/events/{publicId}', [AdminEventController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
+
+            Route::get('/courses', [AdminCourseController::class, 'index'])->defaults('resource', 'courses');
+            Route::post('/courses', [AdminCourseController::class, 'store'])->middleware($w);
+            Route::get('/courses/{publicId}', [AdminCourseController::class, 'show'])->where('publicId', $ulid);
+            Route::match(['put', 'patch'], '/courses/{publicId}', [AdminCourseController::class, 'update'])->where('publicId', $ulid)->middleware($w);
+            Route::delete('/courses/{publicId}', [AdminCourseController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
+
             Route::get('/exam-sets/{publicId}/versions/{version}/preview', [AdminExamVersionController::class, 'preview'])->where('publicId', $ulid)->where('version', $ver)->middleware('throttle:admin-exam-check');
         });
     });

@@ -128,7 +128,9 @@ class ExamPublishService
                 'published_by' => $actor->id,
                 'content_hash' => $this->contentHash($row, $numbers),
             ])->save();
-            $setRow->forceFill(['current_version_id' => $row->id, 'status' => PublicationStatus::PUBLISHED->value])->save();
+            // first_published_at drives the catalog "new" label (ADR-018): set at the first publish, never reset.
+            $setRow->forceFill(['current_version_id' => $row->id, 'status' => PublicationStatus::PUBLISHED->value]
+                + ($setRow->first_published_at === null ? ['first_published_at' => now()] : []))->save();
 
             AuditLogger::recordFor('exam_version.published', $row, $actor, [
                 'exam_set' => $setRow->public_id, 'version' => $row->version, 'content_hash' => $row->content_hash,
@@ -178,19 +180,21 @@ class ExamPublishService
             if ($set->skill !== null) {
                 $add('allowed_modes', "Mode FULL_MOCK is not allowed: this set is limited to {$set->skill->value}. A full mock needs a set without a single skill.");
             }
-            $missing = array_values(array_diff(
-                array_map(fn (Skill $s) => $s->value, Skill::cases()),
-                $version->sections->map(fn ($s) => $s->skill->value)->all(),
-            ));
+            // ADR-018: a full mock contains exactly the skills served to learners (Listening + Reading).
+            $served = array_map(fn (Skill $s) => $s->value, AttemptStartService::servedSkills());
+            $present = $version->sections->map(fn ($s) => $s->skill->value)->all();
+            $missing = array_values(array_diff($served, $present));
             if ($missing !== []) {
-                $add('allowed_modes', 'Mode FULL_MOCK needs a section for every skill; missing: '.implode(', ', $missing).'.');
+                $add('allowed_modes', 'Mode FULL_MOCK needs a section for every served skill; missing: '.implode(', ', $missing).'.');
+            }
+            $extra = array_values(array_unique(array_diff($present, $served)));
+            if ($extra !== []) {
+                $add('allowed_modes', 'Mode FULL_MOCK may only contain the served skills ('.implode(', ', $served).'); remove: '.implode(', ', $extra).'.');
             }
         }
-        $configValid = true;
         foreach (ExamConfig::validateVersionConfig($version->config) as $path => $messages) {
             foreach ($messages as $m) {
                 $add($path, $m);
-                $configValid = false;
             }
         }
         foreach (array_keys($version->config ?? []) as $mode) {
@@ -202,33 +206,7 @@ class ExamPublishService
             foreach (ExamConfig::validateOverrides($section->config, "sections.$i.config") as $path => $messages) {
                 foreach ($messages as $m) {
                     $add($path, $m);
-                    $configValid = false;
                 }
-            }
-        }
-        if ($configValid) {
-            $this->checkPaidModesCharge($version, $set, $modes, $add);
-        }
-    }
-
-    /**
-     * PART_TEST and FULL_MOCK are paid modes: the resolved `entitlement.cost` (defaults, version config, and for a
-     * single-section version its section override, exactly as the attempt will resolve it) must be at least 1, or the
-     * mode would be free and unlimited. PRACTICE may be 0.
-     */
-    private function checkPaidModesCharge(ExamVersion $version, ExamSet $set, array $modes, callable $add): void
-    {
-        $single = $version->sections->count() === 1 ? $version->sections->first() : null;
-        foreach ($modes as $mode) {
-            $enum = ExamMode::tryFrom((string) $mode);
-            if ($enum === null || $enum === ExamMode::PRACTICE) {
-                continue;
-            }
-            $cost = ExamConfig::resolve($enum, $version->config, $single?->config, $set->skill)['entitlement']['cost'] ?? 0;
-            if ((int) $cost < 1) {
-                $fromSection = isset($single?->config['entitlement']['cost']);
-                $add($fromSection ? 'sections.0.config.entitlement.cost' : "config.$mode.entitlement.cost",
-                    "Mode $mode must charge at least 1 test (entitlement.cost is ".(int) $cost.'); only PRACTICE may be free.');
             }
         }
     }

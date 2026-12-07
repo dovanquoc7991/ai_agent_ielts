@@ -132,7 +132,7 @@ describe('what the header audio button does', () => {
 
   it('offers play before the start and after a failed start, and nothing while loading or after a refusal', () => {
     for (const state of ['idle', 'error', 'rate'] as const) expect(audioAction(state, once)).toBe('play')
-    for (const state of ['loading', 'already_played', 'entitlement'] as const) expect(audioAction(state, free)).toBeNull()
+    for (const state of ['loading', 'already_played'] as const) expect(audioAction(state, free)).toBeNull()
     expect(audioAction(undefined, free)).toBeNull()
   })
 })

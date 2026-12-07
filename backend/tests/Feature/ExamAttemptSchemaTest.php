@@ -78,7 +78,8 @@ class ExamAttemptSchemaTest extends TestCase
             'examiner_feedback', 'band_conversion_tables', 'band_conversion_rows'] as $table) {
             $this->assertFalse(Schema::hasTable($table), "$table belongs to a later sprint or is not required");
         }
-        foreach (['band', 'criteria', 'feedback', 'band_table_id', 'rubric_version', 'evaluator_id', 'ai_meta'] as $column) {
+        // scoring_records.band was added by the 2026-12-06 plans/bands migration (ADR-018 proposed).
+        foreach (['criteria', 'feedback', 'band_table_id', 'rubric_version', 'evaluator_id', 'ai_meta'] as $column) {
             $this->assertFalse(Schema::hasColumn('scoring_records', $column), "scoring_records.$column is Sprint 10/13");
         }
     }

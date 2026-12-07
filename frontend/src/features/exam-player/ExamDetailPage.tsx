@@ -1,51 +1,33 @@
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from 'react-router'
-import { isApiError, startAttempt } from '../../api'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { gatedStateOf, isApiError, isQuotaLocked, queryKeys, quotaRefusalOf, startAttempt, type QuotaKind, type QuotaRefusal } from '../../api'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
-import { Breadcrumb } from '../../components/ui/Breadcrumb'
 import { Button } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/fields'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { useT } from '../../i18n/i18nContext'
-import type { MessageKey } from '../../i18n/types'
 import { Seo } from '../../seo'
 import { LoadError } from '../exams/shared'
-import { MODE_KEY, MODULE_KEY } from '../exams/labels'
+import { SKILL_KEY } from '../exams/labels'
+import { QuotaExceededNotice } from '../plan/QuotaExceededNotice'
+import { useMyPlan } from '../plan/usePlan'
 import { newClientId, newIdempotencyKey } from './clientId'
 import { ExamInstructions } from './ExamInstructions'
+import { LastResultNote } from './LastResultNote'
 import { useStudentExam } from './hooks'
+import { quotaFromPlan, START_PROBLEM_KEY as PROBLEM_KEY, startProblemOf as problemOf, type StartProblem } from './startProblems'
 import { resolveFlags } from './logic/config'
-import { isCatalogSkill, onTrial, trialExhausted, trialOf } from './logic/trial'
 import { minutesOf } from './logic/rules'
 import './exam-student.css'
 import '../../pages/pages.css'
 
-type StartProblem = 'entitlement' | 'mode' | 'practiceLimit' | 'rate' | 'network' | 'other'
-
-const PROBLEM_KEY: Record<Exclude<StartProblem, 'entitlement'>, MessageKey> = {
-  mode: 'exam.detail.errors.mode',
-  practiceLimit: 'exam.detail.errors.practiceLimit',
-  rate: 'exam.detail.errors.rate',
-  network: 'exam.detail.errors.network',
-  other: 'exam.detail.errors.other',
-}
-
-function problemOf(err: unknown): StartProblem {
-  if (!isApiError(err)) return 'other'
-  if (err.status === 403 && err.reason === 'entitlement_required') return 'entitlement'
-  if (err.status === 409 && err.reason === 'mode_not_allowed') return 'mode'
-  // Branch on the machine-readable reason, never on the message.
-  if (err.status === 429) return err.reason === 'practice_start_limit' ? 'practiceLimit' : 'rate'
-  if (err.status === 0) return 'network'
-  return 'other'
-}
-
-/** Exam detail and instructions, with the Start / Continue action and the blocked (no package) state. */
+/** Exam detail and instructions, with the Start / Continue action and the monthly-limit state (ADR-018). */
 export default function ExamDetailPage() {
-  const { t } = useT()
+  const { t, formatDate } = useT()
   const { slug = '' } = useParams()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const query = useStudentExam(slug)
@@ -56,6 +38,8 @@ export default function ExamDetailPage() {
   const inFlight = useRef(false)
   const [starting, setStarting] = useState(false)
   const [problem, setProblem] = useState<StartProblem | null>(null)
+  const [refusal, setRefusal] = useState<QuotaRefusal | null>(null)
+  const plan = useMyPlan().data
   const [acknowledged, setAcknowledged] = useState(false)
 
   if (query.isPending) {
@@ -72,14 +56,17 @@ export default function ExamDetailPage() {
   const timed = exam.time_limit_seconds !== null
   const flags = resolveFlags(exam.config, timed)
   const needsAck = !flags.audio.replayAllowed && exam.sections.some((s) => s.skill === 'LISTENING')
-  const blocked = (exam.access !== null && !exam.access.allowed) || problem === 'entitlement'
   const active = exam.active_attempt_id
-  const cost = exam.access?.cost ?? 0
-  const trial = trialOf(exam.access)
-  const usingTrial = onTrial(exam.access)
-  const trialText = trial.remaining !== null && trial.total !== null ? t('exam.trial.badge', { left: trial.remaining, total: trial.total }) : t('exam.trial.badgeShort')
-  // All the free attempts of the skill are used (also what a refused start means for this account).
-  const exhausted = trialExhausted(exam.access) && isCatalogSkill(exam.skill)
+  // Out of this month's starts (catalog flag or a refused start); a running attempt can always be continued.
+  // "Start over" from the Library (?restart=1): the start abandons the attempt in progress and starts a new one.
+  const restarting = searchParams.get('restart') === '1' && active !== null
+  // A scheduled exam can be started only while open; an attempt already in progress can always be continued.
+  const scheduleState = exam.schedule?.state ?? gatedStateOf(exam.access)
+  const scheduleBlocked = scheduleState === 'UPCOMING' || scheduleState === 'CLOSED' || problem === 'notOpen' || problem === 'closed'
+  const canStart = (!active || restarting) && !scheduleBlocked
+  const blocked = canStart && (isQuotaLocked(exam.access) || problem === 'quota')
+  const kind: QuotaKind = exam.kind
+  const quota = plan?.quotas[kind]
 
   const start = async () => {
     // The ref closes the gap before React re-renders the disabled button (double click, Enter held down).
@@ -88,11 +75,17 @@ export default function ExamDetailPage() {
     setStarting(true)
     setProblem(null)
     try {
-      const { attempt } = await startAttempt(exam.slug, { mode: exam.kind as 'PRACTICE' | 'PART_TEST', client_id: newClientId() }, key)
+      const { attempt } = await startAttempt(exam.slug, { mode: exam.kind, client_id: newClientId(), ...(restarting ? { restart: true } : {}) }, key)
       void queryClient.invalidateQueries({ queryKey: ['student-exams'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me.plan })
       navigate(`/exam/attempts/${attempt.id}`)
     } catch (err) {
-      setProblem(problemOf(err))
+      const next = problemOf(err)
+      setProblem(next)
+      if (next === 'quota' && isApiError(err)) {
+        setRefusal(quotaRefusalOf(err.data))
+        void queryClient.invalidateQueries({ queryKey: queryKeys.me.plan })
+      }
       inFlight.current = false
       setStarting(false)
     }
@@ -101,14 +94,12 @@ export default function ExamDetailPage() {
   return (
     <div className="stack xs-detail">
       <Seo title={exam.title} noindex canonicalPath={false} />
-      <Breadcrumb items={[{ label: t('exam.catalog.title'), to: '/dashboard/exams' }, { label: exam.title }]} />
-      <div className="acct-head">
-        <h1>{exam.title}</h1>
-        <div className="xs-card__badges">
-          <Badge tone={exam.kind === 'PART_TEST' ? 'accent' : 'info'}>{t(MODE_KEY[exam.kind])}</Badge>
-          <Badge variant="outline">{t(MODULE_KEY[exam.module])}</Badge>
-        </div>
+      <h1 className="xs-title">{exam.title}</h1>
+      <div className="xs-card__badges">
+        {/* The exam's own flag, as on its Library card: the skill, or "Full test" for a full mock. */}
+        <Badge tone="accent">{exam.kind === 'FULL_MOCK' || exam.skill === null ? t('library.tags.fullTest') : t(SKILL_KEY[exam.skill])}</Badge>
       </div>
+      {exam.last_result && <LastResultNote result={exam.last_result} />}
 
       <dl className="xs-facts">
         <div>
@@ -119,10 +110,10 @@ export default function ExamDetailPage() {
           <dt>{t('exam.detail.time')}</dt>
           <dd>{timed ? t('exam.detail.minutes', { n: minutesOf(exam.time_limit_seconds ?? 0) }) : t('exam.detail.noLimit')}</dd>
         </div>
-        {exam.access && (
+        {quota && (
           <div>
-            <dt>{t('exam.detail.access')}</dt>
-            <dd>{usingTrial || exhausted ? trialText : cost > 0 ? t('exam.detail.cost', { cost }) : t('exam.detail.included')}</dd>
+            <dt>{t('plan.thisMonth')}</dt>
+            <dd>{quota.remaining === null ? t(`plan.unlimited.${kind}`) : t(`plan.remaining.${kind}`, { count: quota.remaining })}</dd>
           </div>
         )}
       </dl>
@@ -133,51 +124,41 @@ export default function ExamDetailPage() {
         </Alert>
       )}
 
-      {blocked && !active && exhausted && isCatalogSkill(exam.skill) && (
-        <Alert
-          tone="warning"
-          title={t('exam.trial.exhaustedTitle', { total: trial.total ?? 0, skill: t(`exam.catalog.skills.${exam.skill}`) })}
-          action={
-            <Button to="/packages" variant="primary">
-              {t('exam.trial.buy')}
-            </Button>
-          }
-        >
-          {t('exam.trial.exhaustedText')}
+      {(scheduleState === 'UPCOMING' || problem === 'notOpen') && (
+        <Alert tone="info" title={t('exam.schedule.upcomingTitle')}>
+          {exam.schedule?.starts_at
+            ? t('exam.schedule.upcomingText', { date: formatDate(exam.schedule.starts_at, { dateStyle: 'medium', timeStyle: 'short' }) })
+            : t('exam.schedule.upcomingTextNoDate')}
         </Alert>
       )}
-      {blocked && !active && !exhausted && (
-        <Alert
-          tone="warning"
-          title={t('exam.detail.blockedTitle')}
-          action={
-            <Button to="/packages" variant="primary">
-              {t('exam.detail.viewPackages')}
-            </Button>
-          }
-        >
-          {t('exam.detail.blockedText')}
+      {(scheduleState === 'CLOSED' || problem === 'closed') && (
+        <Alert tone="warning" title={t('exam.schedule.closedTitle')}>
+          {exam.schedule?.ends_at
+            ? t('exam.schedule.closedText', { date: formatDate(exam.schedule.ends_at, { dateStyle: 'medium', timeStyle: 'short' }) })
+            : t('exam.schedule.closedTextNoDate')}
         </Alert>
       )}
-      {problem !== null && problem !== 'entitlement' && <Alert tone="error">{t(PROBLEM_KEY[problem])}</Alert>}
+      {blocked && <QuotaExceededNotice kind={kind} quota={refusal ?? quotaFromPlan(plan, kind)} />}
+      {problem !== null && problem !== 'quota' && problem !== 'notOpen' && problem !== 'closed' && <Alert tone="error">{t(PROBLEM_KEY[problem])}</Alert>}
 
       <ExamInstructions exam={exam} />
 
-      {!active && !blocked && (
-        <div className="xs-start">
-          {needsAck && <Checkbox label={t('exam.detail.ackOnce')} checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} />}
-          {usingTrial ? (
-            <p className="xs-note">
-              {t('exam.trial.startNote')} <Link to="/packages">{t('exam.trial.seePackages')}</Link>
-            </p>
-          ) : (
-            cost > 0 && <p className="xs-note">{t('exam.detail.costNote', { cost })}</p>
-          )}
-          <Button size="lg" onClick={() => void start()} loading={starting} disabled={starting || (needsAck && !acknowledged)}>
-            {t('exam.detail.start')}
+      <div className="xs-start xs-start--centered">
+        {canStart && !blocked && restarting && <p className="xs-note">{t('exam.detail.restartNote')}</p>}
+        {canStart && !blocked && needsAck && (
+          <Checkbox label={t('exam.detail.ackOnce')} checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} />
+        )}
+        <div className="xs-start__actions">
+          <Button to="/dashboard/library" variant="secondary" size="lg">
+            {t('exam.detail.backToLibrary')}
           </Button>
+          {canStart && !blocked && (
+            <Button size="lg" onClick={() => void start()} loading={starting} disabled={starting || (needsAck && !acknowledged)}>
+              {restarting ? t('exam.detail.restart') : t('exam.detail.start')}
+            </Button>
+          )}
         </div>
-      )}
+      </div>
     </div>
   )
 }

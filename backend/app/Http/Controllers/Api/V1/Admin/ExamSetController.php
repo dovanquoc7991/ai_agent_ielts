@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\AdminActionRequest;
+use App\Http\Requests\Api\V1\Admin\ExamScheduleRequest;
 use App\Http\Requests\Api\V1\Admin\ExamSetRequest;
+use App\Http\Requests\Api\V1\Admin\ExamSetThumbnailRequest;
 use App\Http\Requests\Api\V1\Admin\ListRequest;
 use App\Http\Resources\Api\V1\Admin\AdminExamSetResource;
 use App\Models\ExamSet;
 use App\Services\Exams\ExamAdminService;
+use App\Services\Schedule\ScheduleAdminService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -56,6 +59,14 @@ class ExamSetController extends Controller
         return response()->json(['data' => new AdminExamSetResource($set->load(['currentVersion', 'versions']))]);
     }
 
+    /** PUT /admin/exam-sets/{id}/schedule (ADR-019, DRAFT). */
+    public function schedule(ExamScheduleRequest $request, string $publicId, ScheduleAdminService $schedule): JsonResponse
+    {
+        $set = $schedule->updateExamSchedule($this->find($publicId), $request->start(), $request->end(), $request->user(), $request);
+
+        return response()->json(['data' => new AdminExamSetResource($set->load(['currentVersion', 'versions'])->loadCount('attempts'))]);
+    }
+
     public function destroy(AdminActionRequest $request, string $publicId): JsonResponse
     {
         $this->exams->deleteSet($this->find($publicId), $request->user(), $request);
@@ -73,6 +84,22 @@ class ExamSetController extends Controller
     public function restore(AdminActionRequest $request, string $publicId): JsonResponse
     {
         $set = $this->exams->restoreSet($this->find($publicId), $request->user(), $request);
+
+        return response()->json(['data' => new AdminExamSetResource($set->load(['currentVersion', 'versions']))]);
+    }
+
+    /** POST /admin/exam-sets/{publicId}/thumbnail (multipart `thumbnail`): replaces the cover image. */
+    public function uploadThumbnail(ExamSetThumbnailRequest $request, string $publicId): JsonResponse
+    {
+        $set = $this->exams->setThumbnail($this->find($publicId), $request->file('thumbnail'), $request->user(), $request);
+
+        return response()->json(['data' => new AdminExamSetResource($set->load(['currentVersion', 'versions']))]);
+    }
+
+    /** DELETE /admin/exam-sets/{publicId}/thumbnail (idempotent). */
+    public function removeThumbnail(AdminActionRequest $request, string $publicId): JsonResponse
+    {
+        $set = $this->exams->removeThumbnail($this->find($publicId), $request->user(), $request);
 
         return response()->json(['data' => new AdminExamSetResource($set->load(['currentVersion', 'versions']))]);
     }

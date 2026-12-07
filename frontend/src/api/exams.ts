@@ -1,5 +1,6 @@
 import { api, request, type QueryParams } from './client'
 import type { ExamMode, ExamModule, ExamSkill, JsonObject, LocalizedText, MediaKind, QuestionType, ScoringMode } from './questionBank'
+import type { PlanTier } from './plan'
 import type { Paginated } from './types'
 
 /**
@@ -9,14 +10,31 @@ import type { Paginated } from './types'
 
 const seg = (v: string) => encodeURIComponent(v)
 
-/** `kind` of a set served to students in Sprint 8. */
-export type StudentExamKind = Extract<ExamMode, 'PRACTICE' | 'PART_TEST'>
+/** Release window of a scheduled exam: a new start is allowed only while OPEN (continuing is always allowed). */
+export interface ExamSchedule {
+  starts_at: string | null
+  ends_at: string | null
+  state: 'UPCOMING' | 'OPEN' | 'CLOSED'
+}
+
+/** Latest completed attempt of an exam, as the catalog reports it. */
+export interface LastResult {
+  attempt_id: string
+  submitted_at: string
+  /** Null when no score is available (e.g. not scored yet). */
+  score: AttemptScore | null
+}
+
+/** `kind` of a set served to students (ADR-018: full mocks, whole-skill practice and part tests). */
+export type StudentExamKind = ExamMode
 export type AttemptStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED' | 'ABANDONED' | 'VOIDED'
 export type AttemptResultStatus = 'PENDING' | 'COMPLETE'
 
 /** `reason` values of the student exam endpoints. */
 export type ExamReason =
-  | 'entitlement_required'
+  | 'quota_exceeded'
+  | 'exam_not_open'
+  | 'exam_closed'
   | 'mode_not_allowed'
   | 'idempotency_key_reuse'
   | 'attempt_taken_over'
@@ -49,21 +67,38 @@ export interface ExamRef {
   version: number
 }
 
+/** Whether a new attempt may start now (ADR-018 monthly quota). Continuing an attempt is never refused. */
 export interface ExamAccess {
   allowed: boolean
-  feature_key: string | null
-  cost: number
-  /** What a start is charged to now: paid access, a free trial attempt, or null when not allowed. Absent in older responses. */
-  via?: 'PACKAGE' | 'TRIAL' | null
-  /** The account's free trial attempts for this exam's skill (null when none or absent). */
-  trial_remaining?: number | null
-  trial_total?: number | null
+  /** Why a start is refused: the monthly quota, or a scheduled exam not open yet / closed (the schedule wins). */
+  reason: 'quota_exceeded' | 'exam_not_open' | 'exam_closed' | null
 }
+
+/** Not startable because the monthly quota is used up (not because of a schedule). */
+export const isQuotaLocked = (access: ExamAccess | null | undefined): boolean =>
+  access != null && !access.allowed && access.reason !== 'exam_not_open' && access.reason !== 'exam_closed'
+
+/** The schedule state a refusal implies when the catalog says so, else null. */
+export const gatedStateOf = (access: ExamAccess | null | undefined): 'UPCOMING' | 'CLOSED' | null =>
+  access?.reason === 'exam_not_open' ? 'UPCOMING' : access?.reason === 'exam_closed' ? 'CLOSED' : null
 
 export interface StudentExam extends ExamRef {
   question_count: number
   access: ExamAccess | null
   active_attempt_id: string | null
+  /** Public cover art, null when none was uploaded. */
+  thumbnail_url: string | null
+  first_published_at: string | null
+  /** Published for the first time in the last 7 days. */
+  is_new: boolean
+  /** Attempt time limit for the set's own mode; null = untimed. Absent in older responses. */
+  time_limit_seconds?: number | null
+  /** Release window set by an admin; null when the exam is not scheduled (always open). Absent in older responses. */
+  schedule?: ExamSchedule | null
+  /** The learner's most recent completed (submitted) attempt of this exam; null when never completed. Absent in older responses. */
+  last_result?: LastResult | null
+  /** The in-progress attempt, only once it counts for the monthly quota (>= 10% answered). Absent in older responses. */
+  unfinished?: { attempt_id: string; answered: number; total: number } | null
 }
 
 export interface StudentExamPart {
@@ -86,11 +121,15 @@ export interface StudentExamDetail extends StudentExam {
   sections: StudentExamSection[]
 }
 
+export type StudentExamSort = 'title' | 'newest'
+
 export interface StudentExamParams extends QueryParams {
   kind?: StudentExamKind | ''
   skill?: 'LISTENING' | 'READING'
   module?: ExamModule | ''
   q?: string
+  /** Default `title`. */
+  sort?: StudentExamSort
   page?: number
   per_page?: number
 }
@@ -211,11 +250,35 @@ export interface StudentAttempt {
   content: StudentContent | null
 }
 
+/* ---------- Monthly quota refusal ---------- */
+
+/** `quota` of a 403 `quota_exceeded` start refusal (sent top-level; ApiError keeps it as `data.quota`). */
+export interface QuotaRefusal {
+  limit: number | null
+  used: number
+  open: number
+  remaining: number | null
+  tier: PlanTier
+  resets_at: string
+  mode?: ExamMode
+  timezone?: string
+}
+
+/** The quota details of a `quota_exceeded` refusal (from `ApiError.data.quota`, or `data` itself), null when absent or malformed. */
+export function quotaRefusalOf(data: unknown): QuotaRefusal | null {
+  if (typeof data !== 'object' || data === null) return null
+  const rec = data as Record<string, unknown>
+  const q = (typeof rec.quota === 'object' && rec.quota !== null ? rec.quota : rec) as Record<string, unknown>
+  return typeof q.resets_at === 'string' && typeof q.used === 'number' ? (q as unknown as QuotaRefusal) : null
+}
+
 /* ---------- Start / resume ---------- */
 
 export interface StartAttemptBody {
   mode: StudentExamKind
   client_id: string
+  /** Abandon the in-progress attempt of this exam and mode, then start a fresh one (the old one stays if the quota refuses). */
+  restart?: boolean
 }
 
 export interface StartAttemptResult {
@@ -237,6 +300,9 @@ export const resumeAttempt = (id: string, clientId: string, signal?: AbortSignal
   api
     .post<{ data: StudentAttempt }>(`/api/v1/attempts/${seg(id)}/resume`, { client_id: clientId }, { signal })
     .then((r) => r.data)
+
+/** Active-time signal for study time: 204, or 409 `attempt_closed` once the attempt ended. */
+export const heartbeatAttempt = (id: string) => api.post<void>(`/api/v1/attempts/${seg(id)}/heartbeat`)
 
 /* ---------- Autosave and submit ---------- */
 
@@ -263,10 +329,22 @@ export interface SaveAnswersResult {
 export const saveAnswers = (id: string, body: SaveAnswersBody, signal?: AbortSignal) =>
   api.put<{ data: SaveAnswersResult }>(`/api/v1/attempts/${seg(id)}/answers`, body, { signal }).then((r) => r.data)
 
+/** Estimated band of one skill of an attempt (a full mock has one per skill). */
+export interface SkillBand {
+  skill: ExamSkill
+  raw_score: number
+  raw_max: number
+  band: number | null
+}
+
 export interface AttemptScore {
   raw_score: number
   raw_max: number
   percentage: number
+  /** History only: estimated band (Listening/Reading, raw scaled to /40), a practice estimate; null for a full mock. */
+  band?: number | null
+  /** History only: one entry per skill. */
+  bands?: SkillBand[]
 }
 
 export interface StudentAttemptResult {
@@ -281,8 +359,10 @@ export interface StudentAttemptResult {
     exam: ExamRef
   }
   score: (AttemptScore & { source: string; status: string }) | null
-  /** Always null in Sprint 8. */
+  /** Estimated band (practice estimate, never official); null for a full mock (see `bands`) or when none applies. */
   band: number | null
+  /** One estimated band per skill (both skills of a full mock). Absent in older responses. */
+  bands?: SkillBand[]
   /** Null when the attempt's feedback mode is `none`. */
   review: StudentContent | null
 }
@@ -307,11 +387,15 @@ export interface AttemptSummary {
   submitted_at: string | null
   expired_at: string | null
   score: AttemptScore | null
+  /** Answered over total questions; only while the attempt is in progress. */
+  progress: { answered: number; total: number } | null
 }
 
 export interface AttemptListParams extends QueryParams {
   status?: AttemptStatus | ''
   mode?: StudentExamKind | ''
+  /** 1 = only attempts that already count for the monthly quota (>= 10% answered, or submitted). */
+  counted?: 1
   page?: number
   per_page?: number
 }
