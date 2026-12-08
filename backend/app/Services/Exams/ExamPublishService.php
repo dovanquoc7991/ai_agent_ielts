@@ -128,6 +128,11 @@ class ExamPublishService
                 'published_by' => $actor->id,
                 'content_hash' => $this->contentHash($row, $numbers),
             ])->save();
+            // A scheduled set that becomes visible counts as newly scheduled: "before" notices that already passed stay
+            // out. A new version of an already visible set keeps its due notices.
+            if ($setRow->status !== PublicationStatus::PUBLISHED && $setRow->scheduled_start_at !== null) {
+                $setRow->forceFill(['schedule_changed_at' => now()]);
+            }
             // first_published_at drives the catalog "new" label (ADR-018): set at the first publish, never reset.
             $setRow->forceFill(['current_version_id' => $row->id, 'status' => PublicationStatus::PUBLISHED->value]
                 + ($setRow->first_published_at === null ? ['first_published_at' => now()] : []))->save();
@@ -169,7 +174,7 @@ class ExamPublishService
     {
         $modes = $version->allowed_modes ?? [];
         if ($modes === []) {
-            $add('allowed_modes', 'No mode is allowed. Select at least one of PRACTICE, PART_TEST, FULL_MOCK.');
+            $add('allowed_modes', 'No mode is allowed. Select at least one of FULL_MOCK, SKILL_TEST, PART_TEST.');
         }
         foreach ($modes as $mode) {
             if (ExamMode::tryFrom((string) $mode) === null) {

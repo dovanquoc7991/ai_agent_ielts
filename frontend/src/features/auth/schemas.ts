@@ -1,6 +1,5 @@
 import type { FieldErrors, FieldValues, Resolver } from 'react-hook-form'
 import { z } from 'zod'
-import { enT } from '../../i18n/translate'
 import type { Translate } from '../../i18n/types'
 
 /** Mirrors docs/api-contract.md. The server stays authoritative and its 422 text wins. */
@@ -91,37 +90,43 @@ export function createResetSchema(t: Translate) {
 }
 export type ResetValues = z.infer<ReturnType<typeof createResetSchema>>
 
-/* Account forms are not localized yet (ADR-010 first step): English messages. */
-const enFields = fields(enT)
-
-export const profileSchema = z.object({
-  name: enFields.name,
-  phone: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || /^[0-9+()\-. ]{6,32}$/.test(v), enT('validation.phoneFormat')),
-})
-export type ProfileValues = z.infer<typeof profileSchema>
-
-export const passwordChangeSchema = z
-  .object({
-    current_password: z.string().min(1, enT('validation.currentPasswordRequired')),
-    password: enFields.newPassword,
-    password_confirmation: z.string().min(1, enT('validation.confirmNewRequired')),
+/** Profile Edit view (PATCH /me): full name, nickname (optional, max 60) and phone. */
+export function createProfileSchema(t: Translate) {
+  return z.object({
+    name: fields(t).name,
+    nickname: z
+      .string()
+      .trim()
+      .max(60, t('validation.maxChars', { max: 60 })),
+    phone: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || /^[0-9+()\-. ]{6,32}$/.test(v), t('validation.phoneFormat')),
   })
-  .superRefine((v, ctx) => {
-    if (v.password_confirmation && v.password !== v.password_confirmation) {
-      ctx.addIssue({ code: 'custom', path: ['password_confirmation'], message: enT('validation.passwordMismatch') })
-    }
-    if (v.password && v.current_password && v.password === v.current_password) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['password'],
-        message: enT('validation.passwordSameAsCurrent'),
-      })
-    }
-  })
-export type PasswordChangeValues = z.infer<typeof passwordChangeSchema>
+}
+export type ProfileValues = z.infer<ReturnType<typeof createProfileSchema>>
+
+export function createPasswordChangeSchema(t: Translate) {
+  return z
+    .object({
+      current_password: z.string().min(1, t('validation.currentPasswordRequired')),
+      password: fields(t).newPassword,
+      password_confirmation: z.string().min(1, t('validation.confirmNewRequired')),
+    })
+    .superRefine((v, ctx) => {
+      if (v.password_confirmation && v.password !== v.password_confirmation) {
+        ctx.addIssue({ code: 'custom', path: ['password_confirmation'], message: t('validation.passwordMismatch') })
+      }
+      if (v.password && v.current_password && v.password === v.current_password) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['password'],
+          message: t('validation.passwordSameAsCurrent'),
+        })
+      }
+    })
+}
+export type PasswordChangeValues = z.infer<ReturnType<typeof createPasswordChangeSchema>>
 
 /**
  * react-hook-form resolver backed by zod (same pattern as features/contact/schema.ts).

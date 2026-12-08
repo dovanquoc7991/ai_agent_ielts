@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AppNotification, NotificationFeed, NotificationTrigger, ScheduleKind } from '../../api'
+import type { AppNotification, NotificationFeed, NotificationKind, NotificationTrigger } from '../../api'
 import { queryKeys } from '../../api'
 import { translate } from '../../i18n/translate'
 import { makeUser, mockServer, setXsrfCookie, type ServerReply } from '../../test/authHelpers'
@@ -29,7 +29,7 @@ function note(over: Partial<AppNotification> = {}): AppNotification {
   }
 }
 const feed = (items: AppNotification[], unread = items.filter((n) => !n.read).length): { body: { data: NotificationFeed } } => ({
-  body: { data: { unread_count: unread, server_now: iso(0), items } },
+  body: { data: { unread_count: unread, server_now: iso(0), next_trigger_at: null, items } },
 })
 
 class FakeNotification {
@@ -79,12 +79,18 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const KINDS: ScheduleKind[] = ['exam', 'course', 'event']
+const KINDS: NotificationKind[] = ['study', 'exam', 'course', 'event']
 const TRIGGERS: NotificationTrigger[] = ['BEFORE_30', 'BEFORE_15', 'START', 'END']
 
 describe('notification messages per kind and trigger', () => {
   const expected = {
     vi: {
+      study: [
+        ['Lịch học sắp bắt đầu', 'Đề A bắt đầu sau 30 phút'],
+        ['Lịch học sắp bắt đầu', 'Đề A bắt đầu sau 15 phút'],
+        ['Lịch học bắt đầu', 'Đề A đang bắt đầu'],
+        ['Lịch học đã kết thúc', 'Đề A đã kết thúc'],
+      ],
       exam: [
         ['Bài thi sắp mở', 'Đề A mở sau 30 phút'],
         ['Bài thi sắp mở', 'Đề A mở sau 15 phút'],
@@ -105,6 +111,12 @@ describe('notification messages per kind and trigger', () => {
       ],
     },
     en: {
+      study: [
+        ['Study session starting soon', 'Đề A starts in 30 minutes'],
+        ['Study session starting soon', 'Đề A starts in 15 minutes'],
+        ['Study session starting', 'Đề A is starting'],
+        ['Study session ended', 'Đề A has ended'],
+      ],
       exam: [
         ['Exam opening soon', 'Đề A opens in 30 minutes'],
         ['Exam opening soon', 'Đề A opens in 15 minutes'],
@@ -250,6 +262,19 @@ describe('notification bell and panel', () => {
     expect(await bell()).toHaveFocus()
   })
 
+  it('labels a study session notification and opens the schedule', async () => {
+    const user = userEvent.setup()
+    dashboard({
+      'GET /api/v1/me/notifications': feed([note({ key: 'study:S1:START', kind: 'study', trigger: 'START', item_title: 'Writing practice', read: true })]),
+    })
+    const { router } = renderApp('/dashboard')
+    const panel = await openPanel(user)
+    const entry = within(panel).getByRole('button', { name: /Writing practice is starting/ })
+    expect(entry.querySelector('.notif-item__sub')?.textContent).toMatch(/^Study · /)
+    await user.click(entry)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/schedule'))
+  })
+
   it('closes on a click outside the panel', async () => {
     const user = userEvent.setup()
     dashboard({ 'GET /api/v1/me/notifications': feed([]) })
@@ -258,6 +283,56 @@ describe('notification bell and panel', () => {
     expect(within(panel).getByText('You are all caught up.')).toBeInTheDocument()
     await user.click(document.body)
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Notifications' })).toBeNull())
+  })
+
+  it('lists five rows (unread kept first) with "Show N more", which reveals the rest until the panel closes', async () => {
+    const user = userEvent.setup()
+    // Newest first, as the feed sends them: seven read rows, then one older unread row.
+    const items = [
+      ...Array.from({ length: 7 }, (_, i) => note({ key: `event:R${i}:START`, trigger: 'START', item_title: `Read ${i}`, fired_at: iso(-i - 1), read: true })),
+      note({ key: 'event:U1:START', trigger: 'START', item_title: 'Unread old', fired_at: iso(-60) }),
+    ]
+    dashboard({ 'GET /api/v1/me/notifications': feed(items) })
+    renderApp('/dashboard')
+    const rows = (panel: HTMLElement) => within(panel).getAllByRole('listitem').map((li) => li.querySelector('strong')!.textContent)
+    let panel = await openPanel(user)
+    await waitFor(() => expect(within(panel).getAllByRole('listitem')).toHaveLength(5))
+    // The unread row stays among the five, in feed order.
+    expect(rows(panel)).toEqual(['Read 0 is happening now', 'Read 1 is happening now', 'Read 2 is happening now', 'Read 3 is happening now', 'Unread old is happening now'])
+    await user.click(within(panel).getByRole('button', { name: 'Show 3 more notifications' }))
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(8)
+    expect(within(panel).queryByRole('button', { name: /^Show \d+ more/ })).toBeNull()
+    // Focus goes to the first revealed row.
+    expect(within(panel).getByRole('button', { name: /^Read 4 is happening now/ })).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+    panel = await openPanel(user)
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(panel).getByRole('button', { name: 'Show 3 more notifications' })).toBeInTheDocument()
+  })
+
+  it('keeps the same short list after Mark all read, and words a single hidden row', async () => {
+    const user = userEvent.setup()
+    let items = [
+      ...Array.from({ length: 5 }, (_, i) => note({ key: `event:R${i}:START`, trigger: 'START', item_title: `Read ${i}`, fired_at: iso(-i - 1), read: true })),
+      note({ key: 'event:U1:START', trigger: 'START', item_title: 'Unread old', fired_at: iso(-60) }),
+    ]
+    dashboard({
+      'GET /api/v1/me/notifications': () => feed(items),
+      'POST /api/v1/me/notifications/read': () => {
+        items = items.map((n) => ({ ...n, read: true }))
+        return { status: 204 }
+      },
+    })
+    renderApp('/dashboard')
+    const panel = await openPanel(user)
+    const rows = () => within(panel).getAllByRole('listitem').map((li) => li.querySelector('strong')!.textContent)
+    await waitFor(() => expect(rows()).toContain('Unread old is happening now'))
+    const before = rows()
+    expect(within(panel).getByRole('button', { name: 'Show 1 more notification' })).toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: 'Mark all read' }))
+    await waitFor(() => expect(within(panel).queryByRole('button', { name: 'Mark all read' })).toBeNull())
+    expect(rows()).toEqual(before)
   })
 
   it('never follows an unsafe link from the bell', async () => {
@@ -345,7 +420,7 @@ describe('desktop notifications', () => {
     await waitFor(() => expect(FakeNotification.created).toHaveLength(1), wait)
     expect(FakeNotification.created[0]).toEqual({
       title: 'Event coming up',
-      options: { body: 'Mock Test Day starts in 15 minutes', tag: 'event:E2:BEFORE_15', icon: '/favicon.svg' },
+      options: { body: 'Mock Test Day starts in 15 minutes', tag: 'event:E2:BEFORE_15', icon: '/brand/ttr-favicon-512.png' },
     })
     // The 2-hour-old notification is outside the 30-minute window: no flood on first load.
     expect(readNotified(1)).toEqual(['event:E2:BEFORE_15'])
@@ -394,5 +469,71 @@ describe('desktop notifications', () => {
     act(() => FakeNotification.instances[0].onclick?.())
     expect(focus).toHaveBeenCalled()
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/exams/listening-test-1'))
+  })
+})
+
+describe('reading the feed on time', () => {
+  const FEED = '/api/v1/me/notifications'
+  /** A server clock far from the browser clock: the delay must come from the two server instants. */
+  const SERVER_NOW = '2030-01-01T10:00:00Z'
+  const ahead = (ms: number) => new Date(Date.parse(SERVER_NOW) + ms).toISOString()
+  const reply = (next: string | null) => ({ body: { data: { unread_count: 0, server_now: SERVER_NOW, next_trigger_at: next, items: [] } } })
+  const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+
+  /** The dashboard has several users of the hook (the desktop alerts and the bell). */
+  async function start(first: string | null) {
+    vi.useFakeTimers({ shouldAdvanceTime: false })
+    let next = first
+    const server = dashboard({ [`GET ${FEED}`]: () => reply(next) })
+    const utils = renderApp('/dashboard')
+    for (let i = 0; i < 50 && !utils.queryClient.getQueryData(queryKeys.notifications); i++) await advance(10)
+    expect(utils.queryClient.getQueryData(queryKeys.notifications)).toBeDefined()
+    return { ...utils, reads: () => server.count('GET', FEED), setNext: (value: string | null) => (next = value) }
+  }
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('reads once, one second after next_trigger_at, then waits for the new instant', async () => {
+    const feedRead = await start(ahead(20_000))
+    const before = feedRead.reads()
+    await advance(20_000)
+    expect(feedRead.reads()).toBe(before)
+    feedRead.setNext(null)
+    await advance(1_500)
+    expect(feedRead.reads()).toBe(before + 1)
+    await advance(20_000)
+    expect(feedRead.reads()).toBe(before + 1)
+  })
+
+  it.each([
+    ['null', null],
+    ['already past', ahead(-5_000)],
+    ['equal to server_now', SERVER_NOW],
+  ])('only polls when next_trigger_at is %s', async (_name, next) => {
+    const feedRead = await start(next)
+    const before = feedRead.reads()
+    await advance(55_000)
+    expect(feedRead.reads()).toBe(before)
+    await advance(10_000)
+    expect(feedRead.reads()).toBe(before + 1)
+  })
+
+  it('drops the timer on unmount', async () => {
+    const feedRead = await start(ahead(20_000))
+    const before = feedRead.reads()
+    feedRead.unmount()
+    await advance(30_000)
+    expect(feedRead.reads()).toBe(before)
+  })
+
+  it('reads again as soon as the tab becomes visible', async () => {
+    const feedRead = await start(null)
+    const before = feedRead.reads()
+    act(() => {
+      window.dispatchEvent(new Event('visibilitychange'))
+    })
+    await advance(10)
+    expect(feedRead.reads()).toBe(before + 1)
   })
 })

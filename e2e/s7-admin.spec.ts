@@ -51,7 +51,7 @@ test.beforeAll(async () => {
     questions: [{ payload: { prompt: 'Which?', options: [{ label: 'A', text: 'One' }, { label: 'B', text: 'Two' }] }, answers: [{ value: 'A' }], marks: 1 }],
   });
   expect(group.status, group.text).toBe(201);
-  const set = await adm.post('/api/v1/admin/exam-sets', { title: uniq('QA set '), kind: 'PRACTICE', skill: 'READING', module: 'ACADEMIC' });
+  const set = await adm.post('/api/v1/admin/exam-sets', { title: uniq('QA set '), kind: 'SKILL_TEST', skill: 'READING', module: 'ACADEMIC' });
   expect(set.status, set.text).toBe(201);
   setId = set.body.data.id;
   versionNumber = (set.body.data.versions ?? [])[0]?.version;
@@ -61,7 +61,7 @@ test.beforeAll(async () => {
     versionNumber = v.body.data.version;
   }
   const patch = await adm.patch(`/api/v1/admin/exam-sets/${setId}/versions/${versionNumber}`, {
-    allowed_modes: ['PRACTICE'],
+    allowed_modes: ['SKILL_TEST'],
     sections: [
       { skill: 'READING', title: 'Reading', parts: [{ label: 'Part 1', passage_id: passage.body.data.id, items: [{ question_group_id: group.body.data.id }] }] },
     ],

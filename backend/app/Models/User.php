@@ -28,7 +28,7 @@ class User extends Authenticatable implements MustVerifyEmail
     // role/status are NOT mass assignable (privilege escalation guard).
     // Onboarding profile columns are not mass assignable either; they are written via forceFill()
     // from validated input.
-    protected $fillable = ['name', 'email', 'password', 'phone', 'locale'];
+    protected $fillable = ['name', 'nickname', 'email', 'password', 'phone', 'locale'];
 
     protected $hidden = ['password', 'remember_token'];
 

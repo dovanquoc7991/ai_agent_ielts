@@ -40,7 +40,8 @@ class AttemptHardeningTest extends AttemptTestCase
     public function test_a_lapsed_user_can_still_resume_play_audio_and_finish_a_running_attempt(): void
     {
         // ADR-018: starting is the only plan check; an unfinished attempt always continues.
-        $this->makeExam(ExamMode::PRACTICE, slug: 'practice-lapse');
+        // The version allows replay so the same audio can be fetched across the lapse (every mode defaults to play-once).
+        $this->makeExam(ExamMode::SKILL_TEST, ['SKILL_TEST' => ['audio' => ['replay' => true]]], slug: 'skill-lapse');
         $user = User::factory()->create();
         $this->grant($user, ['practice'], tier: PlanTier::PLUS);
         $id = $this->begin($user);
@@ -75,7 +76,8 @@ class AttemptHardeningTest extends AttemptTestCase
 
     public function test_the_sweep_abandons_idle_attempts_without_a_deadline_and_never_grades_them(): void
     {
-        $practice = $this->makeExam(ExamMode::PRACTICE, slug: 'practice-idle');
+        // Only an attempt without a hard deadline can go idle: the version turns the timer off (no mode is untimed by default).
+        $skill = $this->makeExam(ExamMode::SKILL_TEST, ['SKILL_TEST' => ['timer' => ['scope' => 'none', 'enforced' => false]]], slug: 'untimed-idle');
         $user = User::factory()->create();
         $this->grant($user, ['practice']);
         $idle = $this->begin($user);
@@ -96,7 +98,7 @@ class AttemptHardeningTest extends AttemptTestCase
         $this->putAnswers($user, $idle, [$this->answer(1, 'x', 2)])->assertStatus(409)->assertJsonPath('reason', 'attempt_closed');
         $this->submitAttempt($user, $idle)->assertStatus(409)->assertJsonPath('reason', 'attempt_closed');
         $this->actingAs($user)->getJson('/api/v1/attempts?status=ABANDONED')->assertOk()->assertJsonPath('data.0.id', $idle)->assertJsonPath('data.0.score', null);
-        $this->actingAs($user)->getJson("/api/v1/exams/{$practice->slug}")->assertOk()->assertJsonPath('data.active_attempt_id', null);
+        $this->actingAs($user)->getJson("/api/v1/exams/{$skill->slug}")->assertOk()->assertJsonPath('data.active_attempt_id', null);
 
         // Idempotent.
         Artisan::call('attempts:expire');
@@ -105,7 +107,7 @@ class AttemptHardeningTest extends AttemptTestCase
 
     public function test_activity_resets_the_idle_clock_and_deadline_attempts_are_not_abandoned(): void
     {
-        $this->makeExam(ExamMode::PRACTICE, slug: 'practice-active');
+        $this->makeExam(ExamMode::SKILL_TEST, ['SKILL_TEST' => ['timer' => ['scope' => 'none', 'enforced' => false]]], slug: 'untimed-active');
         $user = User::factory()->create();
         $this->grant($user, ['practice']);
         $id = $this->begin($user);
@@ -208,7 +210,7 @@ class AttemptHardeningTest extends AttemptTestCase
     {
         config(['exam.attempt.start_limit' => 2]);
         $this->makeExam(ExamMode::PART_TEST, slug: 'part-cap');
-        $this->makeExam(ExamMode::PRACTICE, slug: 'practice-cap');
+        $this->makeExam(ExamMode::SKILL_TEST, slug: 'skill-cap');
         $user = $this->student();
         $other = $this->student();
 
@@ -228,7 +230,7 @@ class AttemptHardeningTest extends AttemptTestCase
     public function test_resuming_or_replaying_is_not_a_new_start_and_is_not_capped(): void
     {
         config(['exam.attempt.start_limit' => 1]);
-        $this->makeExam(ExamMode::PRACTICE, slug: 'practice-cap-2');
+        $this->makeExam(ExamMode::SKILL_TEST, slug: 'skill-cap-2');
         $user = User::factory()->create();
         $this->grant($user, ['practice']);
         $id = $this->begin($user, 'resume-cap-1');

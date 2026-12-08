@@ -1,8 +1,8 @@
 import { useState } from 'react'
+import { greetingName } from '../../api'
 import { useAuth } from '../auth/authContext'
 import { Badge } from '../../components/ui/Badge'
 import { useT } from '../../i18n/i18nContext'
-import { firstName } from '../../layouts/UserMenu'
 import { SoonButton } from './DashboardCard'
 import heroStudent from '../../assets/dashboard/hero-student-640.webp'
 
@@ -28,7 +28,7 @@ function HeroShapes() {
 export function GreetingHero() {
   const { t, formatDate } = useT()
   const { user } = useAuth()
-  const name = user ? firstName(user.name) : ''
+  const name = user ? greetingName(user) : ''
   const [today] = useState(() => new Date())
 
   return (

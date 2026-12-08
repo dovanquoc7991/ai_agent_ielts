@@ -77,7 +77,7 @@ class ExamAdminService
             $before = $this->snapSet($row);
             $kind = $data['kind'] ?? $row->kind->value;
             // A full mock has no skill, so turning a set into one without sending `skill` is unambiguous: it is cleared.
-            // The other direction (FULL_MOCK to PART_TEST/PRACTICE) must name the skill: 422 from assertKindSkill.
+            // The other direction (FULL_MOCK to PART_TEST/SKILL_TEST) must name the skill: 422 from assertKindSkill.
             $skill = array_key_exists('skill', $data) ? $data['skill'] : ($kind === ExamMode::FULL_MOCK->value ? null : $row->skill?->value);
             $this->assertKindSkill($kind, $skill);
 
@@ -135,6 +135,10 @@ class ExamAdminService
             }
             $to ??= $row->current_version_id !== null ? PublicationStatus::PUBLISHED : PublicationStatus::DRAFT;
             $before = $row->status->value;
+            // Restoring to PUBLISHED makes a scheduled set visible again (same rule as ExamPublishService).
+            if ($to === PublicationStatus::PUBLISHED && $row->scheduled_start_at !== null) {
+                $row->forceFill(['schedule_changed_at' => now()]);
+            }
             $row->forceFill(['status' => $to->value])->save();
             AuditLogger::recordFor("exam_set.$verb", $row, $actor, ['status' => $to->value], ['status' => $before], $request);
 
@@ -461,7 +465,7 @@ class ExamAdminService
             throw ValidationException::withMessages(['skill' => ['A full mock covers every skill: leave skill empty.']]);
         }
         if ($kind !== ExamMode::FULL_MOCK->value && $skill === null) {
-            throw ValidationException::withMessages(['skill' => ['skill is required for PART_TEST and PRACTICE sets: choose the skill this set is limited to.']]);
+            throw ValidationException::withMessages(['skill' => ['skill is required for SKILL_TEST and PART_TEST sets: choose the skill this set is limited to.']]);
         }
     }
 

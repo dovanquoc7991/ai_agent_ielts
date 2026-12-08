@@ -207,6 +207,7 @@ class SocialSignInService
                 'email_verified_at' => now(),
                 // The onboarding answers were given by whoever registered the email: the owner starts over (ADR-014).
                 ...array_fill_keys([...ProfileFieldRules::FIELDS, ...UpdateProfileRequest::STUDY_GOALS], null),
+                'nickname' => null,
                 'avatar_image_path' => null,
                 'onboarding_completed_at' => null,
             ])->save();

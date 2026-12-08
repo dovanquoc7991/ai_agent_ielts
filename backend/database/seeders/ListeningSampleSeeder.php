@@ -14,7 +14,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 
 /**
- * Local-only sample: one published Listening Practice exam (3 parts, 28 questions, original content that exercises
+ * Local-only sample: one published Listening Skill Test exam (3 parts, 28 questions, original content that exercises
  * every Listening layout of the player), so the player can be checked end to end (every learner is on at least the FREE
  * plan, ADR-018). The audio is a SILENT placeholder MP3 (no encoder or
  * recording is available); replace it in the admin UI. The map is drawn with GD.
@@ -22,6 +22,7 @@ use Illuminate\Http\UploadedFile;
  */
 class ListeningSampleSeeder extends Seeder
 {
+    // The slug predates the SKILL_TEST rename and is kept: the seeder is idempotent by slug.
     public const SLUG = 'sample-listening-practice';
 
     private const SOURCE = 'Authored by the project team (sample content)';
@@ -156,7 +157,7 @@ class ListeningSampleSeeder extends Seeder
             'items' => array_map(fn ($g) => ['question_group_id' => $g->public_id], $groups),
         ];
         $body = [
-            'allowed_modes' => ['PRACTICE'],
+            'allowed_modes' => ['SKILL_TEST'],
             'sections' => [[
                 'skill' => 'LISTENING', 'title' => 'Listening',
                 'parts' => [$part('Part 1', $p1, [$notes, $table]), $part('Part 2', $p2, [$match, $plan]), $part('Part 3', $p3, [$choice, $multi, $summary])],
@@ -165,7 +166,7 @@ class ListeningSampleSeeder extends Seeder
 
         if ($set === null) {
             $set = $exams->createSet([
-                'title' => 'Sample Listening Practice', 'slug' => self::SLUG, 'kind' => 'PRACTICE', 'skill' => 'LISTENING', 'module' => 'ACADEMIC',
+                'title' => 'Sample Listening Skill Test', 'slug' => self::SLUG, 'kind' => 'SKILL_TEST', 'skill' => 'LISTENING', 'module' => 'ACADEMIC',
             ], $admin);
             $version = $set->versions()->orderBy('version')->firstOrFail();
         } else {

@@ -245,6 +245,7 @@ class SocialSignInTest extends AuthTestCase
         }
         SocialAccount::create(['user_id' => $user->id, 'provider' => 'facebook', 'provider_user_id' => 'fb-hijacker']);
         DB::table('password_reset_tokens')->insert(['email' => $user->email, 'token' => Hash::make('t'), 'created_at' => now()]);
+        $user->forceFill(['nickname' => 'Hijacker'])->save();
     }
 
     private function assertClaimed(User $user): void
@@ -262,7 +263,7 @@ class SocialSignInTest extends AuthTestCase
         $this->assertSame(0, DB::table('password_reset_tokens')->where('email', $fresh->email)->count());
         // The previous registrant's onboarding answers are wiped: the owner re-does the survey (ADR-014).
         $this->assertFalse($fresh->isOnboarded());
-        foreach (['date_of_birth', 'gender', 'avatar_emoji', 'avatar_id', 'avatar_image_path', 'target_band', 'exam_date', 'study_purpose', 'current_level'] as $field) {
+        foreach (['nickname', 'date_of_birth', 'gender', 'avatar_emoji', 'avatar_id', 'avatar_image_path', 'target_band', 'exam_date', 'study_purpose', 'current_level'] as $field) {
             $this->assertNull($fresh->getAttributes()[$field], $field);
         }
         $audit = AuditLog::where('action', 'auth.social_claimed_unverified')->where('subject_id', $user->id)->firstOrFail();

@@ -23,6 +23,8 @@ export interface ModalProps {
   backLabel?: string
   /** The title heading (tabIndex -1), for content that moves focus to it on a step change. */
   titleRef?: RefObject<HTMLHeadingElement | null>
+  /** Extra header buttons, shown before the close button (e.g. an edit icon). */
+  actions?: ReactNode
   footer?: ReactNode
   initialFocusRef?: RefObject<HTMLElement | null>
   role?: 'dialog' | 'alertdialog'
@@ -60,6 +62,7 @@ export function Modal({
   onBack,
   backLabel,
   titleRef: titleRefProp,
+  actions,
   footer,
   initialFocusRef,
   role = 'dialog',
@@ -157,6 +160,7 @@ export function Modal({
           <h2 id={titleId} ref={titleRef} tabIndex={-1} className="modal__title">
             {title}
           </h2>
+          {actions}
           {showClose && (
             <Button
               variant="ghost"

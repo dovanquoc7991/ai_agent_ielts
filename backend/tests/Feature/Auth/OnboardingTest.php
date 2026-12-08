@@ -93,6 +93,54 @@ class OnboardingTest extends AuthTestCase
             AuditLog::where('action', 'user.onboarded')->orderBy('id')->pluck('after')->all());
     }
 
+    public function test_nickname_answer_is_stored_and_the_full_name_is_kept(): void
+    {
+        $user = $this->newCustomer(['name' => 'Nguyen Thi Lan']);
+        $body = $this->payload(['nickname' => ' <b>Lan</b> ']);
+        unset($body['name']);
+
+        $this->actingAs($user)->postJson('/api/v1/me/onboarding', $body)->assertOk()
+            ->assertJsonPath('data.nickname', 'Lan')
+            ->assertJsonPath('data.name', 'Nguyen Thi Lan')
+            ->assertJsonPath('data.onboarding_completed', true);
+        $this->assertSame('Lan', $user->fresh()->nickname);
+        $this->assertSame('Nguyen Thi Lan', $user->fresh()->name);
+
+        // A null name next to a nickname is ignored: the full name is never cleared.
+        $this->postJson('/api/v1/me/onboarding', [...$body, 'nickname' => 'Lanny', 'name' => null])->assertOk()
+            ->assertJsonPath('data.nickname', 'Lanny')->assertJsonPath('data.name', 'Nguyen Thi Lan');
+    }
+
+    public function test_legacy_name_only_payload_keeps_the_old_behaviour(): void
+    {
+        $user = $this->newCustomer(['name' => 'Nguyen Thi Lan']);
+
+        $this->actingAs($user)->postJson('/api/v1/me/onboarding', $this->payload(['name' => 'Lan']))->assertOk()
+            ->assertJsonPath('data.name', 'Lan')
+            ->assertJsonPath('data.nickname', null);
+        $this->assertTrue($user->fresh()->isOnboarded());
+    }
+
+    public function test_nickname_or_name_is_required_and_nickname_is_validated(): void
+    {
+        $this->actingAs($this->newCustomer());
+        $body = $this->payload();
+        unset($body['name']);
+
+        foreach ([[], ['nickname' => null], ['nickname' => ''], ['nickname' => '<b></b>']] as $extra) {
+            $this->postJson('/api/v1/me/onboarding', [...$body, ...$extra])->assertStatus(422)
+                ->assertJsonPath('errors.nickname.0', 'The nickname field is required when name is not present.')
+                ->assertJsonValidationErrors('name');
+        }
+        $this->postJson('/api/v1/me/onboarding', [...$body, 'nickname' => str_repeat('a', 61)])->assertStatus(422)
+            ->assertJsonPath('errors.nickname.0', 'The nickname field must not be greater than 60 characters.');
+        $this->postJson('/api/v1/me/onboarding', [...$body, 'nickname' => ['Lan']])->assertStatus(422)
+            ->assertJsonValidationErrors('nickname');
+        // A legacy name keeps its own rules even when a nickname is sent.
+        $this->postJson('/api/v1/me/onboarding', [...$body, 'nickname' => 'Lan', 'name' => 'A'])->assertStatus(422)
+            ->assertJsonValidationErrors('name');
+    }
+
     public function test_gender_and_exam_date_are_optional(): void
     {
         $body = $this->payload();

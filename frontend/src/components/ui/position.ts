@@ -44,3 +44,21 @@ export function computePosition(
 
   return { top, left, placement: `${finalSide}-${align}` as Placement }
 }
+
+/**
+ * Places a panel beside its trigger (viewport coordinates, for position: fixed): to the left, top edges aligned, or to
+ * the right when the left has no room; then shifted vertically (and if needed horizontally) to stay inside the viewport.
+ */
+export function computeSidePosition(
+  trigger: Box,
+  panel: { width: number; height: number },
+  viewport: { width: number; height: number },
+  offset = 8,
+  padding = 8,
+): { top: number; left: number } {
+  const leftSide = trigger.left - offset - panel.width
+  let left = leftSide >= padding ? leftSide : trigger.left + trigger.width + offset
+  left = Math.max(padding, Math.min(left, Math.max(padding, viewport.width - panel.width - padding)))
+  const top = Math.max(padding, Math.min(trigger.top, Math.max(padding, viewport.height - panel.height - padding)))
+  return { top, left }
+}

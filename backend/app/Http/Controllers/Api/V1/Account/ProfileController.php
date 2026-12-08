@@ -43,7 +43,7 @@ class ProfileController extends Controller
     public function update(UpdateProfileRequest $request, AvatarImageService $images): UserResource
     {
         $user = $request->user();
-        $data = $request->safe()->only(['name', 'phone', 'locale']);
+        $data = $request->safe()->only(['name', 'nickname', 'phone', 'locale']);
         $emailChanged = $request->emailChanged();
 
         if ($emailChanged) {

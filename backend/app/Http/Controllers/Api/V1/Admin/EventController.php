@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Enums\EventStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\AdminActionRequest;
 use App\Http\Requests\Api\V1\Admin\EventRequest;
@@ -62,7 +63,8 @@ class EventController extends Controller
     public function store(EventRequest $request): JsonResponse
     {
         $event = DB::transaction(function () use ($request) {
-            $event = Event::create($request->payload() + ['status' => 'ACTIVE', 'created_by' => $request->user()->id]);
+            $event = new Event($request->payload() + ['status' => 'ACTIVE', 'created_by' => $request->user()->id]);
+            $event->forceFill(['schedule_changed_at' => now()])->save();
             AuditLogger::recordFor('event.created', $event, $request->user(), $this->snap($event->refresh()), request: $request);
 
             return $event;
@@ -76,7 +78,12 @@ class EventController extends Controller
         $event = $this->find($publicId);
         DB::transaction(function () use ($event, $request) {
             $before = $this->snap($event);
-            $event->fill($request->payload())->save();
+            $event->fill($request->payload());
+            // A re-activated event counts as new, so "before" notices that passed while it was cancelled stay out.
+            if ($event->isDirty(['starts_at', 'ends_at']) || ($event->isDirty('status') && $event->status === EventStatus::ACTIVE)) {
+                $event->forceFill(['schedule_changed_at' => now()]);
+            }
+            $event->save();
             AuditLogger::recordFor('event.updated', $event, $request->user(), $this->snap($event->refresh()), $before, $request);
         });
 

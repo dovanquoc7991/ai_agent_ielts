@@ -8,7 +8,7 @@ export interface SetValues {
   module: ExamModule
 }
 
-export const emptySetValues = (): SetValues => ({ title: '', slug: '', kind: 'PRACTICE', skill: 'LISTENING', module: 'BOTH' })
+export const emptySetValues = (): SetValues => ({ title: '', slug: '', kind: 'SKILL_TEST', skill: 'LISTENING', module: 'BOTH' })
 
 export const fromSet = (s: AdminExamSet): SetValues => ({ title: s.title, slug: s.slug, kind: s.kind, skill: s.skill ?? '', module: s.module })
 

@@ -95,12 +95,12 @@ describe('Sprint 7 admin API client', () => {
 
   it('addresses versions by number: update, validate, publish, archive, create, preview', async () => {
     const fn = mockFetch((url) => ({ body: { data: url.pathname.endsWith('/validate') ? { valid: true, issues: {} } : { version: 2 } } }))
-    await updateAdminExamVersion(ID, 2, { allowed_modes: ['PRACTICE'] })
+    await updateAdminExamVersion(ID, 2, { allowed_modes: ['SKILL_TEST'] })
     await validateAdminExamVersion(ID, 2)
     await publishAdminExamVersion(ID, 2)
     await archiveAdminExamVersion(ID, 2)
     await createAdminExamVersion(ID)
-    await previewAdminExamVersion(ID, 2, { mode: 'PRACTICE', include_keys: true })
+    await previewAdminExamVersion(ID, 2, { mode: 'SKILL_TEST', include_keys: true })
     const calls = fn.mock.calls.map(([input, init]) => [(init as RequestInit | undefined)?.method ?? 'GET', new URL(String(input)).pathname + new URL(String(input)).search])
     expect(calls.map((c) => c.join(' '))).toEqual(
       expect.arrayContaining([
@@ -109,7 +109,7 @@ describe('Sprint 7 admin API client', () => {
         `POST /api/v1/admin/exam-sets/${ID}/versions/2/publish`,
         `POST /api/v1/admin/exam-sets/${ID}/versions/2/archive`,
         `POST /api/v1/admin/exam-sets/${ID}/versions`,
-        `GET /api/v1/admin/exam-sets/${ID}/versions/2/preview?mode=PRACTICE&include_keys=1`,
+        `GET /api/v1/admin/exam-sets/${ID}/versions/2/preview?mode=SKILL_TEST&include_keys=1`,
       ]),
     )
   })

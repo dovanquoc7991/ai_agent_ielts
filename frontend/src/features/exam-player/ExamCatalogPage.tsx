@@ -22,7 +22,7 @@ import '../../pages/pages.css'
 import '../account/account.css'
 
 const PER_PAGE = 12
-const KINDS: StudentExamKind[] = ['PRACTICE', 'PART_TEST']
+const KINDS: StudentExamKind[] = ['SKILL_TEST', 'PART_TEST']
 const SKILL_TABS = 'exam-skill'
 /** One tab per served skill, plus full mocks (Listening and Reading together, no single skill). */
 const SKILLS = ['LISTENING', 'READING', 'FULL_MOCK'] as const

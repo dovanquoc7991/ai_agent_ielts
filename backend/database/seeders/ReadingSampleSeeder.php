@@ -15,7 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Local-only sample: one published Reading Practice exam (Academic, 3 passages, 43 questions, original content) that
+ * Local-only sample: one published Reading Skill Test exam (Academic, 3 passages, 43 questions, original content) that
  * exercises every Reading question type: true/false/not given, yes/no/not given, single and choose-TWO multiple choice,
  * matching headings, information, features and sentence endings, sentence, summary (with and without a word bank),
  * note/table/flow-chart and short-answer completion, and a labelled diagram (drawn with GD). Passage 3 is 900+ words
@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ReadingSampleSeeder extends Seeder
 {
+    // The slug predates the SKILL_TEST rename and is kept: the seeder is idempotent by slug.
     public const SLUG = 'sample-reading-practice';
 
     private const SOURCE = 'Authored by the project team (sample content)';
@@ -234,7 +235,7 @@ class ReadingSampleSeeder extends Seeder
         ];
         if ($set === null) {
             $set = $exams->createSet([
-                'title' => 'Sample Reading Practice', 'slug' => self::SLUG, 'kind' => 'PRACTICE', 'skill' => 'READING', 'module' => 'ACADEMIC',
+                'title' => 'Sample Reading Skill Test', 'slug' => self::SLUG, 'kind' => 'SKILL_TEST', 'skill' => 'READING', 'module' => 'ACADEMIC',
             ], $admin);
             $version = $set->versions()->orderBy('version')->firstOrFail();
         } else {
@@ -245,7 +246,7 @@ class ReadingSampleSeeder extends Seeder
             $version = $exams->createDraftVersion($set, $admin);
         }
         $exams->updateVersion($set, $version, [
-            'allowed_modes' => ['PRACTICE'],
+            'allowed_modes' => ['SKILL_TEST'],
             'sections' => [[
                 'skill' => 'READING', 'title' => 'Reading',
                 'parts' => [

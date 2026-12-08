@@ -1,4 +1,4 @@
-import type { AppNotification, NotificationTrigger, ScheduleKind } from '../../api'
+import type { AppNotification } from '../../api'
 import type { MessageKey } from '../../i18n/types'
 import { safeLink } from '../../router/safeLink'
 
@@ -9,9 +9,9 @@ export const SCHEDULE_PATH = '/dashboard/schedule'
  * only its start message ("{title} is today").
  */
 export function notificationCopy(n: Pick<AppNotification, 'kind' | 'trigger' | 'all_day'>): { heading: MessageKey; body: MessageKey } {
-  const kind: ScheduleKind = n.kind
-  const trigger: NotificationTrigger = n.trigger
-  if (n.all_day && trigger === 'START') return { heading: `notifications.text.${kind}.START.title`, body: `notifications.text.${kind}.allDay` }
+  const { kind, trigger } = n
+  // Study sessions are never all-day, so they have no all-day message.
+  if (n.all_day && trigger === 'START' && kind !== 'study') return { heading: `notifications.text.${kind}.START.title`, body: `notifications.text.${kind}.allDay` }
   return { heading: `notifications.text.${kind}.${trigger}.title`, body: `notifications.text.${kind}.${trigger}.body` }
 }
 

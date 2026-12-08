@@ -8,7 +8,7 @@ describe('toPreviewAttempt (admin preview to student attempt shape)', () => {
 
   it('is an IN_PROGRESS attempt with no answers, no deadline and the resolved mode configuration', () => {
     const attempt = toPreviewAttempt(makePreview(), now)
-    expect(attempt).toMatchObject({ status: 'IN_PROGRESS', mode: 'PRACTICE', deadline_at: null, answers: [], last_position: null, server_now: now.toISOString() })
+    expect(attempt).toMatchObject({ status: 'IN_PROGRESS', mode: 'SKILL_TEST', deadline_at: null, answers: [], last_position: null, server_now: now.toISOString() })
     expect(attempt.config.audio).toEqual({ replay: true, pausable: true })
     expect(attempt.exam).toMatchObject({ id: 'S1', title: 'Listening set', version: 1 })
     // PHP sends an empty configuration as [].

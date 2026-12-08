@@ -184,7 +184,7 @@ const ref = (id: string, skill: VersionGroupRef['skill'], questions: number): Ve
 })
 
 const draftOf = (over: Partial<VersionDraft> = {}): VersionDraft => ({
-  allowedModes: ['PRACTICE'],
+  allowedModes: ['SKILL_TEST'],
   modeConfig: {},
   notes: '',
   sections: [
@@ -217,9 +217,9 @@ describe('composer draft', () => {
   })
 
   it('builds the PATCH body from references only (ids, no copies) and only for allowed modes', () => {
-    const d = draftOf({ allowedModes: ['PRACTICE'], modeConfig: { PRACTICE: { 'timer.scope': 'none' }, FULL_MOCK: { 'timer.scope': 'attempt' } } })
+    const d = draftOf({ allowedModes: ['SKILL_TEST'], modeConfig: { SKILL_TEST: { 'timer.scope': 'none' }, FULL_MOCK: { 'timer.scope': 'attempt' } } })
     const body = toVersionBody(d)
-    expect(body.config).toEqual({ PRACTICE: { timer: { scope: 'none' } } })
+    expect(body.config).toEqual({ SKILL_TEST: { timer: { scope: 'none' } } })
     expect(body.sections?.[0].parts[0].items).toEqual([{ question_group_id: 'G1' }, { question_group_id: 'G2' }])
     expect(body.sections?.[0].parts[0].passage_id).toBeNull()
   })
@@ -246,7 +246,7 @@ describe('composer draft', () => {
     expect(elementIdForPath('allowed_modes')).toBe('ex-modes')
     expect(elementIdForPath('version')).toBe('ex-version-top')
     expect(pathCrumbs('sections.1.parts.0.items.2')).toEqual({ section: 2, part: 1, item: 3 })
-    expect(pathCrumbs('config.PRACTICE')).toEqual({})
+    expect(pathCrumbs('config.SKILL_TEST')).toEqual({})
   })
 
   it('loads a server version (PHP may send empty config as an array)', () => {
@@ -254,7 +254,7 @@ describe('composer draft', () => {
       version: 1,
       status: 'DRAFT',
       immutable: false,
-      allowed_modes: ['PRACTICE'],
+      allowed_modes: ['SKILL_TEST'],
       config: [],
       notes: null,
       published_at: null,
@@ -263,7 +263,7 @@ describe('composer draft', () => {
       created_at: '',
       updated_at: '',
     }
-    expect(fromVersion(v)).toMatchObject({ allowedModes: ['PRACTICE'], notes: '', sections: [] })
+    expect(fromVersion(v)).toMatchObject({ allowedModes: ['SKILL_TEST'], notes: '', sections: [] })
   })
 })
 

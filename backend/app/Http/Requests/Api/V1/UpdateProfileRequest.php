@@ -21,6 +21,11 @@ class UpdateProfileRequest extends FormRequest
         if (is_string($this->input('name'))) {
             $data['name'] = trim(strip_tags($this->input('name')));
         }
+        if (is_string($this->input('nickname'))) {
+            // Same cleaning as `name`; an empty nickname clears it.
+            $nickname = trim(strip_tags($this->input('nickname')));
+            $data['nickname'] = $nickname === '' ? null : $nickname;
+        }
         if (is_string($this->input('email'))) {
             $data['email'] = mb_strtolower(trim($this->input('email')));
         }
@@ -42,6 +47,7 @@ class UpdateProfileRequest extends FormRequest
 
         return [
             'name' => ['sometimes', 'required', 'string', 'min:2', 'max:120'],
+            'nickname' => ['sometimes', 'nullable', 'string', 'max:60'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:32', 'regex:/^[0-9+()\-\s.]{6,32}$/'],
             'locale' => ['sometimes', 'nullable', 'string', 'max:8', 'regex:/^[a-z]{2}(-[A-Z]{2})?$/'],
             'email' => ['sometimes', 'required', 'string', 'email:rfc', 'max:254', Rule::unique('users', 'email')->ignore($this->user()->id)],

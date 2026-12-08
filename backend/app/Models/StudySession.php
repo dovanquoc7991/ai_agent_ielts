@@ -18,6 +18,7 @@ class StudySession extends Model
         return [
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'schedule_changed_at' => 'datetime',
         ];
     }
 

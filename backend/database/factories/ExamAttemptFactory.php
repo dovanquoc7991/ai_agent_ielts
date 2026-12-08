@@ -21,7 +21,7 @@ class ExamAttemptFactory extends Factory
         return [
             'user_id' => User::factory(),
             'exam_version_id' => ExamVersion::factory(),
-            'mode' => ExamMode::PRACTICE,
+            'mode' => ExamMode::SKILL_TEST,
             'status' => AttemptStatus::IN_PROGRESS,
             'result_status' => ResultStatus::PENDING,
             'config_snapshot' => ['autosave' => ['grace_seconds' => 10]],

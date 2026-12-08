@@ -4,7 +4,9 @@ namespace Tests\Feature\Schedule;
 
 use App\Models\StudySession;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 
 class StudySessionTest extends ScheduleTestCase
 {
@@ -132,6 +134,100 @@ class StudySessionTest extends ScheduleTestCase
         $this->assertDatabaseHas('study_sessions', ['id' => $s->id, 'title' => $s->title]);
     }
 
+    private function assertConflict(TestResponse $res, string $kind, string $title, string $start, string $end): void
+    {
+        $res->assertStatus(422)->assertJsonPath('reason', 'schedule_conflict')->assertJsonPath('code', 'validation_failed');
+        $this->assertSame(['kind' => $kind, 'title' => $title, 'starts_at' => $start, 'ends_at' => $end], $res->json('conflict'));
+    }
+
+    public function test_overlapping_an_own_session_is_refused_and_touching_times_are_allowed(): void
+    {
+        $u = $this->oldUser();
+        $this->actingAs($u);
+        $this->mine($u, ['title' => 'Vocab', 'starts_at' => '2026-12-11 09:00:00', 'ends_at' => '2026-12-11 10:00:00']);
+
+        // partial from the left, partial from the right, inside, around, identical
+        foreach ([['08:30', '09:01'], ['09:59', '11:00'], ['09:15', '09:45'], ['08:00', '11:00'], ['09:00', '10:00']] as [$from, $to]) {
+            $res = $this->postJson(self::URL, $this->body(['starts_at' => "2026-12-11T$from:00Z", 'ends_at' => "2026-12-11T$to:00Z"]));
+            $this->assertConflict($res, 'study', 'Vocab', '2026-12-11T09:00:00+00:00', '2026-12-11T10:00:00+00:00');
+        }
+        $this->assertSame(1, $u->studySessions()->count());
+
+        $this->postJson(self::URL, $this->body(['starts_at' => '2026-12-11T08:00:00Z', 'ends_at' => '2026-12-11T09:00:00Z']))->assertStatus(201);
+        $this->postJson(self::URL, $this->body(['starts_at' => '2026-12-11T10:00:00Z', 'ends_at' => '2026-12-11T11:00:00Z']))->assertStatus(201);
+    }
+
+    public function test_overlapping_an_enrolled_course_session_is_refused_and_the_earliest_conflict_is_reported(): void
+    {
+        $u = $this->oldUser();
+        $this->actingAs($u);
+        $this->courseWithSession($u, '2026-12-11 09:00:00', '2026-12-11 10:00:00', ['title' => 'Speaking']);
+
+        $this->assertConflict($this->postJson(self::URL, $this->body()), 'course', 'Speaking · Lesson 1', '2026-12-11T09:00:00+00:00', '2026-12-11T10:00:00+00:00');
+        $this->assertSame(0, $u->studySessions()->count());
+        $this->postJson(self::URL, $this->body(['starts_at' => '2026-12-11T10:00:00Z', 'ends_at' => '2026-12-11T11:00:00Z']))->assertStatus(201);
+
+        $this->mine($u, ['title' => 'Early', 'starts_at' => '2026-12-11 08:00:00', 'ends_at' => '2026-12-11 08:30:00']);
+        $this->assertConflict($this->postJson(self::URL, $this->body(['starts_at' => '2026-12-11T08:00:00Z'])), 'study', 'Early', '2026-12-11T08:00:00+00:00', '2026-12-11T08:30:00+00:00');
+    }
+
+    public function test_other_users_unenrolled_unpublished_courses_exams_and_events_never_block(): void
+    {
+        $u = $this->oldUser();
+        $other = $this->oldUser();
+        $this->mine($other, ['starts_at' => '2026-12-11 09:00:00', 'ends_at' => '2026-12-11 10:00:00']);
+        $this->courseWithSession($other, '2026-12-11 09:00:00', '2026-12-11 10:00:00'); // $u is not enrolled
+        $this->courseWithSession($u, '2026-12-11 09:00:00', '2026-12-11 10:00:00', ['status' => 'DRAFT']);
+        $this->courseWithSession($u, '2026-12-11 09:00:00', '2026-12-11 10:00:00', ['status' => 'ARCHIVED']);
+        $this->courseWithSession($u, '2026-12-11 09:00:00', '2026-12-11 10:00:00')->course->delete();
+        $this->publishedExam('2026-12-11 09:00:00', '2026-12-11 10:00:00');
+        $this->event('2026-12-11 09:00:00', '2026-12-11 10:00:00');
+
+        $this->actingAs($u)->postJson(self::URL, $this->body())->assertStatus(201);
+    }
+
+    public function test_update_checks_overlap_only_when_a_time_changes(): void
+    {
+        $u = $this->oldUser();
+        $this->actingAs($u);
+        $a = $this->mine($u, ['title' => 'A', 'starts_at' => '2026-12-11 09:00:00', 'ends_at' => '2026-12-11 10:00:00']);
+        $b = $this->mine($u, ['title' => 'B', 'starts_at' => '2026-12-11 09:30:00', 'ends_at' => '2026-12-11 10:30:00']); // already overlapping
+        $c = $this->mine($u, ['title' => 'C', 'starts_at' => '2026-12-11 12:00:00', 'ends_at' => '2026-12-11 13:00:00']);
+
+        // Text edits, also when the unchanged times are sent again (in another offset).
+        $this->patchJson(self::URL.'/'.$b->public_id, ['title' => 'B2', 'notes' => 'n'])->assertOk();
+        $this->patchJson(self::URL.'/'.$b->public_id, ['title' => 'B3', 'starts_at' => '2026-12-11T16:30:00+07:00', 'ends_at' => '2026-12-11T17:30:00+07:00'])->assertOk();
+
+        // Moving into a conflict is refused and changes nothing.
+        $res = $this->patchJson(self::URL.'/'.$c->public_id, ['title' => 'moved', 'starts_at' => '2026-12-11T10:15:00Z']);
+        $this->assertConflict($res, 'study', 'B3', '2026-12-11T09:30:00+00:00', '2026-12-11T10:30:00+00:00');
+        $this->assertSame(['C', '2026-12-11 12:00:00'], [$c->fresh()->title, $c->fresh()->starts_at->toDateTimeString()]);
+
+        // A session never conflicts with itself; an old overlapping one can be moved to a free slot.
+        $this->patchJson(self::URL.'/'.$c->public_id, ['starts_at' => '2026-12-11T12:30:00Z'])->assertOk();
+        $this->patchJson(self::URL.'/'.$b->public_id, ['starts_at' => '2026-12-11T10:00:00Z', 'ends_at' => '2026-12-11T11:00:00Z'])->assertOk();
+        $this->patchJson(self::URL.'/'.$a->public_id, ['ends_at' => '2026-12-11T10:01:00Z'])->assertStatus(422)->assertJsonPath('reason', 'schedule_conflict');
+    }
+
+    public function test_writes_lock_the_owner_row_before_checking_for_overlaps(): void
+    {
+        $u = $this->oldUser();
+        $s = $this->mine($u, ['starts_at' => '2026-12-11 09:00:00', 'ends_at' => '2026-12-11 10:00:00']);
+        $this->actingAs($u);
+        foreach ([['POST', self::URL, $this->body(['starts_at' => '2026-12-11T11:00:00Z', 'ends_at' => '2026-12-11T12:00:00Z'])],
+            ['PATCH', self::URL.'/'.$s->public_id, ['starts_at' => '2026-12-11T08:00:00Z']]] as [$method, $url, $body]) {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->json($method, $url, $body)->assertSuccessful();
+            $sql = array_column(DB::getQueryLog(), 'query');
+            DB::disableQueryLog();
+            $lock = array_key_first(array_filter($sql, fn (string $q) => str_contains($q, 'from `users`') && str_contains($q, 'for update')));
+            $overlap = array_key_last(array_filter($sql, fn (string $q) => str_contains($q, 'from `course_sessions`')));
+            $this->assertNotNull($lock, $method);
+            $this->assertGreaterThan($lock, $overlap, $method);
+        }
+    }
+
     public function test_limit_of_1000_per_user(): void
     {
         $u = $this->oldUser();
@@ -162,14 +258,13 @@ class StudySessionTest extends ScheduleTestCase
         $this->postJson(self::URL, [])->assertStatus(429);
     }
 
-    public function test_not_in_schedule_or_notifications_and_cascades_on_user_delete(): void
+    public function test_not_in_schedule_and_cascades_on_user_delete(): void
     {
         $u = $this->oldUser();
         $s = $this->mine($u, ['starts_at' => '2026-12-10 12:15:00', 'ends_at' => '2026-12-10 13:00:00']);
         $this->actingAs($u);
         $this->getJson('/api/v1/me/schedule?from='.urlencode('2026-12-01T00:00:00Z').'&to='.urlencode('2026-12-31T00:00:00Z'))
             ->assertOk()->assertJsonCount(0, 'data');
-        $this->getJson('/api/v1/me/notifications')->assertOk()->assertJsonCount(0, 'data.items')->assertJsonPath('data.unread_count', 0);
 
         $u->forceDelete(); // users are soft-deleted; the foreign key cascades on a hard delete
         $this->assertDatabaseMissing('study_sessions', ['id' => $s->id]);

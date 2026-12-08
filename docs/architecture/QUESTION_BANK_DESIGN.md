@@ -89,7 +89,7 @@ Index(question_id, position). Several rows per question = alternative accepted a
 `question_id` FK unique cascadeOnDelete; `body` JSON `{en, vi}` (text with optional evidence reference such as paragraph label or audio timestamp).
 
 ### exam_sets
-`public_id` unique; `slug` unique; `title`; `kind` (FULL_MOCK, PART_TEST, PRACTICE) (catalog grouping and default allowed modes, not behavior); `skill` null (null for Full Mock); `module`; `status` (DRAFT, PUBLISHED, ARCHIVED); `current_version_id` FK exam_versions null; `created_by`; soft deletes (archive).
+`public_id` unique; `slug` unique; `title`; `kind` (FULL_MOCK, PART_TEST, PRACTICE; PRACTICE renamed SKILL_TEST on 2026-12-08) (catalog grouping and default allowed modes, not behavior); `skill` null (null for Full Mock); `module`; `status` (DRAFT, PUBLISHED, ARCHIVED); `current_version_id` FK exam_versions null; `created_by`; soft deletes (archive).
 Indexes: unique(slug), index(status, kind, skill, module).
 
 ### exam_versions
@@ -103,7 +103,7 @@ Unique(exam_set_id, version). Once PUBLISHED no UPDATE is allowed except status 
 Publish validation: each item's group `passage_id` equals the part's passage (or null); group/passage frozen; media READY.
 
 ### exam_attempts
-`public_id` ULID unique; `user_id` FK; `exam_version_id` FK; `mode` (PRACTICE, PART_TEST, FULL_MOCK); `status`, `result_status` (engine doc section 5); `is_preview` bool; `config_snapshot` JSON; `start_key` string(100); `active_client_id` string(36) null; `entitlement_id` FK user_entitlements null; `entitlement_usage_id` FK entitlement_usages null; `started_at`, `deadline_at` null, `submitted_at` null, `last_activity_at`; `last_position` JSON null.
+`public_id` ULID unique; `user_id` FK; `exam_version_id` FK; `mode` (PRACTICE, PART_TEST, FULL_MOCK; PRACTICE renamed SKILL_TEST on 2026-12-08); `status`, `result_status` (engine doc section 5); `is_preview` bool; `config_snapshot` JSON; `start_key` string(100); `active_client_id` string(36) null; `entitlement_id` FK user_entitlements null; `entitlement_usage_id` FK entitlement_usages null; `started_at`, `deadline_at` null, `submitted_at` null, `last_activity_at`; `last_position` JSON null.
 Unique(user_id, start_key) (idempotent creation). Indexes: (user_id, status, started_at), (status, deadline_at) (expiry sweep), (exam_version_id).
 
 ### attempt_sections
@@ -151,7 +151,7 @@ Copy-on-write revisions (PROPOSED, see ADR-015 for the alternative):
 - Editing frozen content: admin calls revise; the service clones the aggregate as revision N+1 in DRAFT. Published exam versions keep pointing at revision N. A new draft exam version may swap in revision N+1 (the admin UI lists "newer revision available").
 - A DRAFT unfrozen row is edited in place.
 - Historical reproducibility: an attempt references `exam_version_id`; the version references frozen item rows; the attempt also stores `config_snapshot`. Result review re-reads the frozen rows (question text, accepted answers as they were). Band conversion table id and rubric version are stored on `scoring_records`.
-- Practice built from dynamic bank selectors is NOT in the first design: all attempts run on a published version (see Alternatives). Curated practice sets are ordinary `PRACTICE` exam sets.
+- Practice built from dynamic bank selectors is NOT in the first design: all attempts run on a published version (see Alternatives). Curated practice sets are ordinary `PRACTICE` exam sets. Note 2026-12-08 (product decision): the mode value PRACTICE was renamed SKILL_TEST, and a Skill Test is a real timed test of one whole skill; the kinds are FULL_MOCK, SKILL_TEST and PART_TEST (see `docs/api/API_CONTRACT.md` and `docs/database/SCHEMA.md` section 20). Curated sets are SKILL_TEST or PART_TEST sets.
 - Archive: an exam version or set is archived (hidden from the catalog), never deleted while attempts exist (restrict FKs). Bank rows are archived, not deleted, once frozen.
 - Deletion of never-frozen drafts is allowed (cascade children).
 

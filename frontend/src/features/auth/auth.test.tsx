@@ -56,7 +56,7 @@ describe('AuthProvider states', () => {
     expect(within(menu).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
     expect(within(menu).queryByRole('menuitem', { name: 'Admin' })).toBeNull()
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'Profile' }))
-    expect(await screen.findByRole('dialog', { name: 'Profile' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Your profile' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/about')
   })
 
@@ -72,7 +72,7 @@ describe('AuthProvider states', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Ann, account menu' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Profile' }))
 
-    expect(await screen.findByRole('dialog', { name: 'Profile' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Your profile' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/contact')
   })
 })

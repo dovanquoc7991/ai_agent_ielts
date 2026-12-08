@@ -98,6 +98,11 @@
   padding: 0;
   list-style: none;
 }
+/* "Show N more" under the short list (inside the scroll area, so the panel never outgrows its height). */
+.notif-panel__more {
+  display: flex;
+  margin: var(--space-2) auto 0;
+}
 .notif-panel__empty {
   margin: 0;
   padding: var(--space-2) 0;

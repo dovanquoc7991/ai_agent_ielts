@@ -38,10 +38,10 @@ describe('quota levels', () => {
     expect(quotaLevel({ limit: 5, used: 4, open: 0, remaining: 1 })).toBe('near')
     expect(quotaLevel({ limit: 5, used: 3, open: 0, remaining: 2 })).toBe('ok')
     expect(quotaLevel({ limit: null, used: 900, open: 3, remaining: null })).toBe('ok')
-    const warnings = quotaWarnings(makePlan('PLUS', { PRACTICE: { used: 40 }, PART_TEST: { used: 70 } }))
+    const warnings = quotaWarnings(makePlan('PLUS', { SKILL_TEST: { used: 40 }, PART_TEST: { used: 70 } }))
     expect(warnings).toEqual([
       { kind: 'PART_TEST', level: 'exhausted' },
-      { kind: 'PRACTICE', level: 'near' },
+      { kind: 'SKILL_TEST', level: 'near' },
     ])
   })
 })

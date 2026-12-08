@@ -72,7 +72,7 @@ class AccountAndAuthorizationTest extends AuthTestCase
             'plan' => [
                 'tier' => 'FREE', 'resets_at' => '2026-12-31T17:00:00+00:00', 'timezone' => 'Asia/Ho_Chi_Minh',
                 'quotas' => [
-                    'PRACTICE' => ['limit' => 3, 'used' => 0, 'open' => 0, 'remaining' => 3],
+                    'SKILL_TEST' => ['limit' => 3, 'used' => 0, 'open' => 0, 'remaining' => 3],
                     'PART_TEST' => ['limit' => 5, 'used' => 0, 'open' => 0, 'remaining' => 5],
                     'FULL_MOCK' => ['limit' => 1, 'used' => 0, 'open' => 0, 'remaining' => 1],
                 ],

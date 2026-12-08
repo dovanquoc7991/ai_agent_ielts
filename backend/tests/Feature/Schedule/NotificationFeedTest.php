@@ -42,7 +42,7 @@ class NotificationFeedTest extends ScheduleTestCase
 
     public function test_empty_feed_shape(): void
     {
-        $this->assertSame(['unread_count' => 0, 'server_now' => '2026-12-10T12:00:00+00:00', 'items' => []], $this->feed($this->oldUser()));
+        $this->assertSame(['unread_count' => 0, 'server_now' => '2026-12-10T12:00:00+00:00', 'next_trigger_at' => null, 'items' => []], $this->feed($this->oldUser()));
     }
 
     public function test_four_triggers_fire_exactly_at_their_boundaries(): void
@@ -264,7 +264,7 @@ class NotificationFeedTest extends ScheduleTestCase
     {
         $user = $this->oldUser();
         $exam = $this->publishedExam('2026-12-10 12:10:00', '2026-12-10 13:00:00');
-        $exam->forceFill(['updated_at' => $this->now])->saveQuietly();
+        $exam->forceFill(['schedule_changed_at' => $this->now])->saveQuietly(); // scheduled just now
         $this->assertSame([], $this->fired($this->feed($user), 'exam:'.$exam->public_id));
 
         // Enrolled 5 minutes before the session: BEFORE_30 / BEFORE_15 never fire for this user, START does.

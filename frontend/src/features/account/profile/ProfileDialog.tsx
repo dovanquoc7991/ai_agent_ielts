@@ -1,35 +1,39 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useBlocker, useLocation } from 'react-router'
-import { ConfirmDialog, Modal } from '../../../components/ui/Modal'
+import { Modal } from '../../../components/ui/Modal'
 import { useT } from '../../../i18n/i18nContext'
-import { ProfileSections, type ProfileDirtyState, type ProfileSection } from './ProfileSections'
-
-const SECTION_NAMES: Record<ProfileSection, string> = {
-  info: 'personal information',
-  learning: 'learning profile',
-  password: 'password',
-}
+import { EditProfileButton } from './ProfileHeader'
+import { ProfileDiscardDialog, ProfileSections } from './ProfileSections'
+import { useProfileState } from './useProfileState'
 
 export function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useT()
   const { pathname } = useLocation()
   const previousPath = useRef(pathname)
-  const [dirty, setDirty] = useState<ProfileDirtyState>({ info: false, learning: false, password: false })
-  const [confirmDiscard, setConfirmDiscard] = useState(false)
-  const dirtySection = (Object.keys(dirty) as ProfileSection[]).find((section) => dirty[section])
-  const anyDirty = dirtySection !== undefined
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const state = useProfileState()
+  const { editing, setEditing, anyDirty, dirtySection, confirm, setConfirm } = state
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       open && anyDirty && currentLocation.pathname !== nextLocation.pathname,
   )
 
-  const onDirtyChange = useCallback((next: ProfileDirtyState) => {
-    setDirty((current) =>
-      current.info === next.info && current.learning === next.learning && current.password === next.password
-        ? current
-        : next,
-    )
-  }, [])
+  // Each opening starts clean, on the overview (nothing from a previous opening carries over).
+  const [wasOpen, setWasOpen] = useState(open)
+  if (wasOpen !== open) {
+    setWasOpen(open)
+    setEditing(null)
+    setConfirm(null)
+    state.resetDirty()
+  }
+
+  // Back from the Edit view: focus the title (the Back button is gone).
+  const previousEditing = useRef(editing)
+  useEffect(() => {
+    if (previousEditing.current !== null && editing === null) titleRef.current?.focus()
+    previousEditing.current = editing
+  }, [editing])
+
   useEffect(() => {
     const pathChanged = previousPath.current !== pathname
     previousPath.current = pathname
@@ -41,34 +45,53 @@ export function ProfileDialog({ open, onClose }: { open: boolean; onClose: () =>
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [anyDirty, open])
+
   const requestClose = () => {
-    if (anyDirty) setConfirmDiscard(true)
+    if (anyDirty) setConfirm('close')
     else onClose()
   }
   const discardChanges = () => {
-    setConfirmDiscard(false)
-    setDirty({ info: false, learning: false, password: false })
-    if (blocker.state === 'blocked') blocker.proceed()
-    else onClose()
+    const action = confirm
+    setConfirm(null)
+    if (blocker.state === 'blocked') {
+      state.resetDirty()
+      blocker.proceed()
+    } else if (action === 'back') {
+      setEditing(null)
+    } else {
+      state.resetDirty()
+      onClose()
+    }
   }
   const keepEditing = () => {
-    setConfirmDiscard(false)
+    setConfirm(null)
     if (blocker.state === 'blocked') blocker.reset()
   }
-  const showDiscardDialog = confirmDiscard || blocker.state === 'blocked'
 
   return (
     <>
-      <Modal open={open} onClose={requestClose} title={t('nav.profile')} size="lg" className="profile-dialog">
-        <ProfileSections onDirtyChange={onDirtyChange} />
+      <Modal
+        open={open}
+        onClose={requestClose}
+        title={editing ? t('profile.editTitle') : t('profile.title')}
+        titleRef={titleRef}
+        onBack={editing ? state.requestBack : undefined}
+        actions={editing ? undefined : <EditProfileButton onClick={() => setEditing('name')} />}
+        size="lg"
+        className="profile-dialog"
+      >
+        <ProfileSections
+          headingLevel={3}
+          editing={editing}
+          onEdit={setEditing}
+          onBack={state.requestBack}
+          onSaved={() => setEditing(null)}
+          onDirtyChange={state.onDirtyChange}
+        />
       </Modal>
-      <ConfirmDialog
-        open={showDiscardDialog}
-        title="Discard unsaved changes?"
-        description={`Your changes to ${SECTION_NAMES[dirtySection ?? 'info']} haven't been saved.`}
-        confirmLabel="Discard changes"
-        cancelLabel="Keep editing"
-        destructive
+      <ProfileDiscardDialog
+        open={confirm !== null || blocker.state === 'blocked'}
+        section={confirm === 'back' ? 'info' : (dirtySection ?? 'info')}
         onConfirm={discardChanges}
         onCancel={keepEditing}
       />

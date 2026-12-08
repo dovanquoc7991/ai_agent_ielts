@@ -5,7 +5,7 @@ import { makeUser, mockServer, setXsrfCookie } from '../../test/authHelpers'
 import { polyfillDialog, resetViewport, setViewport } from '../../test/helpers'
 import { renderApp } from '../../test/renderApp'
 import { resetThrottlesForTests } from '../auth/throttle'
-import { makeReadingAttempt, makeReadingContent, NOW, DEADLINE, PRACTICE_CONFIG, saveOk } from './examFixtures'
+import { makeReadingAttempt, makeReadingContent, NOW, DEADLINE, UNTIMED_CONFIG, saveOk } from './examFixtures'
 
 // The Reading release switch is mocked on (ReadingDisabled.test.tsx covers the off state).
 vi.mock('./logic/release', () => ({ READING_ENABLED: true }))
@@ -219,7 +219,7 @@ describe('Reading player: answers, navigation, save', () => {
 
   it('shows no audio wording in the help dialog and no audio line in the header', async () => {
     const user = userEvent.setup()
-    boot(makeReadingAttempt({ mode: 'PRACTICE', config: PRACTICE_CONFIG, deadline_at: null }))
+    boot(makeReadingAttempt({ mode: 'SKILL_TEST', config: UNTIMED_CONFIG, deadline_at: null }))
     await ready()
     expect(screen.queryByText(/Audio/i)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Options' }))

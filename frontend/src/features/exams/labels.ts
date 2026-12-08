@@ -27,9 +27,9 @@ export const MODULE_KEY: Record<ExamModule, MessageKey> = {
 }
 
 export const MODE_KEY: Record<ExamMode, MessageKey> = {
-  PRACTICE: 'bank.enums.mode.PRACTICE',
-  PART_TEST: 'bank.enums.mode.PART_TEST',
   FULL_MOCK: 'bank.enums.mode.FULL_MOCK',
+  SKILL_TEST: 'bank.enums.mode.SKILL_TEST',
+  PART_TEST: 'bank.enums.mode.PART_TEST',
 }
 
 export const CONTENT_STATUS_KEY: Record<ContentStatus, MessageKey> = {

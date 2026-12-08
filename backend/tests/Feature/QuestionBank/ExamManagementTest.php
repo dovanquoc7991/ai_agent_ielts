@@ -45,7 +45,7 @@ class ExamManagementTest extends QuestionBankTestCase
 
         $this->postJson(self::SETS, ['title' => 'Cambridge-style Reading 1', 'kind' => 'PART_TEST', 'skill' => 'READING', 'module' => 'ACADEMIC'])
             ->assertCreated()->assertJsonPath('data.slug', 'cambridge-style-reading-1-2');
-        $this->postJson(self::SETS, ['title' => 'Another one', 'slug' => 'cambridge-style-reading-1', 'kind' => 'PRACTICE', 'skill' => 'READING', 'module' => 'BOTH'])
+        $this->postJson(self::SETS, ['title' => 'Another one', 'slug' => 'cambridge-style-reading-1', 'kind' => 'SKILL_TEST', 'skill' => 'READING', 'module' => 'BOTH'])
             ->assertStatus(422)->assertJsonValidationErrors('slug');
     }
 
@@ -65,7 +65,7 @@ class ExamManagementTest extends QuestionBankTestCase
         $b = $this->readyGroup(['title' => 'B']);
 
         $res = $this->putVersion($set, [
-            'allowed_modes' => ['PRACTICE', 'PART_TEST'], 'notes' => 'first cut',
+            'allowed_modes' => ['SKILL_TEST', 'PART_TEST'], 'notes' => 'first cut',
             'sections' => $this->readingSections($passage, [$a, $b]),
         ])->assertOk();
         $res->assertJsonPath('data.sections.0.parts.0.items.1.group.id', $b->public_id)->assertJsonPath('data.sections.0.parts.0.passage.id', $passage->public_id)
@@ -88,10 +88,10 @@ class ExamManagementTest extends QuestionBankTestCase
 
         $this->putVersion($set, ['sections' => $this->readingSections($this->listeningPassage(), [$a])])->assertStatus(422)->assertJsonValidationErrors('sections.0.parts.0.passage_id');
 
-        $this->putVersion($set, ['allowed_modes' => ['PRACTICE', 'PRACTICE']])->assertStatus(422);
+        $this->putVersion($set, ['allowed_modes' => ['SKILL_TEST', 'SKILL_TEST']])->assertStatus(422);
         $this->putVersion($set, ['allowed_modes' => []])->assertStatus(422);
-        $this->putVersion($set, ['config' => ['PRACTICE' => ['audio' => ['replay' => 'yes'], 'bogus' => ['x' => 1]], 'WEIRD' => []]])
-            ->assertStatus(422)->assertJsonValidationErrors(['config.PRACTICE.audio.replay', 'config.PRACTICE.bogus.x', 'config.WEIRD']);
+        $this->putVersion($set, ['config' => ['SKILL_TEST' => ['audio' => ['replay' => 'yes'], 'bogus' => ['x' => 1]], 'WEIRD' => []]])
+            ->assertStatus(422)->assertJsonValidationErrors(['config.SKILL_TEST.audio.replay', 'config.SKILL_TEST.bogus.x', 'config.WEIRD']);
         $this->assertSame(1, ExamItem::count()); // failed updates changed nothing
     }
 
@@ -192,8 +192,8 @@ class ExamManagementTest extends QuestionBankTestCase
 
         $first = $this->newSet(['title' => 'Part test']);
         $this->putVersion($first, ['sections' => $this->readingSections($passage, [$shared])])->assertOk();
-        $second = $this->newSet(['title' => 'Practice set', 'kind' => 'PRACTICE']);
-        $this->putVersion($second, ['allowed_modes' => ['PRACTICE'], 'sections' => $this->readingSections($passage, [$other, $shared])])->assertOk();
+        $second = $this->newSet(['title' => 'Skill test set', 'kind' => 'SKILL_TEST']);
+        $this->putVersion($second, ['allowed_modes' => ['SKILL_TEST'], 'sections' => $this->readingSections($passage, [$other, $shared])])->assertOk();
         $this->publish($first)->assertOk();
         $this->publish($second)->assertOk();
 
@@ -224,7 +224,7 @@ class ExamManagementTest extends QuestionBankTestCase
         $set = $this->newSet(['title' => 'Full mock 1', 'kind' => 'FULL_MOCK', 'skill' => null, 'module' => 'BOTH']);
 
         // ADR-018: a full mock contains exactly the served skills; Writing and Speaking sections block FULL_MOCK.
-        $this->putVersion($set, ['allowed_modes' => ['FULL_MOCK', 'PRACTICE', 'PART_TEST'], 'sections' => [...$lr,
+        $this->putVersion($set, ['allowed_modes' => ['FULL_MOCK', 'SKILL_TEST', 'PART_TEST'], 'sections' => [...$lr,
             ['skill' => 'WRITING', 'title' => 'Writing', 'parts' => [['label' => 'Task 2', 'items' => [['question_group_id' => $writing]]]]],
             ['skill' => 'SPEAKING', 'title' => 'Speaking', 'parts' => [['label' => 'Part 2', 'items' => [['question_group_id' => $speaking]]]]],
         ]])->assertOk();
@@ -239,7 +239,7 @@ class ExamManagementTest extends QuestionBankTestCase
         $this->assertSame([1, 4], [$res->json('data.sections.0.parts.0.items.0.number_start'), $res->json('data.sections.0.parts.0.items.0.number_end')]);
         $this->assertSame([1, 5], [$res->json('data.sections.1.parts.0.items.0.number_start'), $res->json('data.sections.1.parts.0.items.0.number_end')]);
 
-        foreach (['PRACTICE', 'PART_TEST', 'FULL_MOCK'] as $mode) {
+        foreach (['SKILL_TEST', 'PART_TEST', 'FULL_MOCK'] as $mode) {
             $p = $this->getJson(self::SETS."/{$set->public_id}/versions/1/preview?mode=$mode")->assertOk()->assertJsonPath('data.mode', $mode)->assertJsonPath('data.is_preview', true);
             $this->assertCount(2, $p->json('data.sections'));
         }
@@ -356,10 +356,10 @@ class ExamManagementTest extends QuestionBankTestCase
         $this->assertPublishBlocked($res, 'Mode FULL_MOCK is not allowed: this set is limited to READING');
         $this->assertStringContainsString('missing: LISTENING.', $this->issueText($res)); // served skills (ADR-018)
 
-        $this->putVersion($set, ['allowed_modes' => ['PRACTICE'], 'config' => ['PART_TEST' => ['audio' => ['replay' => true]]]])->assertOk();
+        $this->putVersion($set, ['allowed_modes' => ['SKILL_TEST'], 'config' => ['PART_TEST' => ['audio' => ['replay' => true]]]])->assertOk();
         $this->assertPublishBlocked($this->publish($set), 'Configuration exists for PART_TEST, which is not an allowed mode');
 
-        $this->putVersion($set, ['config' => ['PRACTICE' => ['timer' => ['scope' => 'part']]]])->assertOk();
+        $this->putVersion($set, ['config' => ['SKILL_TEST' => ['timer' => ['scope' => 'part']]]])->assertOk();
         $this->publish($set)->assertOk();
     }
 
@@ -475,7 +475,7 @@ class ExamManagementTest extends QuestionBankTestCase
     public function test_exam_set_list_filters(): void
     {
         $this->newSet(['title' => 'Alpha reading']);
-        $this->newSet(['title' => 'Beta listening', 'skill' => 'LISTENING', 'module' => 'GENERAL_TRAINING', 'kind' => 'PRACTICE']);
+        $this->newSet(['title' => 'Beta listening', 'skill' => 'LISTENING', 'module' => 'GENERAL_TRAINING', 'kind' => 'SKILL_TEST']);
         $this->newSet(['title' => 'Gamma full', 'kind' => 'FULL_MOCK', 'skill' => null, 'module' => 'BOTH']);
 
         $titles = fn (string $qs) => collect($this->getJson(self::SETS.$qs)->assertOk()->json('data'))->pluck('title')->sort()->values()->all();

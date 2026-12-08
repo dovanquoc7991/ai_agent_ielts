@@ -1,10 +1,10 @@
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeUser, mockServer, setXsrfCookie } from '../test/authHelpers'
-import { polyfillDialog, resetViewport, setViewport, type MockReply } from '../test/helpers'
+import { listOf, polyfillDialog, resetViewport, setViewport, type MockReply } from '../test/helpers'
 import { makePlan, planReply } from '../test/planHelpers'
-import { makeExamDetail } from '../features/exam-player/examFixtures'
+import { makeExam, makeExamDetail } from '../features/exam-player/examFixtures'
 import { mockApi, renderApp } from '../test/renderApp'
 
 afterEach(() => {
@@ -37,7 +37,7 @@ describe('Footer', () => {
     expect(email.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
     const brand = footer.querySelector('.ftr__brand')!
     const logo = within(brand as HTMLElement).getByRole('img', { name: 'Test Site' })
-    expect(logo).toHaveAttribute('src', '/brand/logo.svg')
+    expect(logo).toHaveAttribute('src', '/brand/ttr-logo-full.png')
     expect(logo.closest('a')).toHaveAttribute('href', '/')
     expect(within(footer).getByText('A tagline')).toBeInTheDocument()
     expect(within(footer).getByText('1 Test Street')).toBeInTheDocument()
@@ -204,7 +204,23 @@ describe('Brand logo (F1)', () => {
     mockApi({ '/api/v1/settings/public': { body: { data: { site_name: 'Path Only', logo_path: 'logos/abc.png' } } } })
     renderApp('/about')
     await waitFor(() => expect(brandImg()).toHaveAttribute('alt', 'Path Only'))
-    expect(brandImg()).toHaveAttribute('src', '/brand/logo.svg')
+    // The header band is dark in both themes: the bundled dark version.
+    expect(brandImg()).toHaveAttribute('src', '/brand/ttr-logo-full-dark.png')
+  })
+
+  it('the bundled logo follows the theme: the dark version in dark mode (footer) and always on the dark header', async () => {
+    window.localStorage.setItem('theme', 'dark')
+    try {
+      mockApi({ '/api/v1/settings/public': { body: { data: { site_name: 'Dark Site' } } } })
+      renderApp('/about')
+      await waitFor(() => expect(brandImg()).toHaveAttribute('alt', 'Dark Site'))
+      // The public header is a dark band in both themes, so it always carries the dark version.
+      expect(brandImg()).toHaveAttribute('src', '/brand/ttr-logo-full-dark.png')
+      const footerLogo = document.querySelector('footer img.brand__logo')
+      expect(footerLogo).toHaveAttribute('src', '/brand/ttr-logo-full-dark.png')
+    } finally {
+      window.localStorage.removeItem('theme')
+    }
   })
 })
 
@@ -359,7 +375,12 @@ const adminOverview = {
   },
 }
 
-function customerShell(over: Record<string, unknown> = {}, overview: MockReply = overviewWith(null), plan: MockReply = planReply(makePlan('FREE'))) {
+function customerShell(
+  over: Record<string, unknown> = {},
+  overview: MockReply = overviewWith(null),
+  plan: MockReply = planReply(makePlan('FREE')),
+  extra: Parameters<typeof mockServer>[0] = {},
+) {
   setXsrfCookie()
   polyfillDialog()
   return mockServer({
@@ -367,6 +388,7 @@ function customerShell(over: Record<string, unknown> = {}, overview: MockReply =
     [OVERVIEW]: overview,
     'GET /api/v1/me/plan': plan,
     'POST /api/v1/auth/logout': { status: 204 },
+    ...extra,
   })
 }
 
@@ -601,7 +623,7 @@ describe('Notifications bell in the right rail', () => {
 describe('Dashboard shell: user panel', () => {
   it('shows the avatar, name and the plan tier from /me/plan in the account card, with this month\'s usage', async () => {
     setViewport(1280)
-    customerShell({}, overviewWith(activePack), planReply(makePlan('PLUS', { PART_TEST: { used: 2 }, PRACTICE: { used: 1, open: 1 } })))
+    customerShell({}, overviewWith(activePack), planReply(makePlan('PLUS', { PART_TEST: { used: 2 }, SKILL_TEST: { used: 1, open: 1 } })))
     renderApp('/dashboard')
     await welcome()
     const panel = userPanel()
@@ -735,21 +757,86 @@ describe('Dashboard shell: user panel', () => {
     await welcome()
     const menu = await openAccountActions(user)
     await user.click(within(menu).getByRole('menuitem', { name: 'Profile' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Profile' })
-    expect(within(dialog).getByLabelText('Phone')).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: 'Your profile' })
     expect(router.state.location.pathname).toBe('/dashboard')
 
-    await user.type(within(dialog).getByLabelText('Phone'), '12345678')
+    // Phone pencil -> Edit view inside the dialog, phone focused.
+    await user.click(within(dialog).getByRole('button', { name: 'Edit phone number' }))
+    expect(await screen.findByRole('dialog', { name: 'Edit profile' })).toBe(dialog)
+    const phone = within(dialog).getByLabelText(/^Phone/)
+    await waitFor(() => expect(phone).toHaveFocus())
+    await user.type(phone, '12345678')
+
+    // Back with unsaved changes asks first; Keep editing stays in the Edit view.
+    await user.click(within(dialog).getByRole('button', { name: 'Back' }))
+    const back = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })
+    expect(within(back).getByText("Your changes to personal information haven't been saved.")).toBeInTheDocument()
+    await user.click(within(back).getByRole('button', { name: 'Keep editing' }))
+    expect(within(dialog).getByLabelText(/^Phone/)).toHaveValue('12345678')
+
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
     const confirm = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })
     await user.click(within(confirm).getByRole('button', { name: 'Keep editing' }))
-    expect(screen.getByRole('dialog', { name: 'Profile' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Edit profile' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/dashboard')
 
+    // Back again, discarding: the overview shows; Close then needs no confirmation.
+    await user.click(within(dialog).getByRole('button', { name: 'Back' }))
+    const discardBack = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })
+    await user.click(within(discardBack).getByRole('button', { name: 'Discard changes' }))
+    expect(await screen.findByRole('dialog', { name: 'Your profile' })).toBeInTheDocument()
+    expect(within(dialog).queryByLabelText(/^Phone/)).toBeNull()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Edit profile' }))
+    await user.type(within(dialog).getByLabelText(/Nickname/), 'Annie')
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
     const discard = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })
     await user.click(within(discard).getByRole('button', { name: 'Discard changes' }))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Profile' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /profile/ })).toBeNull())
+
+    // Reopened: the overview again.
+    await user.click(within(await openAccountActions(user)).getByRole('menuitem', { name: 'Profile' }))
+    expect(await screen.findByRole('dialog', { name: 'Your profile' })).toBeInTheDocument()
+  })
+
+  it('Profile dialog: discarding on close clears every unsaved form, so the next opening starts clean', async () => {
+    setViewport(1280)
+    setXsrfCookie()
+    polyfillDialog()
+    mockServer({
+      [SESSION]: { body: { data: makeUser() } },
+      [OVERVIEW]: overviewWith(null),
+      'GET /api/v1/me/sessions': { body: { data: [] } },
+    })
+    const user = userEvent.setup()
+    const { router } = renderApp('/dashboard')
+    await welcome()
+    const openProfile = async () => {
+      await user.click(within(await openAccountActions(user)).getByRole('menuitem', { name: 'Profile' }))
+      return screen.findByRole('dialog', { name: 'Your profile' })
+    }
+
+    // Both forms dirty: a half-typed password change and an edit.
+    let dialog = await openProfile()
+    await user.click(within(dialog).getByRole('button', { name: 'Change password' }))
+    await user.type(within(dialog).getByLabelText(/Current password/), 'Old-password-1')
+    await user.click(within(dialog).getByRole('button', { name: 'Edit profile' }))
+    await user.type(within(dialog).getByLabelText(/Nickname/), 'Annie')
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard changes' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /profile/ })).toBeNull())
+
+    // Reopened: closing needs no confirmation.
+    dialog = await openProfile()
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Your profile' })).toBeNull())
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+
+    // ...and View details navigates without being blocked.
+    dialog = await openProfile()
+    await user.click(within(dialog).getByRole('link', { name: 'View details' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/progress'))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
   it('Log out in the menu signs out and lands on the home page', async () => {
@@ -898,7 +985,7 @@ describe('Dashboard shell: drawer below 1024', () => {
     setXsrfCookie()
     const user = userEvent.setup()
     const { router } = renderApp('/dashboard/profile')
-    await screen.findByRole('heading', { level: 1, name: 'Profile' })
+    await screen.findByRole('heading', { level: 1, name: 'Your profile' })
     await user.click(menuButton())
     const drawer = await screen.findByRole('dialog', { name: 'Dashboard navigation' })
     await user.click(within(drawer).getByRole('link', { name: 'Home' }))
@@ -918,13 +1005,13 @@ describe('Dashboard shell: drawer below 1024', () => {
     setXsrfCookie()
     const user = userEvent.setup()
     const { router } = renderApp('/dashboard/profile')
-    await screen.findByRole('heading', { level: 1, name: 'Profile' })
+    await screen.findByRole('heading', { level: 1, name: 'Your profile' })
     await user.click(menuButton())
     const drawer = await screen.findByRole('dialog', { name: 'Dashboard navigation' })
     await user.click(within(drawer).getByRole('link', { name: 'Home' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'))
     await act(() => router.navigate(-1))
-    await screen.findByRole('heading', { level: 1, name: 'Profile' })
+    await screen.findByRole('heading', { level: 1, name: 'Your profile' })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(menuButton()).toHaveAttribute('aria-expanded', 'false')
     expect(body()).not.toHaveAttribute('inert')
@@ -1115,5 +1202,318 @@ describe('Dashboard shell: "More" overflow', () => {
     act(() => observerCallback?.())
     await waitFor(() => expect(visibleTabs()).toHaveLength(7))
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
+  })
+})
+
+describe('Dashboard shell: collapsible sidebar and rail', () => {
+  afterEach(() => window.localStorage.clear())
+  const shell = () => document.querySelector<HTMLElement>('.dash')!
+
+  it('collapses the sidebar to icon links (names and tooltips kept), remembers it and expands again', async () => {
+    setViewport(1440)
+    customerShell()
+    const user = userEvent.setup()
+    renderApp('/dashboard')
+    await welcome()
+    const collapse = within(sidebar()).getByRole('button', { name: 'Collapse sidebar' })
+    expect(collapse).toHaveAttribute('aria-expanded', 'true')
+    expect(collapse).toHaveAttribute('aria-controls', 'dash-sidebar')
+    await user.click(collapse)
+
+    const expand = within(sidebar()).getByRole('button', { name: 'Expand sidebar' })
+    expect(expand).toHaveAttribute('aria-expanded', 'false')
+    expect(shell()).toHaveClass('is-sidebar-collapsed')
+    expect(window.localStorage.getItem('dash.sidebarCollapsed')).toBe('1')
+    // The full logo gives way to the bundled square mark.
+    expect(sidebar().querySelector('img.brand__logo')).toHaveAttribute('src', '/brand/ttr-logo-mark.png')
+    // Icon-only links keep their accessible names, show the label as a tooltip and still mark the current page.
+    const home = within(sideNav()).getByRole('link', { name: 'Home' })
+    expect(home).toHaveAttribute('title', 'Home')
+    expect(home).toHaveAttribute('aria-current', 'page')
+    // The user panel is reduced to the avatar, which opens the account actions.
+    expect(userPanel().querySelector('.sidebar-upgrade')).toBeNull()
+    expect(userPanel().querySelector('.sidebar-user__name')).toBeNull()
+    const menu = await openAccountActions(user)
+    expect(within(menu).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    // The rail is independent.
+    expect(shell()).not.toHaveClass('is-rail-collapsed')
+
+    await user.click(expand)
+    expect(shell()).not.toHaveClass('is-sidebar-collapsed')
+    expect(within(sidebar()).getByRole('button', { name: 'Collapse sidebar' })).toHaveAttribute('aria-expanded', 'true')
+    expect(within(sideNav()).getByRole('link', { name: 'Home' })).not.toHaveAttribute('title')
+    expect(sidebar().querySelector('img.brand__logo')).toHaveAttribute('src', '/brand/ttr-logo-full.png')
+    expect(window.localStorage.getItem('dash.sidebarCollapsed')).toBeNull()
+  })
+
+  it('starts collapsed from localStorage on desktop; the drawer below 1024 always shows the full sidebar', async () => {
+    window.localStorage.setItem('dash.sidebarCollapsed', '1')
+    setViewport(1100)
+    customerShell()
+    renderApp('/dashboard')
+    await welcome()
+    expect(shell()).toHaveClass('is-sidebar-collapsed')
+    expect(within(sidebar()).getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument()
+    cleanup()
+
+    setViewport(375)
+    customerShell()
+    renderApp('/dashboard')
+    await welcome()
+    expect(shell()).not.toHaveClass('is-sidebar-collapsed')
+    expect(within(sidebar()).queryByRole('button', { name: /sidebar/ })).toBeNull()
+  })
+
+  it('collapses the rail to stacked icon controls without widgets or footer, and the bell still opens', async () => {
+    setViewport(1440)
+    customerShell()
+    const user = userEvent.setup()
+    renderApp('/dashboard')
+    await welcome()
+    const rail = screen.getByRole('complementary')
+    const collapse = within(rail).getByRole('button', { name: 'Collapse side panel' })
+    expect(collapse).toHaveAttribute('aria-expanded', 'true')
+    expect(collapse).toHaveAttribute('aria-controls', 'dash-rail')
+    expect(rail).toHaveAttribute('id', 'dash-rail')
+    await user.click(collapse)
+
+    expect(shell()).toHaveClass('is-rail-collapsed')
+    expect(shell()).not.toHaveClass('is-sidebar-collapsed')
+    expect(window.localStorage.getItem('dash.railCollapsed')).toBe('1')
+    expect(within(rail).getByRole('button', { name: 'Expand side panel' })).toHaveAttribute('aria-expanded', 'false')
+    expect(within(rail).queryByRole('contentinfo')).toBeNull()
+    expect(rail.querySelector('.dash__rail-body')).toBeNull()
+    expect(within(rail).getByRole('button', { name: /Language/ })).toBeInTheDocument()
+    expect(within(rail).getByRole('button', { name: /^Theme:/ })).toBeInTheDocument()
+    const bell = within(rail).getByRole('button', { name: 'Notifications' })
+    await user.click(bell)
+    expect(bell).toHaveAttribute('aria-expanded', 'true')
+
+    await user.keyboard('{Escape}')
+    await user.click(within(rail).getByRole('button', { name: 'Expand side panel' }))
+    expect(shell()).not.toHaveClass('is-rail-collapsed')
+    expect(within(rail).getByRole('contentinfo')).toBeInTheDocument()
+    expect(window.localStorage.getItem('dash.railCollapsed')).toBeNull()
+  })
+
+  it('uses Vietnamese names for the toggles', async () => {
+    window.localStorage.setItem('locale', 'vi')
+    setViewport(1440)
+    customerShell()
+    renderApp('/dashboard')
+    await screen.findByRole('button', { name: 'Thu gọn thanh bên' })
+    expect(screen.getByRole('button', { name: 'Thu gọn bảng bên' })).toBeInTheDocument()
+  })
+})
+
+describe('Dashboard shell: "Happening now" and the collapsed rail dock', () => {
+  afterEach(() => window.localStorage.clear())
+  const inHours = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString()
+  const scheduleItem = (id: string, kind: 'exam' | 'course' | 'event', title: string, startH: number, endH: number | null, allDay = false) => ({
+    id, kind, ref_id: id, title, description: null, starts_at: inHours(startH), ends_at: endH === null ? null : inHours(endH), all_day: allDay, link: null,
+  })
+  const session = (id: string, title: string, startH: number, endH: number) => ({ id, title, starts_at: inHours(startH), ends_at: inHours(endH), notes: null })
+  const schedule = (items: unknown[], sessions: unknown[] = []) => ({
+    'GET /api/v1/me/schedule': { body: { data: items } },
+    'GET /api/v1/me/study-sessions': { body: { data: sessions } },
+  })
+  // Seven days, today last: 30 of the default 60 daily minutes (50%), a 4-day streak.
+  const summaryReply = {
+    body: {
+      data: {
+        range: 'week', from: null, to: '2026-12-08', timezone: 'UTC', tests_taken: { count: 0, previous: null }, latest_band: null, skills: [], history: [],
+        study: { total_seconds: 1800, streak: { current: 4, longest: 6 }, by_day: Array.from({ length: 7 }, (_, i) => ({ date: `2026-12-0${i + 2}`, seconds: i === 6 ? 1800 : 0, attempts: 0 })) },
+      },
+    },
+  }
+  const rail = () => screen.getByRole('complementary')
+  const tileTitles = (region: HTMLElement) => within(region).getAllByRole('listitem').map((li) => li.querySelector('strong')!.textContent)
+
+  it('lists what is running now at the top of the rail: three most recent first, the rest behind "+N more"', async () => {
+    setViewport(1440)
+    const user = userEvent.setup()
+    customerShell({}, overviewWith(null), planReply(makePlan('FREE')), schedule(
+      [
+        scheduleItem('exam:1', 'exam', 'Reading test', -2, 1),
+        scheduleItem('session:1', 'course', 'Writing class', -0.5, 0.5),
+        scheduleItem('event:1', 'event', 'Open day', -1, 30, true),
+        scheduleItem('event:2', 'event', 'Later', 2, 3),
+      ],
+      [session('ss_1', 'My vocabulary', -0.25, 1), session('ss_2', 'My listening', -1, 30)],
+    ))
+    renderApp('/dashboard')
+    await welcome()
+    const card = await within(rail()).findByRole('region', { name: 'Happening now' }, { timeout: 5000 })
+    // First in the rail body.
+    expect(rail().querySelector('.dash__rail-body')!.firstElementChild).toBe(card)
+    expect(tileTitles(card)).toEqual(['My vocabulary', 'Writing class', 'My listening'])
+    const study = within(card).getByText('My vocabulary').closest('.schedule-rail-tile')!
+    expect(study.querySelector('.schedule-rail-tile__mark')).toHaveClass('schedule-rail-mark--study')
+    expect(study.querySelector('.schedule-rail-chip')).toHaveTextContent('Study')
+    expect(study.querySelector('.schedule-rail-tile__copy > span')!.textContent).toMatch(/^Until /)
+    // Running into a later day: the end shows its date.
+    const later = within(card).getByText('My listening').closest('.schedule-rail-tile')!
+    const endDay = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(Date.now() + 30 * 3_600_000))
+    expect(later.querySelector('.schedule-rail-tile__copy > span')!.textContent).toContain(endDay)
+
+    const more = within(card).getByRole('button', { name: '+1 more' })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    await user.click(more)
+    expect(tileTitles(card)).toEqual(['My vocabulary', 'Writing class', 'My listening', 'Reading test'])
+    expect(within(card).getByRole('button', { name: 'Show fewer' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('is hidden when nothing is running, and the admin shell has no such card', async () => {
+    setViewport(1440)
+    const server = customerShell({}, overviewWith(null), planReply(makePlan('FREE')), schedule([scheduleItem('event:2', 'event', 'Later', 2, 3)]))
+    renderApp('/dashboard')
+    await welcome()
+    await waitFor(() => expect(server.count('GET', '/api/v1/me/study-sessions')).toBeGreaterThan(0))
+    await waitFor(() => expect(server.count('GET', '/api/v1/me/schedule')).toBeGreaterThan(0))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(within(rail()).queryByRole('region', { name: 'Happening now' })).toBeNull()
+    cleanup()
+
+    const admin = adminShell()
+    renderApp('/admin')
+    await screen.findByRole('heading', { level: 1, name: 'Overview' }, { timeout: 5000 })
+    expect(within(rail()).queryByRole('region', { name: 'Happening now' })).toBeNull()
+    expect(admin.count('GET', '/api/v1/me/schedule')).toBe(0)
+  })
+
+  it('collapsed on My Schedule: one entry per card with its count, the card in a popover on hover or focus, Esc closes', async () => {
+    window.localStorage.setItem('dash.railCollapsed', '1')
+    setViewport(1440)
+    const user = userEvent.setup()
+    customerShell({}, overviewWith(null), planReply(makePlan('FREE')), schedule([
+      scheduleItem('session:1', 'course', 'Writing class', -0.5, 0.5),
+      scheduleItem('exam:1', 'exam', 'Reading test', 2, 3),
+      scheduleItem('event:1', 'event', 'Mock day', 26, 27),
+    ]))
+    renderApp('/dashboard/schedule')
+    const dock = await waitFor(() => {
+      const el = rail().querySelector<HTMLElement>('.dash__rail-dock')!
+      expect(within(el).getByRole('button', { name: 'Happening now (1)' })).toBeInTheDocument()
+      return el
+    }, { timeout: 5000 })
+    // Below the language, theme and bell controls; "Happening now" first.
+    expect(rail().querySelector('.dash__rail-top')!.compareDocumentPosition(dock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await waitFor(() =>
+      expect(within(dock).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Happening now (1)', 'Up next (2)', 'Courses this week (1)', 'Important days (1)',
+      ]),
+    )
+    expect(within(dock).queryByRole('region')).toBeNull()
+
+    const upNext = within(dock).getByRole('button', { name: 'Up next (2)' })
+    await user.hover(upNext)
+    expect(upNext).toHaveAttribute('aria-expanded', 'true')
+    const popover = await within(dock).findByRole('region', { name: 'Up next' })
+    expect(tileTitles(popover)).toEqual(['Reading test', 'Mock day'])
+    await user.unhover(upNext)
+    await waitFor(() => expect(within(dock).queryByRole('region', { name: 'Up next' })).toBeNull())
+
+    const courses = within(dock).getByRole('button', { name: 'Courses this week (1)' })
+    act(() => courses.focus())
+    expect(await within(dock).findByRole('region', { name: 'Courses this week' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(within(dock).queryByRole('region', { name: 'Courses this week' })).toBeNull()
+    expect(courses).toHaveFocus()
+    expect(courses).toHaveAttribute('aria-expanded', 'false')
+    // Tab moves on; the bell and the language switch still work in the slim rail.
+    const bell = within(rail()).getByRole('button', { name: 'Notifications' })
+    await user.click(bell)
+    expect(bell).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('keeps a dialog opened from a popover card, closes on Escape after hover, on a press outside and after a link', async () => {
+    window.localStorage.setItem('dash.railCollapsed', '1')
+    setViewport(1440)
+    const user = userEvent.setup()
+    const pages = {
+      ...schedule([]),
+      'GET /api/v1/progress/summary': summaryReply,
+      'GET /api/v1/attempts': { body: listOf([]) },
+      'GET /api/v1/exams': { body: listOf([makeExam({ id: 'E1', slug: 'new-a', title: 'New A', is_new: true })]) },
+    }
+    customerShell({}, overviewWith(null), planReply(makePlan('FREE')), pages)
+    renderApp('/dashboard/progress')
+    const goal = await screen.findByRole('button', { name: 'My goal' }, { timeout: 5000 })
+    act(() => goal.focus())
+    const card = await within(rail()).findByRole('region', { name: 'My goal' })
+    await user.click(within(card).getByRole('button', { name: 'Edit goals' }))
+    const dialog = await screen.findByRole('dialog', { name: 'What goal would you like to set today?' })
+    // Focus falling to the body (a click on plain dialog content), the pointer leaving, a press inside the dialog.
+    fireEvent.focusOut(within(dialog).getAllByRole('button')[0], { relatedTarget: null })
+    fireEvent.mouseLeave(goal.closest('.rail-dock__item')!)
+    fireEvent.pointerDown(dialog)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)))
+    expect(screen.getByRole('dialog', { name: 'What goal would you like to set today?' })).toBeInTheDocument()
+    expect(within(rail()).getByRole('region', { name: 'My goal' })).toBeInTheDocument()
+    cleanup()
+
+    customerShell({}, overviewWith(null), planReply(makePlan('FREE')), pages)
+    const { router } = renderApp('/dashboard/library')
+    const fresh = await screen.findByRole('button', { name: 'New in Library (1)' }, { timeout: 5000 })
+    // Opened by hover (focus elsewhere): Escape still closes it.
+    await user.hover(fresh)
+    expect(await within(rail()).findByRole('region', { name: 'New in Library' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(within(rail()).queryByRole('region', { name: 'New in Library' })).toBeNull()
+    // A press outside closes it.
+    await user.click(fresh)
+    expect(await within(rail()).findByRole('region', { name: 'New in Library' })).toBeInTheDocument()
+    fireEvent.pointerDown(document.body)
+    expect(within(rail()).queryByRole('region', { name: 'New in Library' })).toBeNull()
+    // Following a link from the card closes it, even though the next page keeps the Library rail.
+    await user.click(fresh)
+    await user.click(within(await within(rail()).findByRole('region', { name: 'New in Library' })).getByRole('link', { name: 'New A' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/exams/new-a'))
+    expect(within(rail()).queryByRole('region', { name: 'New in Library' })).toBeNull()
+  })
+
+  it('collapsed with nothing running: no "Happening now" entry', async () => {
+    window.localStorage.setItem('dash.railCollapsed', '1')
+    setViewport(1440)
+    customerShell({}, overviewWith(null), planReply(makePlan('FREE')), schedule([scheduleItem('exam:1', 'exam', 'Reading test', 2, 3)]))
+    renderApp('/dashboard/schedule')
+    const dock = await waitFor(() => {
+      const el = rail().querySelector<HTMLElement>('.dash__rail-dock')!
+      expect(within(el).getByRole('button', { name: 'Up next (1)' })).toBeInTheDocument()
+      return el
+    }, { timeout: 5000 })
+    expect(within(dock).queryByRole('button', { name: /Happening now/ })).toBeNull()
+  })
+
+  it('collapsed on Library and Progress: new tests count, a small ring of today\'s goal, the streak count', async () => {
+    window.localStorage.setItem('dash.railCollapsed', '1')
+    setViewport(1440)
+    const pages = {
+      ...schedule([]),
+      'GET /api/v1/progress/summary': summaryReply,
+      'GET /api/v1/attempts': { body: listOf([]) },
+      'GET /api/v1/exams': { body: listOf([makeExam({ id: 'E1', slug: 'a', title: 'New A', is_new: true }), makeExam({ id: 'E2', slug: 'b', title: 'New B', is_new: true })]) },
+    }
+    customerShell({}, overviewWith(null), planReply(makePlan('FREE')), pages)
+    renderApp('/dashboard/library')
+    const dock = await waitFor(() => {
+      const el = rail().querySelector<HTMLElement>('.dash__rail-dock')!
+      expect(within(el).getByRole('button', { name: 'Learning activity' })).toBeInTheDocument()
+      return el
+    }, { timeout: 5000 })
+    expect(within(dock).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['New in Library (2)', 'Learning activity'])
+    expect(within(dock).getByRole('progressbar', { name: 'Today study goal progress' })).toHaveAttribute('aria-valuenow', '50')
+    cleanup()
+
+    customerShell({}, overviewWith(null), planReply(makePlan('FREE')), pages)
+    renderApp('/dashboard/progress')
+    const progressDock = await waitFor(() => {
+      const el = rail().querySelector<HTMLElement>('.dash__rail-dock')!
+      expect(within(el).getByRole('button', { name: 'Study streak (4)' })).toBeInTheDocument()
+      return el
+    }, { timeout: 5000 })
+    expect(within(progressDock).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Study streak (4)', 'My goal'])
+    expect(within(progressDock).getByRole('progressbar', { name: 'Daily study goal progress' })).toHaveAttribute('aria-valuenow', '50')
   })
 })

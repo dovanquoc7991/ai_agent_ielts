@@ -33,7 +33,7 @@ class ReadingSampleSeederTest extends AttemptTestCase
         $list = $this->actingAs($user)->getJson('/api/v1/exams?skill=READING')->assertOk();
         $list->assertJsonPath('data.0.slug', 'sample-reading-practice')->assertJsonPath('data.0.question_count', 43)->assertJsonPath('data.0.access.allowed', true);
 
-        $start = $this->startAttempt($user, 'sample-reading-practice', ExamMode::PRACTICE)->assertCreated();
+        $start = $this->startAttempt($user, 'sample-reading-practice', ExamMode::SKILL_TEST)->assertCreated();
         $id = $start->json('data.id');
         $parts = $start->json('data.content.sections.0.parts');
         $this->assertCount(3, $parts);

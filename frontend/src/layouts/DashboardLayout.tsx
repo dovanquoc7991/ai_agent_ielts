@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Menu as MenuIcon, X } from 'lucide-react'
+import { Menu as MenuIcon, PanelLeft, X } from 'lucide-react'
 import { Outlet, useLocation } from 'react-router'
 import { useMediaQuery } from '../components/ui/useMediaQuery'
 import { VerifyEmailBanner } from '../features/auth/VerifyEmailBanner'
@@ -25,6 +25,32 @@ import './dashboard.css'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+/** localStorage keys of the desktop collapse toggles (device preferences, not tied to the account). */
+const SIDEBAR_COLLAPSED_KEY = 'dash.sidebarCollapsed'
+const RAIL_COLLAPSED_KEY = 'dash.railCollapsed'
+
+/** A boolean kept in localStorage ('1' / absent); defaults to false. Blocked storage just keeps it in memory. */
+function useStoredFlag(key: string): [boolean, () => void] {
+  const [value, setValue] = useState(() => {
+    try {
+      return window.localStorage.getItem(key) === '1'
+    } catch {
+      return false // storage unavailable (privacy mode): fall back to the default
+    }
+  })
+  const toggle = () => {
+    const next = !value
+    setValue(next)
+    try {
+      if (next) window.localStorage.setItem(key, '1')
+      else window.localStorage.removeItem(key)
+    } catch {
+      // storage unavailable: the state still applies for this page view
+    }
+  }
+  return [value, toggle]
+}
+
 export interface DashboardLayoutProps {
   variant?: DashboardVariant
   /** Route prefix used to build nav links. Defaults to /dashboard or /admin. */
@@ -42,6 +68,8 @@ function translateItem(t: Translate, { labelKey, children, ...item }: NavItemDef
  * - 1024-1279px: no rail; a compact bar at the top of the main column holds language and theme,
  *   and the mini footer sits at the bottom of the main column.
  * - < 1024px: the sidebar is an off-canvas drawer opened from the compact bar.
+ * On desktop the sidebar (>= 1024px) and the rail (>= 1280px) can each be collapsed to a slim icon bar; the choice is
+ * remembered in localStorage.
  */
 export function DashboardLayout({ variant = 'customer', basePath }: DashboardLayoutProps) {
   const base = basePath ?? (variant === 'admin' ? '/admin' : '/dashboard')
@@ -51,6 +79,11 @@ export function DashboardLayout({ variant = 'customer', basePath }: DashboardLay
   const drawerMode = !useMediaQuery('(min-width: 1024px)')
   // OS desktop notifications for new feed items (the bell list is the only in-page surface).
   useDesktopNotifications()
+  const [sidebarCollapsedPref, toggleSidebar] = useStoredFlag(SIDEBAR_COLLAPSED_KEY)
+  const [railCollapsedPref, toggleRail] = useStoredFlag(RAIL_COLLAPSED_KEY)
+  // The drawer (< 1024px) always shows the full sidebar.
+  const sidebarCollapsed = sidebarCollapsedPref && !drawerMode
+  const railCollapsed = railCollapsedPref && wide
 
   const navGroups = (variant === 'admin' ? adminNav(base) : customerNav(base)).map((g) => ({
     id: g.labelKey,
@@ -109,7 +142,9 @@ export function DashboardLayout({ variant = 'customer', basePath }: DashboardLay
 
   return (
     <DashboardContext.Provider value={{ variant, navGroups, navItems }}>
-      <div className={`dash dash--${variant}`}>
+      <div
+        className={`dash dash--${variant}${sidebarCollapsed ? ' is-sidebar-collapsed' : ''}${railCollapsed ? ' is-rail-collapsed' : ''}`}
+      >
         {open && <div className="dash__backdrop" aria-hidden="true" onClick={closeDrawer} />}
         <div
           ref={sidebarRef}
@@ -120,15 +155,27 @@ export function DashboardLayout({ variant = 'customer', basePath }: DashboardLay
           aria-label={open ? t('nav.shellNav') : undefined}
         >
           <div className="dash__sidebar-top">
-            <Brand />
-            {drawerMode && (
+            <Brand compact={sidebarCollapsed} />
+            {drawerMode ? (
               <button type="button" className="dash__icon-btn" aria-label={t('nav.closeSidebar')} onClick={closeDrawer}>
                 <X size={20} aria-hidden="true" />
               </button>
+            ) : (
+              <button
+                type="button"
+                className="dash__toggle"
+                aria-label={t(sidebarCollapsed ? 'nav.expandSidebar' : 'nav.collapseSidebar')}
+                title={t(sidebarCollapsed ? 'nav.expandSidebar' : 'nav.collapseSidebar')}
+                aria-expanded={!sidebarCollapsed}
+                aria-controls="dash-sidebar"
+                onClick={toggleSidebar}
+              >
+                <PanelLeft size={18} aria-hidden="true" />
+              </button>
             )}
           </div>
-          <SidebarNav groups={navGroups} onNavigate={drawerMode ? closeDrawer : undefined} />
-          <SidebarUserPanel variant={variant} />
+          <SidebarNav groups={navGroups} collapsed={sidebarCollapsed} onNavigate={drawerMode ? closeDrawer : undefined} />
+          <SidebarUserPanel variant={variant} collapsed={sidebarCollapsed} />
         </div>
         <div ref={bodyRef} className="dash__body">
           {!wide && (
@@ -163,7 +210,7 @@ export function DashboardLayout({ variant = 'customer', basePath }: DashboardLay
           </main>
           {!wide && <MiniFooter />}
         </div>
-        {wide && <RightRail />}
+        {wide && <RightRail collapsed={railCollapsed} onToggle={toggleRail} />}
       </div>
     </DashboardContext.Provider>
   )

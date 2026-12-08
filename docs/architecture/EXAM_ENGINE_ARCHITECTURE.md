@@ -128,6 +128,8 @@ Engine profiles (defaults; formal-mode rules follow 4A, the rest remains ASSUMPT
 | Entitlement | gate only, cost 0 (recommendation) | cost 1 (recommendation) | cost 1 (recommendation) |
 | Speaking | independent practice mode | not applicable | integrated, locked at submit |
 
+Note 2026-12-08 (product decision): the mode value PRACTICE was renamed SKILL_TEST, and a Skill Test is a real timed test of one whole skill; the kinds are FULL_MOCK, SKILL_TEST and PART_TEST (see `docs/api/API_CONTRACT.md` and `docs/database/SCHEMA.md` section 20). As built, the SKILL_TEST defaults replace the Practice column: section timer enforced (`exam.section_seconds` of the skill), free navigation within the section, feedback after submit with explanations, audio once without pause, entitlement cost 1. No mode uses immediate feedback by default.
+
 ## 5. Attempt lifecycle and state machine
 
 Two separate status columns, mirroring the Phase 1 order/payment split (`docs/database/SCHEMA.md` section 3 orders). Transitions are enforced by backed-enum `canTransitionTo` methods (existing convention), unit tested.

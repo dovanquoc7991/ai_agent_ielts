@@ -13,7 +13,7 @@ const me = { 'GET /api/v1/me': { body: { data: makeUser() } } }
 
 const EXAMS: StudentExam[] = [
   makeExam({ id: 'E1', slug: 'mock-1', title: 'Full Mock 1', kind: 'FULL_MOCK', skill: null, question_count: 80, is_new: true, thumbnail_url: 'https://cdn.test/mock-1.png' }),
-  makeExam({ id: 'E2', slug: 'listening-practice', title: 'Listening Practice', kind: 'PRACTICE', skill: 'LISTENING', question_count: 40, time_limit_seconds: 1830 }),
+  makeExam({ id: 'E2', slug: 'listening-practice', title: 'Listening Practice', kind: 'SKILL_TEST', skill: 'LISTENING', question_count: 40, time_limit_seconds: 1830 }),
   makeExam({ id: 'E3', slug: 'reading-part-1', title: 'Reading Part 1', kind: 'PART_TEST', skill: 'READING', question_count: 13, access: { allowed: false, reason: 'quota_exceeded' } }),
   makeExam({
     id: 'E4',
@@ -89,8 +89,8 @@ describe('Library page (exam catalog API)', () => {
     expect(practice.querySelector('.lib-card__cover--mint')).not.toBeNull()
     expect(within(practice).queryByText('New')).toBeNull()
 
-    // No mode badge on any card.
-    for (const mode of ['Practice', 'Part test', 'Full mock']) expect(within(list).queryByText(mode)).toBeNull()
+    // No mode badge on any card ("Full test" is also the full-mock skill tag, so only the other modes are checked).
+    for (const mode of ['Skill test', 'Part test']) expect(within(list).queryByText(mode)).toBeNull()
     expect(screen.queryByText('Sample data')).toBeNull()
   })
 
@@ -286,7 +286,7 @@ describe('Library page (exam catalog API)', () => {
     await user.click(screen.getByRole('button', { name: 'Full tests' }))
     await waitFor(() => expect(server.calls.some((c) => c.path.includes('kind=FULL_MOCK'))).toBe(true))
     await user.click(screen.getByRole('button', { name: 'Skill tests' }))
-    await waitFor(() => expect(server.calls.some((c) => c.path.includes('kind=PRACTICE'))).toBe(true))
+    await waitFor(() => expect(server.calls.some((c) => c.path.includes('kind=SKILL_TEST'))).toBe(true))
     await user.click(screen.getByRole('button', { name: 'All tests' }))
 
     await user.type(screen.getByRole('searchbox', { name: 'Search tests' }), 'reading')

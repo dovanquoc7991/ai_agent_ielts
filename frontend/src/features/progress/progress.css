@@ -1390,3 +1390,8 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* Collapsed rail: the streak entry keeps the orange flame of the streak card. */
+.pr-dock-flame {
+  color: var(--warning);
+}

@@ -85,7 +85,7 @@ class QuestionBankRemediationTest extends QuestionBankTestCase
         $first = $this->readyGroup(['skill' => 'LISTENING', 'title' => 'First'], 2);
         $second = $this->readyGroup(['skill' => 'LISTENING', 'title' => 'Second'], 2);
         $set = $this->newSet(['skill' => 'LISTENING', 'title' => 'Listening practice']);
-        $this->putVersion($set, ['allowed_modes' => ['PRACTICE'], 'sections' => [[
+        $this->putVersion($set, ['allowed_modes' => ['SKILL_TEST'], 'sections' => [[
             'skill' => 'LISTENING', 'title' => 'Listening',
             'parts' => [['label' => 'Section 1', 'passage_id' => $passage->public_id, 'items' => [
                 ['question_group_id' => $second->public_id], ['question_group_id' => $first->public_id],
@@ -347,11 +347,11 @@ class QuestionBankRemediationTest extends QuestionBankTestCase
         $this->getJson($url)->assertOk();
         $this->assertSame(0, AuditLog::where('action', 'exam_version.previewed_with_keys')->count());
 
-        $this->getJson($url.'?include_keys=1&mode=PRACTICE')->assertOk();
+        $this->getJson($url.'?include_keys=1&mode=SKILL_TEST')->assertOk();
         $rows = AuditLog::where('action', 'exam_version.previewed_with_keys')->get();
         $this->assertCount(1, $rows);
         $this->assertSame($this->admin->id, $rows[0]->actor_id);
-        $this->assertEquals(['exam_set' => $set->public_id, 'version' => 1, 'mode' => 'PRACTICE'], $rows[0]->after); // MySQL JSON reorders keys
+        $this->assertEquals(['exam_set' => $set->public_id, 'version' => 1, 'mode' => 'SKILL_TEST'], $rows[0]->after); // MySQL JSON reorders keys
         $this->assertStringNotContainsString('answer 1', json_encode($rows[0]->toArray()));
 
         $this->getJson($url.'?include_keys=1')->assertOk();

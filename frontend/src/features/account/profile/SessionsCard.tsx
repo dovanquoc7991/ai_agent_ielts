@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Monitor, Smartphone } from 'lucide-react'
 import { getSessions, queryKeys, revokeOtherSessions, revokeSession, type SessionInfo } from '../../../api'
@@ -11,10 +11,12 @@ import { ConfirmDialog } from '../../../components/ui/Modal'
 import { relativeText } from '../../../components/ui/RelativeTime'
 import { Skeleton } from '../../../components/ui/Skeleton'
 import { useToast } from '../../../components/ui/toastContext'
+import { useT } from '../../../i18n/i18nContext'
+import type { Translate } from '../../../i18n/types'
 
 /** "Chrome on Windows" from a user-agent string (best effort; the API only sends the raw UA). */
-export function describeDevice(ua: string | null): { label: string; mobile: boolean } {
-  if (!ua) return { label: 'Unknown device', mobile: false }
+export function describeDevice(ua: string | null, t: Translate): { label: string; mobile: boolean } {
+  if (!ua) return { label: t('profile.sessionsCard.unknownDevice'), mobile: false }
   const browser = /Edg\//.test(ua)
     ? 'Edge'
     : /OPR\/|Opera/.test(ua)
@@ -38,7 +40,10 @@ export function describeDevice(ua: string | null): { label: string; mobile: bool
             ? 'Linux'
             : null
   const mobile = /Android|iPhone|iPod|Mobile/.test(ua)
-  const label = browser && os ? `${browser} on ${os}` : (browser ?? os ?? 'Unknown device')
+  const label =
+    browser && os
+      ? t('profile.sessionsCard.device', { browser, os })
+      : (browser ?? os ?? t('profile.sessionsCard.unknownDevice'))
   return { label, mobile }
 }
 
@@ -49,7 +54,15 @@ function sortSessions(list: SessionInfo[]): SessionInfo[] {
   })
 }
 
-export function SessionsCard() {
+interface SessionsCardProps {
+  headingLevel?: 2 | 3 | 4
+  /** Where focus goes after a device is signed out (default: the card heading). */
+  returnFocusRef?: RefObject<HTMLElement | null>
+}
+
+export function SessionsCard({ headingLevel = 2, returnFocusRef }: SessionsCardProps) {
+  const Heading = `h${headingLevel}` as const
+  const { t } = useT()
   const queryClient = useQueryClient()
   const toast = useToast()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -66,13 +79,14 @@ export function SessionsCard() {
     mutationFn: (id: string) => revokeSession(id),
     onSuccess: async () => {
       setTarget(null)
-      toast.success('Device signed out.')
+      toast.success(t('profile.sessionsCard.signedOut'))
       await queryClient.invalidateQueries({ queryKey: queryKeys.me.sessions })
-      headingRef.current?.focus()
+      const focusTarget = returnFocusRef?.current ?? headingRef.current
+      focusTarget?.focus()
     },
     onError: () => {
       setTarget(null)
-      toast.error('Could not sign out that device. Please try again.')
+      toast.error(t('profile.sessionsCard.signOutFailed'))
     },
   })
 
@@ -80,26 +94,26 @@ export function SessionsCard() {
     mutationFn: () => revokeOtherSessions(),
     onSuccess: async () => {
       setConfirmOthers(false)
-      toast.success('Other devices signed out.')
+      toast.success(t('profile.sessionsCard.othersSignedOut'))
       await queryClient.invalidateQueries({ queryKey: queryKeys.me.sessions })
     },
     onError: () => {
       setConfirmOthers(false)
-      toast.error('Could not sign out other devices. Please try again.')
+      toast.error(t('profile.sessionsCard.othersFailed'))
     },
   })
 
   const sessions = query.data ? sortSessions(query.data) : []
   const others = sessions.filter((s) => !s.current)
-  const targetLabel = target ? describeDevice(target.user_agent).label : ''
+  const targetLabel = target ? describeDevice(target.user_agent, t).label : ''
 
   return (
     <Card as="section" aria-labelledby="ses-heading" padding="lg">
       <div className="pcard">
-        <h2 id="ses-heading" ref={headingRef} tabIndex={-1}>
-          Active sessions
-        </h2>
-        <p className="pcard__help">Devices where you are logged in. Sign out any you do not recognize.</p>
+        <Heading id="ses-heading" ref={headingRef} tabIndex={-1}>
+          {t('profile.sessionsCard.title')}
+        </Heading>
+        <p className="pcard__help">{t('profile.sessionsCard.help')}</p>
         {query.isPending ? (
           <div aria-busy="true" className="sessions">
             <Skeleton variant="rect" height={64} />
@@ -111,7 +125,7 @@ export function SessionsCard() {
           <>
             <ul className="sessions" role="list">
               {sessions.map((s) => {
-                const { label, mobile } = describeDevice(s.user_agent)
+                const { label, mobile } = describeDevice(s.user_agent, t)
                 const Icon = mobile ? Smartphone : Monitor
                 return (
                   <li key={s.id} className="session">
@@ -121,21 +135,26 @@ export function SessionsCard() {
                         <span className="session__label">{label}</span>
                         <span className="session__meta">
                           {s.ip_address ? `${s.ip_address} - ` : ''}
-                          Last active{' '}
-                          {s.last_active_at ? <time dateTime={s.last_active_at}>{relativeText(s.last_active_at)}</time> : 'unknown'}
+                          {s.last_active_at ? (
+                            <time dateTime={s.last_active_at}>
+                              {t('profile.sessionsCard.lastActive', { time: relativeText(s.last_active_at) })}
+                            </time>
+                          ) : (
+                            t('profile.sessionsCard.lastActiveUnknown')
+                          )}
                         </span>
                       </div>
                     </div>
                     {s.current ? (
-                      <Badge tone="success">This device</Badge>
+                      <Badge tone="success">{t('profile.sessionsCard.thisDevice')}</Badge>
                     ) : (
                       <Button
                         variant="secondary"
                         size="sm"
-                        aria-label={`Sign out ${label}`}
+                        aria-label={t('profile.sessionsCard.signOutLabel', { device: label })}
                         onClick={() => setTarget(s)}
                       >
-                        Sign out
+                        {t('profile.sessionsCard.signOut')}
                       </Button>
                     )}
                   </li>
@@ -145,31 +164,31 @@ export function SessionsCard() {
             {others.length > 0 ? (
               <div className="pcard__actions">
                 <Button variant="secondary" onClick={() => setConfirmOthers(true)}>
-                  Sign out other devices
+                  {t('profile.sessionsCard.signOutOthers')}
                 </Button>
               </div>
             ) : (
-              <p className="pcard__help">No other active sessions.</p>
+              <p className="pcard__help">{t('profile.sessionsCard.noOthers')}</p>
             )}
-            {revokeOne.isError && <Alert tone="error">Could not sign out that device. Please try again.</Alert>}
+            {revokeOne.isError && <Alert tone="error">{t('profile.sessionsCard.signOutFailed')}</Alert>}
           </>
         )}
       </div>
 
       <ConfirmDialog
         open={target !== null}
-        title="Sign out this device?"
-        description={`${targetLabel} will need to log in again.`}
-        confirmLabel="Sign out"
+        title={t('profile.sessionsCard.confirmOneTitle')}
+        description={t('profile.sessionsCard.confirmOneDescription', { device: targetLabel })}
+        confirmLabel={t('profile.sessionsCard.signOut')}
         loading={revokeOne.isPending}
         onConfirm={() => target && revokeOne.mutate(target.id)}
         onCancel={() => setTarget(null)}
       />
       <ConfirmDialog
         open={confirmOthers}
-        title="Sign out other devices?"
-        description="You'll stay signed in here. Every other device will need to log in again."
-        confirmLabel="Sign out other devices"
+        title={t('profile.sessionsCard.confirmOthersTitle')}
+        description={t('profile.sessionsCard.confirmOthersDescription')}
+        confirmLabel={t('profile.sessionsCard.signOutOthers')}
         destructive
         loading={revokeOthers.isPending}
         onConfirm={() => revokeOthers.mutate()}

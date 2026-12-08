@@ -20,12 +20,12 @@ describe('student exam API client', () => {
   it('starts an attempt with the Idempotency-Key header and reports whether it resumed one', async () => {
     document.cookie = 'XSRF-TOKEN=abc; path=/'
     const sent = stub({ data: { id: 'A1' }, meta: { resumed: true } })
-    const res = await startAttempt('listening test', { mode: 'PRACTICE', client_id: 'c1' }, 'key-1')
+    const res = await startAttempt('listening test', { mode: 'SKILL_TEST', client_id: 'c1' }, 'key-1')
     const call = sent()
     expect(call.url).toMatch(/\/api\/v1\/exams\/listening%20test\/attempts$/)
     expect(call.init.method).toBe('POST')
     expect(call.headers['Idempotency-Key']).toBe('key-1')
-    expect(call.body).toEqual({ mode: 'PRACTICE', client_id: 'c1' })
+    expect(call.body).toEqual({ mode: 'SKILL_TEST', client_id: 'c1' })
     expect(res).toEqual({ attempt: { id: 'A1' }, resumed: true })
   })
 

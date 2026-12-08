@@ -15,9 +15,9 @@ export const planKeyOf = (tier: PlanTier): PlanKey => (tier === 'PREMIUM' ? 'pre
  * null = unlimited.
  */
 export const PLAN_QUOTAS: Record<PlanKey, Record<QuotaKind, number | null>> = {
-  free: { FULL_MOCK: 1, PRACTICE: 3, PART_TEST: 5 },
-  plus: { FULL_MOCK: 30, PRACTICE: 50, PART_TEST: 70 },
-  premium: { FULL_MOCK: null, PRACTICE: null, PART_TEST: null },
+  free: { FULL_MOCK: 1, SKILL_TEST: 3, PART_TEST: 5 },
+  plus: { FULL_MOCK: 30, SKILL_TEST: 50, PART_TEST: 70 },
+  premium: { FULL_MOCK: null, SKILL_TEST: null, PART_TEST: null },
 }
 
 export type Currency = 'VND' | 'USD'

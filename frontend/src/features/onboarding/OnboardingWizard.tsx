@@ -42,7 +42,7 @@ export function OnboardingStepBody({ wizard }: { wizard: OnboardingWizardState }
         {step === 1 && (
           <>
             <AvatarField {...props} />
-            <AboutFields {...props} withName={false} />
+            <AboutFields {...props} withNickname={false} />
           </>
         )}
         {step === 2 && <PurposeField {...props} />}

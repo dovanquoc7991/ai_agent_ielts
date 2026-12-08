@@ -8,7 +8,7 @@ import { useNotifications } from './useNotifications'
 
 /** At most this many alerts per feed update; any others are raised on the next poll. */
 const MAX_PER_UPDATE = 3
-const ICON = '/favicon.svg'
+const ICON = '/brand/ttr-favicon-512.png'
 
 /**
  * Raises an operating-system notification for each new unread notification while permission is granted and the

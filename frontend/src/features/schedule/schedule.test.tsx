@@ -1,13 +1,16 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Course, ScheduleItem, StudySessionItem } from '../../api'
+import { translate } from '../../i18n/translate'
+import type { MessageKey } from '../../i18n/types'
 import { makeUser, mockServer, setXsrfCookie, type ServerReply } from '../../test/authHelpers'
 import { polyfillDialog, resetViewport, setViewport } from '../../test/helpers'
 import { renderApp } from '../../test/renderApp'
 import { startOfCalendarWeek, toCalendarEvent, toStudySession, toStudySessionBody, weekRange } from './scheduleData'
 
 const wait = { timeout: 5000 }
+const viText = (key: MessageKey) => translate('vi', key)
 
 /** Today at a local time, as an ISO instant. */
 function todayAt(hour: number, minute = 0, addDays = 0) {
@@ -206,6 +209,111 @@ describe('personal study sessions on the server', () => {
     expect(screen.getByRole('textbox', { name: 'Session name' })).toBeInTheDocument()
   })
 
+  const NOTIFICATIONS = '/api/v1/me/notifications'
+  const emptyFeed = { body: { data: { unread_count: 0, server_now: new Date().toISOString(), next_trigger_at: null, items: [] } } }
+
+  it('reads the notifications again after adding, editing and deleting a session', async () => {
+    const user = userEvent.setup()
+    let sessions: StudySessionItem[] = []
+    const session = { id: 'ss_1', title: 'Custom session', starts_at: todayAt(9), ends_at: todayAt(10), notes: null }
+    const server = page(
+      { body: { data: [] } },
+      {
+        [`GET ${NOTIFICATIONS}`]: emptyFeed,
+        'GET /api/v1/me/study-sessions': () => ({ body: { data: sessions } }),
+        'POST /api/v1/me/study-sessions': () => {
+          sessions = [session]
+          return { status: 201, body: { data: session } }
+        },
+        'PATCH /api/v1/me/study-sessions/ss_1': { body: { data: session } },
+        'DELETE /api/v1/me/study-sessions/ss_1': () => {
+          sessions = []
+          return { status: 204 }
+        },
+      },
+    )
+    renderApp('/dashboard/schedule')
+    await waitFor(() => expect(server.count('GET', NOTIFICATIONS)).toBeGreaterThan(0), wait)
+    let before = server.count('GET', NOTIFICATIONS)
+
+    await user.click(screen.getByRole('button', { name: 'Add schedule' }))
+    await user.type(screen.getByRole('textbox', { name: 'Session name' }), 'Custom session')
+    await user.click(screen.getByRole('button', { name: 'Save session' }))
+    await waitFor(() => expect(server.count('GET', NOTIFICATIONS)).toBeGreaterThan(before))
+
+    before = server.count('GET', NOTIFICATIONS)
+    await user.click(await screen.findByRole('button', { name: /^Custom session,/ }, wait))
+    await user.click(screen.getByRole('button', { name: 'Save session' }))
+    await waitFor(() => expect(server.count('GET', NOTIFICATIONS)).toBeGreaterThan(before))
+
+    before = server.count('GET', NOTIFICATIONS)
+    await user.click(await screen.findByRole('button', { name: /^Custom session,/ }))
+    await user.click(screen.getByRole('button', { name: 'Delete session' }))
+    const confirm = await screen.findByRole('alertdialog', { name: 'Delete this study session?' })
+    await user.click(within(confirm).getByRole('button', { name: 'Delete session' }))
+    await waitFor(() => expect(server.count('GET', NOTIFICATIONS)).toBeGreaterThan(before))
+  })
+
+  const refusal = (startsAt: string, endsAt: string) => ({
+    status: 422,
+    body: {
+      message: 'Overlap',
+      code: 'validation_failed',
+      reason: 'schedule_conflict',
+      conflict: { kind: 'course', title: 'Writing class', starts_at: startsAt, ends_at: endsAt },
+      request_id: 'req-1',
+    },
+  })
+  const clock = (locale: string, iso: string, withDate = false) =>
+    new Intl.DateTimeFormat(locale, { ...(withDate && { month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+
+  it.each([
+    ['en', 'Add schedule', 'Session name', 'Save session', 'Start time', 'End time'],
+    ['vi', viText('schedulePage.addSchedule'), viText('schedulePage.form.sessionName'), viText('schedulePage.form.save'), viText('schedulePage.form.startTime'), viText('schedulePage.form.endTime')],
+  ])('keeps the dialog open with the overlap on the time fields (%s), and clears it when the time changes', async (locale, add, name, save, startLabel, endLabel) => {
+    localStorage.setItem('locale', locale)
+    const user = userEvent.setup()
+    // The form defaults to today.
+    const [from, to] = [todayAt(9, 30), todayAt(10, 30)]
+    page({ body: { data: [] } }, { 'POST /api/v1/me/study-sessions': refusal(from, to) })
+    renderApp('/dashboard/schedule')
+    await user.click(await screen.findByRole('button', { name: add }, wait))
+    await user.type(screen.getByRole('textbox', { name }), 'Custom session')
+    await user.click(screen.getByRole('button', { name: save }))
+
+    const alert = await within(screen.getByRole('dialog')).findByRole('alert')
+    const range = `(${clock(locale, from)}-${clock(locale, to)})`
+    expect(alert.textContent).toBe(
+      locale === 'en' ? `This overlaps 'Writing class' ${range}. Choose another time.` : `Trùng giờ với 'Writing class' ${range}. Hãy chọn khung giờ khác.`,
+    )
+    expect(screen.getByRole('textbox', { name })).toHaveValue('Custom session')
+    for (const label of [startLabel, endLabel]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true')
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(alert.textContent!)
+    }
+
+    fireEvent.change(screen.getByLabelText(startLabel), { target: { value: '11:00' } })
+    expect(within(screen.getByRole('dialog')).queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText(startLabel)).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('adds the date when the overlapped item is on another day than the one chosen (edit)', async () => {
+    const user = userEvent.setup()
+    const [from, to] = [todayAt(9, 0, 1), todayAt(10, 0, 1)]
+    const session = { id: 'ss_1', title: 'Custom session', starts_at: todayAt(9), ends_at: todayAt(10), notes: null }
+    page(
+      { body: { data: [] } },
+      { 'GET /api/v1/me/study-sessions': { body: { data: [session] } }, 'PATCH /api/v1/me/study-sessions/ss_1': refusal(from, to) },
+    )
+    renderApp('/dashboard/schedule')
+    await user.click(await screen.findByRole('button', { name: /^Custom session,/ }, wait))
+    await user.click(screen.getByRole('button', { name: 'Save session' }))
+    expect((await within(screen.getByRole('dialog')).findByRole('alert')).textContent).toBe(
+      `This overlaps 'Writing class' (${clock('en', from, true)}-${clock('en', to)}). Choose another time.`,
+    )
+    expect(screen.getByRole('textbox', { name: 'Session name' })).toBeInTheDocument()
+  })
+
   it('shows an error with retry when the sessions cannot be loaded', async () => {
     page({ body: { data: [] } }, { 'GET /api/v1/me/study-sessions': { status: 500, body: { message: 'x', code: 'server_error' } } })
     renderApp('/dashboard/schedule')
@@ -326,5 +434,131 @@ describe('My schedule rail', () => {
     const card = await within(document.body).findByRole('region', { name: 'Courses this week' }, wait)
     await user.click(within(card).getByRole('button', { name: 'Explore courses' }))
     expect(await within(await screen.findByRole('dialog', { name: 'Browse courses' })).findByText('No courses are open yet.')).toBeInTheDocument()
+  })
+})
+
+describe('overlapping items', () => {
+  const mine = (over: Partial<StudySessionItem> = {}): StudySessionItem => ({
+    id: 'ss_1', title: 'My writing', starts_at: todayAt(10), ends_at: todayAt(11), notes: null, ...over,
+  })
+  const course = item({ id: 'session:3', kind: 'course', title: 'Writing class', starts_at: todayAt(10, 30), ends_at: todayAt(11, 30) })
+  const open = (items: ScheduleItem[], sessions: StudySessionItem[]) => {
+    page({ body: { data: items } }, { 'GET /api/v1/me/study-sessions': { body: { data: sessions } } })
+    renderApp('/dashboard/schedule')
+  }
+  const weekday = () => new Intl.DateTimeFormat('en', { weekday: 'long' }).format(new Date())
+  // A fixed clock (only Date: timers stay real for user-event): 08:00 today, before every clash below.
+  const setClock = (hour: number) => vi.setSystemTime(new Date(todayAt(hour)))
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    setClock(8)
+  })
+  afterEach(() => vi.useRealTimers())
+  const bannerOne = '1 of your sessions this week overlaps an item added by an administrator.'
+
+  it('warns on the own session and in a banner whose View lists the slot, then changes the time', async () => {
+    const user = userEvent.setup()
+    open([course], [mine()])
+    const block = await screen.findByRole('button', { name: /^My writing, .*Overlaps an item added by an administrator$/ }, wait)
+    await waitFor(() => expect(block).toHaveClass('schedule-event--left'))
+    expect(block.querySelector('.schedule-event__warning')).not.toBeNull()
+    expect(screen.getByRole('button', { name: /^Writing class,/ })).toHaveClass('schedule-event--right')
+    expect(screen.getByText(bannerOne)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    const dialog = await screen.findByRole('dialog', { name: `${weekday()} · 10 AM–11:30 AM` })
+    expect(within(dialog).getByText('2 items in this time slot')).toBeInTheDocument()
+    expect(within(dialog).getByText('Overlaps an item added by an administrator')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Change time' }))
+    expect(await screen.findByRole('dialog', { name: 'Edit study session' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Session name' })).toHaveValue('My writing')
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  })
+
+  it('opens the slot from the warned block, keeps the warning under a filter, and opens an admin item read-only', async () => {
+    const user = userEvent.setup()
+    open([course], [mine()])
+    await screen.findByRole('button', { name: /^Writing class,/ }, wait)
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter calendar' }), 'study')
+    const block = await screen.findByRole('button', { name: /^My writing, .*Overlaps/ })
+    expect(block).not.toHaveClass('schedule-event--left')
+    await user.click(block)
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: /Writing class/ }))
+    const detail = await screen.findByRole('dialog', { name: 'Writing class' })
+    expect(within(detail).queryByRole('textbox')).toBeNull()
+  })
+
+  it('collapses three concurrent items behind "+N", led by the warned session', async () => {
+    const user = userEvent.setup()
+    open([course, item({ id: 'event:5', title: 'Club', starts_at: todayAt(9, 45), ends_at: todayAt(10, 45) })], [mine()])
+    const more = await screen.findByRole('button', { name: /^\+2 more,/ }, wait)
+    expect(await screen.findByRole('button', { name: /^My writing,/ })).toHaveClass('schedule-event--left')
+    expect(screen.queryByRole('button', { name: /^Club,/ })).toBeNull()
+    await user.click(more)
+    const dialog = await screen.findByRole('dialog', { name: `${weekday()} · 9:45 AM–11:30 AM` })
+    expect(within(dialog).getByText('3 items in this time slot')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: /Club/ }))
+    expect(await screen.findByRole('dialog', { name: 'Club' })).toBeInTheDocument()
+  })
+
+  it('shows no banner or warning without a clash, and a block opens the editor as before', async () => {
+    const user = userEvent.setup()
+    open([item({ id: 'event:2', title: 'Open day', starts_at: todayAt(10), ends_at: null, all_day: true })], [mine()])
+    await user.click(await screen.findByRole('button', { name: /^My writing,/ }, wait))
+    expect(await screen.findByRole('dialog', { name: 'Edit study session' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'View' })).toBeNull()
+    expect(document.querySelector('.schedule-event__warning')).toBeNull()
+  })
+
+  it('drops a clash from the banner once it is over, but keeps the block warned', async () => {
+    setClock(12) // the clash ran 10:30-11:00
+    open([course], [mine()])
+    const block = await screen.findByRole('button', { name: /^My writing, .*Overlaps an item added by an administrator$/ }, wait)
+    expect(block.querySelector('.schedule-event__warning')).not.toBeNull()
+    expect(screen.queryByText(bannerOne)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'View' })).toBeNull()
+  })
+
+  it('dismisses the banner for good, and shows it again for a new clash', async () => {
+    const user = userEvent.setup()
+    open([course], [mine()])
+    const banner = (await screen.findByText(bannerOne, {}, wait)).closest('.alert') as HTMLElement
+    await user.click(within(banner).getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByText(bannerOne)).toBeNull()
+    expect(JSON.parse(localStorage.getItem('schedule.dismissedClashes')!)).toEqual([`ss_1@${new Date(todayAt(11)).getTime()}`])
+
+    // Still dismissed on the next visit.
+    cleanup()
+    open([course], [mine()])
+    await screen.findByRole('button', { name: /^My writing, .*Overlaps/ }, wait)
+    expect(screen.queryByText(bannerOne)).toBeNull()
+
+    // The session moved into another clash (a new end): the banner is back.
+    cleanup()
+    open([course], [mine({ starts_at: todayAt(11), ends_at: todayAt(12) })])
+    expect(await screen.findByText(bannerOne, {}, wait)).toBeInTheDocument()
+  })
+
+  it('drops dismissed clashes that are over from the store on load', async () => {
+    const past = `ss_old@${new Date(todayAt(7)).getTime()}`
+    const future = `ss_1@${new Date(todayAt(11)).getTime()}`
+    localStorage.setItem('schedule.dismissedClashes', JSON.stringify([past, future]))
+    open([course], [mine()])
+    await screen.findByRole('button', { name: /^My writing, .*Overlaps/ }, wait)
+    expect(screen.queryByText(bannerOne)).toBeNull()
+    expect(JSON.parse(localStorage.getItem('schedule.dismissedClashes')!)).toEqual([future])
+  })
+
+  it('words the banner and the slot dialog in Vietnamese, counting every warned session', async () => {
+    localStorage.setItem('locale', 'vi')
+    const user = userEvent.setup()
+    open([course], [mine(), mine({ id: 'ss_2', title: 'My reading', starts_at: todayAt(11), ends_at: todayAt(12) })])
+    expect(await screen.findByText('Tuần này có 2 lịch của bạn trùng giờ với lịch do quản trị viên thêm.', {}, wait)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Xem' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('2 lịch trong khung giờ này')).toBeInTheDocument()
+    expect(within(dialog).getByText('Trùng với lịch quản trị viên thêm')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Dời giờ' })).toBeInTheDocument()
   })
 })

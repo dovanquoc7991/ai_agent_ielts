@@ -5,7 +5,7 @@ import { listOf, polyfillDialog, resetViewport, setViewport } from '../../test/h
 import { makeUser, mockServer, setXsrfCookie } from '../../test/authHelpers'
 import { renderApp } from '../../test/renderApp'
 import { resetThrottlesForTests } from '../auth/throttle'
-import { makeExam, makeReadingAttempt, makeReadingDetail, makeReadingPreview, PRACTICE_CONFIG } from './examFixtures'
+import { makeExam, makeReadingAttempt, makeReadingDetail, makeReadingPreview, UNTIMED_CONFIG } from './examFixtures'
 import { buildContent } from './logic/content'
 import { toPreviewAttempt } from './previewAdapter'
 
@@ -72,7 +72,7 @@ describe('Reading detail', () => {
   })
 
   it('also has no audio wording in Practice', async () => {
-    mockServer({ ...me, 'GET /api/v1/exams/reading-test-1': { body: { data: makeReadingDetail({ kind: 'PRACTICE', config: PRACTICE_CONFIG, time_limit_seconds: null }) } } })
+    mockServer({ ...me, 'GET /api/v1/exams/reading-test-1': { body: { data: makeReadingDetail({ kind: 'SKILL_TEST', config: UNTIMED_CONFIG, time_limit_seconds: null }) } } })
     renderApp('/dashboard/exams/reading-test-1')
     await screen.findByRole('heading', { level: 1, name: 'Reading Test 1' }, wait)
     expect(document.body.textContent).not.toMatch(/audio|recording|headphones|volume/i)

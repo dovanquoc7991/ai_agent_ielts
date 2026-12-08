@@ -26,6 +26,8 @@ The month is the calendar month in Vietnam time (Asia/Ho_Chi_Minh, UTC+7). It re
 | PLUS | 30 | 50 | 70 |
 | PREMIUM | unlimited | unlimited | unlimited |
 
+Note 2026-12-08 (product decision): the mode value PRACTICE was renamed SKILL_TEST, and a Skill Test is a real timed test of one whole skill; the kinds are FULL_MOCK, SKILL_TEST and PART_TEST (see `docs/api/API_CONTRACT.md` and `docs/database/SCHEMA.md` section 20). The quota key and attempt mode PRACTICE above is now SKILL_TEST; existing attempts were migrated, so monthly counts carry over.
+
 How attempts count:
 - An attempt counts once when at least 10% of its questions are answered (minimum 1 question), or when it is submitted, whichever comes first. A retake of a finished exam is a new attempt and counts again.
 - An unfinished attempt below 10% that expires or is abandoned never counts.

@@ -147,7 +147,7 @@ class QuestionBankSecurityTest extends QuestionBankTestCase
         $previewAudits = fn () => DB::table('audit_logs')->where('action', 'like', '%preview%')->count();
         $before = $tables();
 
-        foreach (['PRACTICE', 'PART_TEST'] as $mode) {
+        foreach (['SKILL_TEST', 'PART_TEST'] as $mode) {
             $this->getJson(self::SETS."/{$set->public_id}/versions/1/preview?mode=$mode")->assertOk();
         }
         $this->assertSame(0, $previewAudits(), 'a student-safe preview is not audited');
@@ -167,25 +167,25 @@ class QuestionBankSecurityTest extends QuestionBankTestCase
         $sections = $this->readingSections($passage, [$this->readyGroup()]);
         $sections[0]['config'] = ['timer' => ['seconds' => 1200]];
         $this->putVersion($set, [
-            'allowed_modes' => ['PRACTICE', 'PART_TEST', 'FULL_MOCK'], 'sections' => $sections,
-            'config' => ['PRACTICE' => ['feedback' => ['mode' => 'after_submit']], 'PART_TEST' => ['timer' => ['scope' => 'section']]],
+            'allowed_modes' => ['SKILL_TEST', 'PART_TEST', 'FULL_MOCK'], 'sections' => $sections,
+            'config' => ['SKILL_TEST' => ['audio' => ['replay' => true]], 'PART_TEST' => ['timer' => ['scope' => 'section']]],
         ])->assertOk();
         $url = self::SETS."/{$set->public_id}/versions/1/preview";
 
-        $practice = $this->getJson($url.'?mode=PRACTICE')->assertOk();
-        $practice->assertJsonPath('data.config.audio.replay', true)->assertJsonPath('data.config.feedback.mode', 'after_submit')
-            ->assertJsonPath('data.config.entitlement.cost', 0)->assertJsonPath('data.sections.0.config.timer.seconds', 1200);
+        $skill = $this->getJson($url.'?mode=SKILL_TEST')->assertOk();
+        $skill->assertJsonPath('data.config.audio.replay', true)->assertJsonPath('data.config.feedback.mode', 'after_submit')
+            ->assertJsonPath('data.config.timer.scope', 'section')->assertJsonPath('data.config.entitlement.cost', 1)->assertJsonPath('data.sections.0.config.timer.seconds', 1200);
 
         $part = $this->getJson($url.'?mode=PART_TEST')->assertOk();
         $part->assertJsonPath('data.config.audio.replay', false)->assertJsonPath('data.config.feedback.mode', 'after_submit')
             ->assertJsonPath('data.config.entitlement.cost', 1)->assertJsonPath('data.sections.0.config.timer.scope', 'section');
 
-        $this->getJson($url)->assertOk()->assertJsonPath('data.mode', 'PRACTICE'); // defaults to the first allowed mode
+        $this->getJson($url)->assertOk()->assertJsonPath('data.mode', 'SKILL_TEST'); // defaults to the first allowed mode
         // section timer default comes from config when enforced without seconds
         $this->putVersion($set, ['sections' => $this->readingSections($passage, [$this->readyGroup()])])->assertOk();
         $this->getJson($url.'?mode=FULL_MOCK')->assertOk()->assertJsonPath('data.sections.0.config.timer.seconds', 3600);
 
-        $this->putVersion($set, ['allowed_modes' => ['PRACTICE']])->assertOk();
+        $this->putVersion($set, ['allowed_modes' => ['SKILL_TEST']])->assertOk();
         $this->getJson($url.'?mode=FULL_MOCK')->assertStatus(422)->assertJsonValidationErrors('mode');
         $this->getJson($url.'?mode=BOGUS')->assertStatus(422)->assertJsonValidationErrors('mode');
     }

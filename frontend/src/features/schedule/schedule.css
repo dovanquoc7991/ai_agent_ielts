@@ -341,24 +341,136 @@
   opacity: .8;
 }
 
+.schedule-event--left {
+  right: calc(50% + 1px);
+}
+
+.schedule-event--right {
+  left: calc(50% + 1px);
+}
+
+.schedule-event.has-warning strong {
+  padding-right: 11px;
+}
+
+.schedule-event__warning {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  color: var(--warning);
+}
+
+/* Block tints are slightly transparent so the hour lines show faintly through. */
 .schedule-event--study {
   color: var(--accent-text);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent-soft) 78%, transparent);
 }
 
 .schedule-event--course {
   color: var(--success);
-  background: color-mix(in srgb, var(--success) 12%, var(--surface));
+  background: color-mix(in srgb, color-mix(in srgb, var(--success) 12%, var(--surface)) 78%, transparent);
 }
 
 .schedule-event--exam {
   color: var(--info);
-  background: color-mix(in srgb, var(--info) 12%, var(--surface));
+  background: color-mix(in srgb, color-mix(in srgb, var(--info) 12%, var(--surface)) 78%, transparent);
 }
 
 .schedule-event--event {
   color: var(--warning);
-  background: color-mix(in srgb, var(--warning) 12%, var(--surface));
+  background: color-mix(in srgb, color-mix(in srgb, var(--warning) 12%, var(--surface)) 78%, transparent);
+}
+
+.schedule-more {
+  position: absolute;
+  right: 3px;
+  left: calc(50% + 1px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 2px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.schedule-more:hover {
+  box-shadow: var(--shadow-sm);
+}
+
+.schedule-slot {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.schedule-slot p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.schedule-slot ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.schedule-slot__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+  text-align: left;
+}
+
+button.schedule-slot__row:hover {
+  background: var(--accent-soft);
+}
+
+.schedule-slot__dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.schedule-slot__copy {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+}
+
+.schedule-slot__copy > span {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.schedule-slot__copy > .schedule-slot__warning {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--warning);
+}
+
+.schedule-slot__warning svg {
+  flex: none;
 }
 
 .schedule-calendar__footer {
@@ -561,6 +673,11 @@
   background: linear-gradient(145deg, #d4a03b, #f2cd7f);
 }
 
+/* Own study sessions use the schedule's study colour (the accent). */
+.schedule-rail-mark--study {
+  background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--surface)));
+}
+
 .schedule-rail-tile__copy {
   display: grid;
   gap: 2px;
@@ -643,6 +760,39 @@
 .schedule-rail-chip--event {
   color: color-mix(in srgb, #b07a1c 80%, var(--text));
   background: color-mix(in srgb, #d4a03b 16%, var(--surface));
+}
+
+.schedule-rail-chip--study {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+/* "Happening now": the "+N more" / "Show fewer" toggle under the list. */
+.dash .dash__rail .card.schedule-rail-card--ongoing:not(.card--featured):not(.card--glass) {
+  background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--accent) 12%, var(--surface)));
+}
+
+.schedule-rail-more {
+  display: block;
+  margin: var(--space-2) auto 0;
+  padding: 2px var(--space-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--accent-text);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.schedule-rail-more:hover {
+  text-decoration: underline;
+}
+
+.schedule-rail-more:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* Zero-data state: a centered column with a muted icon, one line and an optional outline pill. */

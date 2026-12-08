@@ -26,7 +26,7 @@ export interface ApiErrorInit {
   retryAfter?: number
   /** Machine-readable top-level `reason` on commerce 409/422 responses. */
   reason?: string
-  /** Top-level `data` of a 409 (the refreshed cart on checkout conflicts). */
+  /** Top-level `data` of a 409 (the refreshed cart on checkout conflicts), or the details of a refusal (quota, conflict). */
   data?: unknown
   cause?: unknown
 }
@@ -92,10 +92,11 @@ function parseFieldErrors(v: unknown): FieldErrors | undefined {
   return out
 }
 
-/** Top-level detail keys of a refusal: `quota` (limits) and `minimum`/`available` (vocabulary games: not enough words). */
+/** Top-level detail keys of a refusal: `quota` (limits), `conflict` (schedule clash) and `minimum`/`available` (vocabulary games: not enough words). */
 function topLevelDetails(body: Record<string, unknown>): Record<string, unknown> | undefined {
   const out: Record<string, unknown> = {}
   if (isRecord(body.quota)) out.quota = body.quota
+  if (isRecord(body.conflict)) out.conflict = body.conflict
   if (typeof body.minimum === 'number') out.minimum = body.minimum
   if (typeof body.available === 'number') out.available = body.available
   return Object.keys(out).length > 0 ? out : undefined
@@ -117,7 +118,7 @@ export function parseErrorEnvelope(status: number, body: unknown, headers: Heade
       requestId: typeof body.request_id === 'string' && body.request_id ? body.request_id : headerId,
       retryAfter,
       reason: typeof body.reason === 'string' && body.reason ? body.reason : undefined,
-      // A quota refusal may carry its details as a top-level `quota` key instead of inside `data`.
+      // Quota and schedule-conflict refusals may carry their details as top-level keys instead of inside `data`.
       data: body.data ?? topLevelDetails(body),
     })
   }

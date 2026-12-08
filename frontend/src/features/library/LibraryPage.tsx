@@ -29,7 +29,7 @@ const SEARCH_DELAY_MS = 300
 const FILTERS: { value: LibraryFilter; labelKey: MessageKey; kind: StudentExamKind | '' }[] = [
   { value: 'all', labelKey: 'library.filters.all', kind: '' },
   { value: 'full', labelKey: 'library.filters.full', kind: 'FULL_MOCK' },
-  { value: 'skill', labelKey: 'library.filters.skill', kind: 'PRACTICE' },
+  { value: 'skill', labelKey: 'library.filters.skill', kind: 'SKILL_TEST' },
   { value: 'part', labelKey: 'library.filters.part', kind: 'PART_TEST' },
 ]
 

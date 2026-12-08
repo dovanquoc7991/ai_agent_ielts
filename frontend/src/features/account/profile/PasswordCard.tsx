@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { changePassword, queryKeys } from '../../../api'
@@ -8,11 +8,13 @@ import { FormErrorSummary } from '../../../components/ui/FormErrorSummary'
 import { PasswordStrength } from '../../../components/ui/PasswordStrength'
 import { PasswordField } from '../../../components/ui/fields'
 import { useToast } from '../../../components/ui/toastContext'
+import { useT } from '../../../i18n/i18nContext'
 import { useAuth } from '../../auth/authContext'
 import { classifyFormError, type FormFailure } from '../../auth/formErrors'
 import { FormFeedback } from '../../auth/FormFeedback'
-import { passwordChangeSchema, zodResolver, type PasswordChangeValues } from '../../auth/schemas'
+import { createPasswordChangeSchema, zodResolver, type PasswordChangeValues } from '../../auth/schemas'
 import { useThrottle } from '../../auth/throttle'
+import { useRevalidateOnLocale } from '../../auth/useRevalidateOnLocale'
 import { useFormFocus } from '../../auth/useFormFocus'
 
 const FIELD_IDS = {
@@ -23,20 +25,30 @@ const FIELD_IDS = {
 const FIELDS = Object.keys(FIELD_IDS)
 const EMPTY: PasswordChangeValues = { current_password: '', password: '', password_confirmation: '' }
 
-export function PasswordCard({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }) {
+export function PasswordCard({
+  onDirtyChange,
+  headingLevel = 2,
+}: {
+  onDirtyChange: (dirty: boolean) => void
+  headingLevel?: 2 | 3 | 4
+}) {
+  const Heading = `h${headingLevel}` as const
   const { user } = useAuth()
+  const { t } = useT()
   const toast = useToast()
   const queryClient = useQueryClient()
   const throttle = useThrottle('password-change')
   const [failure, setFailure] = useState<FormFailure | null>(null)
   const [saving, setSaving] = useState(false)
+  const schema = useMemo(() => createPasswordChangeSchema(t), [t])
 
   const form = useForm<PasswordChangeValues>({
-    resolver: zodResolver(passwordChangeSchema),
+    resolver: zodResolver(schema),
     mode: 'onTouched',
     reValidateMode: 'onChange',
     defaultValues: EMPTY,
   })
+  useRevalidateOnLocale(form)
   const { errors, isDirty } = form.formState
   const { summary, summaryRef, onInvalid, applyServerFields, clearSummary } = useFormFocus(form, FIELD_IDS)
   const password = form.watch('password')
@@ -52,14 +64,14 @@ export function PasswordCard({ onDirtyChange }: { onDirtyChange: (dirty: boolean
       await changePassword(values)
       // Cleared only on success; on errors the typed values stay.
       form.reset(EMPTY)
-      toast.success('Password updated. Other devices were signed out.')
+      toast.success(t('profile.passwordCard.updated'))
       void queryClient.invalidateQueries({ queryKey: queryKeys.me.sessions })
     } catch (err) {
       const f = classifyFormError(err, { fields: FIELDS })
       if (f.kind === 'throttled') throttle.lock(f.retryAfter)
       if (f.kind === 'fields') {
         const fields = { ...f.fields }
-        if (fields.current_password) fields.current_password = 'Your current password is incorrect.'
+        if (fields.current_password) fields.current_password = t('profile.passwordCard.currentIncorrect')
         applyServerFields(fields)
       }
       setFailure(f)
@@ -71,8 +83,8 @@ export function PasswordCard({ onDirtyChange }: { onDirtyChange: (dirty: boolean
   return (
     <Card as="section" aria-labelledby="pw-heading" padding="lg">
       <div className="pcard">
-        <h2 id="pw-heading">Change password</h2>
-        <p className="pcard__help">Other devices are signed out when you change your password.</p>
+        <Heading id="pw-heading">{t('profile.passwordCard.title')}</Heading>
+        <p className="pcard__help">{t('profile.passwordCard.help')}</p>
         <FormFeedback failure={failure} throttle={throttle} />
         <FormErrorSummary ref={summaryRef} errors={summary} />
         <form noValidate className="pcard__form" onSubmit={(e) => void form.handleSubmit(onSubmit, onInvalid)(e)}>
@@ -88,7 +100,7 @@ export function PasswordCard({ onDirtyChange }: { onDirtyChange: (dirty: boolean
             className="visually-hidden"
           />
           <PasswordField
-            label="Current password"
+            label={t('profile.passwordCard.current')}
             id={FIELD_IDS.current_password}
             required
             autoComplete="current-password"
@@ -97,12 +109,12 @@ export function PasswordCard({ onDirtyChange }: { onDirtyChange: (dirty: boolean
             {...form.register('current_password')}
           />
           <PasswordField
-            label="New password"
+            label={t('profile.passwordCard.new')}
             id={FIELD_IDS.password}
             required
             autoComplete="new-password"
             autoCapitalize="none"
-            hint="Use at least 10 characters with upper and lower case letters and a number."
+            hint={t('profile.passwordCard.newHint')}
             readOnly={saving}
             error={errors.password?.message}
             {...form.register('password', {
@@ -113,7 +125,7 @@ export function PasswordCard({ onDirtyChange }: { onDirtyChange: (dirty: boolean
           />
           <PasswordStrength value={password} email={user?.email} checklist />
           <PasswordField
-            label="Confirm new password"
+            label={t('profile.passwordCard.confirm')}
             id={FIELD_IDS.password_confirmation}
             required
             autoComplete="new-password"
@@ -124,7 +136,7 @@ export function PasswordCard({ onDirtyChange }: { onDirtyChange: (dirty: boolean
           />
           <div className="pcard__actions">
             <Button type="submit" loading={saving} aria-disabled={throttle.locked || undefined}>
-              Update password
+              {t('profile.passwordCard.submit')}
             </Button>
           </div>
         </form>

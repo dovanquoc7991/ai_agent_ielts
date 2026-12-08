@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Sprint 9: the attempt engine serves Reading Practice and Part Test. One fixture covers every Reading question type
+ * Sprint 9: the attempt engine serves Reading Skill Test and Part Test (Practice was renamed SKILL_TEST on 2026-12-08). One fixture covers every Reading question type
  * (16 numbered questions on one passage); the engine is the same one Listening uses, so these tests focus on what
  * differs: skill-derived feature key and timer, the Reading scoring cases, key protection and passage reuse.
  *
@@ -145,7 +145,7 @@ class ReadingAttemptTest extends AttemptTestCase
     }
 
     /** @param array<int, string|null> $given number => value @return array<int, bool> number => verdict */
-    private function verdicts(array $given, ExamMode $kind = ExamMode::PRACTICE): array
+    private function verdicts(array $given, ExamMode $kind = ExamMode::SKILL_TEST): array
     {
         $this->questions = [];
         $this->passage = null;
@@ -194,16 +194,18 @@ class ReadingAttemptTest extends AttemptTestCase
         $this->assertSame(1, ExamAttempt::count());
     }
 
-    public function test_reading_practice_has_no_deadline_and_never_charges(): void
+    public function test_a_reading_skill_test_has_the_reading_section_deadline_and_never_charges(): void
     {
-        $this->makeReadingExam(ExamMode::PRACTICE);
+        $this->makeReadingExam(ExamMode::SKILL_TEST);
         $user = User::factory()->create();
 
-        $res = $this->startAttempt($user, key: 'reading-practice-1')->assertCreated();
-        $res->assertJsonPath('data.mode', 'PRACTICE')->assertJsonPath('data.deadline_at', null);
+        $res = $this->startAttempt($user, key: 'reading-skill-1')->assertCreated();
+        $res->assertJsonPath('data.mode', 'SKILL_TEST');
+        $attempt = ExamAttempt::query()->where('public_id', $res->json('data.id'))->firstOrFail();
+        $this->assertSame(3600, (int) $attempt->started_at->diffInSeconds($attempt->deadline_at)); // exam.section_seconds.READING
         $this->assertSame(0, EntitlementUsage::count());
-        $this->startAttempt($user, key: 'reading-practice-1')->assertOk();
-        $this->startAttempt($user, key: 'reading-practice-2', client: self::CLIENT_B)->assertOk()->assertJsonPath('meta.resumed', true);
+        $this->startAttempt($user, key: 'reading-skill-1')->assertOk();
+        $this->startAttempt($user, key: 'reading-skill-2', client: self::CLIENT_B)->assertOk()->assertJsonPath('meta.resumed', true);
         $this->assertSame(1, ExamAttempt::count());
     }
 
@@ -302,7 +304,7 @@ class ReadingAttemptTest extends AttemptTestCase
 
     public function test_no_in_progress_reading_response_leaks_a_key_an_explanation_or_a_result(): void
     {
-        foreach ([ExamMode::PRACTICE, ExamMode::PART_TEST] as $kind) {
+        foreach ([ExamMode::SKILL_TEST, ExamMode::PART_TEST] as $kind) {
             $this->questions = [];
             $this->passage = null;
             $this->makeReadingExam($kind, 'leak-'.str_replace('_', '-', strtolower($kind->value)));
@@ -324,8 +326,8 @@ class ReadingAttemptTest extends AttemptTestCase
 
     public function test_results_follow_the_mode_rules_after_submit(): void
     {
-        // Practice: correctness, keys and explanations (feedback.explanations defaults to true).
-        $this->makeReadingExam(ExamMode::PRACTICE, 'rule-practice');
+        // Skill Test: correctness, keys and explanations (feedback.explanations defaults to true).
+        $this->makeReadingExam(ExamMode::SKILL_TEST, 'rule-skill');
         $user = $this->student();
         $id = $this->begin($user);
         $this->putAnswers($user, $id, [$this->answer(10, 'syrup'), $this->answer(14, 'nothing')])->assertOk();
@@ -355,15 +357,15 @@ class ReadingAttemptTest extends AttemptTestCase
     // Passage reuse
     // -------------------------------------------------------------------------------------------------------------
 
-    public function test_one_reading_passage_serves_a_practice_and_a_part_test_set_without_duplication(): void
+    public function test_one_reading_passage_serves_a_skill_test_and_a_part_test_set_without_duplication(): void
     {
-        $this->makeReadingExam(ExamMode::PRACTICE, 'shared-practice');
+        $this->makeReadingExam(ExamMode::SKILL_TEST, 'shared-skill');
         $this->makeReadingExam(ExamMode::PART_TEST, 'shared-part');
         $this->assertSame(1, Passage::count());
         $this->assertSame(15, QuestionGroup::query()->count());
 
         $user = $this->student();
-        $a = $this->startAttempt($user, 'shared-practice', ExamMode::PRACTICE)->assertCreated();
+        $a = $this->startAttempt($user, 'shared-skill', ExamMode::SKILL_TEST)->assertCreated();
         $b = $this->startAttempt($user, 'shared-part', ExamMode::PART_TEST)->assertCreated();
         $this->assertSame(
             $a->json('data.content.sections.0.parts.0.passage.id'),
@@ -376,7 +378,7 @@ class ReadingAttemptTest extends AttemptTestCase
 
     public function test_the_served_skills_override_to_listening_only_keeps_reading_out_of_the_catalog_and_start(): void
     {
-        $this->makeReadingExam(ExamMode::PRACTICE, 'held-back');
+        $this->makeReadingExam(ExamMode::SKILL_TEST, 'held-back');
         $user = $this->student();
         $this->actingAs($user)->getJson('/api/v1/exams?skill=READING')->assertOk()->assertJsonCount(1, 'data'); // default: Reading is served
 
@@ -384,7 +386,7 @@ class ReadingAttemptTest extends AttemptTestCase
         $this->actingAs($user)->getJson('/api/v1/exams?skill=READING')->assertStatus(422);
         $this->actingAs($user)->getJson('/api/v1/exams')->assertOk()->assertJsonCount(0, 'data');
         $this->actingAs($user)->getJson('/api/v1/exams/held-back')->assertNotFound();
-        $this->startAttempt($user, 'held-back', ExamMode::PRACTICE)->assertNotFound();
+        $this->startAttempt($user, 'held-back', ExamMode::SKILL_TEST)->assertNotFound();
     }
 
     public function test_matching_headings_and_information_accept_an_optional_single_letter_paragraph_only(): void

@@ -24,17 +24,17 @@ class MePlanTest extends CommerceTestCase
         $user = $this->customer();
         $other = $this->customer();
         $make = fn (User $u, string $mode, array $attrs) => ExamAttempt::factory()->create($attrs + ['user_id' => $u->id, 'mode' => $mode]);
-        $make($user, 'PRACTICE', ['status' => 'SUBMITTED', 'counted_at' => now()->subDay()]);
-        $make($user, 'PRACTICE', ['status' => 'IN_PROGRESS']); // open, not counted yet
-        $make($user, 'PRACTICE', ['status' => 'VOIDED', 'counted_at' => now()->subDays(2)]); // it was used: still counts
-        $make($user, 'PRACTICE', ['status' => 'SUBMITTED', 'counted_at' => Carbon::parse('2026-11-30 16:59:59', 'UTC')]); // Nov in Vietnam
+        $make($user, 'SKILL_TEST', ['status' => 'SUBMITTED', 'counted_at' => now()->subDay()]);
+        $make($user, 'SKILL_TEST', ['status' => 'IN_PROGRESS']); // open, not counted yet
+        $make($user, 'SKILL_TEST', ['status' => 'VOIDED', 'counted_at' => now()->subDays(2)]); // it was used: still counts
+        $make($user, 'SKILL_TEST', ['status' => 'SUBMITTED', 'counted_at' => Carbon::parse('2026-11-30 16:59:59', 'UTC')]); // Nov in Vietnam
         $make($user, 'PART_TEST', ['status' => 'SUBMITTED', 'counted_at' => Carbon::parse('2026-11-30 17:00:00', 'UTC')]); // Dec 1st 00:00 +07
-        $make($other, 'PRACTICE', ['status' => 'SUBMITTED', 'counted_at' => now()]);
+        $make($other, 'SKILL_TEST', ['status' => 'SUBMITTED', 'counted_at' => now()]);
 
         $this->actingAs($user)->getJson('/api/v1/me/plan')->assertOk()->assertExactJson(['data' => [
             'tier' => 'FREE', 'resets_at' => '2026-12-31T17:00:00+00:00', 'timezone' => 'Asia/Ho_Chi_Minh',
             'quotas' => [
-                'PRACTICE' => ['limit' => 3, 'used' => 2, 'open' => 1, 'remaining' => 0],
+                'SKILL_TEST' => ['limit' => 3, 'used' => 2, 'open' => 1, 'remaining' => 0],
                 'PART_TEST' => ['limit' => 5, 'used' => 1, 'open' => 0, 'remaining' => 4],
                 'FULL_MOCK' => ['limit' => 1, 'used' => 0, 'open' => 0, 'remaining' => 1],
             ],
@@ -49,7 +49,7 @@ class MePlanTest extends CommerceTestCase
 
         $this->assertSame(PlanTier::PLUS, $user->entitlements()->firstOrFail()->tier);
         $this->actingAs($user)->getJson('/api/v1/me/plan')->assertOk()->assertJsonPath('data.tier', 'PLUS')
-            ->assertJsonPath('data.quotas.FULL_MOCK.limit', 30)->assertJsonPath('data.quotas.PRACTICE.limit', 50)
+            ->assertJsonPath('data.quotas.FULL_MOCK.limit', 30)->assertJsonPath('data.quotas.SKILL_TEST.limit', 50)
             ->assertJsonPath('data.quotas.PART_TEST.limit', 70);
 
         $package->update(['tier' => PlanTier::PREMIUM]);

@@ -231,7 +231,7 @@ describe('After the provider round trip', () => {
   it('the session bootstrap picks up the signed-in user on the landing page', async () => {
     mockServer({ ...signedIn, 'GET /api/v1/me/sessions': { body: { data: [] } } })
     const { router } = renderApp('/dashboard/profile')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Profile' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your profile' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/dashboard/profile')
   })
 
@@ -243,6 +243,12 @@ describe('After the provider round trip', () => {
 })
 
 describe('Connected accounts card', () => {
+  /** The card sits in the profile's Account list, behind the row's Manage button. */
+  async function openCard(label = 'Connected accounts', manage = 'Manage') {
+    const row = (await screen.findByText(label, { selector: '.profile-row__label' })).closest('li') as HTMLElement
+    await userEvent.setup().click(within(row).getByRole('button', { name: manage }))
+    return row
+  }
   const linked = [{ provider: 'google', email: 'ann@gmail.example', linked_at: '2026-11-30T10:00:00+00:00' }]
   const base = (accounts: ServerReply) => ({
     ...signedIn,
@@ -258,9 +264,9 @@ describe('Connected accounts card', () => {
       'GET /api/v1/me/social-accounts': { body: { data: [] } },
     })
     renderApp('/dashboard/profile')
-    await screen.findByRole('heading', { level: 2, name: 'Active sessions' })
+    await screen.findByRole('heading', { level: 2, name: 'Account' })
     await waitFor(() => expect(server.count('GET', '/api/v1/me/social-accounts')).toBe(1))
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Connected accounts' })).toBeNull())
+    await waitFor(() => expect(screen.queryByText('Connected accounts')).toBeNull())
   })
 
   it('is hidden for admins and does not load their links', async () => {
@@ -269,15 +275,16 @@ describe('Connected accounts card', () => {
       'GET /api/v1/me': { body: { data: makeUser({ role: 'ADMIN' }) } },
     })
     renderApp('/dashboard/profile')
-    await screen.findByRole('heading', { level: 2, name: 'Active sessions' })
-    expect(screen.queryByRole('heading', { name: 'Connected accounts' })).toBeNull()
+    await screen.findByRole('heading', { level: 2, name: 'Account' })
+    expect(screen.queryByText('Connected accounts')).toBeNull()
     expect(server.count('GET', '/api/v1/me/social-accounts')).toBe(0)
   })
 
   it('shows a linked provider that is no longer configured, with Disconnect but no Connect', async () => {
     mockServer({ ...base({ body: { data: linked } }), ...settings(['facebook']) })
     renderApp('/dashboard/profile')
-    const card = (await screen.findByRole('heading', { level: 2, name: 'Connected accounts' })).closest('section') as HTMLElement
+    await openCard()
+    const card = (await screen.findByRole('heading', { level: 3, name: 'Connected accounts' })).closest('section') as HTMLElement
     const items = await within(card).findAllByRole('listitem')
     expect(items).toHaveLength(2)
     expect(items[0]).toHaveTextContent('ann@gmail.example')
@@ -289,7 +296,8 @@ describe('Connected accounts card', () => {
   it('shows linked providers even when none is configured', async () => {
     mockServer({ ...base({ body: { data: linked } }), ...settings([]) })
     renderApp('/dashboard/profile')
-    const card = (await screen.findByRole('heading', { level: 2, name: 'Connected accounts' })).closest('section') as HTMLElement
+    await openCard()
+    const card = (await screen.findByRole('heading', { level: 3, name: 'Connected accounts' })).closest('section') as HTMLElement
     expect(await within(card).findByRole('button', { name: 'Disconnect Google' })).toBeInTheDocument()
     expect(within(card).getAllByRole('listitem')).toHaveLength(1)
     expect(within(card).queryByRole('link')).toBeNull()
@@ -298,7 +306,8 @@ describe('Connected accounts card', () => {
   it('lists linked and unlinked providers with a connect link back to the profile', async () => {
     mockServer(base({ body: { data: linked } }))
     renderApp('/dashboard/profile')
-    const card = (await screen.findByRole('heading', { level: 2, name: 'Connected accounts' })).closest('section') as HTMLElement
+    await openCard()
+    const card = (await screen.findByRole('heading', { level: 3, name: 'Connected accounts' })).closest('section') as HTMLElement
     const items = await within(card).findAllByRole('listitem')
     expect(items).toHaveLength(2)
     expect(items[0]).toHaveTextContent('Google')
@@ -316,7 +325,8 @@ describe('Connected accounts card', () => {
   it('only lists configured providers', async () => {
     mockServer({ ...base({ body: { data: [] } }), ...settings(['google']) })
     renderApp('/dashboard/profile')
-    const card = (await screen.findByRole('heading', { level: 2, name: 'Connected accounts' })).closest('section') as HTMLElement
+    await openCard()
+    const card = (await screen.findByRole('heading', { level: 3, name: 'Connected accounts' })).closest('section') as HTMLElement
     expect(await within(card).findByRole('link', { name: 'Connect Google' })).toBeInTheDocument()
     expect(within(card).queryByText('Facebook')).toBeNull()
   })
@@ -331,10 +341,14 @@ describe('Connected accounts card', () => {
       },
     })
     renderApp('/dashboard/profile')
+    const row = await openCard()
+    // The row summary names the linked providers.
+    expect(within(row).getByText('Google', { selector: '.profile-row__meta' })).toBeInTheDocument()
     const button = await screen.findByRole('button', { name: 'Disconnect Google' })
     await userEvent.setup().click(button)
     expect(await screen.findByText('Google disconnected.')).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Connected accounts' })).toHaveFocus())
+    // Focus returns to the row's visible Manage pill (the card heading is visually hidden).
+    await waitFor(() => expect(within(row).getByRole('button', { name: 'Manage' })).toHaveFocus())
     expect(await screen.findByRole('link', { name: 'Connect Google' })).toBeInTheDocument()
     const call = full.calls.find((c) => c.method === 'DELETE')
     expect(call?.path).toBe('/api/v1/me/social-accounts/google')
@@ -348,6 +362,7 @@ describe('Connected accounts card', () => {
       'DELETE /api/v1/me/social-accounts/google': { status: 404, body: { message: 'Not found', code: 'not_found' } },
     })
     renderApp('/dashboard/profile')
+    await openCard()
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Disconnect Google' }))
     expect(await screen.findByText('Could not disconnect Google. Please try again.')).toBeInTheDocument()
   })
@@ -386,7 +401,8 @@ describe('Connected accounts card', () => {
     window.localStorage.setItem('locale', 'vi')
     mockServer(base({ body: { data: [] } }))
     renderApp('/dashboard/profile')
-    expect(await screen.findByRole('heading', { level: 2, name: 'Tài khoản liên kết' })).toBeInTheDocument()
+    await openCard('Tài khoản liên kết', 'Quản lý')
+    expect(await screen.findByRole('heading', { level: 3, name: 'Tài khoản liên kết' })).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Liên kết Google' })).toBeInTheDocument()
     expect(screen.getAllByText('Chưa liên kết')).toHaveLength(2)
   })

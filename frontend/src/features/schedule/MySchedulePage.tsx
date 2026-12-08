@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 import { CalendarDays, CalendarHeart, ChevronLeft, ChevronRight, Clock3, FileCheck2, GraduationCap, Plus, TriangleAlert } from 'lucide-react'
+import { isApiError } from '../../api'
+import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -16,6 +18,7 @@ import {
   parseCalendarDate,
   startOfCalendarWeek,
   toCalendarEvent,
+  toScheduleConflict,
   toStudySession,
   toStudySessionBody,
   weekRange,
@@ -24,12 +27,10 @@ import {
   type ServerCalendarEvent,
   type StudySession,
 } from './scheduleData'
-import { useScheduleItems, useStudySessionMutations, useStudySessions } from './useSchedule'
+import { clashEnd, conflictedSessionIds, HOUR_HEIGHT, layoutDay, sessionSlot, START_HOUR, VISIBLE_HOURS } from './scheduleLayout'
+import { useMinuteNow, useScheduleItems, useStudySessionMutations, useStudySessions } from './useSchedule'
 import './schedule.css'
 
-const START_HOUR = 8
-const VISIBLE_HOURS = 12
-const HOUR_HEIGHT = 62
 const DAY_KEYS = [
   'schedulePage.days.sun',
   'schedulePage.days.mon',
@@ -77,6 +78,30 @@ function isStudyEvent(event: CalendarEvent): event is StudySession {
   return event.kind === 'study'
 }
 
+/** Clashes the learner dismissed from the banner, as "sessionId@clashEnd" (epoch ms); a device preference. */
+const DISMISSED_CLASHES_KEY = 'schedule.dismissedClashes'
+const clashEndOf = (signature: string) => Number(signature.slice(signature.lastIndexOf('@') + 1))
+
+/** The stored dismissed clashes that are not over yet. */
+function readDismissedClashes(): string[] {
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(DISMISSED_CLASHES_KEY) ?? '[]')
+    const now = Date.now()
+    return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string' && clashEndOf(entry) > now) : []
+  } catch {
+    return [] // unreadable or blocked storage: nothing dismissed
+  }
+}
+
+function writeDismissedClashes(signatures: string[]) {
+  try {
+    if (signatures.length > 0) window.localStorage.setItem(DISMISSED_CLASHES_KEY, JSON.stringify(signatures))
+    else window.localStorage.removeItem(DISMISSED_CLASHES_KEY)
+  } catch {
+    // storage unavailable: dismissed for this page view only
+  }
+}
+
 export default function MySchedulePage() {
   const { t, formatDate, locale } = useT()
   const toast = useToast()
@@ -84,10 +109,14 @@ export default function MySchedulePage() {
   const [filter, setFilter] = useState<ScheduleFilter>('all')
   const [sessionModalOpen, setSessionModalOpen] = useState(false)
   const [detailEvent, setDetailEvent] = useState<ServerCalendarEvent | null>(null)
+  // The events of one time slot, listed in a dialog.
+  const [slot, setSlot] = useState<{ date: string; events: CalendarEvent[] } | null>(null)
   const [deleteEventId, setDeleteEventId] = useState<string | null>(null)
   const [editingEventId, setEditingEventId] = useState<string | null>(null)
   const [form, setForm] = useState<SessionForm>(() => EMPTY_FORM(calendarDateKey(new Date())))
-  const [formError, setFormError] = useState('')
+  // `onTime` ties the message to the start and end time fields.
+  const [formError, setFormError] = useState<{ message: string; onTime: boolean } | null>(null)
+  const formErrorId = useId()
 
   // Sessions used to live in one browser key shared by every account; they are on the server now.
   useEffect(() => clearLegacyStudySessions(), [])
@@ -108,10 +137,44 @@ export default function MySchedulePage() {
   const countOf = (kind: CalendarKind) => allEvents.filter((event) => event.kind === kind && inWeek(event)).length
   const weekLabel = `${formatDate(weekStart, { month: 'short', day: 'numeric' })} – ${formatDate(weekEnd, { month: 'short', day: 'numeric', year: 'numeric' })}`
 
+  // From unfiltered data: the kind filter must not hide a clash.
+  const conflicted = conflictedSessionIds(studySessions, serverEvents)
+  const isConflicted = (event: CalendarEvent) => isStudyEvent(event) && conflicted.has(event.id)
+  // The banner lists only clashes still to come or under way (the blocks stay marked); it re-renders every minute.
+  const now = useMinuteNow()
+  const [dismissedClashes, setDismissedClashes] = useState(readDismissedClashes)
+  // Clashes that ended since the last visit are dropped from the store (read already filtered them out).
+  useEffect(() => writeDismissedClashes(readDismissedClashes()), [])
+  const activeClashes = studySessions
+    .filter((session) => conflicted.has(session.id) && inWeek(session))
+    .map((session) => ({ session, end: clashEnd(session, serverEvents) ?? 0 }))
+    .filter(({ end }) => end > now)
+    .map(({ session, end }) => ({ session, signature: `${session.id}@${end}` }))
+    .sort((a, b) => a.session.date.localeCompare(b.session.date) || a.session.startTime.localeCompare(b.session.startTime))
+  const weekConflicts = activeClashes.map(({ session }) => session)
+  // Shown again only for a clash that was not dismissed (a new one, or a session moved into another clash).
+  const showClashBanner = activeClashes.some(({ signature }) => !dismissedClashes.includes(signature))
+  const dismissClashes = () => {
+    // Clashes that are over are dropped from the store.
+    const next = [...new Set([...dismissedClashes.filter((signature) => clashEndOf(signature) > now), ...activeClashes.map((c) => c.signature)])]
+    setDismissedClashes(next)
+    writeDismissedClashes(next)
+  }
+  const openSessionSlot = (session: StudySession) =>
+    setSlot({ date: session.date, events: sessionSlot(session, studySessions, serverEvents) })
+  // "from–to" of everything listed in a slot.
+  const slotSpan = (events: CalendarEvent[]) => {
+    const from = events.map((event) => event.startTime).sort()[0]
+    const to = events.map((event) => event.endTime).sort()[events.length - 1]
+    return `${formatTime(from, locale)}–${formatTime(to, locale)}`
+  }
+  const slotTitle = (date: string, events: CalendarEvent[]) =>
+    `${formatDate(parseCalendarDate(date), { weekday: 'long' })} · ${slotSpan(events)}`
+
   const openNewSession = () => {
     setEditingEventId(null)
     setForm(EMPTY_FORM(calendarDateKey(new Date())))
-    setFormError('')
+    setFormError(null)
     setSessionModalOpen(true)
   }
 
@@ -124,18 +187,36 @@ export default function MySchedulePage() {
       endTime: event.endTime,
       notes: event.notes,
     })
-    setFormError('')
+    setFormError(null)
     setSessionModalOpen(true)
+  }
+
+  // The server refuses a session overlapping another of the learner's sessions or enrolled classes.
+  const saveErrorOf = (error: unknown, date: string) => {
+    const conflict = isApiError(error) && error.reason === 'schedule_conflict' ? toScheduleConflict(error.data) : null
+    if (!conflict) return { message: t('schedulePage.form.saveFailed'), onTime: false }
+    const dayOf = (iso: string) => calendarDateKey(new Date(iso))
+    const stamp = (iso: string, withDate: boolean) =>
+      formatDate(iso, { ...(withDate && { month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' })
+    return {
+      message: t('schedulePage.form.conflict', {
+        title: conflict.title,
+        start: stamp(conflict.starts_at, dayOf(conflict.starts_at) !== date),
+        end: stamp(conflict.ends_at, dayOf(conflict.ends_at) !== dayOf(conflict.starts_at)),
+      }),
+      onTime: true,
+    }
   }
 
   const handleSaveSession = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (form.endTime <= form.startTime) {
-      setFormError(t('schedulePage.form.timeError'))
+      setFormError({ message: t('schedulePage.form.timeError'), onTime: true })
       return
     }
     const id = editingEventId
     const body = toStudySessionBody(form)
+    const { date } = form
     // An edit sends empty notes too, so clearing them clears them on the server.
     save.mutate(
       { id, body: id ? { ...body, notes: body.notes ?? '' } : body },
@@ -145,7 +226,7 @@ export default function MySchedulePage() {
           setEditingEventId(null)
           toast.success(t(id ? 'schedulePage.toast.updated' : 'schedulePage.toast.added'))
         },
-        onError: () => setFormError(t('schedulePage.form.saveFailed')),
+        onError: (error) => setFormError(saveErrorOf(error, date)),
       },
     )
   }
@@ -167,23 +248,29 @@ export default function MySchedulePage() {
 
   const updateForm = <K extends keyof SessionForm>(key: K, value: SessionForm[K]) => {
     setForm((current) => ({ ...current, [key]: value }))
-    setFormError('')
+    setFormError(null)
   }
 
   const visibleEventsForDay = (date: Date) => {
     const key = calendarDateKey(date)
-    return allEvents
-      .filter((event) => {
-        if (event.date !== key || (!isStudyEvent(event) && event.allDay)) return false
-        return filter === 'all' || event.kind === filter
-      })
-      .sort((a, b) => a.startTime.localeCompare(b.startTime))
+    return allEvents.filter((event) => {
+      if (event.date !== key || (!isStudyEvent(event) && event.allDay)) return false
+      return filter === 'all' || event.kind === filter
+    })
   }
 
   const handleEventClick = (event: CalendarEvent) => {
     if (isStudyEvent(event)) openEditSession(event)
     else setDetailEvent(event)
   }
+
+  // From a slot dialog, which closes first.
+  const openFromSlot = (event: CalendarEvent) => {
+    setSlot(null)
+    handleEventClick(event)
+  }
+
+  const timeErrorProps = formError?.onTime ? { 'aria-invalid': true, 'aria-describedby': formErrorId } : {}
 
   const formatEventDate = (date: string) =>
     formatDate(parseCalendarDate(date), { weekday: 'long', month: 'long', day: 'numeric' })
@@ -224,6 +311,24 @@ export default function MySchedulePage() {
       {query.isError && <QueryError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />}
       {sessionsQuery.isError && (
         <QueryError error={sessionsQuery.error} onRetry={() => void sessionsQuery.refetch()} retrying={sessionsQuery.isFetching} />
+      )}
+
+      {showClashBanner && (
+        <Alert
+          tone="warning"
+          role="status"
+          className="schedule-conflicts"
+          onDismiss={dismissClashes}
+          action={
+            <Button type="button" variant="secondary" size="sm" onClick={() => openSessionSlot(weekConflicts[0])}>
+              {t('schedulePage.conflicts.view')}
+            </Button>
+          }
+        >
+          {t(weekConflicts.length === 1 ? 'schedulePage.conflicts.bannerOne' : 'schedulePage.conflicts.banner', {
+            count: weekConflicts.length,
+          })}
+        </Alert>
       )}
 
       <Card
@@ -347,20 +452,37 @@ export default function MySchedulePage() {
                   className={`schedule-day-column${calendarDateKey(date) === calendarDateKey(new Date()) ? ' is-today' : ''}`}
                   key={calendarDateKey(date)}
                 >
-                  {visibleEventsForDay(date).map((event) => {
-                    const [hour, minute] = event.startTime.split(':').map(Number)
-                    const [endHour, endMinute] = event.endTime.split(':').map(Number)
-                    const top = ((hour - START_HOUR) * 60 + minute) * (HOUR_HEIGHT / 60)
-                    const height = Math.max(38, ((endHour - hour) * 60 + endMinute - minute) * (HOUR_HEIGHT / 60))
+                  {layoutDay(visibleEventsForDay(date), isConflicted).map((entry) => {
+                    const { top, height } = entry
+                    if (entry.type === 'more') {
+                      const label = t('schedulePage.conflicts.more', { count: entry.events.length - 1 })
+                      const key = calendarDateKey(date)
+                      return (
+                        <button
+                          type="button"
+                          className="schedule-more"
+                          style={{ top, height }}
+                          key={`more-${entry.events[0].id}`}
+                          aria-label={`${label}, ${slotTitle(key, entry.events)}`}
+                          onClick={() => setSlot({ date: key, events: entry.events })}
+                        >
+                          {label}
+                        </button>
+                      )
+                    }
+                    const { event, lane } = entry
+                    const warned = isConflicted(event)
+                    const name = `${event.title}, ${eventTime(event, locale)}`
                     return (
                       <button
                         type="button"
-                        className={`schedule-event schedule-event--${event.kind}`}
+                        className={`schedule-event schedule-event--${event.kind}${lane === 'full' ? '' : ` schedule-event--${lane}`}${warned ? ' has-warning' : ''}`}
                         style={{ top, height }}
                         key={event.id}
-                        aria-label={`${event.title}, ${eventTime(event, locale)}`}
-                        onClick={() => handleEventClick(event)}
+                        aria-label={warned ? `${name}, ${t('schedulePage.conflicts.session')}` : name}
+                        onClick={() => (warned && isStudyEvent(event) ? openSessionSlot(event) : handleEventClick(event))}
                       >
+                        {warned && <TriangleAlert className="schedule-event__warning" size={11} aria-hidden="true" />}
                         <strong>{event.title}</strong>
                         <span>{formatTime(event.startTime, locale)}</span>
                       </button>
@@ -430,6 +552,7 @@ export default function MySchedulePage() {
                 type="time"
                 required
                 value={form.startTime}
+                {...timeErrorProps}
                 onChange={(event) => updateForm('startTime', event.target.value)}
               />
             </label>
@@ -439,11 +562,16 @@ export default function MySchedulePage() {
                 type="time"
                 required
                 value={form.endTime}
+                {...timeErrorProps}
                 onChange={(event) => updateForm('endTime', event.target.value)}
               />
             </label>
           </div>
-          {formError && <p className="schedule-form__error" role="alert">{formError}</p>}
+          {formError && (
+            <p id={formErrorId} className="schedule-form__error" role="alert">
+              {formError.message}
+            </p>
+          )}
           <div className="schedule-form__actions">
             {editingEventId && (
               <Button
@@ -481,6 +609,55 @@ export default function MySchedulePage() {
         onConfirm={handleDeleteSession}
         onCancel={() => setDeleteEventId(null)}
       />
+
+      <Modal
+        open={slot !== null}
+        onClose={() => setSlot(null)}
+        title={slot ? slotTitle(slot.date, slot.events) : ''}
+        size="sm"
+      >
+        {slot && (
+          <div className="schedule-slot">
+            <p>{t('schedulePage.conflicts.count', { count: slot.events.length })}</p>
+            <ul>
+              {slot.events.map((event) => {
+                const warned = isConflicted(event)
+                const row = (
+                  <>
+                    <i className={`schedule-slot__dot schedule-legend__${event.kind}`} aria-hidden="true" />
+                    <span className="schedule-slot__copy">
+                      <strong>{event.title}</strong>
+                      <span>{`${eventTime(event, locale)} · ${t(`schedulePage.eventTypes.${event.kind}`)}`}</span>
+                      {warned && (
+                        <span className="schedule-slot__warning">
+                          <TriangleAlert size={13} aria-hidden="true" />
+                          {t('schedulePage.conflicts.session')}
+                        </span>
+                      )}
+                    </span>
+                  </>
+                )
+                return (
+                  <li key={event.id}>
+                    {warned ? (
+                      <div className="schedule-slot__row">
+                        {row}
+                        <Button type="button" variant="secondary" size="sm" onClick={() => openFromSlot(event)}>
+                          {t('schedulePage.conflicts.changeTime')}
+                        </Button>
+                      </div>
+                    ) : (
+                      <button type="button" className="schedule-slot__row" onClick={() => openFromSlot(event)}>
+                        {row}
+                      </button>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         open={detailEvent !== null}

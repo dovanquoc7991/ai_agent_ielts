@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createStudySession,
@@ -8,6 +9,23 @@ import {
   updateStudySession,
   type StudySessionBody,
 } from '../../api'
+
+/** The current time (epoch ms), updated at the start of every minute. */
+export function useMinuteNow(): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    let id = 0
+    const schedule = () => {
+      id = window.setTimeout(() => {
+        setNow(Date.now())
+        schedule()
+      }, 60_000 - (Date.now() % 60_000))
+    }
+    schedule()
+    return () => window.clearTimeout(id)
+  }, [])
+  return now
+}
 
 /** Server schedule items (exams, courses, events) overlapping [from, to). */
 export function useScheduleItems(from: string, to: string) {
@@ -27,10 +45,14 @@ export function useStudySessions(from: string, to: string) {
   })
 }
 
-/** Create (no id), update (id) or delete a study session; the session lists are read again afterwards. */
+/** Create (no id), update (id) or delete a study session; the session lists and notifications are read again afterwards. */
 export function useStudySessionMutations() {
   const queryClient = useQueryClient()
-  const onSuccess = () => queryClient.invalidateQueries({ queryKey: queryKeys.studySessions.all })
+  const onSuccess = () => {
+    // Not awaited: the dialog must not wait for the notification feed.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.notifications })
+    return queryClient.invalidateQueries({ queryKey: queryKeys.studySessions.all })
+  }
   const save = useMutation({
     mutationFn: ({ id, body }: { id: string | null; body: StudySessionBody }) => (id ? updateStudySession(id, body) : createStudySession(body)),
     onSuccess,

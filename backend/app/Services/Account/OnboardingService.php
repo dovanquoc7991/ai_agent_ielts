@@ -12,7 +12,7 @@ use Throwable;
 /** Saves the onboarding survey (ADR-014). Re-submitting updates the values; the completion time is kept. */
 class OnboardingService
 {
-    /** @param  array<string, mixed>  $data  validated name and profile fields only */
+    /** @param  array<string, mixed>  $data  validated name, nickname and profile fields only */
     public function complete(User $user, array $data, Request $request, ?UploadedFile $avatarImage = null): User
     {
         $first = ! $user->isOnboarded();
