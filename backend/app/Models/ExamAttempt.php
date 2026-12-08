@@ -120,6 +120,11 @@ class ExamAttempt extends Model
         return $this->hasMany(AttemptAnswer::class);
     }
 
+    public function recordings(): HasMany
+    {
+        return $this->hasMany(SpeakingRecording::class);
+    }
+
     public function scoringRecords(): HasMany
     {
         return $this->hasMany(ScoringRecord::class);

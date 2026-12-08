@@ -58,10 +58,10 @@ afterEach(() => {
 })
 
 const GAMES = [
-  { title: 'Word Match', text: 'Pair each word with its meaning before the timer runs out.', skill: 'Vocabulary' },
-  { title: 'Spell It', text: 'Listen to a word, then spell it letter by letter.', skill: 'Listening' },
-  { title: 'Sentence Builder', text: 'Put the words in the right order to build a correct sentence.', skill: 'Writing' },
-  { title: 'Speed Quiz', text: 'Answer quick reading questions and keep your streak going.', skill: 'Reading' },
+  { title: 'Word Match', text: 'Pair six words with their meanings on one board.', skill: 'Vocabulary', live: true },
+  { title: 'Spell It', text: 'Read a meaning, then type the word that fits.', skill: 'Vocabulary', live: true },
+  { title: 'Sentence Builder', text: 'Choose the word that completes the sentence.', skill: 'Vocabulary', live: true },
+  { title: 'Speed Quiz', text: 'Answer quick reading questions and keep your streak going.', skill: 'Reading', live: false },
 ]
 
 describe('PlayLearn', () => {
@@ -81,7 +81,7 @@ describe('PlayLearn', () => {
     expect(within(section).getByText('Coming soon')).toHaveClass('badge')
     expect(
       within(section).getByText(
-        'Build vocabulary every day, play short games and climb the leaderboard. Planned for a future update.',
+        'Build vocabulary every day, play short games and climb the leaderboard. Speed Quiz and the leaderboard are planned for a future update.',
       ),
     ).toHaveClass('section__tagline')
   })
@@ -105,15 +105,21 @@ describe('PlayLearn', () => {
     ).toBeInTheDocument()
   })
 
-  it('lists four game cards with an English h3 (visually hidden coming-soon suffix), one line of text and a skill tag', async () => {
+  it('lists four game cards: three are live (Available now), Speed Quiz keeps the visually hidden coming-soon suffix', async () => {
     const { section } = await renderSection()
     const list = section.querySelector('ul.play__games')!
     expect(list).not.toBeNull()
     const cards = within(list as HTMLElement).getAllByRole('listitem')
     expect(cards).toHaveLength(4)
     cards.forEach((card, i) => {
-      const h3 = within(card).getByRole('heading', { level: 3, name: `${GAMES[i].title} (coming soon)` })
-      expect(h3.querySelector('.visually-hidden')).toHaveTextContent(/^\(coming soon\)$/)
+      if (GAMES[i].live) {
+        const h3 = within(card).getByRole('heading', { level: 3, name: GAMES[i].title + ' Available now' })
+        expect(h3.querySelector('.badge')).toHaveTextContent('Available now')
+        expect(h3.querySelector('.visually-hidden')).toBeNull()
+      } else {
+        const h3 = within(card).getByRole('heading', { level: 3, name: GAMES[i].title + ' (coming soon)' })
+        expect(h3.querySelector('.visually-hidden')).toHaveTextContent('(coming soon)')
+      }
       const text = card.querySelectorAll('.play-game__text')
       expect(text).toHaveLength(1)
       expect(text[0]).toHaveTextContent(GAMES[i].text)
@@ -146,7 +152,7 @@ describe('PlayLearn', () => {
     expect(within(section).queryByText('Coming soon')).toBeNull()
     expect(
       within(section).getByText(
-        'Học từ vựng mỗi ngày, chơi các trò chơi ngắn và thăng hạng trên bảng xếp hạng. Dự kiến có trong bản cập nhật sau.',
+        'Học từ vựng mỗi ngày, chơi các trò chơi ngắn và thăng hạng trên bảng xếp hạng. Speed Quiz và bảng xếp hạng dự kiến có trong bản cập nhật sau.',
       ),
     ).toHaveClass('section__tagline')
     expect(within(section).getByRole('heading', { level: 3, name: 'Flashcard (sắp ra mắt)' })).toBeInTheDocument()
@@ -155,13 +161,15 @@ describe('PlayLearn', () => {
     expect(within(section).getByText('Nghe phát âm chuẩn')).toBeInTheDocument()
     const cards = within(section.querySelector('ul.play__games') as HTMLElement).getAllByRole('listitem')
     const vi = [
-      { text: 'Ghép mỗi từ với nghĩa của nó trước khi hết giờ.', skill: 'Từ vựng' },
-      { text: 'Nghe một từ, rồi đánh vần từng chữ cái.', skill: 'Nghe' },
-      { text: 'Sắp xếp các từ theo đúng thứ tự để tạo thành câu đúng.', skill: 'Viết' },
+      { text: 'Ghép sáu từ với nghĩa của chúng trên một bảng.', skill: 'Từ vựng' },
+      { text: 'Đọc nghĩa rồi gõ từ phù hợp.', skill: 'Từ vựng' },
+      { text: 'Chọn từ hoàn thành câu.', skill: 'Từ vựng' },
       { text: 'Trả lời nhanh các câu hỏi đọc hiểu và giữ chuỗi trả lời đúng.', skill: 'Đọc' },
     ]
     cards.forEach((card, i) => {
-      expect(within(card).getByRole('heading', { level: 3, name: `${GAMES[i].title} (sắp ra mắt)` })).toBeInTheDocument()
+      expect(
+        within(card).getByRole('heading', { level: 3, name: GAMES[i].title + (GAMES[i].live ? ' Đã có' : ' (sắp ra mắt)') }),
+      ).toBeInTheDocument()
       expect(within(card).getByText(vi[i].text)).toBeInTheDocument()
       expect(within(card).getByText(vi[i].skill)).toBeInTheDocument()
     })

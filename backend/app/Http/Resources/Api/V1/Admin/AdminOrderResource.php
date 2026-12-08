@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1\Admin;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Http\Resources\Api\V1\EntitlementResource;
 use App\Http\Resources\Api\V1\OrderResource;
 use App\Models\Order;
@@ -40,7 +41,7 @@ class AdminOrderResource extends JsonResource
                 ->with(['orderItem', 'package'])->orderBy('id')->get();
             $out['ip_address'] = $o->ip_address;
             $out['entitlements'] = EntitlementResource::collection($ents)->resolve();
-            $paid = $o->payments->first(fn ($p) => $p->status === \App\Enums\PaymentStatus::PAID);
+            $paid = $o->payments->first(fn ($p) => $p->status === PaymentStatus::PAID);
             $out['refund'] = [
                 'refundable' => $o->status === OrderStatus::CONFIRMED && $paid !== null,
                 'tests_consumed' => $ents->contains(fn ($e) => $e->tests_used > 0),

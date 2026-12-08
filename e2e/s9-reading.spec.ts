@@ -173,13 +173,13 @@ for (const viewport of [
     expect(await passagePane.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     expect(await page.locator('#xp-questions').evaluate((el) => el.scrollTop)).toBe(0);
 
-    await page.getByRole('radio', { name: 'True', exact: true }).first().check();
+    await page.getByRole('radio', { name: 'TRUE', exact: true }).first().check();
     await page.getByRole('button', { name: 'i. The first settlers' }).click();
     await page.getByRole('button', { name: /^Question 3/ }).first().click();
     await expect(page.getByRole('img', { name: 'Saved', exact: true })).toBeVisible({ timeout: 15000 });
 
     await page.reload();
-    await expect(page.getByRole('radio', { name: 'True', exact: true }).first()).toBeChecked({ timeout: 20000 });
+    await expect(page.getByRole('radio', { name: 'TRUE', exact: true }).first()).toBeChecked({ timeout: 20000 });
     await expect(page.getByRole('button', { name: /^Question 3: i\./ })).toBeVisible();
 
     await submit(page);
@@ -221,7 +221,7 @@ test('narrow screen: Passage / Questions tabs, no horizontal overflow', async ({
   });
   await expect(page.getByRole('tablist', { name: 'Passage and questions' })).toBeVisible({ timeout: 20000 });
   await page.getByRole('tab', { name: 'Questions' }).click();
-  await expect(page.getByRole('radio', { name: 'True', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'TRUE', exact: true }).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('tab', { name: 'Passage' }).click();
   await expect(page.getByRole('region', { name: /Reading passage 1/ })).toBeVisible();

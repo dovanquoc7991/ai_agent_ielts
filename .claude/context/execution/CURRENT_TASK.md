@@ -48,13 +48,35 @@ The PO supplied reference screenshots of a third-party player (never inspected, 
 - Reading is built but switched off: backend `exam.served_skills` (default `['LISTENING']`), frontend `READING_ENABLED = false` (`features/exam-player/logic/release.ts`). `ReadingSampleSeeder` exists and was run on the dev DB (invisible while gated). Remaining for Sprint 9: matching-heading slots in the passage (needs paragraph references), real-browser checks, flipping both flags, generic catalog title, Library menu link, Playwright run.
 - Verified by the Main Session: backend 717 tests / 715 passed / 2 skipped; frontend tsc, lint, build ok; exam-player tests 240/240; full Vitest shows only known or load-flaky failures (each rerun alone passes, except the known social x2 and ProgressPage). Live check in Edge: trial badge, start note and exhausted state with "Buy a package".
 
+## Sprint 9 (Reading) status (2026-12-08)
+
+- Implemented and live-checked in Edge with the dev backend: Reading served by default (`EXAM_SERVED_SKILLS`, default `LISTENING,READING`; frontend `VITE_READING_ENABLED`, default on; both can hold Reading back). Split pane with draggable/keyboard divider (tabs below 732 px), full-width Part box, tri-state answers, inline gaps, Listening renderers for the other groups, matching headings with slots in the passage (optional `paragraph` payload letter, `<strong>A</strong>` paragraph convention), drag-out removal (no × button), shared footer fixes (overflow clip + `minmax(0,1fr)`; footer lift bug root-caused). Sample exam `sample-reading-practice` is version 4 (labels Part 1-3, 43 questions), seeded by `ReadingSampleSeeder`.
+- Open: PL-11 highlight/notes (OQ-6), matching group as one footer cell (PO decision), Help link position, bell/notes icons, Playwright `e2e/s9-reading.spec.ts` never run, keyboard path of heading slots and two contrast sets only covered by Vitest, Vietnamese strings, `.env.example` lines (`EXAM_SERVED_SKILLS`, `EXAM_MEDIA_*`). Demo student has two in-progress attempts with test data.
+- Sprint 10 (Writing) NOT started: the roadmap requires the AI vendor and budget (OQ-7) to be chosen first; waiting for the PO.
+
+## Priority change (2026-12-08): Vocabulary Track first
+
+- PO PAUSED Sprint 10 (Writing, Gemini free tier AI) and Sprint 11 (Speaking recording). Do not resume until the PO says so.
+- Partial Speaking work was PARKED outside the repo: `C:\Users\a5150405\AppData\Local\Temp\claude\parked-speaking\` (MANIFEST.txt lists enums, models, factories, migration `2026_12_10_100000`, schema test, frontend recorder and speaking files). The Speaking migration is therefore not in the repo.
+- Leftover Speaking edits still in tracked files: `config/exam.php` `recordings` block, `docs/database/SCHEMA.md` (+~30 lines), `release.ts` `SPEAKING_ENABLED` (default off), en/vi Speaking strings.
+- New task: plan for Vocabulary learning, vocabulary games and Listening spelling/numbers practice. Product spec in `docs/features/vocabulary-learning.md` (product-analyst) and technical design in `docs/architecture/VOCABULARY_ARCHITECTURE.md` (architect), both DRAFT, awaiting PO decisions. No implementation until the PO approves.
+
+## Vocabulary Track status (paused by PO on 2026-12-08, resume later)
+
+- PO accepted all recommendations of `docs/features/vocabulary-learning.md` and `docs/architecture/VOCABULARY_ARCHITECTURE.md` (both still DRAFT) and asked to build VT-1..VT-5 in order.
+- DONE and tested: VT-1 (word bank, my words, decks, admin, CSV import; reviewed and remediated), VT-2 (Leitner SRS, review queue/API, flashcard UI, progress), VT-3 backend (games, XP ledger, shared streak with freezes, FREE daily game cap; `games:expire`). Backend full suite passed 978/980 after VT-2.
+- VT-3 FRONTEND done (2026-12-08, resumed): games hub/play/results, 4 renderers, pure game machine, XP/level/streak card, home hero + PlayLearn live for shipped games only. Verified by Main Session: backend full `php artisan test` 1038 tests, 1036 passed, 2 skipped; `layouts.test.tsx` 52/52 on an idle machine (failed only while the backend suite ran: load). Frontend tsc clean; agent reported 17+26 new tests passing; `social.test.tsx` 'can be dismissed' still the known failure. Not reviewed yet: VT-2/VT-3 code and security review (VT-1 was reviewed), shared change in `frontend/src/api/errors.ts` (keeps `minimum`/`available`).
+- Backend suite crash ("Premature end of PHP process" at CsvImportExportTest) no longer reproduces after the backend agent's changes; root cause not reported (agent's final report was not delivered). `AdminUserTest` was edited ('Ray' -> 'Rayzor': random faker admin name could match the search). Watch for recurrence.
+- Not started: VT-4 (Spelling and Numbers Lab; audio needs the PO's TTS approval/key), VT-5. Quick test (VOC-43) and topic/deck study deferred. Dev DB needs `php artisan migrate` (user runs it), then `db:seed --class=VocabularyTopicSeeder` and `VocabularySeedSeeder`.
+- Open for the PO: mount the home-page vocabulary block, Vietnamese review of all new vi strings and seed meanings/IPA, XP/cap/plan numbers are placeholders.
+
 ## Blockers
 
 None. Not verified: Playwright e2e (s7/s8 specs not executed), real browser audio playback, visual/responsive/dark/vi checks, true parallel concurrency (only two-connection interleaving tested), GD image path, hosting capabilities, official IELTS timings (1800 s Listening fallback) and band tables.
 
 ## Next Action
 
-Wait for the PO. Sprint 9 (Reading) must not start until the PO says so. Before then the user should review the Sprint 7/8 UI in the browser and decide on a commit. See SESSION_HANDOFF.md.
+Wait for the PO to review the Vocabulary Track spec and architecture drafts and decide the open questions. Sprints 10 and 11 stay paused. The PO should also review the Sprint 7-9 UI and decide on a commit. See SESSION_HANDOFF.md.
 
 ---
 

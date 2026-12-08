@@ -41,10 +41,14 @@ export function MatchAnswer({ group, answers, readOnly, onChange, currentId }: A
       readOnly={readOnly}
       onChange={onChange}
       currentId={currentId}
-      className={stacked ? 'xp-match--stacked' : undefined}
+      className={cx(stacked && 'xp-match--stacked', group.question_type === 'MATCHING_HEADINGS' && 'xp-match--headings')}
     >
-      {({ gap, bank }) => (
+      {({ gap, bank, hosted }) => {
+        // Reading: a heading whose slot sits above its paragraph in the passage is not listed here again.
+        const rows = group.questions.filter((q) => !hosted(q))
+        return (
         <div className={cx('xp-match__body', imageId && 'xp-match__body--image')}>
+          {(imageId !== '' || rows.length > 0) && (
           <div className="xp-match__col xp-match__left">
             {itemsHeading !== '' && !imageId && <h3 className="xp-match__heading">{itemsHeading}</h3>}
             {imageId && (
@@ -58,7 +62,7 @@ export function MatchAnswer({ group, answers, readOnly, onChange, currentId }: A
             )}
             {!overlay && (
               <ul className="xp-match__rows">
-                {group.questions.map((q) => {
+                {rows.map((q) => {
                   const qp = rec(q.payload)
                   const label = str(qp.prompt) || str(qp.marker) || t('exam.player.questionN', { n: q.number ?? q.position })
                   return (
@@ -71,12 +75,14 @@ export function MatchAnswer({ group, answers, readOnly, onChange, currentId }: A
               </ul>
             )}
           </div>
+          )}
           <div className="xp-match__col">
             {optionsHeading !== '' && <h3 className="xp-match__heading">{optionsHeading}</h3>}
             {bank}
           </div>
         </div>
-      )}
+        )
+      }}
     </ChipBoard>
   )
 }

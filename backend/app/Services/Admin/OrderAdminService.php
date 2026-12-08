@@ -8,6 +8,7 @@ use App\Exceptions\ApiProblemException;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
+use App\Models\UserEntitlement;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\Payments\ConfirmationResult;
 use App\Services\Payments\PaymentConfirmationContext;
@@ -15,6 +16,7 @@ use App\Services\Payments\PaymentConfirmationService;
 use App\Support\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /** Admin order actions. Every payment/order state change goes through PaymentConfirmationService. */
 class OrderAdminService
@@ -73,7 +75,7 @@ class OrderAdminService
             throw ApiProblemException::conflict('order_not_refundable', "The order is {$order->status->value} and has no paid payment to refund.");
         }
         if ($amount !== null && $amount > $payment->amount) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['amount' => ['The refund cannot exceed the paid amount ('.$payment->amount.').']]);
+            throw ValidationException::withMessages(['amount' => ['The refund cannot exceed the paid amount ('.$payment->amount.').']]);
         }
 
         $revokedBefore = $this->entitlements->hasConsumption($order);
@@ -94,7 +96,7 @@ class OrderAdminService
         }
 
         $order = $result->order->load(['items', 'payments', 'user']);
-        $revoked = \App\Models\UserEntitlement::query()
+        $revoked = UserEntitlement::query()
             ->whereIn('order_item_id', $order->items->pluck('id'))->where('revoke_reason', 'refund')->count();
         if ($result->applied()) {
             AuditLogger::recordFor('order.refunded', $order, $admin, [

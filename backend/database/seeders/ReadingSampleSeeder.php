@@ -12,6 +12,7 @@ use App\Services\QuestionBank\MediaAssetService;
 use App\Services\QuestionBank\QuestionBankService;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Local-only sample: one published Reading Practice exam (Academic, 3 passages, 43 questions, original content) that
@@ -39,8 +40,8 @@ class ReadingSampleSeeder extends Seeder
             return;
         }
         $set = ExamSet::query()->where('slug', self::SLUG)->first();
-        if ($set !== null && (int) $set->currentVersion?->version >= 2) {
-            return; // version 2 = the 900+ word Passage 3; an older local build is replaced by a new version
+        if ($set !== null && $this->isCurrentBuild($set)) {
+            return; // an older local build (no `paragraph` on the headings questions) is replaced by a new version
         }
 
         $diagram = $media->upload($admin, $this->diagramPng(), MediaKind::IMAGE, [
@@ -161,8 +162,8 @@ class ReadingSampleSeeder extends Seeder
                 'options_reusable' => false, 'items_heading' => 'Paragraphs', 'options_heading' => 'List of Headings',
             ],
             'questions' => [
-                $q(['prompt' => 'Paragraph B'], ['iii']), $q(['prompt' => 'Paragraph C'], ['iv']),
-                $q(['prompt' => 'Paragraph E'], ['ii']), $q(['prompt' => 'Paragraph F'], ['i']),
+                $q(['prompt' => 'Paragraph B', 'paragraph' => 'B'], ['iii']), $q(['prompt' => 'Paragraph C', 'paragraph' => 'C'], ['iv']),
+                $q(['prompt' => 'Paragraph E', 'paragraph' => 'E'], ['ii']), $q(['prompt' => 'Paragraph F', 'paragraph' => 'F'], ['i']),
             ],
         ]);
         $information = $group($p3, [
@@ -237,20 +238,39 @@ class ReadingSampleSeeder extends Seeder
             ], $admin);
             $version = $set->versions()->orderBy('version')->firstOrFail();
         } else {
-            $version = $exams->createDraftVersion($set, $admin); // the published version stays untouched
+            // A draft left by an interrupted earlier run is dropped first; the published versions stay untouched.
+            foreach ($set->versions()->where('status', 'DRAFT')->get() as $stale) {
+                $exams->deleteVersion($set, $stale, $admin);
+            }
+            $version = $exams->createDraftVersion($set, $admin);
         }
         $exams->updateVersion($set, $version, [
             'allowed_modes' => ['PRACTICE'],
             'sections' => [[
                 'skill' => 'READING', 'title' => 'Reading',
                 'parts' => [
-                    $part('Passage 1', $p1, [$tfng, $sentences, $choice]),
-                    $part('Passage 2', $p2, [$ynng, $multi, $summary, $label, $short]),
-                    $part('Passage 3', $p3, [$headings, $information, $features, $endings, $wordBank, $notes]),
+                    $part('Part 1', $p1, [$tfng, $sentences, $choice]),
+                    $part('Part 2', $p2, [$ynng, $multi, $summary, $label, $short]),
+                    $part('Part 3', $p3, [$headings, $information, $features, $endings, $wordBank, $notes]),
                 ],
             ]],
         ], $admin);
         $publisher->publish($set, $version->fresh(), $admin);
+    }
+
+    /** The current version has the `paragraph` references of the matching-headings questions and "Part N" part labels. */
+    private function isCurrentBuild(ExamSet $set): bool
+    {
+        $labelsOk = DB::table('exam_parts')->join('exam_sections', 'exam_sections.id', '=', 'exam_parts.exam_section_id')
+            ->where('exam_sections.exam_version_id', $set->current_version_id)->where('exam_parts.label', 'not like', 'Part %')->doesntExist();
+
+        return $set->current_version_id !== null && $labelsOk && DB::table('questions')
+            ->join('question_groups', 'question_groups.id', '=', 'questions.question_group_id')
+            ->join('exam_items', 'exam_items.question_group_id', '=', 'question_groups.id')
+            ->join('exam_parts', 'exam_parts.id', '=', 'exam_items.exam_part_id')
+            ->join('exam_sections', 'exam_sections.id', '=', 'exam_parts.exam_section_id')
+            ->where('exam_sections.exam_version_id', $set->current_version_id)->where('question_groups.question_type', 'MATCHING_HEADINGS')
+            ->whereNotNull('questions.payload->paragraph')->exists();
     }
 
     private function roman(int $n): string
@@ -273,7 +293,7 @@ class ReadingSampleSeeder extends Seeder
             .'<p>Opinion is divided about the future. One energy analyst has argued that tidal power will never supply more than a small share of national electricity. A second believes that improved turbine designs will bring costs down within twenty years. In my view, the strongest case for the technology is its reliability, although it would be wrong to claim that it can solve the energy problem alone.</p>';
     }
 
-    /** 900+ words in seven lettered paragraphs; the letter is a heading so that students can refer to it. */
+    /** 900+ words in seven lettered paragraphs; each starts with <strong>A</strong> (the paragraph-letter convention). */
     private function passageThree(): string
     {
         $paragraphs = [
@@ -286,7 +306,7 @@ class ReadingSampleSeeder extends Seeder
             'G' => 'The most recent change has been in who decides. Early programmes were designed by officials and imposed on neighbourhoods, and some residents objected to the loss of parking places or complained about fallen leaves. Cities that have involved residents from the start report better survival rates, partly because neighbours water the trees and report damage. In Melbourne, each tree was given an email address so that citizens could write to report problems; to the surprise of the officials, many people sent messages of affection to individual trees instead. Whether such enthusiasm can be sustained when budgets are cut remains uncertain, but the days when a city tree belonged to nobody seem to be ending.',
         ];
 
-        return implode('', array_map(fn ($letter, $text) => "<h4>$letter</h4><p>$text</p>", array_keys($paragraphs), $paragraphs));
+        return implode('', array_map(fn ($letter, $text) => "<p><strong>$letter</strong> $text</p>", array_keys($paragraphs), $paragraphs));
     }
 
     /** Cross-section of a tidal barrage: sea, wall with a turbine and a gate, basin. The four gaps sit on empty boxes. */

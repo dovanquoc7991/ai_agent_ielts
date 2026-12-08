@@ -66,6 +66,8 @@ class AccountAndAuthorizationTest extends AuthTestCase
             'nearest_expiry' => null,
             'total_orders' => 0,
             'recent_transactions' => [],
+            // VT-2: additive vocabulary block for the dashboard.
+            'vocabulary' => ['due_today' => 0, 'new' => 0, 'learning' => 0, 'reviewing' => 0, 'mastered' => 0, 'total' => 0],
             // ADR-018: FREE plan, the month ends at 00:00 on the 1st in Asia/Ho_Chi_Minh (17:00 UTC the day before).
             'plan' => [
                 'tier' => 'FREE', 'resets_at' => '2026-12-31T17:00:00+00:00', 'timezone' => 'Asia/Ho_Chi_Minh',

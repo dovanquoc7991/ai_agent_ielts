@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\UserEntitlement;
 use App\Services\Entitlements\PlanService;
+use App\Services\Vocabulary\VocabularyProgressService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Gate;
 /** Every query is scoped to the authenticated user's id (no IDOR). */
 class DashboardController extends Controller
 {
-    public function overview(Request $request, PlanService $plans): JsonResponse
+    public function overview(Request $request, PlanService $plans, VocabularyProgressService $vocabulary): JsonResponse
     {
         $uid = $request->user()->id;
         $usable = fn () => UserEntitlement::query()->where('user_id', $uid)->excludingTrials()->usable();
@@ -47,6 +48,7 @@ class DashboardController extends Controller
             'total_orders' => Order::query()->where('user_id', $uid)->count(),
             'recent_transactions' => PaymentResource::collection($recent)->resolve(),
             'plan' => $plans->quota($request->user()), // same block as GET /me/plan (ADR-018)
+            'vocabulary' => $vocabulary->dashboard($request->user()), // VT-2: feeds the dashboard vocabulary block
         ]]);
     }
 

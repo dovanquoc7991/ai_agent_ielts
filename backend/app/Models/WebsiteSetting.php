@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Admin\SettingDefinitions;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,7 +36,7 @@ class WebsiteSetting extends Model
     {
         return Cache::rememberForever(self::PUBLIC_CACHE_KEY, fn () => static::query()
             ->where('is_public', true)
-            ->whereNotIn('key', \App\Services\Admin\SettingDefinitions::privateKeys())
+            ->whereNotIn('key', SettingDefinitions::privateKeys())
             ->orderBy('key')
             ->get(['key', 'value'])
             ->mapWithKeys(fn (self $s) => [$s->key => $s->value])

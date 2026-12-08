@@ -76,7 +76,7 @@ export function TriStateAnswer({ group, answers, readOnly, onChange, currentId }
                 {str(rec(q.payload).statement)}
               </p>
             </div>
-            <div role="group" aria-labelledby={stemId} className="xp-choice__opts xp-choice__opts--row">
+            <div role="group" aria-labelledby={stemId} className="xp-choice__opts xp-choice__opts--tall">
               {options.map((o) => (
                 <label key={o.label} className="xp-choice__opt">
                   <input

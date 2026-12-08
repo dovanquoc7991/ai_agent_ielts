@@ -23,7 +23,7 @@ class AdminAuthorizationMatrixTest extends AdminTestCase
             }
             foreach (array_diff($route->methods(), ['HEAD']) as $method) {
                 $uri = preg_replace_callback('/\{(\w+)\??\}/', fn ($m) => match ($m[1]) {
-                    'publicId' => str_repeat('A', 26),
+                    'publicId', 'wordId' => str_repeat('A', 26),
                     'key' => 'site_name',
                     default => '1',
                 }, $route->uri());

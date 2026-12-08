@@ -8,6 +8,7 @@ use App\Models\WebsiteSetting;
 use App\Services\Admin\LogoService;
 use Database\Seeders\WebsiteSettingsSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 class AdminSettingsTest extends AdminTestCase
@@ -67,8 +68,8 @@ class AdminSettingsTest extends AdminTestCase
             ['payment_manual_instructions', str_repeat('x', 2001)],
         ];
         foreach ($bad as [$key, $value]) {
-            $res = $this->patchJson(self::URL, ["settings" => [$key => $value]])->assertStatus(422);
-            $this->assertNotEmpty(array_filter(array_keys($res->json("errors")), fn ($k) => str_starts_with($k, "settings.$key")), $key);
+            $res = $this->patchJson(self::URL, ['settings' => [$key => $value]])->assertStatus(422);
+            $this->assertNotEmpty(array_filter(array_keys($res->json('errors')), fn ($k) => str_starts_with($k, "settings.$key")), $key);
         }
         $this->patchJson(self::URL, ['settings' => []])->assertStatus(422);
         $this->patchJson(self::URL, [])->assertStatus(422);
@@ -102,7 +103,7 @@ class AdminSettingsTest extends AdminTestCase
 
         // Defence in depth: even a row wrongly flagged public is filtered by the private-key list.
         WebsiteSetting::where('key', 'payment_manual_instructions')->update(['is_public' => true]);
-        \Illuminate\Support\Facades\Cache::forget(WebsiteSetting::PUBLIC_CACHE_KEY);
+        Cache::forget(WebsiteSetting::PUBLIC_CACHE_KEY);
         $this->assertArrayNotHasKey('payment_manual_instructions', $this->getJson('/api/v1/settings/public')->json('data'));
         // ...and the next admin write restores the flag.
         $this->actingAs($this->admin)->patchJson(self::URL, ['settings' => ['payment_manual_instructions' => 'New text']])->assertOk();
@@ -135,7 +136,8 @@ class AdminSettingsTest extends AdminTestCase
 
     private function upload(string $bytes, string $name = 'logo.png')
     {
-        \Illuminate\Support\Facades\Cache::flush(); // the upload throttle is 10/min
+        Cache::flush(); // the upload throttle is 10/min
+
         return $this->asAdmin()->postJson(self::URL.'/logo', ['logo' => UploadedFile::fake()->createWithContent($name, $bytes)]);
     }
 

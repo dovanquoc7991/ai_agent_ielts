@@ -11,6 +11,10 @@ import { optionsOf } from './options'
 import { TemplateView } from './TemplateView'
 import { questionDomId, valueOf, type AnswerProps } from './types'
 
+/** A sentence prompt with a blank: a run of 3+ underscores (made into [[position]]) or an explicit [[n]]. */
+const UNDERSCORES = /_{3,}/
+const PLACEHOLDER = /\[\[\d+\]\]/
+
 /** The API accepts at most 500 characters per answer (422 above that). */
 const MAX_ANSWER_LENGTH = 500
 
@@ -86,7 +90,12 @@ export function GapAnswer(props: AnswerProps) {
       ) : (
         group.questions.map((q) => {
           const qp = rec(q.payload)
-          const label = str(qp.prompt) || str(qp.marker) || t('exam.player.questionN', { n: q.number ?? q.position })
+          const prompt = str(qp.prompt)
+          if (UNDERSCORES.test(prompt) || PLACEHOLDER.test(prompt)) {
+            const sentence = PLACEHOLDER.test(prompt) ? prompt : prompt.replace(UNDERSCORES, '[[' + q.position + ']]')
+            return <TemplateView key={q.id} template={sentence} gap={(position) => (position === q.position ? input(position) : null)} />
+          }
+          const label = prompt || str(qp.marker) || t('exam.player.questionN', { n: q.number ?? q.position })
           return (
             <div key={q.id} className="xp-question xp-question--inline">
               <QuestionHead q={q} current={q.id === currentId} />

@@ -7,6 +7,7 @@ import { AnswerPanel } from './answers/AnswerPanel'
 import { questionDomId } from './answers/types'
 import type { AnswerMap, PartView } from './logic/content'
 import { emphasiseLimits } from './logic/instruction'
+import { PartBox } from './PartBox'
 
 interface Props {
   part: PartView
@@ -51,23 +52,7 @@ export function QuestionPanel({ part, answers, readOnly, onChange, onCommit, cur
         {t('exam.player.questionsRegion')}
       </span>
       <div className="xp-content">
-        <div className="xp-partbox">
-          <p className="xp-partbox__label" lang="en">
-            {part.label}
-          </p>
-          {part.first !== null && (
-            <p className="xp-partbox__intro">
-              {part.first === part.last
-                ? t(reading ? 'exam.reading.partIntroOne' : 'exam.player.partIntroOne', { n: part.first })
-                : t(reading ? 'exam.reading.partIntro' : 'exam.player.partIntro', { from: part.first, to: part.last ?? part.first })}
-            </p>
-          )}
-          {part.instruction && (
-            <p className="xp-partbox__note" lang="en">
-              {part.instruction}
-            </p>
-          )}
-        </div>
+        {!reading && <PartBox part={part} />}
         <div lang="en" className="xp-content__body">
           {!reading && part.passage?.body && <SafeHtml html={part.passage.body} className="xp-passage" />}
           {part.items.map((item) => {

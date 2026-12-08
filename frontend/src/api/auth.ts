@@ -262,6 +262,8 @@ export interface AccountOverview {
   recent_transactions: Payment[]
   /** The learner's plan and monthly quotas (ADR-018); absent in older responses. */
   plan?: MyPlan
+  /** Vocabulary word counts by state (VT-2); absent in older responses. */
+  vocabulary?: { due_today: number; new: number; learning: number; reviewing: number; mastered: number; total: number }
 }
 
 export interface PageParams {

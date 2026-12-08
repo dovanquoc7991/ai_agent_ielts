@@ -74,7 +74,7 @@ class ExamAttemptSchemaTest extends TestCase
 
     public function test_later_sprint_tables_do_not_exist_yet(): void
     {
-        foreach (['attempt_sections', 'attempt_events', 'speaking_recordings', 'recording_segments',
+        foreach (['attempt_sections', 'attempt_events',
             'examiner_feedback', 'band_conversion_tables', 'band_conversion_rows'] as $table) {
             $this->assertFalse(Schema::hasTable($table), "$table belongs to a later sprint or is not required");
         }

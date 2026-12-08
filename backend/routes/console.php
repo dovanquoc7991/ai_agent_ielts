@@ -15,3 +15,6 @@ Schedule::command('entitlements:expire')->everyFiveMinutes()->withoutOverlapping
 // enforced lazily on every attempt access.
 // The mutex expires after 10 minutes, so a crashed run cannot block the sweep for the default 24 hours.
 Schedule::command('attempts:expire')->everyMinute()->withoutOverlapping(10);
+
+// VT-3: abandon vocabulary game sessions past their expiry (also enforced lazily on every access).
+Schedule::command('games:expire')->everyFiveMinutes()->withoutOverlapping(10);

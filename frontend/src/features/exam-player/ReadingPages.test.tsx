@@ -9,7 +9,7 @@ import { makeExam, makeReadingAttempt, makeReadingDetail, makeReadingPreview, PR
 import { buildContent } from './logic/content'
 import { toPreviewAttempt } from './previewAdapter'
 
-// The Reading release switch is off in the product; these tests exercise the finished Reading player.
+// The Reading release switch is mocked on (ReadingDisabled.test.tsx covers the off state).
 vi.mock('./logic/release', () => ({ READING_ENABLED: true }))
 
 const wait = { timeout: 10_000 }
@@ -65,7 +65,7 @@ describe('Reading detail', () => {
     mockServer({ ...me, 'GET /api/v1/exams/reading-test-1': { body: { data: makeReadingDetail() } } })
     renderApp('/dashboard/exams/reading-test-1')
     expect(await screen.findByRole('heading', { level: 1, name: 'Reading Test 1' }, wait)).toBeInTheDocument()
-    expect(screen.getByText('Passage 1')).toBeInTheDocument()
+    expect(screen.getByText('Part 1')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).toBeNull()
     expect(document.body.textContent).not.toMatch(/audio|recording|headphones|volume/i)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
@@ -108,8 +108,8 @@ describe('admin preview as student renders Reading', () => {
     expect(await screen.findByRole('region', { name: /Reading passage 1/ }, wait)).toBeInTheDocument()
     expect(screen.queryByText('This question type is not available in the player yet.')).toBeNull()
     expect(screen.getByRole('separator')).toBeInTheDocument()
-    await user.click(within(screen.getByRole('group', { name: 'The town began as a market.' })).getByRole('radio', { name: 'True' }))
-    expect(within(screen.getByRole('group', { name: 'The town began as a market.' })).getByRole('radio', { name: 'True' })).toBeChecked()
+    await user.click(within(screen.getByRole('group', { name: 'The town began as a market.' })).getByRole('radio', { name: 'TRUE' }))
+    expect(within(screen.getByRole('group', { name: 'The town began as a market.' })).getByRole('radio', { name: 'TRUE' })).toBeChecked()
     expect(server.calls.filter((c) => c.method !== 'GET')).toHaveLength(0)
   })
 })

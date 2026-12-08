@@ -21,6 +21,8 @@ use App\Enums\Role;
 use App\Enums\ScheduleKind;
 use App\Enums\Skill;
 use App\Enums\UserStatus;
+use App\Enums\VocabDeckStatus;
+use App\Enums\VocabWordStatus;
 use App\Models\Faq;
 use Illuminate\Validation\Rule;
 
@@ -105,6 +107,13 @@ class ListRequest extends AdminRequest
                 'mode' => ['sometimes', $enum(ExamMode::class)],
                 'version' => ['sometimes', 'integer', 'min:1'],
             ],
+            'vocab_words' => [
+                'status' => ['sometimes', $enum(VocabWordStatus::class)],
+                'topic' => ['sometimes', 'string', 'max:60'],
+                'cefr' => ['sometimes', Rule::in(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])],
+                'pos' => ['sometimes', 'string', 'max:24'],
+            ],
+            'vocab_decks' => ['status' => ['sometimes', $enum(VocabDeckStatus::class)]],
             'contact' => $dates + ['status' => ['sometimes', $enum(ContactStatus::class)]],
             'audit' => $dates + [
                 'action' => ['sometimes', 'string', 'max:64', 'regex:/^[A-Za-z0-9_.*-]+$/'],

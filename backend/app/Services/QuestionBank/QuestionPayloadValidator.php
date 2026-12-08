@@ -41,7 +41,7 @@ class QuestionPayloadValidator
             QuestionType::FAMILY_CHOICE_SINGLE => $this->choiceSingle($payload, $questions, $complete),
             QuestionType::FAMILY_CHOICE_MULTI => $this->choiceMulti($payload, $questions, $complete),
             QuestionType::FAMILY_TRI_STATE => $this->triState($type, $payload, $questions, $complete),
-            QuestionType::FAMILY_MATCHING => $this->matching($payload, $questions, $complete),
+            QuestionType::FAMILY_MATCHING => $this->matching($type, $payload, $questions, $complete),
             QuestionType::FAMILY_COMPLETION => $this->completion($payload, $questions, $complete),
             QuestionType::FAMILY_DIAGRAM => $this->diagram($payload, $questions, $complete),
             QuestionType::FAMILY_WRITING => $this->writing($type, $payload, $questions, $complete),
@@ -170,7 +170,7 @@ class QuestionPayloadValidator
         return ['payload' => $this->stamp([]), 'questions' => $out];
     }
 
-    private function matching(array $payload, array $questions, bool $complete): array
+    private function matching(QuestionType $type, array $payload, array $questions, bool $complete): array
     {
         $this->only($payload, ['schema_version', 'options', 'options_reusable', 'items_heading', 'options_heading'], 'payload');
         $this->version($payload, 'payload');
@@ -185,9 +185,16 @@ class QuestionPayloadValidator
         foreach ($questions as $i => $q) {
             $p = "questions.$i.payload";
             $raw = $this->arr($q['payload'] ?? null, $p);
-            $this->only($raw, ['schema_version', 'prompt'], $p);
+            $paragraphTypes = [QuestionType::MATCHING_HEADINGS, QuestionType::MATCHING_INFORMATION];
+            $this->only($raw, in_array($type, $paragraphTypes, true) ? ['schema_version', 'prompt', 'paragraph'] : ['schema_version', 'prompt'], $p);
             $this->version($raw, $p);
             $prompt = $this->text($raw, 'prompt', $p, true, 1000);
+            // Optional paragraph reference (one letter A-Z) the player uses to place the slot at that passage paragraph.
+            $paragraph = $this->text($raw, 'paragraph', $p, false, 1);
+            if ($paragraph !== null && ! preg_match('/^[A-Z]$/', $paragraph)) {
+                $this->err("$p.paragraph", 'The paragraph field is a single capital letter A-Z.');
+                $paragraph = null;
+            }
             $answers = $this->labelAnswers($q, $i, $options, $complete, 1);
             foreach ($answers as $a) {
                 if (! $reusable && isset($seen[$a['normalized']])) {
@@ -195,7 +202,7 @@ class QuestionPayloadValidator
                 }
                 $seen[$a['normalized']] = true;
             }
-            $out[] = ['payload' => $this->stamp(['prompt' => $prompt]), 'answers' => $answers];
+            $out[] = ['payload' => $this->stamp(array_filter(['prompt' => $prompt, 'paragraph' => $paragraph], fn ($v) => $v !== null)), 'answers' => $answers];
         }
 
         $group = ['options' => $options, 'options_reusable' => $reusable, 'items_heading' => $itemsHeading, 'options_heading' => $optionsHeading];

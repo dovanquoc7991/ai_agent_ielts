@@ -79,7 +79,7 @@ describe('full mock player (Listening then Reading)', () => {
     const nav = screen.getByRole('navigation', { name: 'Questions' })
     expect(within(nav).getByText('Listening · Part 2')).toBeInTheDocument()
     expect(within(nav).getByRole('button', { name: /^Listening, question 9, current/ })).toBeInTheDocument()
-    expect(within(nav).getByRole('button', { name: /^Reading · Passage 1: 0 of 8/ })).toBeInTheDocument()
+    expect(within(nav).getByRole('button', { name: /^Reading · Part 1: 0 of 8/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Next' }))
     const confirm = await screen.findByRole('alertdialog', { name: 'Move on to Reading?' }, wait)

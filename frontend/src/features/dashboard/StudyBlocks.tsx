@@ -1,10 +1,15 @@
 import { CheckCircle2, Circle } from 'lucide-react'
+import { Button } from '../../components/ui/Button'
 import { cx } from '../../components/ui/cx'
 import { Emoji } from '../../components/ui/Emoji'
+import { EmptyState } from '../../components/ui/EmptyState'
+import { ErrorState } from '../../components/ui/ErrorState'
+import { Skeleton } from '../../components/ui/Skeleton'
 import { useT } from '../../i18n/i18nContext'
+import { useOverview } from '../account/hooks'
 import { DonutChart } from './charts/DonutChart'
 import { DashboardCard, SoonButton } from './DashboardCard'
-import { CONTINUE_LEARNING, SKILL_EMOJI, TODAY_PLAN, VOCABULARY } from './sampleData'
+import { CONTINUE_LEARNING, SKILL_EMOJI, TODAY_PLAN } from './sampleData'
 
 /** Decorative bar; the visible percentage text carries the value. */
 export function ProgressBar({ percent }: { percent: number }) {
@@ -84,30 +89,66 @@ export function TodayPlanBlock() {
   )
 }
 
+/** Vocabulary on real data: word counts by state from GET /account/overview (data.vocabulary), with a Review now action. */
 export function VocabularyBlock() {
   const { t, formatNumber } = useT()
-  const { due, learning, mastered } = VOCABULARY
-  const rows = [
-    { key: 'due', label: t('dashboardHome.vocabulary.due'), value: due, token: 'warning' },
-    { key: 'learning', label: t('dashboardHome.vocabulary.learning'), value: learning, token: 'info' },
-    { key: 'mastered', label: t('dashboardHome.vocabulary.mastered'), value: mastered, token: 'success' },
-  ]
-  return (
-    <DashboardCard id="vocab" emoji="brain" title={t('dashboardHome.vocabulary.title')} status="sample">
+  const query = useOverview()
+  const v = query.data?.vocabulary
+
+  let body
+  if (query.isError) {
+    body = (
+      <ErrorState
+        variant="inline"
+        title={t('dashboardHome.vocabulary.loadError')}
+        message={t('dashboardHome.package.loadErrorText')}
+        retryLabel={t('common.tryAgain')}
+        retrying={query.isFetching}
+        onRetry={() => void query.refetch()}
+      />
+    )
+  } else if (query.isPending) {
+    body = (
+      <div aria-busy="true">
+        <Skeleton variant="text" lines={3} />
+      </div>
+    )
+  } else if (!v || v.total === 0) {
+    body = (
+      <EmptyState
+        size="sm"
+        align="start"
+        icon={<Emoji name="brain" size={28} />}
+        title={t('dashboardHome.vocabulary.emptyTitle')}
+        description={t('dashboardHome.vocabulary.emptyText')}
+        headingLevel={3}
+        action={<Button to="/dashboard/vocabulary">{t('dashboardHome.vocabulary.browse')}</Button>}
+      />
+    )
+  } else {
+    const rows = [
+      { key: 'new', label: t('dashboardHome.vocabulary.new'), value: v.new, token: 'neutral-soft' },
+      { key: 'learning', label: t('dashboardHome.vocabulary.learning'), value: v.learning, token: 'info' },
+      { key: 'reviewing', label: t('dashboardHome.vocabulary.reviewing'), value: v.reviewing, token: 'warning' },
+      { key: 'mastered', label: t('dashboardHome.vocabulary.mastered'), value: v.mastered, token: 'success' },
+    ]
+    body = (
       <div className="dh-split">
         <DonutChart
           size={120}
           segments={rows.map(({ key, value, token }) => ({ key, value, token }))}
           center={
             <>
-              <span className="dh-donut__value">{formatNumber(due)}</span>
+              <span className="dh-donut__value">{formatNumber(v.due_today)}</span>
               <span className="dh-donut__label">{t('dashboardHome.vocabulary.due')}</span>
             </>
           }
           summary={t('dashboardHome.vocabulary.summary', {
-            due: formatNumber(due),
-            learning: formatNumber(learning),
-            mastered: formatNumber(mastered),
+            due: formatNumber(v.due_today),
+            new: formatNumber(v.new),
+            learning: formatNumber(v.learning),
+            reviewing: formatNumber(v.reviewing),
+            mastered: formatNumber(v.mastered),
           })}
         />
         <div className="dh-split__info">
@@ -121,10 +162,27 @@ export function VocabularyBlock() {
             ))}
           </ul>
           <div className="dh-actions">
-            <SoonButton variant="primary">{t('dashboardHome.vocabulary.review')}</SoonButton>
+            {v.due_today > 0 ? (
+              <Button to="/dashboard/vocabulary/review">
+                {t('dashboardHome.vocabulary.review')} ({formatNumber(v.due_today)})
+              </Button>
+            ) : (
+              <Button variant="secondary" to="/dashboard/vocabulary/learn">
+                {t('dashboardHome.vocabulary.learn')}
+              </Button>
+            )}
+            <Button variant="secondary" to="/dashboard/vocabulary/progress">
+              {t('dashboardHome.vocabulary.progress')}
+            </Button>
           </div>
         </div>
       </div>
+    )
+  }
+
+  return (
+    <DashboardCard id="vocab" emoji="brain" title={t('dashboardHome.vocabulary.title')}>
+      {body}
     </DashboardCard>
   )
 }

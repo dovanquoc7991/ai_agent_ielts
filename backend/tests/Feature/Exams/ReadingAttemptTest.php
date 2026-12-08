@@ -23,7 +23,10 @@ use App\Models\QuestionExplanation;
 use App\Models\QuestionGroup;
 use App\Models\ScoringRecord;
 use App\Models\User;
+use App\Services\QuestionBank\QuestionBankService;
+use App\Services\QuestionBank\QuestionPayloadValidator;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Sprint 9: the attempt engine serves Reading Practice and Part Test. One fixture covers every Reading question type
@@ -42,12 +45,6 @@ class ReadingAttemptTest extends AttemptTestCase
 
     /** @var list<QuestionGroup> */
     private array $groups = [];
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        config(['exam.served_skills' => ['LISTENING', 'READING']]); // Reading is not released by default yet
-    }
 
     private function makeReadingExam(ExamMode $kind = ExamMode::PART_TEST, string $slug = 'reading-test-1', array $versionConfig = []): ExamSet
     {
@@ -375,5 +372,54 @@ class ReadingAttemptTest extends AttemptTestCase
         $this->assertSame('<h4>A</h4><p>Reading body text.</p><h4>B</h4><p>More text.</p>', $b->json('data.content.sections.0.parts.0.passage.body'));
         $this->assertSame(1, Passage::count());
         $this->assertNull($b->json('data.content.sections.0.parts.0.passage.audio'));
+    }
+
+    public function test_the_served_skills_override_to_listening_only_keeps_reading_out_of_the_catalog_and_start(): void
+    {
+        $this->makeReadingExam(ExamMode::PRACTICE, 'held-back');
+        $user = $this->student();
+        $this->actingAs($user)->getJson('/api/v1/exams?skill=READING')->assertOk()->assertJsonCount(1, 'data'); // default: Reading is served
+
+        config(['exam.served_skills' => ['LISTENING']]); // what EXAM_SERVED_SKILLS=LISTENING produces
+        $this->actingAs($user)->getJson('/api/v1/exams?skill=READING')->assertStatus(422);
+        $this->actingAs($user)->getJson('/api/v1/exams')->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAs($user)->getJson('/api/v1/exams/held-back')->assertNotFound();
+        $this->startAttempt($user, 'held-back', ExamMode::PRACTICE)->assertNotFound();
+    }
+
+    public function test_matching_headings_and_information_accept_an_optional_single_letter_paragraph_only(): void
+    {
+        $validator = app(QuestionPayloadValidator::class);
+        $group = ['schema_version' => 1, 'options' => [['label' => 'i', 'text' => 'One'], ['label' => 'ii', 'text' => 'Two']], 'options_reusable' => false];
+        $q = fn (array $payload) => [['payload' => ['schema_version' => 1, 'prompt' => 'Paragraph B'] + $payload, 'answers' => [['value' => 'ii']]]];
+
+        $out = $validator->validate(QuestionType::MATCHING_HEADINGS, $group, $q(['paragraph' => 'B']), true);
+        $this->assertSame('B', $out['questions'][0]['payload']['paragraph']);
+        $out = $validator->validate(QuestionType::MATCHING_HEADINGS, $group, $q([]), true);
+        $this->assertArrayNotHasKey('paragraph', $out['questions'][0]['payload'], 'optional');
+        $validator->validate(QuestionType::MATCHING_INFORMATION, $group, $q(['paragraph' => 'C']), true);
+
+        foreach (['b', 'BB', '1', ''] as $bad) {
+            try {
+                $validator->validate(QuestionType::MATCHING_HEADINGS, $group, $q(['paragraph' => $bad]), true);
+                $this->assertSame('', $bad, 'an empty paragraph counts as absent');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('questions.0.payload.paragraph', $e->errors(), "paragraph '$bad'");
+            }
+        }
+        // Other matching types (Listening MATCHING, sentence endings) do not take it.
+        $this->expectException(ValidationException::class);
+        $validator->validate(QuestionType::MATCHING_SENTENCE_ENDINGS, $group, $q(['paragraph' => 'B']), true);
+    }
+
+    public function test_a_reading_body_keeps_the_leading_strong_paragraph_letter(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $passage = app(QuestionBankService::class)->createPassage([
+            'skill' => 'READING', 'module' => 'ACADEMIC', 'title' => 'Letters', 'status' => 'READY', 'source' => 'test', 'confirm_original' => true,
+            'body' => '<p><strong>A</strong> First paragraph.</p><p><strong>B</strong> Second <script>x</script>paragraph.</p>',
+        ], $admin);
+
+        $this->assertSame('<p><strong>A</strong> First paragraph.</p><p><strong>B</strong> Second paragraph.</p>', $passage->body);
     }
 }

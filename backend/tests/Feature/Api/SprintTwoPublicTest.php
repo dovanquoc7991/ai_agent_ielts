@@ -7,6 +7,7 @@ use App\Models\ContactMessage;
 use App\Models\Faq;
 use App\Models\Package;
 use App\Models\WebsiteSetting;
+use Database\Seeders\FaqSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -103,8 +104,8 @@ class SprintTwoPublicTest extends TestCase
 
     public function test_faq_seeder_is_idempotent(): void
     {
-        $this->seed(\Database\Seeders\FaqSeeder::class);
-        $this->seed(\Database\Seeders\FaqSeeder::class);
+        $this->seed(FaqSeeder::class);
+        $this->seed(FaqSeeder::class);
         $this->assertSame(6, Faq::count());
     }
 

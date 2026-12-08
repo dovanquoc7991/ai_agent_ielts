@@ -16,14 +16,14 @@ class AdminUserTest extends AdminTestCase
     public function test_list_search_filters_and_pagination(): void
     {
         $ann = User::factory()->create(['name' => 'Ann Lee', 'email' => 'ann@example.test']);
-        User::factory()->create(['name' => 'Bob Ray', 'email' => 'bob@example.test']);
+        User::factory()->create(['name' => 'Bob Rayzor', 'email' => 'bob@example.test']);
         User::factory()->suspended()->create(['name' => 'Cy Sus', 'email' => 'cy@example.test']);
         User::factory()->unverified()->create(['name' => 'Dee Un', 'email' => 'dee@example.test']);
         $this->asAdmin();
 
         $this->getJson(self::URL)->assertOk()->assertJsonPath('meta.total', 5);
         $this->getJson(self::URL.'?q=ann@')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $ann->id);
-        $this->getJson(self::URL.'?q=Ray')->assertJsonCount(1, 'data');
+        $this->getJson(self::URL.'?q=Rayzor')->assertJsonCount(1, 'data');
         $this->getJson(self::URL.'?role=ADMIN')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $this->admin->id);
         $this->getJson(self::URL.'?status=SUSPENDED')->assertJsonCount(1, 'data')->assertJsonPath('data.0.email', 'cy@example.test');
         $this->getJson(self::URL.'?verified=0')->assertJsonCount(1, 'data');

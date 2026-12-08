@@ -27,10 +27,10 @@ export function SaveStatusIndicator({ indicator }: { indicator: SaveIndicator })
   const text = t(`exam.save.${shown}`)
   return (
     <span className={`xp-status xp-status--${shown}`} data-state={shown} role="img" aria-label={text} title={text}>
-      {shown === 'saved' && <Check size={18} aria-hidden="true" />}
-      {shown === 'saving' && (reduced ? <span aria-hidden="true">...</span> : <Loader2 size={18} className="xp-spin" aria-hidden="true" />)}
-      {shown === 'retrying' && <AlertTriangle size={18} aria-hidden="true" />}
-      {shown === 'failed' && <AlertCircle size={18} aria-hidden="true" />}
+      {shown === 'saved' && <Check size={22} aria-hidden="true" />}
+      {shown === 'saving' && (reduced ? <span aria-hidden="true">...</span> : <Loader2 size={22} className="xp-spin" aria-hidden="true" />)}
+      {shown === 'retrying' && <AlertTriangle size={22} aria-hidden="true" />}
+      {shown === 'failed' && <AlertCircle size={22} aria-hidden="true" />}
     </span>
   )
 }
@@ -42,9 +42,9 @@ export function ConnectionIndicator({ connection }: { connection: Connection }) 
   const text = t(`exam.connection.${connection}`)
   return (
     <span className={`xp-status xp-conn xp-conn--${connection}`} data-state={connection} role="img" aria-label={text} title={text}>
-      {connection === 'online' && <Wifi size={22} aria-hidden="true" />}
-      {connection === 'offline' && <WifiOff size={22} aria-hidden="true" />}
-      {connection === 'reconnecting' && (reduced ? <span aria-hidden="true">...</span> : <Loader2 size={22} className="xp-spin" aria-hidden="true" />)}
+      {connection === 'online' && <Wifi size={28} aria-hidden="true" />}
+      {connection === 'offline' && <WifiOff size={28} aria-hidden="true" />}
+      {connection === 'reconnecting' && (reduced ? <span aria-hidden="true">...</span> : <Loader2 size={28} className="xp-spin" aria-hidden="true" />)}
     </span>
   )
 }

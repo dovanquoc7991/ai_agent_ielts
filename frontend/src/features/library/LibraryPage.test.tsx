@@ -37,7 +37,7 @@ function summary(over: Partial<ProgressSummary> = {}): ProgressSummary {
     tests_taken: { count: 0, previous: null },
     latest_band: null,
     skills: [],
-    study: { total_seconds: 0, streak: { current: 0, longest: 0 }, by_day: days.map((date) => ({ date, seconds: 0, attempts: 0 })) },
+    study: { total_seconds: 0, streak: { current: 0, longest: 0, freezes_available: 0 }, by_day: days.map((date) => ({ date, seconds: 0, attempts: 0 })) },
     history: [],
     ...over,
   }
@@ -348,7 +348,7 @@ describe('Library rail', () => {
           },
         ]),
       },
-      'GET /api/v1/progress/summary': { body: { data: summary({ study: { total_seconds: 2400, streak: { current: 1, longest: 3 }, by_day: days } }) } },
+      'GET /api/v1/progress/summary': { body: { data: summary({ study: { total_seconds: 2400, streak: { current: 1, longest: 3, freezes_available: 0 }, by_day: days } }) } },
     })
     renderApp('/dashboard/library')
     await grid()

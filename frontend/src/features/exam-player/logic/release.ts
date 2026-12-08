@@ -1,6 +1,11 @@
 /**
- * Release switch for the Reading player (Sprint 9). On since ADR-018 (learners are served Listening and Reading, and a
- * full mock is Listening then Reading). While false, students see Listening only: no skill switch in the catalog, and
- * a Reading attempt keeps the player's "not available" notice.
+ * Release switch for the Reading player (Sprint 9). On by default; a Listening-only hosting build sets
+ * VITE_READING_ENABLED=false (no skill switch in the catalog, a Reading attempt keeps the "not available" notice).
  */
-export const READING_ENABLED = true
+export const READING_ENABLED = import.meta.env.VITE_READING_ENABLED !== 'false'
+
+/**
+ * Release switch for the Speaking player (Sprint 11). OFF by default: only VITE_SPEAKING_ENABLED=true turns it on. While
+ * off there is no Speaking tab in the catalog and a Speaking attempt keeps the "not available" notice.
+ */
+export const SPEAKING_ENABLED = import.meta.env.VITE_SPEAKING_ENABLED === 'true'

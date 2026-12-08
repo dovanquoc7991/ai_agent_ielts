@@ -5,9 +5,11 @@ namespace App\Services\Exams;
 use App\Enums\AttemptStatus;
 use App\Enums\ScoringStatus;
 use App\Enums\Skill;
+use App\Models\DailyActivity;
 use App\Models\ExamAttempt;
 use App\Models\ScoringRecord;
 use App\Models\User;
+use App\Services\Gamification\StreakCalculator;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -172,7 +174,7 @@ class ProgressService
         return (int) $record->raw_max > 0 ? (float) $record->raw_score / (int) $record->raw_max : null;
     }
 
-    /** @return array{total_seconds: int, streak: array{current: int, longest: int}, by_day: list<array{date: string, seconds: int, attempts: int}>} */
+    /** @return array{total_seconds: int, streak: array{current: int, longest: int, freezes_available: int}, by_day: list<array{date: string, seconds: int, attempts: int}>} */
     private function study(User $user, Collection $attempts, CarbonImmutable $byDayFrom, CarbonImmutable $today, CarbonImmutable $now, string $tz): array
     {
         $byDay = [];
@@ -210,32 +212,23 @@ class ProgressService
         return max(0, min((int) $a->started_at->diffInSeconds($end, false), $cap));
     }
 
-    /** Distinct local start dates over the last 400 days. current counts back from today, or from yesterday when today has none. */
-    private function streak(User $user, CarbonImmutable $today, string $tz): array
+    /**
+     * The one streak (GAM-21/22): active days = local dates of exam attempts UNION local dates whose vocabulary daily goal
+     * was met, over the last 400 days; freezes and the current/longest rules live in StreakCalculator.
+     *
+     * @return array{current: int, longest: int, freezes_available: int}
+     */
+    public function streak(User $user, CarbonImmutable $today, string $tz): array
     {
-        $dates = $this->ownAttempts($user)->where('started_at', '>=', $today->subDays(self::STREAK_LOOKBACK_DAYS)->utc())
+        $from = $today->subDays(self::STREAK_LOOKBACK_DAYS);
+        $exam = $this->ownAttempts($user)->where('started_at', '>=', $from->utc())
             ->pluck('started_at')
-            ->map(fn ($at) => CarbonImmutable::parse($at)->setTimezone($tz)->toDateString())
-            ->unique()->sort()->values()->all();
-        $set = array_flip($dates);
+            ->map(fn ($at) => CarbonImmutable::parse($at)->setTimezone($tz)->toDateString())->all();
+        $vocab = DailyActivity::query()->where('user_id', $user->id)->where('goal_met', true)
+            ->where('day_key', '>=', $from->toDateString())->pluck('day_key')
+            ->map(fn ($d) => CarbonImmutable::parse($d)->toDateString())->all();
 
-        $current = 0;
-        $day = isset($set[$today->toDateString()]) ? $today : $today->subDay();
-        while (isset($set[$day->toDateString()])) {
-            $current++;
-            $day = $day->subDay();
-        }
-
-        $longest = 0;
-        $run = 0;
-        $prev = null;
-        foreach ($dates as $date) {
-            $run = $prev !== null && CarbonImmutable::parse($prev, $tz)->addDay()->toDateString() === $date ? $run + 1 : 1;
-            $longest = max($longest, $run);
-            $prev = $date;
-        }
-
-        return ['current' => $current, 'longest' => $longest];
+        return StreakCalculator::compute(array_merge($exam, $vocab), $today->toDateString());
     }
 
     private function historyRow(ExamAttempt $a): array

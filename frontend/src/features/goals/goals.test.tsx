@@ -18,7 +18,7 @@ const summary: ProgressSummary = {
   tests_taken: { count: 0, previous: null },
   latest_band: null,
   skills: [],
-  study: { total_seconds: 0, streak: { current: 0, longest: 0 }, by_day: DAYS.map((date) => ({ date, seconds: 0, attempts: 0 })) },
+  study: { total_seconds: 0, streak: { current: 0, longest: 0, freezes_available: 0 }, by_day: DAYS.map((date) => ({ date, seconds: 0, attempts: 0 })) },
   history: [],
 }
 const goalsOf = (over: Record<string, unknown> = {}) => ({

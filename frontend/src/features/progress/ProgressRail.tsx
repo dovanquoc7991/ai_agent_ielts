@@ -37,7 +37,7 @@ export function ProgressRail() {
 
   const weekDays = week.data?.study.by_day ?? []
   const monthDays = month.data?.study.by_day ?? []
-  const streak = week.data?.study.streak ?? { current: 0, longest: 0 }
+  const streak = week.data?.study.streak ?? { current: 0, longest: 0, freezes_available: 0 }
   // Marks fill from the left, one per day of the current streak (at most one row of 7).
   const marks = Array.from({ length: STREAK_MARKS }, (_, i) => i < streak.current)
   const attempt = unfinished.data?.data[0]

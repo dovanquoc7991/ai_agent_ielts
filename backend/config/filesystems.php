@@ -38,6 +38,14 @@ return [
             'report' => false,
         ],
 
+        // Private disk for Speaking recordings (Sprint 11). Never web-accessible; keep outside the web root.
+        'recordings' => [
+            'driver' => 'local',
+            'root' => env('EXAM_RECORDINGS_ROOT', storage_path('app/private/recordings')),
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

@@ -59,7 +59,7 @@ const gap = (n: number) => screen.getByRole('button', { name: new RegExp(`^Quest
 beforeEach(() => polyfillDialog())
 
 describe('matching: pick up a chip and place it (no pointer drag)', () => {
-  it('places a picked-up chip into a gap, shows it there and returns it when the gap is activated again', async () => {
+  it('places a picked-up chip into a gap, shows it there and returns it with Delete (one click only picks it up)', async () => {
     const user = userEvent.setup()
     const spy = mount(people(true))
     expect(gap(11)).toHaveAccessibleName('Question 11, empty')
@@ -68,12 +68,19 @@ describe('matching: pick up a chip and place it (no pointer drag)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Picked up: B. Food.')
     await user.click(gap(11))
     expect(spy).toHaveBeenLastCalledWith('Q1', 'B')
-    expect(gap(11)).toHaveAccessibleName('Question 11: B. Food. Activate to return it to the list.')
+    expect(gap(11)).toHaveAccessibleName('Question 11: B. Food. Press Enter to pick it up, drag it out, or press Delete to return it to the list.')
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
-    // Nothing is held: activating the filled gap returns the chip.
+    // A click on a filled gap never removes the answer: it picks the chip up.
+    spy.mockClear()
     await user.click(gap(11))
+    expect(spy).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('Picked up: B. Food.')
+    await user.keyboard('{Escape}')
+    gap(11).focus()
+    await user.keyboard('{Delete}')
     expect(spy).toHaveBeenLastCalledWith('Q1', '')
     expect(gap(11)).toHaveAccessibleName('Question 11, empty')
+    expect(screen.getByRole('status')).toHaveTextContent('Question 11 cleared: B. Food is back in the list.')
   })
 
   it('works from the keyboard and Escape puts the chip down', async () => {
@@ -102,15 +109,56 @@ describe('matching: pick up a chip and place it (no pointer drag)', () => {
     // The placed chip is not offered (the slot stays, empty and hidden from assistive technology).
     expect(screen.queryByRole('button', { name: /^A. Finance/ })).toBeNull()
     expect(document.querySelector('.xp-chip--blank')).not.toBeNull()
-    expect(gap(11)).toHaveAccessibleName('Question 11: A. Finance. Activate to return it to the list.')
+    expect(gap(11)).toHaveAccessibleName('Question 11: A. Finance. Press Enter to pick it up, drag it out, or press Delete to return it to the list.')
     spy.mockClear()
     await user.click(gap(11))
+    await user.click(screen.getByRole('list', { name: 'Options' }))
     expect(spy.mock.calls).toEqual([['Q1', '']])
     await user.click(chip('A. Finance'))
     await user.click(gap(12))
     expect(spy.mock.calls).toEqual([['Q1', ''], ['Q2', 'A']])
     expect(gap(11)).toHaveAccessibleName('Question 11, empty')
-    expect(gap(12)).toHaveAccessibleName('Question 12: A. Finance. Activate to return it to the list.')
+    expect(gap(12)).toHaveAccessibleName('Question 12: A. Finance. Press Enter to pick it up, drag it out, or press Delete to return it to the list.')
+  })
+
+  it('a filled gap can be dragged out (removes the answer), onto another gap (moves it) or onto a filled gap (swaps)', () => {
+    const spy = mount(people(false))
+    const dt = { setData: vi.fn(), getData: () => '', effectAllowed: '', types: ['text/plain'] }
+    const slot = (n: number) => gap(n).parentElement as HTMLElement
+    const place = (label: string, n: number) => {
+      fireEvent.dragStart(chip(label).closest('li') as HTMLElement, { dataTransfer: dt })
+      fireEvent.drop(slot(n), { dataTransfer: dt })
+    }
+    place('A. Finance', 11)
+    place('B. Food', 12)
+    expect(slot(11)).toHaveAttribute('draggable', 'true')
+    spy.mockClear()
+    // Onto the other filled gap: swap.
+    fireEvent.dragStart(slot(11), { dataTransfer: dt })
+    fireEvent.drop(slot(12), { dataTransfer: dt })
+    fireEvent.dragEnd(slot(11), { dataTransfer: dt })
+    expect(gap(11)).toHaveAccessibleName(/^Question 11: B. Food/)
+    expect(gap(12)).toHaveAccessibleName(/^Question 12: A. Finance/)
+    // Dropped anywhere that is not a gap: removed.
+    spy.mockClear()
+    fireEvent.dragStart(slot(12), { dataTransfer: dt })
+    fireEvent.dragEnd(slot(12), { dataTransfer: dt })
+    expect(spy).toHaveBeenLastCalledWith('Q2', '')
+    expect(gap(12)).toHaveAccessibleName('Question 12, empty')
+    expect(chip('A. Finance')).toBeInTheDocument()
+  })
+
+  it('moves a picked-up filled gap to an empty gap from the keyboard', async () => {
+    const user = userEvent.setup()
+    mount(people(false))
+    await user.click(chip('A. Finance'))
+    await user.click(gap(11))
+    gap(11).focus()
+    await user.keyboard('{Enter}')
+    gap(12).focus()
+    await user.keyboard('{Enter}')
+    expect(gap(11)).toHaveAccessibleName('Question 11, empty')
+    expect(gap(12)).toHaveAccessibleName(/^Question 12: A. Finance/)
   })
 
   it('a reusable chip stays in every gap it was placed in', async () => {

@@ -72,8 +72,6 @@ export const TODAY_PLAN: readonly { id: string; labelKey: MessageKey; done: bool
   { id: 'speaking', labelKey: 'dashboardHome.plan.tasks.speaking', done: false },
 ]
 
-export const VOCABULARY: { due: number; learning: number; mastered: number } = { due: 18, learning: 42, mastered: 126 }
-
 /** `ai`: scored by AI (an estimate, marked with "*"). */
 export const RECENT_RESULTS: readonly (ActivityRow & { daysAgo: number; band: number; ai: boolean })[] = [
   { id: 'r1', skill: 'reading', nameKey: 'dashboardHome.sample.readingTest', daysAgo: 1, band: 7.0, ai: false },

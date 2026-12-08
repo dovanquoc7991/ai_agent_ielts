@@ -385,7 +385,7 @@ The attempt row is the idempotency owner of a start. Charge link: `exam_attempts
 
 ### Deliberately not created
 
-`attempt_sections` (Sprint 8 attempts are single-scope: the whole Practice or Part Test version, so `exam_attempts.deadline_at` is the one timer; the table is added with Full Mock sequencing and `scoring_records.attempt_section_id` then), `attempt_events` (no Sprint 8 requirement; the only need, play-once audio, is `attempt_media_plays`), recording tables (Sprint 11), `examiner_feedback`, band conversion tables (Sprint 13). Also omitted from the design columns: `exam_attempts.is_preview` (Sprint 7 preview never creates attempts), `attempt_answers.word_count` (Writing, Sprint 10), `scoring_records.scoring_rules_version`.
+`attempt_sections` (Sprint 8 attempts are single-scope: the whole Practice or Part Test version, so `exam_attempts.deadline_at` is the one timer; the table is added with Full Mock sequencing and `scoring_records.attempt_section_id` then), `attempt_events` (no Sprint 8 requirement; the only need, play-once audio, is `attempt_media_plays`), recording tables (added in section 17), `examiner_feedback`, band conversion tables (Sprint 13). Also omitted from the design columns: `exam_attempts.is_preview` (Sprint 7 preview never creates attempts), `attempt_answers.word_count` (Writing, Sprint 10), `scoring_records.scoring_rules_version`.
 
 ## 13. Subscription plans, monthly quotas, exam thumbnails, bands (DRAFT 2026-12-06, ADR-018 proposed)
 
@@ -458,3 +458,73 @@ Notes:
 - `ends_at > starts_at` and the title/notes limits are validated in the application, not by check constraints.
 - Existing browser-storage data is not migrated by the server.
 - Models: `App\Models\StudySession` (datetime casts, `user()`), `User::studySessions()`, `StudySessionFactory`.
+
+## 17. Speaking recordings (DRAFT 2026-12-10, Sprint 11)
+
+Added by `2026_12_10_100000_create_speaking_recording_tables` (forward-only, empty `down()`, additive). Design: `docs/architecture/SPEAKING_RECORDING_ARCHITECTURE.md` sections 3, 4, 8, 9, 10. Scope SP-01..SP-10 and SP-13. Evaluation (SP-12), consent and AI-settings tables are NOT created; they are designed with Writing evaluation (Sprint 10).
+
+```mermaid
+erDiagram
+    exam_attempts ||--o{ speaking_recordings : has
+    questions ||--o{ speaking_recordings : "spoken answer to"
+    speaking_recordings ||--o{ recording_segments : "uploaded as"
+```
+
+| table | columns (beyond id/timestamps) | constraints and indexes |
+|---|---|---|
+| `speaking_recordings` | `public_id` string(26) ULID; `exam_attempt_id` FK; `question_id` FK; `client_recording_id` string(36); `take_no` smallint unsigned default 1; `status` string(16) default RECORDING; `mime_type` string(100); `duration_ms` int unsigned null; `size_bytes` bigint unsigned null; `sha256` char(64) null; `segment_count` smallint unsigned null; `disk` string(32); `path` string(255) null; `failure_code` string(40) null; `last_segment_at`, `finalized_at`, `locked_at`, `retain_until`, `deleted_at` timestamp null; `deleted_reason` string(16) null | unique(public_id); unique(exam_attempt_id, question_id, client_recording_id) (idempotent create take); unique(exam_attempt_id, question_id, take_no) (take numbering; its prefix serves "recordings of an attempt" for submit-time locking and the attempt FK); index(status, last_segment_at) (stale-upload sweep, admin failure list); index(retain_until) (`recordings:purge`); FK index on question_id; FKs restrict deletion |
+| `recording_segments` | `speaking_recording_id` FK; `seq` smallint unsigned (0-based); `size_bytes` int unsigned; `sha256` char(64) null; `status` string(16) default RECEIVED; `path` string(255) null; `received_at` timestamp | unique(speaking_recording_id, seq) (idempotent retry, duplicate chunks, ordered range/`next_seq` queries); FK cascades on recording delete |
+
+Enums (string-stored): `RecordingStatus` RECORDING, UPLOADING, ASSEMBLING, COMPLETE, INTERRUPTED, FAILED, DISCARDED, DELETED; `RecordingSegmentStatus` RECEIVED, ASSEMBLED; `RecordingDeleteReason` USER, ADMIN, RETENTION, DISCARD.
+
+Decisions and notes:
+- Recordings are NOT stored in `media_assets` (that table holds admin content assets with a different lifecycle); no audio bytes in any table. `disk` is stored per row so a later disk change does not strand old files; `path` is relative to it (null before assembly and after deletion).
+- Part (1/2/3) is not stored: it is derived from `questions.question_group.question_type` (SPEAKING_PART_1/2/3).
+- Retention (OQ-11): at lock the service sets `locked_at` and `retain_until = locked_at + config('exam.recordings.retention_months')` (default 12). `recordings:purge` selects `retain_until <= now AND deleted_at IS NULL`, removes the file (tolerating a missing one), sets `status = DELETED`, `deleted_at`, `deleted_reason`, clears `path`; metadata is kept. User-requested deletion and admin purge use the same path with `deleted_reason` USER/ADMIN; admin purge and admin playback are additionally written to `audit_logs` (`recording.purged`, `recording.accessed`). There is no separate `purged_at`: `deleted_at` is the single timestamp.
+- Playback uses temporary signed Laravel routes (architecture section 9), so no token table is stored.
+- Locking (`locked_at`) and the upload grace are enforced by services under the attempt lock; no DB check. `status`/timestamp consistency is service-owned. `failure_code` holds a machine code only, never content.
+- Status names differ from the architecture doc's `READY`/`INTERRUPTED`/`DISCARDED` list: `COMPLETE` replaces `READY`; `ASSEMBLING`, `DELETED` added per the PO-adjusted scope; `PURGED` was not added (it would duplicate `DELETED` + `deleted_reason`).
+- Config keys (ASSUMPTIONS, OQ-19 open, hosting unknown) in `config/exam.php` `recordings`: `disk`, `timeslice_ms` 5000, `segment_max_bytes` 262144, `max_segments` 150, `max_duration_ms` 300000, `max_total_bytes` 26214400, `max_attempt_duration_ms` 3600000, `upload_grace_seconds` 600, `stale_after_hours` 24, `retention_months` 12, `playback_ttl_seconds` 90, `purge_batch` 200. Private disk `recordings` added to `config/filesystems.php` (`EXAM_RECORDINGS_ROOT`, default `storage/app/private/recordings`). No per-user storage cap (not required).
+- Models: `SpeakingRecording` (enum/datetime casts, `attempt()`, `question()`, `segments()` ordered by seq), `RecordingSegment`, `ExamAttempt::recordings()`; factories for both.
+
+## 18. Vocabulary Track VT-1 (DRAFT-aligned 2026-12-11)
+
+Added by `2026_12_11_100000_create_vocab_word_bank_tables` and `2026_12_11_110000_create_user_vocabulary_tables` (forward-only, empty `down()`, additive). Design: `docs/architecture/VOCABULARY_ARCHITECTURE.md` sections 1.1-1.3 and 1.7 (DRAFT, recommendations accepted by the PO 2026-12-08); scope `docs/features/vocabulary-learning.md` section 10 (VT-1). The review log is VT-2 (section 18.1); games, Spelling Lab and gamification tables (VT-3..VT-5) are NOT created. Section 17 describes the parked Speaking tables; this track does not depend on them.
+
+Columns, keys and indexes are exactly those of architecture section 1.2/1.3/1.7 (not repeated here). Differences and clarifications:
+
+| table | notes |
+|---|---|
+| `vocab_words` | no soft delete (ARCHIVED is the removal state); `source` and `licence` NOT NULL; unique(`headword_key`,`pos`) rejects duplicate bank words; `status` default DRAFT; audio asset FKs restrict, `reviewed_by`/`created_by` nullOnDelete |
+| `vocab_senses`, `vocab_topics` | no timestamps; senses cascade from the word; JSON lists never filtered by SQL |
+| `vocab_word_topic` | PK(`topic_id`,`word_id`); the word_id FK index serves topic-of-word lookups; both FKs cascade |
+| `vocab_decks` | `owner_user_id` null = system deck; soft delete; `topic_id` nullOnDelete |
+| `vocab_deck_words` | `word_id` cascade (deviation: architecture left the action open), `user_word_id` cascade; "exactly one of the two is set" is a service rule, not a check constraint (MySQL unique keys allow several NULLs) |
+| `user_words` | `pos` is NOT NULL default `''` (decision: a missing part of speech is stored as `''`, so unique(`user_id`,`term_key`,`pos`) also rejects duplicates without POS; no generated column needed); `word_id` restrict (a bank word saved by a learner cannot be hard-deleted); `state` default NEW, `box`/counters default 0, `leech`/`suspended` default 0; soft delete keeps the unique key, so saving again must restore the row (service rule); due queue served by index(`user_id`,`suspended`,`due_on`) |
+| `user_learning_settings` | PK = `user_id` (cascade), timestamps added, defaults `daily_new_cards` 10, `accent` `en-GB`, `show_vi` 1, `sound` 1, `speech_rate` 1.0; created lazily |
+
+Enums (string-stored PHP backed enums): `VocabWordStatus` DRAFT, IN_REVIEW, PUBLISHED, ARCHIVED; `VocabDeckStatus` DRAFT, PUBLISHED, ARCHIVED; `UserWordSource` MANUAL, BANK, READING, LISTENING, MISTAKE; `UserWordState` NEW, LEARNING, REVIEWING, MASTERED.
+
+Notes:
+- Account deletion cascades to `user_words`, learner decks (and their pivot rows) and settings; the global bank is untouched.
+- Normalisation of `headword_key`/`term_key` and the one-of rule in `vocab_deck_words` are application responsibilities.
+- Models: `VocabWord`, `VocabSense`, `VocabTopic`, `VocabDeck`, `VocabDeckWord`, `UserWord`, `UserLearningSetting`; factories for all except the deck pivot and settings. `User` relations are not added yet.
+- Test: `tests/Feature/VocabularySchemaTest.php`.
+
+### 18.1 VT-2 review log
+
+Added by `2026_12_12_100000_create_vocab_reviews_table` (forward-only, empty `down()`, additive). Columns, keys and indexes are exactly those of architecture section 1.4: unique(`user_id`,`client_event_id`) is the idempotency key, index(`user_id`,`day_key`) serves daily caps/XP/activity, index(`user_word_id`,`reviewed_at`) serves history and replay. Clarifications: both FKs cascade (account or hard user_word delete removes the log; a soft-deleted `user_words` row keeps its history); no `created_at`/`updated_at` (`received_at` is the server insert time; the model is `$timestamps = false` and blocks updates through Eloquent); `applied` defaults 1; `source`/`rating` stored as strings (enums `VocabReviewSource` SRS, GAME, LESSON_TEST; `VocabRating` AGAIN, HARD, GOOD, EASY); times are UTC datetimes, `day_key` is the learner-local date computed by the application. No change to `user_words`: it already holds every scheduler field. Model `VocabReview` (`user()`, `userWord()`), factory `VocabReviewFactory`; test `tests/Feature/VocabularyReviewSchemaTest.php`.
+
+### 18.2 VT-3 games and gamification ledger
+
+Added by `2026_12_13_100000_create_vocab_game_tables` (forward-only, empty `down()`, additive; DRAFT-aligned with architecture 1.5, 1.7, 8). Tables:
+
+- `game_sessions`: `public_id` (ULID, unique), `user_id` (cascade), `game`, `difficulty`, `source_kind`, `source_ref` null, `seed` bigint, `status` (default ACTIVE), `round_count`, `correct_count`/`score`/`duration_ms`/`finished_at` null, `xp_awarded` default 0, `started_at`, `expires_at`. No `created_at`/`updated_at`. Indexes: (`user_id`,`game`,`finished_at`) for per-game history, (`status`,`expires_at`) for expiry cleanup.
+- `game_rounds`: `session_id` (cascade), `position`, `user_word_id` and `word_id` (both nullable, `ON DELETE SET NULL` so round history survives a removed word; account deletion still cascades through the session), `payload` JSON (answer key, server side only), `response` JSON null, `is_correct` null, `response_ms` null. Unique (`session_id`,`position`); FK indexes on the two word columns.
+- `xp_ledger` (append-only, `created_at` only): `user_id` (cascade), `event_type`, `source_ref`, `delta` (unsigned int; always > 0 is an application rule, the database only blocks negatives), `dedupe_key`, `day_key`. **unique(`user_id`,`dedupe_key`)** is the idempotency key (insert-or-ignore; skip the summary updates when 0 rows were inserted); index(`user_id`,`day_key`) for daily caps.
+- `daily_activity`: PK (`user_id`,`day_key`), `reviews`, `game_rounds`, `lab_sessions`, `xp` (all default 0), `goal_met` default 0. `lab_sessions` is kept as in the architecture, written from VT-4. Eloquent has no composite keys: write with upsert/insert-or-ignore.
+- `user_gamification`: `user_id` PK (cascade), `xp_total` bigint default 0, `level` default 1, `updated_at` only; created lazily.
+
+Decision on streak freezes: no columns. Architecture 8.2 derives streak, `longest` and held freezes (earned per 7 consecutive active days, max 2, consumed by a single missed day) by scanning active dates (`daily_activity.goal_met` plus exam-attempt dates), so a stored counter would only add drift and double-increment risk. If the PO later wants a stored freeze, add it in a new migration. `user_badges` and `user_quests` are deferred to VT-5 (GAM-24 [Later]) and not created.
+
+Enums (string-stored): `GameType` MULTIPLE_CHOICE, MATCH_PAIRS, TYPE_WORD, CLOZE; `GameDifficulty` EASY, NORMAL, HARD; `GameSourceKind` DECK, TOPIC, MY_WORDS; `GameSessionStatus` ACTIVE, FINISHED, ABANDONED; `XpEventType` REVIEW, GAME_ROUND, LAB_SESSION (a lesson-step type is not added: no lesson entity exists yet). Models `GameSession` (`rounds()`), `GameRound`, `XpLedgerEntry` (updates blocked), `DailyActivity`, `UserGamification`, with factories; test `tests/Feature/VocabularyGameSchemaTest.php`. `VocabularySchemaTest` now only asserts that `spell_sessions`, `user_badges`, `user_quests` do not exist yet.

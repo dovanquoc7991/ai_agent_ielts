@@ -15,9 +15,13 @@
   font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;
   font-size: var(--fs-body);
   display: grid;
+  /* One column that never grows past the screen: a wide answer scrolls inside its pane instead of widening the whole player. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100dvh;
+  /* clip, not hidden: a hidden box can still be scrolled by focus() or scrollIntoView, which lifted the footer off the bottom. */
   overflow: hidden;
+  overflow: clip;
   background: var(--bg);
   color: var(--text);
 }
@@ -59,7 +63,6 @@
   min-height: 55px;
   padding: 0 14px;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
 }
 .xp-header__id {
   display: flex;
@@ -212,10 +215,13 @@ button.xp-header__audio:focus-visible {
 }
 /* The only scrolling area of the player, with the normal scrollbar. Room at the bottom keeps the floating buttons off the last lines. */
 .xp-pane {
+  /* The containing block of absolutely positioned content (visually hidden text), so it scrolls and clips with the pane. */
+  position: relative;
   flex: 1 1 auto;
   overflow: auto;
   min-height: 0;
-  padding: 32px 14px 140px;
+  /* The bottom padding keeps the last answer clear of the floating previous/next buttons. */
+  padding: 32px 14px 180px;
   background: var(--surface);
 }
 .xp-pane:focus-visible,
@@ -473,6 +479,9 @@ button.xp-header__audio:focus-visible {
 .xp-textfield {
   margin: 0;
   min-width: 0;
+}
+.xp-textfield {
+  max-width: 30em;
 }
 .xp-multi {
   display: grid;
@@ -847,7 +856,8 @@ button.xp-header__audio:focus-visible {
   flex: 0 0 auto;
 }
 .xp-nav--bar .xp-nav__part--collapsed {
-  flex: 1 1 auto;
+  /* Never shrink below the label: the bar scrolls sideways instead of letting two parts overlap. */
+  flex: 1 0 auto;
   justify-content: center;
   align-items: center;
 }
@@ -995,9 +1005,9 @@ button.xp-header__audio:focus-visible {
 /* In the footer bar the numbers are plain digits; only the current question is marked (bold, boxed in blue). */
 .xp-nav--bar .xp-navitem {
   width: auto;
-  min-width: 1.75em;
+  min-width: 1.25em;
   height: 1.75em;
-  padding-inline: 0.2em;
+  padding-inline: 0.1em;
   border: 2px solid transparent;
   border-radius: 3px;
   background: transparent;
@@ -1419,10 +1429,14 @@ button.xp-header__audio:focus-visible {
 .xp-preview__keys ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); overflow-wrap: anywhere; }
 
 /* Reading (Sprint 9): passage and questions side by side, each pane scrolling on its own. Tokens only, so every contrast and text size applies. */
-.xp-choice__opts--row {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-5);
+/* True/False/Not Given: the single-choice look with taller rows (about 60px each). */
+.xp-choice__opts--tall .xp-choice__opt {
+  min-height: 3.75em;
+}
+.xp-readtop {
+  flex: none;
+  padding: 12px 14px 0;
+  background: var(--surface);
 }
 .xp-read {
   flex: 1 1 auto;
@@ -1479,29 +1493,45 @@ button.xp-header__audio:focus-visible {
 }
 .xp-divider {
   position: relative;
+  z-index: 1;
   cursor: col-resize;
   touch-action: none;
-  background: var(--bg-subtle);
-  border-inline: 1px solid var(--border);
+  background: var(--surface);
 }
-.xp-divider::after {
+/* A long vertical line with a square handle in the middle. */
+.xp-divider::before {
   content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--border-strong);
+}
+.xp-divider__handle {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 4px;
-  height: 40px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
   transform: translate(-50%, -50%);
-  border-radius: 2px;
-  background: var(--border-strong);
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
 }
-.xp-divider:hover::after,
-.xp-divider:focus-visible::after {
-  background: var(--info);
+.xp-divider:hover .xp-divider__handle {
+  border-color: var(--text);
 }
 .xp-divider:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: none;
+}
+.xp-divider:focus-visible .xp-divider__handle {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 /* The questions pane is about half the screen: option lists and stems stack instead of sitting in two columns. */
 .xp-workspace--reading .xp-match__body {
@@ -1514,4 +1544,89 @@ button.xp-header__audio:focus-visible {
 }
 .xp-workspace--reading .xp-pane {
   padding-inline: 20px;
+}
+
+/* Reading: the heading slot above a lettered paragraph (matching headings), the same gap as in the questions pane. */
+.xp-headslot {
+  margin: var(--space-3) 0 2px;
+}
+.xp-headslot:empty {
+  display: none;
+}
+.xp-dropslot--passage {
+  display: flex;
+  max-width: 100%;
+}
+.xp-dropgap--passage {
+  width: 100%;
+  height: auto;
+  min-height: 34px;
+  padding-block: 2px;
+  border: 2px dashed var(--info);
+  border-radius: 4px;
+  justify-content: center;
+  text-align: center;
+}
+.xp-dropgap--passage.is-target,
+.xp-dropgap--passage.is-over {
+  border-width: 3px;
+}
+/* A placed heading: a thin box that grows with its bold text; the remove cross shows on hover and focus only. */
+.xp-dropgap--passage.is-filled {
+  min-height: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--info);
+  border-radius: 3px;
+  justify-content: flex-start;
+  text-align: start;
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+/* A placed answer can be dragged out; on hover or focus the box gets a stronger border and a soft glow (the border change is the cue that works in every contrast set). */
+.xp-dropgap.is-filled:not(:disabled) {
+  cursor: grab;
+}
+.xp-dropgap.is-filled:not(:disabled):hover,
+.xp-dropgap.is-filled:not(:disabled):focus-visible {
+  border-color: var(--info);
+  box-shadow: 0 0 0 1px var(--info), 0 0 6px 2px var(--info-soft);
+}
+.xp-dropgap.is-filled:not(:disabled):active {
+  cursor: grabbing;
+}
+/* Matching headings in Reading: the list of headings as bold, auto-width chips stacked with room between them. */
+.xp-match--headings .xp-chip {
+  min-height: 0;
+  padding: 2px 8px;
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.25;
+  border: 1px solid var(--text);
+}
+.xp-match--headings .xp-chip:active {
+  cursor: grabbing;
+}
+.xp-match--headings .xp-chips {
+  gap: 0.8em;
+}
+/* A heading that is placed leaves the list: no empty box where it was. */
+.xp-match--headings .xp-chips__blank {
+  display: none;
+}
+/* The Passage / Questions tabs follow the player's contrast sets: the active tab is the text colour with a bar, the other one is muted. */
+.xp-workspace--reading > .tabs .tabs__tab {
+  color: var(--text-muted);
+}
+.xp-workspace--reading > .tabs .tabs__tab.is-active {
+  color: var(--text);
+  border-bottom-color: var(--text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.xp-workspace--reading .xp-pane {
+  padding-top: 20px;
 }

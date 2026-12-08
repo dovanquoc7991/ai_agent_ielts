@@ -63,7 +63,7 @@ export function ExamHeader({ candidate, audio, audioAction, onAudioAction, timer
       <div className="xp-header__right">
         <div className="xp-header__status">{status}</div>
         <Button variant="ghost" size="sm" iconOnly aria-label={t('exam.options.title')} title={t('exam.options.title')} onClick={onOptions}>
-          <MenuIcon size={24} aria-hidden="true" />
+          <MenuIcon size={30} aria-hidden="true" />
         </Button>
       </div>
     </header>

@@ -1,0 +1,198 @@
+<?php
+
+namespace App\Services\Vocabulary;
+
+use App\Enums\UserWordSource;
+use App\Enums\UserWordState;
+use App\Enums\VocabWordStatus;
+use App\Exceptions\ApiProblemException;
+use App\Exceptions\ReasonedValidationException;
+use App\Models\User;
+use App\Models\UserLearningSetting;
+use App\Models\UserWord;
+use App\Models\VocabDeckWord;
+use App\Models\VocabWord;
+use Illuminate\Database\QueryException;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/** A learner's saved words (bank saves and custom words) and learning settings. Everything is scoped to the owner. */
+class UserWordService
+{
+    /** Defaults of an account that never saved settings (match the column defaults). */
+    private const SETTING_DEFAULTS = ['daily_new_cards' => 10, 'accent' => 'en-GB', 'show_vi' => true, 'sound' => true, 'speech_rate' => 1.0];
+
+    public function __construct(private readonly UserDeckService $decks) {}
+
+    /** @param array<string, mixed> $f validated filters: state, source, q, deck (public id) */
+    public function paginate(User $user, array $f, int $perPage): LengthAwarePaginator
+    {
+        $query = UserWord::query()->where('user_id', $user->id)->with(['word.senses', 'word.topics']);
+        foreach (['state', 'source'] as $col) {
+            if (! empty($f[$col])) {
+                $query->where($col, $f[$col]);
+            }
+        }
+        if ($like = VocabularyText::like($f['q'] ?? null)) {
+            $query->where(fn ($q) => $q->where('term', 'like', $like)->orWhere('meaning', 'like', $like));
+        }
+        if (! empty($f['deck'])) {
+            $deck = $this->decks->findVisible($user, $f['deck'], false);
+            $memberships = $deck ? VocabDeckWord::query()->where('deck_id', $deck->id) : null;
+            $query->when($memberships === null, fn ($q) => $q->whereRaw('0 = 1'))
+                ->when($memberships !== null, fn ($q) => $q->where(fn ($w) => $w
+                    ->whereIn('id', (clone $memberships)->whereNotNull('user_word_id')->select('user_word_id'))
+                    ->orWhereIn('word_id', (clone $memberships)->whereNotNull('word_id')->select('word_id'))));
+        }
+
+        return $query->orderByDesc('id')->paginate($perPage)->withQueryString();
+    }
+
+    /** @return array<string, int> */
+    public function counts(User $user): array
+    {
+        $byState = UserWord::query()->where('user_id', $user->id)->select('state', DB::raw('count(*) as n'))->groupBy('state')->pluck('n', 'state');
+        $out = [];
+        foreach (UserWordState::cases() as $state) {
+            $out[$state->value] = (int) ($byState[$state->value] ?? 0);
+        }
+        $flags = UserWord::query()->where('user_id', $user->id)
+            ->selectRaw('coalesce(sum(leech), 0) as leech, coalesce(sum(suspended), 0) as suspended')->first();
+
+        return $out + ['total' => array_sum($out), 'leech' => (int) $flags->leech, 'suspended' => (int) $flags->suspended];
+    }
+
+    public function find(User $user, string $publicId): UserWord
+    {
+        return UserWord::query()->where('user_id', $user->id)->where('public_id', $publicId)->with(['word.senses', 'word.topics'])->firstOrFail();
+    }
+
+    /**
+     * Saves a bank word (`word_id`) or a custom word. A duplicate (same normalised term + pos) is 409
+     * `already_saved` with the existing public id; a soft-deleted row is restored (progress kept).
+     *
+     * @return array{0: UserWord, 1: bool} the row and whether it was restored
+     */
+    public function save(User $user, array $data): array
+    {
+        if (! empty($data['word_id'])) {
+            $word = VocabWord::query()->where('public_id', $data['word_id'])->where('status', VocabWordStatus::PUBLISHED->value)->first()
+                ?? throw ValidationException::withMessages(['word_id' => 'The selected word does not exist.']);
+            $fields = ['word_id' => $word->id, 'term' => $word->headword, 'term_key' => $word->headword_key, 'pos' => $word->pos,
+                'meaning' => null, 'example' => null, 'note' => $data['note'] ?? null, 'source' => UserWordSource::BANK];
+        } else {
+            $key = VocabularyText::key($data['term']);
+            if ($key === '') {
+                throw ValidationException::withMessages(['term' => 'The term must contain letters or digits.']);
+            }
+            $fields = ['word_id' => null, 'term' => $data['term'], 'term_key' => $key, 'pos' => VocabularyText::pos($data['pos'] ?? null),
+                'meaning' => $data['meaning'], 'example' => $data['example'] ?? null, 'note' => $data['note'] ?? null, 'source' => UserWordSource::MANUAL];
+        }
+
+        try {
+            [$row, $restored] = DB::transaction(function () use ($user, $fields) {
+                // Serialise this learner's saves so the cap cannot be overshot concurrently.
+                User::query()->whereKey($user->id)->lockForUpdate()->first();
+                $existing = UserWord::withTrashed()->where('user_id', $user->id)->where('term_key', $fields['term_key'])
+                    ->where('pos', $fields['pos'])->lockForUpdate()->first();
+                if ($existing && ! $existing->trashed()) {
+                    throw $this->alreadySaved($existing);
+                }
+                $this->assertRoom($user);
+                if ($existing) {
+                    $existing->restore();
+                    $existing->fill($fields)->save();
+
+                    return [$existing, true];
+                }
+
+                return [UserWord::create($fields + ['user_id' => $user->id]), false];
+            });
+        } catch (QueryException $e) {
+            // Concurrent identical save won the unique(user_id, term_key, pos) race.
+            $existing = UserWord::query()->where('user_id', $user->id)->where('term_key', $fields['term_key'])->where('pos', $fields['pos'])->first();
+            throw $existing ? $this->alreadySaved($existing) : $e;
+        }
+
+        return [$row->refresh()->load(['word.senses', 'word.topics']), $restored];
+    }
+
+    /** Custom words: term, pos, meaning, example, note. Bank saves: `note` only. */
+    public function update(UserWord $row, array $data): UserWord
+    {
+        if ($row->word_id !== null) {
+            $locked = array_intersect(['term', 'pos', 'meaning', 'example'], array_keys($data));
+            if ($locked) {
+                throw ValidationException::withMessages(array_fill_keys($locked, 'A saved bank word only allows editing the note.'));
+            }
+        }
+        $rekey = isset($data['term']) || array_key_exists('pos', $data);
+        if ($rekey) {
+            $term = $data['term'] ?? $row->term;
+            $key = VocabularyText::key($term);
+            $pos = array_key_exists('pos', $data) ? VocabularyText::pos($data['pos']) : $row->pos;
+            if ($key === '') {
+                throw ValidationException::withMessages(['term' => 'The term must contain letters or digits.']);
+            }
+            $data['term'] = $term;
+            $data['term_key'] = $key;
+            $data['pos'] = $pos;
+        }
+
+        try {
+            DB::transaction(function () use ($row, $data, $rekey) {
+                if ($rekey) {
+                    $clash = UserWord::withTrashed()->where('user_id', $row->user_id)->where('term_key', $data['term_key'])
+                        ->where('pos', $data['pos'])->where('id', '!=', $row->id)->lockForUpdate()->first();
+                    if ($clash && ! $clash->trashed()) {
+                        throw $this->alreadySaved($clash);
+                    }
+                    // The learner's own removed word: the renamed word takes its place (a tombstone must not block it).
+                    $clash?->forceDelete();
+                }
+                $row->fill($data)->save();
+            });
+        } catch (QueryException $e) {
+            // A concurrent save took the key between the check and the write: report it, never a 500.
+            $other = UserWord::query()->where('user_id', $row->user_id)->where('term_key', $data['term_key'] ?? '')
+                ->where('pos', $data['pos'] ?? '')->where('id', '!=', $row->id)->first();
+            throw $other ? $this->alreadySaved($other) : ValidationException::withMessages(['term' => 'This word could not be saved; please try again.']);
+        }
+
+        return $row->load(['word.senses', 'word.topics']);
+    }
+
+    public function delete(UserWord $row): void
+    {
+        $row->delete();
+    }
+
+    public function settings(User $user): UserLearningSetting
+    {
+        return UserLearningSetting::query()->find($user->id) ?? (new UserLearningSetting(self::SETTING_DEFAULTS))->forceFill(['user_id' => $user->id]);
+    }
+
+    /** Created lazily on the first PUT; omitted fields keep their current value. */
+    public function updateSettings(User $user, array $data): UserLearningSetting
+    {
+        $row = UserLearningSetting::query()->firstOrNew(['user_id' => $user->id], self::SETTING_DEFAULTS);
+        $row->forceFill($data + ['user_id' => $user->id])->save();
+
+        return $row->refresh();
+    }
+
+    private function assertRoom(User $user): void
+    {
+        $max = (int) config('vocabulary.limits.user_words');
+        if (UserWord::query()->where('user_id', $user->id)->count() >= $max) {
+            throw ReasonedValidationException::reason('limit_reached', ['term' => "You can keep at most {$max} saved words."]);
+        }
+    }
+
+    private function alreadySaved(UserWord $existing): ApiProblemException
+    {
+        return ApiProblemException::conflict('already_saved', 'This word is already in your words.',
+            $existing->trashed() ? [] : ['data' => ['id' => $existing->public_id]]);
+    }
+}

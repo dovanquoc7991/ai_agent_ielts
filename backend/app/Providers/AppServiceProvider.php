@@ -66,6 +66,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('notification-read', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
         RateLimiter::for('course-enroll', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         RateLimiter::for('study-session-write', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
+        // Vocabulary Track VT-1 (DRAFT): learner writes (my words, personal decks, settings).
+        RateLimiter::for('vocab-write', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
+        // VT-2: review batches (an offline client replays many events at once).
+        RateLimiter::for('vocab-review', fn (Request $r) => Limit::perMinute(120)->by($uid($r)));
+        // VT-3: game answers (one request per round).
+        RateLimiter::for('vocab-game', fn (Request $r) => Limit::perMinute(90)->by($uid($r)));
         RateLimiter::for('admin-confirm', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         // Admin (Sprint 5). Per admin user, in addition to the global 60/min.
         RateLimiter::for('admin-write', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));

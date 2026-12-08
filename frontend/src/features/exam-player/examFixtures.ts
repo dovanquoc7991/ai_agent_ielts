@@ -238,7 +238,7 @@ const headings = [
   { label: 'ii', text: 'A change of climate' },
   { label: 'iii', text: 'Lessons for today' },
 ]
-const longBody = (n: number) => Array.from({ length: 24 }, (_, i) => `<p>Paragraph ${n}-${i + 1}. ${'The old harbour town grew slowly around its market. '.repeat(8)}</p>`).join('')
+const longBody = (n: number) => Array.from({ length: 24 }, (_, i) => `<p>${i < 4 ? `<strong>${'ABCD'[i]}</strong> ` : ''}Paragraph ${n}-${i + 1}. ${'The old harbour town grew slowly around its market. '.repeat(8)}</p>`).join('')
 
 /** Two Reading passages (parts), every answer family once; numbers 1-13. Part 1 has 1-8, part 2 has 9-13. */
 export function makeReadingContent(): StudentContent {
@@ -251,7 +251,7 @@ export function makeReadingContent(): StudentContent {
         position: 1,
         parts: [
           {
-            label: 'Passage 1',
+            label: 'Part 1',
             position: 1,
             instruction: null,
             passage: passage('RP1', 1, 'The Harbour Town'),
@@ -295,7 +295,7 @@ export function makeReadingContent(): StudentContent {
             ],
           },
           {
-            label: 'Passage 2',
+            label: 'Part 2',
             position: 2,
             instruction: null,
             passage: passage('RP2', 2, 'Tides and Trade'),
@@ -354,8 +354,8 @@ export function makeReadingDetail(over: Partial<StudentExamDetail> = {}): Studen
         skill: 'READING',
         position: 1,
         parts: [
-          { label: 'Passage 1', position: 1, instruction: null, question_count: 8 },
-          { label: 'Passage 2', position: 2, instruction: null, question_count: 5 },
+          { label: 'Part 1', position: 1, instruction: null, question_count: 8 },
+          { label: 'Part 2', position: 2, instruction: null, question_count: 5 },
         ],
       },
     ],

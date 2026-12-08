@@ -47,23 +47,23 @@ describe('Reading: True / False / Not Given and Yes / No / Not Given', () => {
     const user = userEvent.setup()
     const spy = mount(tfng())
     const first = screen.getByRole('group', { name: 'The town began as a market.' })
-    expect(within(first).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['True', 'False', 'Not Given'])
-    await user.click(within(first).getByRole('radio', { name: 'Not Given' }))
+    expect(within(first).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['TRUE', 'FALSE', 'NOT GIVEN'])
+    await user.click(within(first).getByRole('radio', { name: 'NOT GIVEN' }))
     expect(spy).toHaveBeenLastCalledWith('Q1', 'NOT_GIVEN')
-    expect(within(first).getByRole('radio', { name: 'Not Given' })).toBeChecked()
-    await user.click(within(screen.getByRole('group', { name: 'The harbour never froze.' })).getByRole('radio', { name: 'False' }))
+    expect(within(first).getByRole('radio', { name: 'NOT GIVEN' })).toBeChecked()
+    await user.click(within(screen.getByRole('group', { name: 'The harbour never froze.' })).getByRole('radio', { name: 'FALSE' }))
     expect(spy).toHaveBeenLastCalledWith('Q2', 'FALSE')
     // Changing the answer replaces it.
-    await user.click(within(first).getByRole('radio', { name: 'True' }))
+    await user.click(within(first).getByRole('radio', { name: 'TRUE' }))
     expect(spy).toHaveBeenLastCalledWith('Q1', 'TRUE')
-    expect(within(first).getByRole('radio', { name: 'Not Given' })).not.toBeChecked()
+    expect(within(first).getByRole('radio', { name: 'NOT GIVEN' })).not.toBeChecked()
   })
 
   it('is keyboard operable: arrows move the choice inside the radio group', async () => {
     const user = userEvent.setup()
     const spy = mount(tfng())
     const first = screen.getByRole('group', { name: 'The town began as a market.' })
-    await user.click(within(first).getByRole('radio', { name: 'True' }))
+    await user.click(within(first).getByRole('radio', { name: 'TRUE' }))
     await user.keyboard('{ArrowDown}')
     expect(spy).toHaveBeenLastCalledWith('Q1', 'FALSE')
   })
@@ -71,8 +71,8 @@ describe('Reading: True / False / Not Given and Yes / No / Not Given', () => {
   it('uses YES / NO / NOT_GIVEN for the writer\'s-views type, labels the question number and keeps a restored answer', () => {
     mount(group('YES_NO_NOT_GIVEN', {}, [q('Q3', 1, 3, { statement: 'The writer admires the settlers.' })]), { initial: { Q3: { value: 'NO', flagged: false } } })
     const set = screen.getByRole('group', { name: 'The writer admires the settlers.' })
-    expect(within(set).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Yes', 'No', 'Not Given'])
-    expect(within(set).getByRole('radio', { name: 'No' })).toBeChecked()
+    expect(within(set).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['YES', 'NO', 'NOT GIVEN'])
+    expect(within(set).getByRole('radio', { name: 'NO' })).toBeChecked()
     expect(screen.getByRole('heading', { level: 3, name: 'Question 3' })).toBeInTheDocument()
   })
 
@@ -160,6 +160,17 @@ describe('Reading: completion and choice', () => {
     const spy = mount(group('SHORT_ANSWER', { max_words: 2 }, [q('Q9', 1, 9, { prompt: 'What did ships carry out?' })]))
     await user.type(screen.getByLabelText('What did ships carry out?'), 'tin')
     expect(spy).toHaveBeenLastCalledWith('Q9', 'tin')
+  })
+
+  it('sentence completion with a blank in the prompt shows the inline gap, numbered by its placeholder', async () => {
+    const user = userEvent.setup()
+    const spy = mount(group('SENTENCE_COMPLETION', { max_words: 2 }, [q('Q8', 1, 8, { prompt: 'The town was founded by ______ in 1800.' })]))
+    const gap = screen.getByRole('textbox', { name: 'Question 8' })
+    expect(gap).toHaveClass('xp-gap')
+    expect(gap).toHaveAttribute('placeholder', '8')
+    expect(screen.getByText(/The town was founded by/)).toBeInTheDocument()
+    await user.type(gap, 'sailors')
+    expect(spy).toHaveBeenLastCalledWith('Q8', 'sailors')
   })
 
   it('diagram label completion types the word into a gap per label when there is no option list', async () => {

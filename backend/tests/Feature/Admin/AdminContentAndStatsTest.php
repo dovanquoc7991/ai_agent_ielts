@@ -7,6 +7,8 @@ use App\Models\ContactMessage;
 use App\Models\Faq;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\User;
+use App\Services\Admin\OrderAdminService;
 use App\Support\AuditLogger;
 
 class AdminContentAndStatsTest extends AdminTestCase
@@ -101,7 +103,7 @@ class AdminContentAndStatsTest extends AdminTestCase
         $url = '/api/v1/admin/audit-logs';
         $this->asAdmin()->postJson('/api/v1/admin/packages', $this->validPackage())->assertCreated();
         $this->postJson('/api/v1/admin/faqs', ['question' => 'Why not?', 'answer' => 'Because.', 'scope' => 'home'])->assertCreated();
-        $other = \App\Models\User::factory()->admin()->create();
+        $other = User::factory()->admin()->create();
         AuditLog::factory()->create(['actor_id' => $other->id, 'action' => 'payment.confirmed', 'created_at' => now()->subDays(10)]);
 
         $this->getJson($url)->assertOk()->assertJsonPath('meta.total', 3)->assertJsonPath('meta.per_page', 25)
@@ -128,7 +130,7 @@ class AdminContentAndStatsTest extends AdminTestCase
 
     public function test_audit_rows_redact_secrets_and_capture_actor_ip_and_agent(): void
     {
-        $subject = \App\Models\Faq::factory()->create();
+        $subject = Faq::factory()->create();
         AuditLogger::recordFor('test.redaction', $subject, $this->admin, [
             'password' => 'hunter2', 'nested' => ['api_key' => 'abc', 'Authorization' => 'Bearer x', 'ok' => 'visible'], 'session_id' => 'keepme',
         ], ['token' => 't0ken']);
@@ -153,13 +155,13 @@ class AdminContentAndStatsTest extends AdminTestCase
     {
         $this->pkg(['status' => 'ACTIVE']);
         $this->pkg(['status' => 'DRAFT']);
-        \App\Models\User::factory()->count(2)->create();
+        User::factory()->count(2)->create();
 
         $paid = $this->placeOrder($this->customer(), [$this->pkg(['price_amount' => 5000])]);
         $this->pay($paid, $this->admin);
         $refunded = $this->placeOrder($this->customer(), [$this->pkg(['price_amount' => 2000])]);
         $this->pay($refunded, $this->admin);
-        app(\App\Services\Admin\OrderAdminService::class)->refund($this->admin, $refunded, null, false, 'test');
+        app(OrderAdminService::class)->refund($this->admin, $refunded, null, false, 'test');
         $pending = $this->placeOrder($this->customer(), [$this->pkg(['price_amount' => 700])]);
         $testOrder = $this->providerOrder($this->customer(), $this->pkg(['price_amount' => 99999]));
         $this->pay($testOrder, $this->admin);

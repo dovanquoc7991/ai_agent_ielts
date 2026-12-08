@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Package;
 use App\Models\User;
 use App\Models\WebsiteSetting;
+use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\WebsiteSettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
@@ -49,9 +51,9 @@ class DatabaseFoundationTest extends TestCase
 
     public function test_settings_seeder_does_not_overwrite_admin_edits(): void
     {
-        $this->seed(\Database\Seeders\WebsiteSettingsSeeder::class);
+        $this->seed(WebsiteSettingsSeeder::class);
         WebsiteSetting::where('key', 'site_name')->update(['value' => json_encode('Custom')]);
-        $this->seed(\Database\Seeders\WebsiteSettingsSeeder::class);
+        $this->seed(WebsiteSettingsSeeder::class);
 
         $this->assertSame('Custom', WebsiteSetting::where('key', 'site_name')->first()->value);
         $this->assertFalse(WebsiteSetting::where('key', 'bank_transfer_instructions')->first()->is_public);
@@ -60,7 +62,7 @@ class DatabaseFoundationTest extends TestCase
     public function test_admin_seeder_skips_without_env_credentials(): void
     {
         config(['platform.seed_admin_email' => null, 'platform.seed_admin_password' => null]);
-        $this->seed(\Database\Seeders\AdminUserSeeder::class);
+        $this->seed(AdminUserSeeder::class);
 
         $this->assertSame(0, User::count());
     }

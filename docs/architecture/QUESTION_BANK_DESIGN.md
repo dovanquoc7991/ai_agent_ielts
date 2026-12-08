@@ -136,6 +136,8 @@ PROPOSED type vocabulary (names are ours; the IELTS task types are from general 
 | Writing | `WRITING_TASK_1_ACADEMIC`, `WRITING_TASK_1_GENERAL`, `WRITING_TASK_2` |
 | Speaking | `SPEAKING_PART_1`, `SPEAKING_PART_2` (cue card), `SPEAKING_PART_3` |
 
+Reading passage convention: each lettered paragraph of a body starts with `<strong>A</strong>` (a leading strong tag whose text is the single letter). `MATCHING_HEADINGS` / `MATCHING_INFORMATION` questions may carry an optional `payload.paragraph` (one capital letter A-Z) so the player can place the slot at that paragraph; see the payload table in `docs/api/API_CONTRACT.md`.
+
 Answer value shapes (client to server, in `attempt_answers.answer`): `{choice: "B"}`, `{choices: ["A","C"]}`, `{text: "..."}`, `{value: "iv"}` (matching: one question row per item to match, so a value is always scalar-like). Completion with several blanks = several `questions` rows (each numbered). This keeps scoring uniform (one row = one mark).
 
 Payload schema discipline: JSON Schema-like rules implemented as Laravel validation rules per type (no new dependency, ADR-009), executed at admin save and at publish; unknown keys rejected; the public schema has no field that can hold a key. Stored payload carries `schema_version` so a future change migrates content explicitly.

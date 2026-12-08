@@ -22,8 +22,8 @@ const EN = [
   },
   {
     title: 'Make practice a daily habit with short games',
-    sub: 'Quick listening, reading and vocabulary challenges that keep you practising every day. Planned for a future update.',
-    buttons: ['Explore packages', 'Create account'],
+    sub: 'Multiple choice, word matching, typing and fill-the-gap rounds with your own words. Earn XP and build a streak.',
+    buttons: ['Play word games', 'Explore packages'],
   },
 ]
 
@@ -99,11 +99,15 @@ describe('HeroSlider content', () => {
     expect(slides[2].querySelector('path[d^="M118 258"]')).toBeNull()
   })
 
-  it('only slides 2-4 are "Coming soon" and they link only to /packages and the sign-up dialog', async () => {
+  it('only slides 2-3 are "Coming soon" and they link only to /packages and the sign-up dialog; the games slide is live', async () => {
     const { slides } = await renderHome()
     slides.forEach((slide, i) => {
       const badge = within(slide).queryByText('Coming soon')
-      if (i >= 1 && i <= 3) {
+      if (i === 3) {
+        expect(badge).toBeNull()
+        const hrefs = within(slide).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('href'))
+        expect(hrefs).toEqual(['/dashboard/vocabulary/games', '/packages'])
+      } else if (i >= 1 && i <= 2) {
         expect(badge).toBeInTheDocument()
         const hrefs = within(slide).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('href'))
         expect(hrefs).toEqual(['/packages', '/?auth=register'])
@@ -116,7 +120,7 @@ describe('HeroSlider content', () => {
   it('every slide action targets an existing route, the auth dialog or an in-page anchor', async () => {
     const { slides } = await renderHome()
     const hrefs = slides.flatMap((s) => within(s).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('href')))
-    for (const href of hrefs) expect(['/packages', '/?auth=register', '/?auth=login', '/about', '/contact', '#latest-tests']).toContain(href)
+    for (const href of hrefs) expect(['/packages', '/?auth=register', '/?auth=login', '/about', '/contact', '#latest-tests', '/dashboard/vocabulary/games']).toContain(href)
   })
 
   it('has exactly one h1 (the intro slide); the other slide titles are h2', async () => {
@@ -485,6 +489,8 @@ describe('HeroSlider localization', () => {
     expect(within(slides[2]).getByText('Xây dựng vốn từ giúp nâng điểm band')).toBeInTheDocument()
     expect(slides[0].closest('[aria-roledescription="trình chiếu"]')).toBe(carousel)
     expect(within(slides[3]).getByText('Biến việc luyện tập thành thói quen với trò chơi ngắn')).toBeInTheDocument()
+    expect(within(slides[3]).queryByText('Sắp ra mắt')).toBeNull()
+    expect(within(slides[3]).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Chơi trò chơi từ vựng', 'Xem các gói'])
     expect(within(slides[1]).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual([
       'Xem các gói',
       'Tạo tài khoản',

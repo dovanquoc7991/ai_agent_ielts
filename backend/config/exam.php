@@ -13,8 +13,9 @@ return [
     'media_max_audio_kb' => (int) env('EXAM_MEDIA_MAX_AUDIO_KB', 20480),
     'media_max_image_kb' => (int) env('EXAM_MEDIA_MAX_IMAGE_KB', 5120),
 
-    // Skills the student attempt engine serves (catalog, start). Listening + Reading (ADR-018 release scope).
-    'served_skills' => ['LISTENING', 'READING'],
+    // Skills the student attempt engine serves (catalog, start): Listening + Reading (ADR-018 release scope). Hosting can
+    // hold Reading back with EXAM_SERVED_SKILLS=LISTENING (comma list).
+    'served_skills' => array_values(array_filter(array_map('trim', explode(',', strtoupper((string) env('EXAM_SERVED_SKILLS', 'LISTENING,READING')))))),
 
     // Monthly exam quotas per plan and mode (ADR-018 user decision); null = unlimited. The month is the calendar month
     // in `quota_timezone`. An attempt counts once `quota_count_threshold` of its questions are answered (minimum 1)
@@ -44,6 +45,24 @@ return [
         'start_window_hours' => 24,
         // Active study time: a gap between activity signals above this adds 0 (idle); at or below it is counted.
         'heartbeat_gap_seconds' => 90,
+    ],
+
+    // Speaking recording pipeline (Sprint 11). ALL VALUES ARE ASSUMPTIONS (OQ-19 open, hosting limits unknown,
+    // SPEAKING_RECORDING_ARCHITECTURE sections 5, 6A); defaults are conservative for shared hosting.
+    // `disk` is a private disk (never `public`). Sizes in bytes, durations in ms or seconds as named.
+    'recordings' => [
+        'disk' => env('EXAM_RECORDINGS_DISK', 'recordings'),
+        'timeslice_ms' => 5000,
+        'segment_max_bytes' => 262144, // 256 KB; 5 s of Opus at 48 kbps is about 30 KB
+        'max_segments' => 150, // per recording: 5 min cap at 5 s slices is 60, 2.5x headroom
+        'max_duration_ms' => 300000, // per recording; per-question limits in the exam config may lower it
+        'max_total_bytes' => 26214400, // 25 MB per recording hard cap
+        'max_attempt_duration_ms' => 3600000, // 60 min of audio per attempt
+        'upload_grace_seconds' => 600, // after lock, unfinished takes may still finish
+        'stale_after_hours' => 24, // inactivity before temp segments are swept / take becomes INTERRUPTED
+        'retention_months' => 12, // OQ-11 (PO-DELEGATED): retain_until = locked_at + this
+        'playback_ttl_seconds' => 90,
+        'purge_batch' => 200,
     ],
 
     // Defaults per mode; merged under exam_versions.config[mode] and exam_sections.config.

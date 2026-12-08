@@ -67,7 +67,7 @@ class QuestionBankSchemaTest extends TestCase
     public function test_attempt_and_scoring_tables_are_not_part_of_sprint_7(): void
     {
         // exam_attempts, attempt_answers and scoring_records arrived in Sprint 8 (ExamAttemptSchemaTest).
-        foreach (['attempt_sections', 'speaking_recordings', 'recording_segments',
+        foreach (['attempt_sections',
             'examiner_feedback', 'band_conversion_tables', 'band_conversion_rows'] as $table) {
             $this->assertFalse(Schema::hasTable($table), "$table belongs to a later sprint");
         }

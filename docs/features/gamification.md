@@ -25,6 +25,8 @@ Increase engagement and reinforce learning through game-based practice.
 
 All game mechanics are PROPOSED, not approved requirements.
 
+Related: vocabulary games, XP, streak and freeze proposals for the Vocabulary Track are in `docs/features/vocabulary-learning.md` (sections 4-5, DRAFT).
+
 ## Open Questions
 
 - Competitive versus individual experiences.

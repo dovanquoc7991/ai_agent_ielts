@@ -63,10 +63,10 @@ export const HERO_SLIDES: HeroSlideConfig[] = [
   },
   {
     id: 'games',
-    comingSoon: true,
+    // Live since VT-3 (multiple choice, word match, type the word, fill the gap). Speed Quiz stays "Coming soon" in PlayLearn.
     actions: [
+      { label: 'home.slides.playGames', to: '/dashboard/vocabulary/games' },
       { label: 'home.slides.explore', to: '/packages' },
-      { label: 'home.slides.createAccount', auth: 'register' },
     ],
   },
 ]

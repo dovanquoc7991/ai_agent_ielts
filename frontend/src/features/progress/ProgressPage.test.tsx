@@ -35,7 +35,7 @@ function summary(over: Partial<ProgressSummary> = {}): ProgressSummary {
     ],
     study: {
       total_seconds: 5400,
-      streak: { current: 2, longest: 5 },
+      streak: { current: 2, longest: 5, freezes_available: 1 },
       by_day: DAYS.map((date, i) => ({ date, seconds: i >= 5 ? 1800 : i === 2 ? 1800 : 0, attempts: i >= 5 ? 1 : 0 })),
     },
     history: [
@@ -71,7 +71,7 @@ const empty = (): ProgressSummary =>
     tests_taken: { count: 0, previous: null },
     latest_band: null,
     skills: [],
-    study: { total_seconds: 0, streak: { current: 0, longest: 0 }, by_day: DAYS.map((date) => ({ date, seconds: 0, attempts: 0 })) },
+    study: { total_seconds: 0, streak: { current: 0, longest: 0, freezes_available: 0 }, by_day: DAYS.map((date) => ({ date, seconds: 0, attempts: 0 })) },
     history: [],
   })
 

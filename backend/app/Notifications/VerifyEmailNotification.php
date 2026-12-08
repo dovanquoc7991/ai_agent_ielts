@@ -3,10 +3,10 @@
 namespace App\Notifications;
 
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Bus\Queueable;
 
 /**
  * Queued verification mail. The link points to the SPA page; the SPA forwards id/hash/expires/signature

@@ -11,6 +11,7 @@ use App\Models\ExamVersion;
 use App\Models\ScoringRecord;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * GET /api/v1/progress/summary (ADR-018). "Now" is Thursday 2026-12-10 12:00 UTC = 19:00 in Vietnam (+07:00), so the
@@ -80,7 +81,7 @@ class ProgressSummaryTest extends AttemptTestCase
             $this->assertSame(['attempts' => 0, 'latest_band' => null, 'average_band' => null, 'average_accuracy' => null, 'trend' => []], array_diff_key($skill, ['skill' => 1]));
         }
         $this->assertSame(0, $d['study']['total_seconds']);
-        $this->assertSame(['current' => 0, 'longest' => 0], $d['study']['streak']);
+        $this->assertSame(['current' => 0, 'longest' => 0, 'freezes_available' => 0], $d['study']['streak']);
         $this->assertCount(30, $d['study']['by_day']);
         $this->assertSame(['date' => '2026-11-11', 'seconds' => 0, 'attempts' => 0], $d['study']['by_day'][0]);
         $this->assertSame('2026-12-10', $d['study']['by_day'][29]['date']);
@@ -161,6 +162,40 @@ class ProgressSummaryTest extends AttemptTestCase
         $this->assertSame(['band' => 5.5, 'skill' => 'LISTENING', 'at' => '2026-12-08T18:00:00+00:00', 'previous' => 7], $d['latest_band']);
     }
 
+    /** @param list<string> $days local dates with a met vocabulary daily goal */
+    private function vocabDays(array $days, bool $goalMet = true): void
+    {
+        foreach ($days as $d) {
+            DB::table('daily_activity')->insert(['user_id' => $this->user->id, 'day_key' => $d, 'goal_met' => $goalMet, 'reviews' => 5]);
+        }
+    }
+
+    public function test_vocabulary_goal_days_alone_make_a_streak_and_unmet_days_do_not(): void
+    {
+        $this->vocabDays(['2026-12-08', '2026-12-09', '2026-12-10']);
+        $this->vocabDays(['2026-12-05', '2026-12-06', '2026-12-07'], false);
+        $this->assertSame(['current' => 3, 'longest' => 3, 'freezes_available' => 0], $this->summary()['study']['streak']);
+    }
+
+    public function test_exam_and_vocabulary_days_share_one_streak_across_the_local_day_boundary(): void
+    {
+        $this->attempt('2026-12-09 03:00:00', 10); // 10:00 on Dec 9 local
+        $this->attempt('2026-12-09 17:30:00', 10); // 00:30 on Dec 10 local = today, not Dec 9
+        $this->vocabDays(['2026-12-08', '2026-12-09']); // Dec 9 has both sources: counted once
+        $this->assertSame(['current' => 3, 'longest' => 3, 'freezes_available' => 0], $this->summary()['study']['streak']);
+    }
+
+    public function test_a_freeze_earned_by_mixed_days_bridges_one_missed_day(): void
+    {
+        foreach (['2026-12-01', '2026-12-03', '2026-12-05', '2026-12-07'] as $d) {
+            $this->attempt("$d 03:00:00", 10);
+        }
+        $this->vocabDays(['2026-12-02', '2026-12-04', '2026-12-06', '2026-12-09']); // Dec 1-7 = 7 days (freeze), Dec 8 missed
+        $this->assertSame(['current' => 8, 'longest' => 8, 'freezes_available' => 0], $this->summary()['study']['streak']);
+        $this->assertSame(['current' => 8, 'longest' => 8, 'freezes_available' => 0],
+            $this->actingAs($this->user)->getJson('/api/v1/vocabulary/progress')->assertOk()->json('data.streak'), 'one streak everywhere');
+    }
+
     public function test_streaks_count_back_from_today_or_yesterday(): void
     {
         foreach (['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'] as $day) { // run of 4 (local 10:00)
@@ -169,13 +204,13 @@ class ProgressSummaryTest extends AttemptTestCase
         $this->attempt('2026-12-08 03:00:00', 10);
         $this->attempt('2026-12-08 05:00:00', 10); // same local day twice
         $this->attempt('2026-12-08 17:30:00', 10); // 00:30 Dec 9 local
-        $this->assertSame(['current' => 2, 'longest' => 4], $this->summary()['study']['streak']); // yesterday-based
+        $this->assertSame(['current' => 2, 'longest' => 4, 'freezes_available' => 0], $this->summary()['study']['streak']); // yesterday-based
 
         $this->attempt('2026-12-09 17:10:00', 10); // 00:10 Dec 10 local = today
-        $this->assertSame(['current' => 3, 'longest' => 4], $this->summary()['study']['streak']);
+        $this->assertSame(['current' => 3, 'longest' => 4, 'freezes_available' => 0], $this->summary()['study']['streak']);
 
         $this->attempt('2025-10-01 03:00:00', 10); // older than 400 days: ignored
-        $this->assertSame(['current' => 3, 'longest' => 4], $this->summary('?range=all')['study']['streak']);
+        $this->assertSame(['current' => 3, 'longest' => 4, 'freezes_available' => 0], $this->summary('?range=all')['study']['streak']);
     }
 
     public function test_study_seconds_are_capped(): void

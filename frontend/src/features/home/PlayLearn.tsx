@@ -24,11 +24,12 @@ const POINTS: MessageKey[] = [
 ]
 
 type GameId = 'wordMatch' | 'spellIt' | 'sentenceBuilder' | 'speedQuiz'
-const GAMES: Array<{ id: GameId; Art: ComponentType }> = [
-  { id: 'wordMatch', Art: WordMatchArt },
-  { id: 'spellIt', Art: SpellItArt },
-  { id: 'sentenceBuilder', Art: SentenceBuilderArt },
-  { id: 'speedQuiz', Art: SpeedQuizArt },
+/** `live`: shipped in VT-3 (Word Match = matching pairs, Spell It = type the word, Sentence Builder = fill the gap). */
+const GAMES: Array<{ id: GameId; Art: ComponentType; live: boolean }> = [
+  { id: 'wordMatch', Art: WordMatchArt, live: true },
+  { id: 'spellIt', Art: SpellItArt, live: true },
+  { id: 'sentenceBuilder', Art: SentenceBuilderArt, live: true },
+  { id: 'speedQuiz', Art: SpeedQuizArt, live: false },
 ]
 
 /**
@@ -105,14 +106,18 @@ export function PlayLearn() {
         </div>
 
         <ul className="play__games">
-          {GAMES.map(({ id, Art }, i) => (
+          {GAMES.map(({ id, Art, live }, i) => (
             <li key={id} className={`play-game play-game--${i % 2 === 0 ? 'a' : 'b'}`}>
               <div className="play-game__art">
                 <Art />
               </div>
               <h3 className="play-game__title">
                 {t(`home.play.games.${id}.title` as const)}{' '}
-                <span className="visually-hidden">{t('home.soonSr')}</span>
+                {live ? (
+                  <Badge tone="success">{t('home.play.live')}</Badge>
+                ) : (
+                  <span className="visually-hidden">{t('home.soonSr')}</span>
+                )}
               </h3>
               <p className="play-game__text">{t(`home.play.games.${id}.text` as const)}</p>
               <Badge className="play-game__skill">{t(`home.play.games.${id}.skill` as const)}</Badge>

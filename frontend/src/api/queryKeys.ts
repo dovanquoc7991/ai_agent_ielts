@@ -1,3 +1,4 @@
+import type { MyWordParams, VocabWordParams } from './vocabulary'
 import type { PackageListParams } from './types'
 
 export const queryKeys = {
@@ -22,6 +23,22 @@ export const queryKeys = {
     all: ['study-sessions'] as const,
     range: (from: string, to: string) => ['study-sessions', from, to] as const,
   },
+  vocab: {
+    all: ['vocab'] as const,
+    topics: ['vocab', 'topics'] as const,
+    words: (params: VocabWordParams) => ['vocab', 'words', params] as const,
+    word: (id: string) => ['vocab', 'word', id] as const,
+    myWords: (params: MyWordParams) => ['vocab', 'my-words', params] as const,
+    decks: ['vocab', 'decks'] as const,
+    deck: (id: string) => ['vocab', 'deck', id] as const,
+    settings: ['vocab', 'settings'] as const,
+    progress: ['vocab', 'progress'] as const,
+    gamification: ['vocab', 'gamification'] as const,
+    games: (page: number) => ['vocab', 'games', page] as const,
+    game: (id: string) => ['vocab', 'game', id] as const,
+  },
+  /** The review queue lives outside `vocab` so a learner write mid-session does not replace the cards on screen. */
+  vocabReview: { queue: (mode: string) => ['vocab-review', 'queue', mode] as const },
   notifications: ['notifications'] as const,
   courses: ['courses'] as const,
   progress: {

@@ -7,6 +7,7 @@ use App\Enums\UserStatus;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Notifications\VerifyEmailNotification;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -133,7 +134,7 @@ class RegisterLoginTest extends AuthTestCase
         $this->customer(['email' => 'bob@example.test']);
         $this->withSession(['_probe' => 1]);
         $before = null;
-        $this->app['events']->listen(\Illuminate\Auth\Events\Login::class, function () use (&$before) {
+        $this->app['events']->listen(Login::class, function () use (&$before) {
             $before = session()->getId();
         });
 

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Services\Admin\SettingDefinitions;
+use Illuminate\Validation\Validator;
 
 /**
  * PATCH /admin/settings  { "settings": { key: value, ... } }   (batch, atomic)
@@ -58,7 +59,7 @@ class SettingsRequest extends AdminRequest
 
     public function after(): array
     {
-        return [function (\Illuminate\Validation\Validator $v) {
+        return [function (Validator $v) {
             foreach (array_keys((array) $this->input('settings')) as $key) {
                 if (SettingDefinitions::find((string) $key) === null || in_array($key, SettingDefinitions::READ_ONLY, true)) {
                     $v->errors()->add("settings.$key", 'This setting key is unknown or cannot be changed here.');
@@ -66,7 +67,6 @@ class SettingsRequest extends AdminRequest
             }
         }];
     }
-
 
     /** @return array<string, mixed> key => normalised value */
     public function values(): array

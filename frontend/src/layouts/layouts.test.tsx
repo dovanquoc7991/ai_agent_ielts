@@ -464,6 +464,7 @@ describe('Dashboard shell: customer sidebar nav', () => {
       'Home',
       'My schedule',
       'Library',
+      'Vocabulary',
       'Progress',
       'Help',
       'Settings',
@@ -484,14 +485,14 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
   })
 
-  it('Home, My schedule, Library, Progress and Help navigate; Settings (coming soon) does not', async () => {
+  it('Home, My schedule, Library, Vocabulary, Progress and Help navigate; Settings (coming soon) does not', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
     const { router } = renderApp('/dashboard')
     await welcome()
     const links = within(sideNav()).getAllByRole('link')
-    expect(links).toHaveLength(5)
+    expect(links).toHaveLength(6)
     expect(links[0]).toHaveAccessibleName('Home')
     expect(links[0]).toHaveAttribute('href', '/dashboard')
     expect(links[0]).toHaveAttribute('aria-current', 'page')
@@ -499,10 +500,12 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect(links[1]).toHaveAttribute('href', '/dashboard/schedule')
     expect(links[2]).toHaveAccessibleName('Library')
     expect(links[2]).toHaveAttribute('href', '/dashboard/library')
-    expect(links[3]).toHaveAccessibleName('Progress')
-    expect(links[3]).toHaveAttribute('href', '/dashboard/progress')
-    expect(links[4]).toHaveAccessibleName('Help')
-    expect(links[4]).toHaveAttribute('href', '/dashboard/help')
+    expect(links[3]).toHaveAccessibleName('Vocabulary')
+    expect(links[3]).toHaveAttribute('href', '/dashboard/vocabulary')
+    expect(links[4]).toHaveAccessibleName('Progress')
+    expect(links[4]).toHaveAttribute('href', '/dashboard/progress')
+    expect(links[5]).toHaveAccessibleName('Help')
+    expect(links[5]).toHaveAttribute('href', '/dashboard/help')
     for (const name of ['Settings']) {
       const item = within(sideNav()).getByRole('button', { name: new RegExp(`^${name}$`) })
       expect(item).toHaveAttribute('aria-disabled', 'true')
@@ -783,6 +786,7 @@ describe('Dashboard shell: admin variant', () => {
       ['Orders', '/admin/orders'],
       ['Payments', '/admin/payments'],
       ['Question bank', '/admin/question-bank'],
+      ['Vocabulary', '/admin/vocabulary'],
       ['Exam sets', '/admin/exam-sets'],
       ['Schedule', '/admin/schedule'],
       ['Packages', '/admin/packages'],
@@ -987,7 +991,7 @@ describe('Dashboard shell: "More" overflow', () => {
     const user = userEvent.setup()
     renderApp('/dashboard')
     await welcome()
-    await waitFor(() => expect(visibleTabs()).toEqual(['Home', 'My schedule', 'Library', 'Progress']))
+    await waitFor(() => expect(visibleTabs()).toEqual(['Home', 'My schedule', 'Library', 'Vocabulary']))
     expect(moreButton()).toHaveAttribute('aria-haspopup', 'menu')
     expect(moreButton()).toHaveAttribute('aria-expanded', 'false')
 
@@ -995,10 +999,12 @@ describe('Dashboard shell: "More" overflow', () => {
     const menu = await screen.findByRole('menu', { name: 'More' })
     expect(moreButton()).toHaveAttribute('aria-expanded', 'true')
     const items = within(menu).getAllByRole('menuitem')
-    expect(items.map((i) => i.querySelector('.menu__label')?.textContent)).toEqual(['Help', 'Settings'])
+    expect(items.map((i) => i.querySelector('.menu__label')?.textContent)).toEqual(['Progress', 'Help', 'Settings'])
     const helpItem = items.find((item) => item.querySelector('.menu__label')?.textContent === 'Help')!
+    const progressItem = items.find((item) => item.querySelector('.menu__label')?.textContent === 'Progress')!
     expect(helpItem).toHaveAttribute('href', '/dashboard/help')
-    items.filter((item) => item !== helpItem).forEach((i) => {
+    expect(progressItem).toHaveAttribute('href', '/dashboard/progress')
+    items.filter((item) => item !== helpItem && item !== progressItem).forEach((i) => {
       expect(i).toHaveAttribute('aria-disabled', 'true')
       expect(i).toHaveTextContent('Coming soon')
       expect(i.tagName).not.toBe('A')
@@ -1040,7 +1046,7 @@ describe('Dashboard shell: "More" overflow', () => {
     await welcome()
     await waitFor(() => expect(visibleTabs()).toHaveLength(4))
     // Tab from the last visible tab lands on More
-    within(sideNav()).getByRole('link', { name: /^Progress/ }).focus()
+    within(sideNav()).getByRole('link', { name: /^Vocabulary/ }).focus()
     await user.tab()
     expect(moreButton()).toHaveFocus()
     expect(moreButton()).toHaveAttribute('aria-expanded', 'false')
@@ -1070,6 +1076,7 @@ describe('Dashboard shell: "More" overflow', () => {
     expect(within(menu).queryByRole('group')).toBeNull()
     expect(within(menu).getAllByRole('menuitem').map((i) => i.querySelector('.menu__label')?.textContent)).toEqual([
       'Library',
+      'Vocabulary',
       'Progress',
       'Help',
       'Settings',
@@ -1106,7 +1113,7 @@ describe('Dashboard shell: "More" overflow', () => {
     await waitFor(() => expect(visibleTabs()).toHaveLength(4))
     boxHeight = 1000
     act(() => observerCallback?.())
-    await waitFor(() => expect(visibleTabs()).toHaveLength(6))
+    await waitFor(() => expect(visibleTabs()).toHaveLength(7))
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
   })
 })

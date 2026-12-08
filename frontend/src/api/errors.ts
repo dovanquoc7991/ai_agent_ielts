@@ -92,6 +92,15 @@ function parseFieldErrors(v: unknown): FieldErrors | undefined {
   return out
 }
 
+/** Top-level detail keys of a refusal: `quota` (limits) and `minimum`/`available` (vocabulary games: not enough words). */
+function topLevelDetails(body: Record<string, unknown>): Record<string, unknown> | undefined {
+  const out: Record<string, unknown> = {}
+  if (isRecord(body.quota)) out.quota = body.quota
+  if (typeof body.minimum === 'number') out.minimum = body.minimum
+  if (typeof body.available === 'number') out.available = body.available
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
 /** Builds an ApiError from a non-2xx response body (already parsed, may be anything). */
 export function parseErrorEnvelope(status: number, body: unknown, headers: Headers): ApiError {
   const headerId = headers.get('X-Request-Id') ?? undefined
@@ -109,7 +118,7 @@ export function parseErrorEnvelope(status: number, body: unknown, headers: Heade
       retryAfter,
       reason: typeof body.reason === 'string' && body.reason ? body.reason : undefined,
       // A quota refusal may carry its details as a top-level `quota` key instead of inside `data`.
-      data: body.data ?? (isRecord(body.quota) ? { quota: body.quota } : undefined),
+      data: body.data ?? topLevelDetails(body),
     })
   }
   return new ApiError({

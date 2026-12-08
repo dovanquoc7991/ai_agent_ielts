@@ -15,6 +15,7 @@ import {
   Settings,
   Ticket,
   Users,
+  BookA,
 } from 'lucide-react'
 import type { User as ApiUser } from '../api'
 import { defaultLanding } from '../features/auth/redirect'
@@ -79,6 +80,7 @@ export function customerNav(base = '/dashboard'): NavGroupDef[] {
         { to: base, labelKey: 'nav.app.home', icon: House, end: true },
         { to: `${base}/schedule`, labelKey: 'nav.app.schedule', icon: CalendarDays },
         { to: `${base}/library`, labelKey: 'nav.library', icon: Library },
+        { to: `${base}/vocabulary`, labelKey: 'nav.app.vocabulary', icon: BookA },
         { to: `${base}/progress`, labelKey: 'nav.app.progress', icon: ChartNoAxesColumnIncreasing },
         { to: `${base}/help`, labelKey: 'nav.app.help', icon: HelpCircle },
         { labelKey: 'nav.app.settings', icon: Settings, comingSoon: true },
@@ -102,6 +104,7 @@ export function adminNav(base = '/admin'): NavGroupDef[] {
       labelKey: 'nav.groups.menu',
       items: [
         { to: `${base}/question-bank`, labelKey: 'nav.adminArea.questionBank', icon: LibraryBig },
+        { to: `${base}/vocabulary`, labelKey: 'nav.adminArea.vocabulary', icon: BookA },
         { to: `${base}/exam-sets`, labelKey: 'nav.adminArea.examSets', icon: ClipboardList },
         { to: `${base}/schedule`, labelKey: 'nav.adminArea.schedule', icon: CalendarDays },
         { to: `${base}/packages`, labelKey: 'nav.adminArea.packages', icon: Package },

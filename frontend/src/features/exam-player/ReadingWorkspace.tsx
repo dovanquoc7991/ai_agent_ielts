@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref, type UIEvent } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref, type UIEvent } from 'react'
 import { cx } from '../../components/ui/cx'
 import { Tabs, panelId, tabId } from '../../components/ui/Tabs'
 import { useMediaQuery } from '../../components/ui/useMediaQuery'
@@ -6,7 +6,9 @@ import { useT } from '../../i18n/i18nContext'
 import { SafeHtml } from '../exams/SafeHtml'
 import '../exams/exams.css'
 import { FloatingNav } from './FloatingNav'
+import { PartBox } from './PartBox'
 import type { PartView } from './logic/content'
+import { headingSlotId, headingSlots } from './logic/paragraphs'
 import { clampRatio, defaultRatio, DIVIDER_PX, MIN_PANE_PX, ratioAfterKey, ratioBounds, SPLIT_MIN_WIDTH } from './logic/split'
 import { QuestionPanel } from './QuestionPanel'
 import type { ExamSession } from './useExamSession'
@@ -15,20 +17,23 @@ type Tab = 'passage' | 'questions'
 const TAB_PREFIX = 'xp-read'
 
 /** The passage of one part: "READING PASSAGE n", its title and the body through the safe HTML renderer. Memoised so typing an answer never re-renders a long text. */
-const PassagePane = memo(function PassagePane({ part, ref }: { part: PartView; ref?: Ref<HTMLElement> }) {
+const PassagePane = memo(function PassagePane({ part, slotsOn, ref }: { part: PartView; slotsOn: boolean; ref?: Ref<HTMLElement> }) {
   const { t } = useT()
   const passage = part.passage
+  // An empty host above each lettered paragraph that has a heading question; the chip board of the group fills it. Only when the panes are side by side: in the tab layout the passage is hidden while answering, so the questions pane lists them.
+  const slots = useMemo(() => (slotsOn ? headingSlots(part) : new Map<string, string>()), [part, slotsOn])
+  const lead = useCallback((letter: string) => (slots.has(letter) ? <div id={headingSlotId(slots.get(letter) ?? '')} className="xp-headslot" /> : null), [slots])
   return (
     <section ref={ref} id="xp-passage" className="xp-pane xp-pane--passage" role="region" aria-labelledby="xp-passage-label xp-passage-title" tabIndex={0}>
       <div className="xp-reading">
-        <p id="xp-passage-label" className="xp-reading__label">
+        <p id="xp-passage-label" className="visually-hidden">
           {t('exam.reading.passageN', { n: part.position })}
         </p>
         <div lang="en">
           <h2 id="xp-passage-title" className="xp-reading__title">
             {passage?.title}
           </h2>
-          {passage?.body && <SafeHtml html={passage.body} className="xp-passage xp-reading__body" />}
+          {passage?.body && <SafeHtml html={passage.body} className="xp-passage xp-reading__body" paragraphLead={slots.size > 0 ? lead : undefined} />}
         </div>
       </div>
     </section>
@@ -115,6 +120,9 @@ export function ReadingWorkspace({ session }: { session: ExamSession }) {
 
   return (
     <div className="xp-workspace xp-workspace--reading">
+      <div className="xp-readtop">
+        <PartBox part={part} reading />
+      </div>
       {tabbed && (
         <Tabs
           ariaLabel={t('exam.reading.tabsLabel')}
@@ -135,7 +143,7 @@ export function ReadingWorkspace({ session }: { session: ExamSession }) {
       >
         {hasPassage && (
           <div key="passage" {...panel('passage')}>
-            <PassagePane key={part.key} part={part} />
+            <PassagePane key={part.key} part={part} slotsOn={split} />
           </div>
         )}
         {split && (
@@ -165,7 +173,13 @@ export function ReadingWorkspace({ session }: { session: ExamSession }) {
             onPointerCancel={() => {
               dragging.current = false
             }}
-          />
+          >
+            <span className="xp-divider__handle" aria-hidden="true">
+              <svg width="22" height="12" viewBox="0 0 22 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M2 6h18M6 2 2 6l4 4M16 2l4 4-4 4" />
+              </svg>
+            </span>
+          </div>
         )}
         <div key="questions" {...panel('questions')}>
           <QuestionPanel

@@ -663,7 +663,7 @@ Payload rules (validated per FAMILY by one validator; every payload is a strict 
 | single choice (`MULTIPLE_CHOICE_SINGLE`) | `{}` | `{prompt, options:[{label,text}] (2..8)}` | exactly 1 label of that question's options |
 | multi choice (`MULTIPLE_CHOICE_MULTI`) | `{prompt, options (3..10), select_count (2..n-1)}` | `{}` | exactly `select_count` questions, one distinct option label each (any order) |
 | true/false/not given, yes/no/not given | `{}` | `{statement}` | exactly 1 of `TRUE FALSE NOT_GIVEN` / `YES NO NOT_GIVEN` (case and spaces tolerated, stored canonical) |
-| matching (`MATCHING_HEADINGS`, `_INFORMATION`, `_FEATURES`, `_SENTENCE_ENDINGS`, `MATCHING`) | `{options (2..26), options_reusable (default true), items_heading?, options_heading? (plain text, max 60: column headings above the stems and above the options)}` | `{prompt}` | exactly 1 option label; distinct across questions when `options_reusable` is false |
+| matching (`MATCHING_HEADINGS`, `_INFORMATION`, `_FEATURES`, `_SENTENCE_ENDINGS`, `MATCHING`) | `{options (2..26), options_reusable (default true), items_heading?, options_heading? (plain text, max 60: column headings above the stems and above the options)}` | `{prompt, paragraph?}` (`paragraph`: optional single capital letter A-Z, only for `MATCHING_HEADINGS` and `MATCHING_INFORMATION`; for headings it names the passage paragraph the slot stands for, it must NOT hold the answer of a `MATCHING_INFORMATION` question) | exactly 1 option label; distinct across questions when `options_reusable` is false |
 | completion (`SENTENCE_`, `SUMMARY_`, `NOTE_TABLE_FLOWCHART_`, `FORM_COMPLETION`, `SHORT_ANSWER`) | `{max_words (1..10, required without a word bank), template? (up to 20000 characters: text with [[n]] placeholders, n = question position, each once, optionally with the HTML subset below), word_bank? (2..30 options)}` | `{prompt}` (optional when the group has a `template`) | 1..10 accepted answers (alternatives), normalized and de-duplicated, each within `max_words`; with a `word_bank` exactly 1 bank label |
 | diagram (`DIAGRAM_LABEL_COMPLETION`, `PLAN_MAP_DIAGRAM_LABELLING`) | `{image_asset_id (IMAGE or DIAGRAM media, required), max_words?, options?}` | `{prompt?, marker?, x?, y?}` (prompt or marker required; `x`/`y` = position of the gap box as a percent of the image width/height, numbers 0..100, both or neither) | as completion, or 1 label when `options` are given |
 | Writing (3 types) | `{min_words (1..2000, default 150 Task 1 / 250 Task 2), image_asset_id? (Task 1 only)}` | `{prompt}`, exactly 1 question | none (rubric scored; keys are rejected) |
@@ -738,12 +738,12 @@ New migrations in Sprint 7: `2026_12_02_110000_create_question_bank_tables`, `20
 
 # Student exam API (Sprint 8)
 
-Listening and Reading Practice, Part Test and Full Mock (`config('exam.served_skills')`, default `['LISTENING', 'READING']` since ADR-018). Design: `docs/architecture/EXAM_ENGINE_ARCHITECTURE.md` sections 4-10, `SCORING_AND_ANALYTICS.md`; tables: `docs/database/SCHEMA.md` section 12. Sprint 8 adds 11 student routes and 1 admin route.
+Listening and Reading Practice, Part Test and Full Mock (`config('exam.served_skills')`, default `['LISTENING', 'READING']` since ADR-018; the env var `EXAM_SERVED_SKILLS`, a comma list, overrides it, for example `LISTENING` holds Reading back: the catalog `skill=READING` filter is then 422 and Reading sets are 404). Design: `docs/architecture/EXAM_ENGINE_ARCHITECTURE.md` sections 4-10, `SCORING_AND_ANALYTICS.md`; tables: `docs/database/SCHEMA.md` section 12. Sprint 8 adds 11 student routes and 1 admin route.
 
 Scope and rules in force (Sprint 8):
 - An attempt runs against the CURRENT PUBLISHED version of one exam set whose `kind` equals the requested `mode` (`PRACTICE`, `PART_TEST` or `FULL_MOCK`). PRACTICE and PART_TEST sets have one `skill` among the served skills (`config('exam.served_skills')`: `LISTENING`, `READING`, ADR-018); a FULL_MOCK set has `skill: null` and contains the served skills. "Question-type practice" and "Part 1-4 practice" are simply curated PRACTICE sets authored by admins (no generation from the bank). Writing and Speaking are not served (not listed by the catalog; 404 on detail/start).
 - Access (ADR-018, proposed): exams are gated by the monthly plan quota of `GET /me/plan`, checked ONLY when a new attempt is started. Nothing is charged at start; entitlement credits and `entitlement_usages` are no longer used by exams. Free trials are retired (no grant on sign-up, the `entitlements:grant-trials` command is removed); trial rows granted earlier stay hidden and never set a plan.
-- Reading (Sprint 9, served since ADR-018): same endpoints and shapes with `skill = READING`. The passage text arrives as `passage.body` (sanitized HTML subset, `audio` null; the lettered paragraph markers are part of the authored body). Question payloads are the bank payloads of `docs/architecture/QUESTION_BANK_DESIGN.md` unchanged. `MATCHING_HEADINGS`: the group `payload.options` are the headings (label such as `i`, `ii`, text), each question's `payload.prompt` names the paragraph (for example `Paragraph B`) and the answer is a heading label; `MATCHING_INFORMATION`: options are the paragraph letters, each question prompt is the statement. Scoring is the shared server-side rule set (by question-type family, no fuzzy matching, no partial credit, unanswered = incorrect). A diagram image is still granted through `POST /attempts/{id}/media/{mediaId}/grant`; Reading has no audio, so play-once logic never applies.
+- Reading (Sprint 9, served since ADR-018): same endpoints and shapes with `skill = READING`. The passage text arrives as `passage.body` (sanitized HTML subset, `audio` null; by convention each lettered paragraph starts with `<strong>A</strong>`, a leading strong tag whose text is the single paragraph letter, and the sanitizer keeps it). Question payloads are the bank payloads of `docs/architecture/QUESTION_BANK_DESIGN.md` unchanged. `MATCHING_HEADINGS`: the group `payload.options` are the headings (label such as `i`, `ii`, text), each question's `payload.prompt` names the paragraph (for example `Paragraph B`) and its optional `payload.paragraph` carries the letter (`B`; clients fall back to parsing the prompt when absent), and the answer is a heading label; `MATCHING_INFORMATION`: options are the paragraph letters, each question prompt is the statement. Scoring is the shared server-side rule set (by question-type family, no fuzzy matching, no partial credit, unanswered = incorrect). A diagram image is still granted through `POST /attempts/{id}/media/{mediaId}/grant`; Reading has no audio, so play-once logic never applies.
 - All student routes use middleware `auth:sanctum`, `account.active`, `onboarded` (admins pass `onboarded`) and are ownership-scoped: another user's attempt id is 404. Student attempt responses carry `Cache-Control: no-store, private`.
 - Ids are ULIDs: set `id`, attempt `id`, question `id`, media `id` are the `public_id` values. No numeric id, storage path or hash is ever returned.
 - Time is server-authoritative. Every attempt response carries `server_now` (ISO 8601, UTC) next to `started_at` and `deadline_at`; the client counts down against `deadline_at - server_now`.
@@ -859,7 +859,7 @@ Learner progress (ADR-018, proposed; every signed-in learner, no feature gate). 
     { "skill": "READING", "attempts": 0, "latest_band": null, "average_band": null, "average_accuracy": null, "trend": [] },
     { "skill": "WRITING", "attempts": 0, "latest_band": null, "average_band": null, "average_accuracy": null, "trend": [] },
     { "skill": "SPEAKING", "attempts": 0, "latest_band": null, "average_band": null, "average_accuracy": null, "trend": [] } ],
-  "study": { "total_seconds": 3600, "streak": { "current": 2, "longest": 4 },
+  "study": { "total_seconds": 3600, "streak": { "current": 2, "longest": 4, "freezes_available": 0 },
     "by_day": [ { "date": "2026-11-11", "seconds": 0, "attempts": 0 } ] },
   "history": [ { "attempt_id": "01J...", "status": "SUBMITTED", "mode": "PART_TEST", "started_at": "...", "submitted_at": "...",
     "raw_score": 20.0, "raw_max": 40, "band": 5.5,
@@ -870,7 +870,7 @@ Learner progress (ADR-018, proposed; every signed-in learner, no feature gate). 
 - Scores use the latest VERIFIED (non-superseded) scoring record per skill of each ended attempt. `latest_band`: the band of the most recently started attempt in the range that has one (`at` = its submit or expiry time), `previous` = the band of the same skill on the user's attempt before it (any time) or null; `latest_band` is null without any band in the range.
 - `skills`: always four entries. `attempts` = ended attempts in the range with a record of that skill (a full mock counts for Listening and Reading), `latest_band` = band of the newest such attempt, `average_band` = mean of the stored band of every such skill record in the range (latest VERIFIED record per skill and attempt; records without a band are skipped; rounded to 1 decimal; null when there is no band), `average_accuracy` = mean of `raw_score / raw_max` (0..1, 4 decimals, null without records), `trend` = one point per local date in ascending order (`accuracy` = mean of that day, `band` = the day's last band).
 - `study.total_seconds`: per attempt, a tracked attempt (`active_seconds_tracked`, started after the heartbeat change) contributes `min(active_seconds, cap)` (active time only, see the heartbeat endpoint); a legacy attempt contributes `min(end - started_at, cap)` where end = `submitted_at`, else `expired_at`, else `last_activity_at`, else now; cap = `deadline_at - started_at` when there is a deadline, else 3 hours. All non-VOIDED attempts count (also `IN_PROGRESS` and `ABANDONED`). `by_day` has one entry for every local date of the range up to today (`all`: the last 365 days), zero-filled.
-- `streak` (independent of `range`): distinct local start dates over the last 400 days; `current` counts consecutive days back from today, or from yesterday when today has none (0 otherwise); `longest` is the longest run.
+- `streak` (independent of `range`; VT-3 changed it, DRAFT): the ONE streak of the platform. Active days = distinct local start dates of the user's attempts UNION local dates whose vocabulary daily goal was met (`daily_activity.goal_met`), over the last 400 days. `current` counts back from today, or from yesterday when today has none; `longest` is the longest run; `freezes_available` is the number of held streak freezes. Freezes (GAM-22, never bought): one is earned each time a run reaches a multiple of 7 active days (max 2 held); a single missed day consumes a held freeze automatically and the run continues (the bridged day itself does not count), a longer gap, or a single missed day without a freeze, restarts the run at 1 (held freezes are kept, `longest` is kept). With no vocabulary activity and runs shorter than 7 days the numbers equal the old ones; `freezes_available` is a new additive key. Computed from dates on every call (nothing is stored); the same object appears in `GET /vocabulary/progress` and `GET /vocabulary/gamification`.
 - `history`: the newest 10 attempts of the range (any non-VOIDED status), newest first. `raw_score`/`raw_max` total the skill records (null while there is no result); `band` only for a single-skill attempt.
 - 401 without a session; 422 for a bad `range`.
 
@@ -984,3 +984,206 @@ Exams are listed only when they have `scheduled_start_at` (`starts_at`; `ends_at
 - Throttles added: `notification-read` 60/min, `course-enroll` 30/min, `study-session-write` 60/min (per user, in addition to the global 60/min). `GET /me/notifications` polling every 60 s uses the global bucket.
 - Audit actions added: `event.created|updated|deleted`, `course.created|updated|deleted`, `exam_set.schedule_updated`.
 - Schema: tables and columns were added by the Database Engineer in `2026_12_08_100000_create_schedule_tables.php`; this step adds none.
+
+---
+
+# Vocabulary Track VT-1 (DRAFT)
+
+Aligned with `docs/features/vocabulary-learning.md` (VOC-20..23, 26, 27, 29..33) and `docs/architecture/VOCABULARY_ARCHITECTURE.md`; both are DRAFT, so this section is DRAFT too. All additive. Learner routes need `auth:sanctum`, `account.active` and a completed onboarding (like `/attempts`), are owner-scoped (another user's row or deck is 404, never 403), have no entitlement gate in VT-1 and send `Cache-Control: no-store, private`. Learners only ever see PUBLISHED words and PUBLISHED system decks. Per-learner caps (`config/vocabulary.php`, `limits.user_words` 5000, `limits.decks` 100, `limits.deck_words` 500) are enforced inside the creating transaction and return 422 with `reason: limit_reached` (removing an item frees a slot; restoring a removed word counts). Learner writes are throttled by `vocab-write` (60/min per user, in addition to the global 60/min). Public ids are ULIDs (26 chars). Text input is plain text: tags are stripped, whitespace collapsed, trimmed. Duplicate keys use the normalised form (Unicode NFC, lower case, collapsed whitespace, boundary punctuation stripped), so `Break  Even` equals `break even`.
+
+New error reasons (envelope `{message, code, reason, request_id}`): `already_saved` (409, `data.id` = existing user word), `limit_reached` (422, on the field of the capped resource: `term`, `title` or `word`), `duplicate_word` (409, `data.id` = existing bank word), `invalid_transition` (409), `topic_in_use` (409), `word_not_publishable` (422, `errors` keyed by field), `invalid_header`, `invalid_encoding`, `too_many_rows` (422 on `errors.file`).
+
+## Learner: word bank
+| Method + path | Notes |
+|---|---|
+| `GET /vocabulary/topics` | `{ data: [ { slug, name_en, name_vi, words_count } ] }` (PUBLISHED words only), not paged. |
+| `GET /vocabulary/words` | Filters `q` (contains, matches headword; prefix matches first; `% _ \` are removed), `topic` (slug), `cefr` (A1..C2), `pos`, `page`, `per_page` (1..50, default 20). Paginated `{ data, links, meta }`, ordered by headword. Item: `{ id, headword, pos, ipa_uk, ipa_us, cefr, band_min, band_max, meaning_vi, definition_en (first sense), topics: [ { slug, name_en, name_vi } ], saved: bool, user_word_id: string|null }`. |
+| `GET /vocabulary/words/{id}` | Item plus `frequency_rank, word_family[], usage_note_en, usage_note_vi, senses: [ { position, definition_en, meaning_vi, example_en, example_vi, collocations[], synonyms[], antonyms[] } ]`. 404 unless PUBLISHED. |
+
+## Learner: my words
+`UserWord`: `{ id, kind: "bank"|"custom", term, pos|null, meaning, example, note, source (MANUAL|BANK|READING|LISTENING|MISTAKE), state (NEW|LEARNING|REVIEWING|MASTERED), due_on, leech, suspended, word_available, word: WordItem|null, created_at, updated_at }`. For a bank save, `meaning`/`example` come from the first sense. When the bank word is no longer PUBLISHED, `word` is null, `word_available` false and the saved row stays (VOC-32).
+
+| Method + path | Notes |
+|---|---|
+| `GET /vocabulary/my-words` | Filters `state`, `source`, `q` (term or meaning), `deck` (deck public id; unknown or not visible gives an empty list), `page`, `per_page`. Newest first. Extra top-level `counts: { NEW, LEARNING, REVIEWING, MASTERED, total, leech, suspended }` over all of the learner's words, ignoring filters. |
+| `POST /vocabulary/my-words` | Either `{ word_id }` (a PUBLISHED bank word, optional `note`) or a custom word `{ term (1..120), meaning (1..1000), pos? (letters, spaces, `.` `-`, up to 24, stored lower case), example? (300), note? (300) }`; mixing `word_id` with `term`/`pos`/`meaning`/`example` is 422. 201 `{ data: UserWord, restored: false }`. Same normalised term + pos already saved: 409 `already_saved` with `data.id`. A previously removed row is restored (progress kept, content replaced) and returned with 200 and `restored: true`. Caps: 422 `limit_reached` on `term` when the learner already keeps 5000 words. Unknown or unpublished `word_id`: 422 `errors.word_id`. |
+| `PATCH /vocabulary/my-words/{id}` | Custom words: any of `term, pos, meaning, example, note`; changing term or pos onto another LIVE row is 409 `already_saved` (also when a concurrent write wins the unique key; never 500); onto the learner's own removed row it succeeds and that removed row is permanently deleted. Sending `null` for `pos`, `example` or `note` clears it (`pos` becomes empty). Bank saves: `note` only; other fields are 422. |
+| `DELETE /vocabulary/my-words/{id}` | Soft delete, 204. |
+
+## Learner: decks
+Deck: `{ id, title, description, kind: "SYSTEM"|"PERSONAL", topic (slug|null), level, word_count, created_at }`.
+
+| Method + path | Notes |
+|---|---|
+| `GET /vocabulary/decks` | PUBLISHED system decks, then the learner's own decks. Paginated (`per_page` max 50, default 20). `word_count` counts visible (PUBLISHED bank, non-removed own) words. |
+| `GET /vocabulary/decks/{id}` | Deck plus `words: [ { position, word: WordItem|null, user_word: UserWord|null } ]` (exactly one is set). 404 for another user's deck and for non-published system decks. |
+| `POST /vocabulary/decks` | `{ title (1..120), description? (500) }`, 201. Personal decks are always PUBLISHED. At most 100 decks per learner (422 `limit_reached` on `title`). |
+| `PATCH /vocabulary/decks/{id}`, `DELETE /vocabulary/decks/{id}` | Own decks only (system decks and other users' decks are 404). DELETE is a soft delete, 204. |
+| `PUT /vocabulary/decks/{id}/words/{ref}`, `DELETE ...` | `ref` is the public id of one of the learner's saved words OR of a PUBLISHED bank word; the service stores it as `user_word_id` or `word_id` (never both). Own decks only; unknown, unpublished (PUT) or foreign `ref` is 404. Idempotent, 204. A deck holds at most 500 words (422 `limit_reached` on `word`; re-adding an existing word is still 204). |
+
+## Learner: settings
+`GET /vocabulary/settings` returns `{ data: { daily_new_cards, accent, show_vi, sound, speech_rate } }` (defaults `10, en-GB, true, true, 1.0` until the first PUT; GET writes nothing). `PUT /vocabulary/settings` accepts any subset (omitted fields keep their value) and creates the row lazily: `daily_new_cards` in 5, 10, 15, 20; `accent` in `en-GB`, `en-AU`, `en-US`; `show_vi`, `sound` booleans; `speech_rate` 0.5..1.5 with at most one decimal. 422 otherwise.
+
+## Admin: word bank (auth + ADMIN, writes throttle `admin-write`, all writes audited)
+AdminWord: `{ id, headword, pos, ipa_uk, ipa_us, cefr, band_min, band_max, frequency_rank, word_family[], usage_note_en, usage_note_vi, status (DRAFT|IN_REVIEW|PUBLISHED|ARCHIVED), source, licence, reviewed_at, topics: [ { slug, name_en } ], senses: [...as above], created_at, updated_at }` (`senses` and `topics` are included on single-word responses; the list includes `topics`).
+
+| Method + path | Notes |
+|---|---|
+| `GET /admin/vocabulary/words` | Filters `status`, `topic` (slug), `cefr`, `pos`, `q` (headword), `page`, `per_page`. |
+| `POST /admin/vocabulary/words` | Required `headword` (1..120), `pos`, `source` (1..160), `licence` (1..80). Optional `ipa_uk`, `ipa_us` (80), `cefr`, `band_min`/`band_max` (0..9 in steps of 0.5, max >= min), `frequency_rank`, `word_family[]`, `usage_note_en`/`usage_note_vi` (300), `topics` (slugs, max 10), `senses` (max 10, each `definition_en` and `meaning_vi` required, `example_en`, `example_vi` up to 300, `collocations`, `synonyms`, `antonyms` string lists up to 20). Always created as DRAFT. 201. 409 `duplicate_word` when the same normalised headword + pos exists. Audit `vocab_word.created`. |
+| `GET /admin/vocabulary/words/{id}` | |
+| `PUT or PATCH /admin/vocabulary/words/{id}` | Any subset; `senses` and `topics`, when present, replace the whole list. A PUBLISHED word must stay publishable (422 `word_not_publishable` otherwise). Audit `vocab_word.updated` (before/after). |
+| `POST /admin/vocabulary/words/{id}/status` | `{ status }`. Allowed: DRAFT to IN_REVIEW; IN_REVIEW to PUBLISHED or DRAFT; PUBLISHED to ARCHIVED or IN_REVIEW; ARCHIVED to DRAFT; else 409 `invalid_transition`. Publishing needs headword, pos, source, licence, at least one sense, every sense with `definition_en` and `meaning_vi`, at least one `example_en`, and at least one topic, else 422 `word_not_publishable` (`errors` by field); it records `reviewed_by` and `reviewed_at`. Throttle `admin-publish`. Audit `vocab_word.status_changed`. There is no delete: ARCHIVED is the removal state and learner progress survives. |
+
+## Admin: topics and system decks
+| Method + path | Notes |
+|---|---|
+| `GET /admin/vocabulary/topics` | `{ data: [ { id (number), slug, name_en, name_vi, position, words_count } ] }`, not paged. |
+| `POST`, `PUT or PATCH /admin/vocabulary/topics[/{id}]` | `slug` (unique, `a-z0-9-`, up to 60), `name_en`, `name_vi` (80), `position`. Audit `vocab_topic.created/updated`. |
+| `DELETE /admin/vocabulary/topics/{id}` | 204; 409 `topic_in_use` while words use it. Audit `vocab_topic.deleted`. |
+| `GET /admin/vocabulary/decks` | System decks only. Filters `status` (DRAFT|PUBLISHED|ARCHIVED), `q`, paging. |
+| `POST`, `GET`, `PUT or PATCH`, `DELETE /admin/vocabulary/decks[/{id}]` | `title`, `description`, `topic` (slug), `level` (A1..C2), `position`; created as DRAFT; DELETE is a soft delete (204). Detail includes `words: [ { position, word_id, headword, pos, status } ]` and `words_count`. Audit `vocab_deck.created/updated/deleted`. |
+| `POST /admin/vocabulary/decks/{id}/status` | `{ status }` DRAFT, PUBLISHED or ARCHIVED (no extra rule). Audit `vocab_deck.status_changed`. |
+| `PUT`, `DELETE /admin/vocabulary/decks/{id}/words/{wordId}` | Bank word public id, idempotent, 204. Audit `vocab_deck.word_added/word_removed`. |
+
+## Admin: CSV import and export
+CSV columns (header required, case-insensitive, any order, no other columns): `headword,pos,ipa_uk,ipa_us,cefr,band_min,band_max,topics,definition_en,meaning_vi,example_en,example_vi,collocations,synonyms,antonyms,usage_note_en,usage_note_vi,source,licence`. One row per sense; consecutive rows with the same headword + pos are senses of one word. Word-level columns are read from the first row; later rows may leave them blank or repeat them (a different value is a row error). `topics`, `collocations`, `synonyms`, `antonyms` are pipe-separated (`|`; topics are slugs). `source` and `licence` are required on the first row.
+
+`POST /admin/vocabulary/imports` (multipart, throttle `admin-upload` 10/min): `file` (csv or txt, at most 2 MB, UTF-8, at most 2000 data rows) and `dry_run` (required, `0|1|true|false`). The file is read from the PHP temp path and never stored; cell contents are never logged. Errors: 422 on `errors.file` with `reason` `invalid_header` (missing or unknown columns), `invalid_encoding`, `too_many_rows`, or normal validation. Response 200 for a dry run and 201 when committed:
+```json
+{ "data": { "dry_run": true, "rows_total": 3, "rows_with_errors": 1, "words_total": 2, "words_valid": 1, "words_created": 0,
+  "words_published": 0, "words_duplicate": 0, "words_skipped": 1,
+  "rows": [ { "line": 2, "headword": "x", "pos": "noun", "status": "ok|error|skipped|duplicate", "errors": ["..."] } ] } }
+```
+`line` is the record number with the header as 1. Partial behaviour: the unit of commit is the WORD. A word with any invalid row is skipped as a whole (the bad rows are `error`, its other rows `skipped`), every other valid word is committed as DRAFT in its own transaction. A headword + pos that already exists is `duplicate` (not an error) and is never overwritten; a headword + pos that reappears non-consecutively is a row error. Formula handling: text cells are stored verbatim (the app is not a spreadsheet, and `-ing` or `=` in a definition is legitimate data); only the apostrophe that export puts in front of `= + - @`, tab or CR is undone, so an export re-imports unchanged. `band_min` and `band_max` are validated on the raw value (digits with an optional decimal part, 0..9 in steps of 0.5): a leading `-` or `+` is a row error. HTTP import ALWAYS creates DRAFT words (`words_published` is 0); only the seeder publishes. Audit `vocab_import.completed` (counts only, not for dry runs).
+
+`GET /admin/vocabulary/export?status=&topic=` (throttle `admin-sensitive` 5/min): streamed `text/csv` attachment in the same format (word-level columns on the first row of a word only). Cells starting with `= + - @`, tab or CR get a leading apostrophe (CSV injection defence). Audit `vocab_export.downloaded`.
+
+## Notes (VT-1, DRAFT)
+- Throttle added: `vocab-write` 60/min per user. New audit actions: `vocab_word.*`, `vocab_topic.*`, `vocab_deck.*`, `vocab_import.completed`, `vocab_export.downloaded`.
+- Seeders (not in `DatabaseSeeder`): `VocabularyTopicSeeder` (14 topics) and `VocabularySeedSeeder` (imports `database/seeders/data/vocabulary_seed.csv`, publishes valid rows that meet the publish rules, one system deck per topic). Vietnamese meanings need native review before production use.
+- Not in VT-1: audio endpoints, review/SRS endpoints, saving from exam results, linking a custom word to a matching bank word (VOC-26 offer).
+
+# Vocabulary Track VT-2 (DRAFT): SRS flashcards, daily review, progress
+
+Aligned with `docs/features/vocabulary-learning.md` (VOC-10..15, 40..47, 60 basics) and `docs/architecture/VOCABULARY_ARCHITECTURE.md` section 2; both are DRAFT, so this section is DRAFT too. All additive, same middleware group as VT-1 (`auth:sanctum`, `account.active`, `onboarded`, `Cache-Control: no-store, private`), owner-scoped. Scheduler: Leitner, 5 boxes, intervals from `config/vocabulary.php` `srs.intervals` (default 1, 2, 4, 8, 16 days). Every "day" (`due_on`, `day_key`, daily caps) is a local date in `vocabulary.timezone` (default `exam.quota_timezone`, `Asia/Ho_Chi_Minh`). The client never sends scheduler state and has no scheduler copy.
+
+## Learner: review queue
+`GET /vocabulary/review/queue?limit=&offset=` (`limit` 1..50, default 30 = `daily.review_batch`; `offset` >= 0, default 0). No server session: the queue is rebuilt on each call, so after answering a batch call it again with `offset=0` to continue (answered cards leave the due list; AGAIN cards are due tomorrow). Order: due reviews (`suspended = 0`, `due_on <= today`) by `due_on`, then deterministic topic interleave (`id % 3`) and `box`, `id` within one `due_on`; then new cards (state NEW, by `id`) up to the day's allowance. Response:
+```json
+{ "data": [ { "user_word_id": "ULID", "kind": "bank|custom", "term": "curriculum", "pos": "noun|null", "is_new": false, "state": "LEARNING",
+    "box": 1, "due_on": "2026-12-08|null", "leech": false, "ipa": "string|null (learner accent: en-US gives ipa_us, else ipa_uk)",
+    "meaning": "custom words: own meaning, else null", "example": "custom words only", "note": "...|null", "context_sentence": "...|null",
+    "word_available": true,
+    "senses": [ { "definition_en": "", "meaning_vi": "", "example_en": "", "example_vi": "" } ] } ],
+  "meta": { "counts": { "due": 0, "new_available": 0, "new_today": 0, "reviewed_today": 0, "goal": 10 },
+            "has_more": false, "next_offset": null, "accent": "en-GB", "show_vi": true } }
+```
+`senses` is empty for custom words and for bank words that are no longer PUBLISHED (`word_available` false). `goal` = `daily_new_cards` (VOC-12 daily target; no separate goal field or migration). `new_today` = SRS log rows of today with `box_before = 0`; `new_available` = new cards still startable today (allowance left, bounded by existing NEW cards). `due` counts all due reviews, not only the batch.
+
+## Learner: submit reviews
+`POST /vocabulary/reviews` (throttle `vocab-review` 120/min per user, in addition to the global 60/min). Body:
+```json
+{ "events": [ { "client_event_id": "ULID (26)", "user_word_id": "ULID", "rating": "AGAIN|HARD|GOOD|EASY",
+                "client_reviewed_at": "ISO 8601|null", "latency_ms": 0 } ] }
+```
+`events` 1..100 (422 `errors.events` otherwise); structural errors (bad ULID, rating, negative `latency_ms` up to 3600000) are 422 on `events.N.field` and nothing is applied. Events are applied in order, one transaction each; the log `vocab_reviews` is append-only. Response 200 (always, even when some events are rejected):
+```json
+{ "data": [ { "client_event_id": "...", "user_word_id": "...", "ok": true, "box": 2, "due_on": "2026-12-10",
+              "state": "LEARNING", "leech": false, "duplicate": false },
+            { "client_event_id": "...", "user_word_id": "...", "ok": false, "error": { "reason": "unknown_word", "message": "..." } } ],
+  "meta": { "counts": { "due": 0, "new_available": 0, "new_today": 0, "reviewed_today": 0, "goal": 10 } } }
+```
+- Idempotency: a repeated `(user, client_event_id)` returns the stored result (`duplicate: true`, `box` and `due_on` from the log, `state` and `leech` current) and is never re-applied, whatever the payload says.
+- Rejection reasons (per event): `unknown_word` (unknown, another user's, or removed word; the same answer for all three, so existence is never leaked), `event_failed` (storage failure, retry).
+- Effective time: `client_reviewed_at` is used when within `[now - 72h, now + 2min]` and not earlier than the word's `last_reviewed_at`; otherwise `max(server time, last_reviewed_at)`. The effective time decides `day_key` and `due_on` (local day + interval). Raw client time is kept in the log.
+- Transitions for rating on box `b` (new card `b = 0`): AGAIN to box 1 (`lapses++` unless a failure already happened on the same local day; `consecutive_correct = 0`), HARD `max(b, 1)`, GOOD `min(b + 1, 5)`, EASY `min(b + 2, 5)`. State: box 1-2 LEARNING, 3-5 REVIEWING, MASTERED at box 5 with `consecutive_correct >= 2`. Leech: set when a new lapse brings `lapses >= 5` (once per failure episode, never auto-suspends); cleared by 3 consecutive GOOD/EASY.
+- VT-2 accepts `source = SRS` only (applied). Suspended words may still be reviewed (offline replay) but never appear in the queue.
+
+## Learner: my words additions
+`PATCH /vocabulary/my-words/{id}` also accepts `suspended` (boolean; suspend/unsuspend, allowed for bank words too) and `leech: false` (un-flag a difficult word, VOC-15; `true` is 422, only the scheduler sets it). `UserWord.leech` and `suspended` were already readable; `GET /vocabulary/my-words` already filters by `state` and returns `counts.leech`.
+
+## Learner: progress
+`GET /vocabulary/progress` ->
+```json
+{ "data": { "timezone": "Asia/Ho_Chi_Minh", "today": "2026-12-08",
+  "words": { "NEW": 0, "LEARNING": 0, "REVIEWING": 0, "MASTERED": 0, "total": 0, "leech": 0, "suspended": 0 },
+  "due_today": 0,
+  "goal": { "daily_new_cards": 10, "new_today": 0, "reviewed_today": 0, "met_today": false },
+  "streak": { "current": 0, "longest": 0, "freezes_available": 0 },
+  "xp": { "xp_total": 0, "level": 1, "xp_to_next": 100, "today": 0 },
+  "last_14_days": [ { "date": "2026-11-25", "reviews": 0, "accuracy": null } ],
+  "accuracy_14d": null,
+  "forecast_7d": [ { "date": "2026-12-08", "due": 0 } ] } }
+```
+`goal.met_today` is true when `new_today >= daily_new_cards`, or when no new card is left to start and something was reviewed today. `accuracy` = (GOOD + EASY) / reviews (4 decimals, `null` without reviews); `last_14_days` has 14 zero-filled entries ending today; `forecast_7d` has 7 entries starting today, where today includes overdue cards and suspended words are excluded. `streak` is the shared streak from `ProgressService::streak()` (same object as `GET /progress/summary` `study.streak`; since VT-3 it also counts days with a met daily goal and has `freezes_available`). VT-3 adds `xp` (`xp_total`, `level`, `xp_to_next` = XP missing for the next level, null at the top level, and `today` = XP earned today).
+
+## Dashboard
+`GET /account/overview` gains an additive `data.vocabulary`: `{ due_today, new, learning, reviewing, mastered, total }` (word counts by state; `learning` = LEARNING, `reviewing` = REVIEWING). It feeds the dashboard vocabulary block.
+
+## Notes (VT-2, DRAFT)
+- Throttle added: `vocab-review` 120/min per user. Config added in `config/vocabulary.php`: `timezone`, `srs.*`, `daily.*` (`new_per_day_choices` now also drives the `daily_new_cards` validation of `PUT /vocabulary/settings`, same values 5, 10, 15, 20).
+- No schema change. Learner vocabulary and ratings are not logged.
+- Not in VT-2: GAME/LESSON_TEST events, deck-filtered queue, a reset-progress endpoint (not required by VOC-15). XP and the combined streak arrived in VT-3.
+
+# Vocabulary Track VT-3 (DRAFT): games, XP, shared streak
+
+Aligned with `docs/features/vocabulary-learning.md` (GAM-01, 02, 04, 05, 10..14, 20..23) and `docs/architecture/VOCABULARY_ARCHITECTURE.md` (1.5, 6, 8); both DRAFT, so this section is DRAFT. Same middleware group as VT-1/VT-2 (`auth:sanctum`, `account.active`, `onboarded`, `Cache-Control: no-store, private`), owner-scoped: another learner's session is 404. Not built (Later): badges/quests (GAM-24), leaderboard (GAM-25), Quick Test (VOC-43, see Notes). All numbers below are ASSUMPTIONS in `config/vocabulary.php` for the PO.
+
+## Learner: start a game
+`POST /vocabulary/games` (throttle `vocab-write` 60/min). Body: `game` (`MULTIPLE_CHOICE|MATCH_PAIRS|TYPE_WORD|CLOZE`), `source_kind` (`DECK|TOPIC|MY_WORDS`), `source_ref` (required for `DECK`: deck public id, own deck or PUBLISHED system deck; for `TOPIC`: topic slug; ignored for `MY_WORDS`), optional `difficulty` (`EASY|NORMAL|HARD`, default `NORMAL`), optional `round_count` (1..20; default 10, `MATCH_PAIRS` default 5 boards, max 10). The server draws a random `seed` and builds the rounds; the same seed always gives the same rounds. A word needs a meaning (bank: the first sense's English definition, else the Vietnamese meaning; custom: its own meaning); suspended words and unpublished bank words are skipped; words are de-duplicated by term + part of speech. Response 201:
+```json
+{ "data": { "id": "ULID", "game": "MULTIPLE_CHOICE", "difficulty": "NORMAL", "source_kind": "MY_WORDS", "source_ref": null,
+  "status": "ACTIVE", "round_count": 10, "started_at": "ISO", "expires_at": "ISO", "finished_at": null,
+  "rounds": [ { "position": 1, "kind": "CHOICE", "direction": "WORD_TO_MEANING|MEANING_TO_WORD|CLOZE", "prompt": "...", "pos": "noun|null",
+                "options": ["...", "...", "...", "..."], "answered": false } ] } }
+```
+Round kinds (the answer key is NEVER in this response): `CHOICE` (multiple choice and cloze; 4 options; distractors come from the same part of speech and topic where possible, then other words of the source, then PUBLISHED bank words; EASY asks word -> meaning only, the other levels mix both directions; cloze blanks every whole-word occurrence of the headword in an example, words without such an example are skipped, no inflection matching); `TYPE` (`prompt` = the meaning with the headword masked as `_____`, `pos`, `hint`: EASY `{ first_letter, length }`, else null); `MATCH` (`left`: 6 terms, `right`: 6 meanings in another order; tiles are identified by their index). `round_count` is capped by the number of usable words (one round per word; a match board never repeats a word). Positions are 1-based.
+Errors: 422 `not_enough_words` (fewer than `games.min_words` = 6 usable words for this game and source, `MATCH_PAIRS` at least 6 distinct meanings; extra top-level keys `minimum`, `available`; nothing is created); 403 `daily_limit` (see Limits); 404 unknown topic, or a deck that is not visible to the learner; 422 validation.
+
+## Learner: answer a round
+`POST /vocabulary/games/{id}/answer` (throttle `vocab-game` 90/min per user; the global 60/min bucket does not apply). Body `{ "position": 1, "response": ..., "response_ms": 1200 }` (`response_ms` optional, 0..3600000, stored only; no speed bonus exists). `response` by round kind: `CHOICE` an option index `0..3` (integer); `TYPE` a string up to 120 chars; `MATCH` a list of 6 integers, for each left tile (by index) the chosen right tile index. Response 200, the key is revealed only now and only for this round:
+```json
+{ "data": { "position": 1, "correct": true, "correct_answer": { "index": 2, "text": "..." }, "explanation": "example sentence|null",
+            "pairs_correct": null, "duplicate": false } }
+```
+`correct_answer` is `{ index, text }` (CHOICE), `{ text }` (TYPE) or `{ pairs: [rightIndexForEachLeft...] }` (MATCH, with `pairs_correct` 0..6; a board is correct only when all pairs are). Typed answers compare by the shared normaliser (case, spacing, edge punctuation ignored; no typo tolerance because the spec defines none). A round can be answered once: a re-send (any `response`) returns the stored result with `duplicate: true` and changes nothing, also after the session ended. Rounds may be answered in any order. Errors: 422 `unknown_round` (no such position), 422 `invalid_response` (not stored), 409 `session_expired` (the session passed `expires_at`, it is now `ABANDONED`), 409 `session_finished`, 404 foreign or unknown session.
+
+## Learner: finish
+`POST /vocabulary/games/{id}/finish` (throttle `vocab-write`). No body; the client never sends a score. The server scores from the stored responses (unanswered rounds count as not correct and do not touch counters), sets `FINISHED`, awards XP once (ledger key `game:{id}`) and increments `user_words.times_correct` / `times_wrong` of the learner's saved words (per word; a match board counts each pair). Games never change `box`, `due_on` or `state`, and write no `vocab_reviews` rows (games feed XP only, PO decision #5). Response 200:
+```json
+{ "data": { "id": "ULID", "game": "...", "difficulty": "...", "source_kind": "...", "source_ref": null, "status": "FINISHED", "round_count": 10,
+  "started_at": "ISO", "expires_at": "ISO", "finished_at": "ISO", "answered": 10, "correct_count": 8, "accuracy": 0.8,
+  "score": 80, "duration_ms": 123456, "xp_awarded": 21, "xp": { "xp_total": 21, "level": 1, "xp_to_next": 79 },
+  "missed": [ { "position": 4, "term": "curriculum" } ] } }
+```
+`accuracy` = correct / `round_count` (4 decimals); `score` = correct rounds * `games.points_per_correct` (10), no penalty; `duration_ms` = finish time - `started_at`. Repeating the call returns the same summary and pays nothing. Finishing an `ABANDONED` session is 409 `session_expired`. XP: `game_round_correct` (2) per correct round + `game_completion_bonus` (5) when every round was answered, limited by the daily game cap; `xp_awarded` is what was actually granted.
+
+## Learner: read and list
+`GET /vocabulary/games/{id}`: the session as in "start" (status of any kind); rounds that were answered also carry `result` (same object as the answer response). A not yet answered round never shows its key. `GET /vocabulary/games?page=&per_page=` (default 15, max 50): newest first, own sessions of every status, `{data, links, meta}`; a row has `id, game, difficulty, source_kind, source_ref, status, round_count, correct_count, accuracy, score, duration_ms, xp_awarded, started_at, finished_at` (no rounds, no keys; `correct_count`, `accuracy`, `score` are null until finished).
+
+## Sessions expire
+An `ACTIVE` session has `expires_at` = start + `games.session_ttl_minutes` (60). Answer, finish and show check it lazily and mark the session `ABANDONED` (no XP); the scheduled command `games:expire` (every 5 minutes) sweeps the rest. Access never depends on the command.
+
+## Learner: gamification
+`GET /vocabulary/gamification` ->
+```json
+{ "data": { "xp_total": 0, "level": 1, "xp_to_next": 100,
+  "today": { "date": "2026-12-08", "xp": 0, "reviews": 0, "game_rounds": 0, "goal_met": false,
+             "caps": { "review": { "earned": 0, "cap": 100 }, "game": { "earned": 0, "cap": 100 } } },
+  "streak": { "current": 0, "longest": 0, "freezes_available": 0 },
+  "games": { "plan": "FREE", "games_per_day": 5, "used_today": 0, "remaining": 5, "resets_at": "ISO" } } }
+```
+Level L starts at `xp.level_step * (L - 1) * L / 2` XP (100, 300, 600, 1000, ...; max level 50); XP and level never go down. `today` is the learner-local day (`vocabulary.timezone`). `goal_met` is the VT-2 daily goal rule (the single definition: `goal.met_today` of `GET /vocabulary/progress`), stored once met and never reverted that day. `games.games_per_day` and `remaining` are null for unlimited plans. `streak`: see `GET /progress/summary`.
+
+## XP rules (ASSUMPTIONS, `config/vocabulary.php` `xp.*`)
+Append-only ledger `xp_ledger`, unique `(user_id, dedupe_key)`, delta always > 0, written in the same transaction as the event that earns it: an SRS review card +1 (`review:{client_event_id}`, inside the review transaction, so a replayed review never pays twice; cap 100 XP per local day), a game finish (`game:{id}`, cap 100 XP per local day), the daily goal bonus +10 once per local day when the goal is first met (`goal:{date}`, event type `DAILY_GOAL`, added to the enum, no schema change). XP beyond a cap is simply not granted (no row). `daily_activity` counts `reviews`, `game_rounds`, `xp`, `goal_met` per local day. The streak counts a day only when `goal_met` (the VT-2 rule: a game-only day does not extend it; GAM-21 lists a game round as a possible goal, which is a PO decision to revisit).
+
+## Limits (PO decision #4, PLACEHOLDER numbers)
+`config('vocabulary.plans')` by `PlanService::tierFor`: FREE 5 game sessions per local day (counted by `started_at`, abandoned ones included), PLUS and PREMIUM unlimited. Starting a game beyond the limit: 403 (`code` forbidden) `reason: daily_limit`, extra keys `quota: { plan, games_per_day, used_today, remaining, resets_at }` and `links: { pricing: "/pricing" }`; nothing is created. Reviewing, answering, finishing and reading are never limited by it.
+
+## Notes (VT-3, DRAFT)
+- Throttle added: `vocab-game` 90/min per user (answers only). New command `games:expire` (scheduled every 5 minutes). No schema change; enum case `XpEventType::DAILY_GOAL` added.
+- Quick Test (VOC-43) is not built: it needs a two-phase (choice, then typed) session that the `game_sessions.game` values do not model without a new value or a flag; deferred to VT-5 (PO/database decision).
+- Games are not logged in `vocab_reviews` (counters and XP only); VOC-61 analytics can read `game_rounds`.
+- Cloze matches the headword only as a whole word (no inflections); typed answers have no typo tolerance.

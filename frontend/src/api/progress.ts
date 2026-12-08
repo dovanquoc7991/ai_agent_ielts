@@ -1,6 +1,7 @@
 import { api } from './client'
 import type { AttemptStatus } from './exams'
 import type { ExamMode, ExamSkill } from './questionBank'
+import type { Streak } from './vocabulary'
 
 /** Learner progress summary (ADR-018, `GET /api/v1/progress/summary`). Bands are practice estimates. */
 
@@ -51,7 +52,7 @@ export interface ProgressSummary {
   tests_taken: { count: number; previous: number | null }
   latest_band: { band: number; skill: ExamSkill; at: string; previous: number | null } | null
   skills: SkillProgress[]
-  study: { total_seconds: number; streak: { current: number; longest: number }; by_day: StudyDay[] }
+  study: { total_seconds: number; streak: Streak; by_day: StudyDay[] }
   history: ProgressHistoryItem[]
 }
 

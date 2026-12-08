@@ -2,8 +2,13 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\WebsiteSetting;
+use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 
 class EmailVerificationTest extends AuthTestCase
 {
@@ -93,13 +98,13 @@ class EmailVerificationTest extends AuthTestCase
 
     public function test_verification_notification_is_queued(): void
     {
-        $this->assertInstanceOf(\Illuminate\Contracts\Queue\ShouldQueue::class, new VerifyEmailNotification);
-        $this->assertInstanceOf(\Illuminate\Contracts\Queue\ShouldQueue::class, new \App\Notifications\ResetPasswordNotification('t'));
+        $this->assertInstanceOf(ShouldQueue::class, new VerifyEmailNotification);
+        $this->assertInstanceOf(ShouldQueue::class, new ResetPasswordNotification('t'));
     }
 
     public function test_ensure_verified_middleware(): void
     {
-        \Illuminate\Support\Facades\Route::middleware(['api', 'auth:sanctum', 'ensure.verified'])->get('/api/v1/_probe/verified', fn () => ['ok' => true]);
+        Route::middleware(['api', 'auth:sanctum', 'ensure.verified'])->get('/api/v1/_probe/verified', fn () => ['ok' => true]);
 
         $this->postJson('/api/v1/auth/logout');
         $this->getJson('/api/v1/_probe/verified')->assertStatus(401);
@@ -112,12 +117,12 @@ class EmailVerificationTest extends AuthTestCase
 
     public function test_ensure_verified_respects_admin_toggle(): void
     {
-        \Illuminate\Support\Facades\Route::middleware(['api', 'auth:sanctum', 'ensure.verified'])->get('/api/v1/_probe/verified2', fn () => ['ok' => true]);
-        \App\Models\WebsiteSetting::query()->updateOrCreate(
+        Route::middleware(['api', 'auth:sanctum', 'ensure.verified'])->get('/api/v1/_probe/verified2', fn () => ['ok' => true]);
+        WebsiteSetting::query()->updateOrCreate(
             ['key' => 'email_verification_required_for_checkout'],
             ['value' => false, 'is_public' => true, 'group' => 'commerce'],
         );
-        \Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
 
         $this->actingAs($this->customer(['email_verified_at' => null]))->getJson('/api/v1/_probe/verified2')->assertOk();
     }
