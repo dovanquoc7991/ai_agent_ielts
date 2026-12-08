@@ -67,7 +67,7 @@ export function mainNav(user: Pick<ApiUser, 'role'> | null | undefined): MainNav
 }
 
 /**
- * Signed-in customer sidebar. Schedule, Library, Progress and Help are live; Settings is not available yet. Tests are
+ * Signed-in customer sidebar. Schedule, Library, Vocabulary, Progress, Help and Settings are live. Tests are
  * opened from the Library: the exam catalog and summary routes (/dashboard/exams, /dashboard/exams/:slug) remain without
  * a tab. My packages, Orders, Payments and Profile are not tabs either; their routes remain. Profile is in the user
  * panel menu; the overview links to My packages and Payments.
@@ -83,7 +83,7 @@ export function customerNav(base = '/dashboard'): NavGroupDef[] {
         { to: `${base}/vocabulary`, labelKey: 'nav.app.vocabulary', icon: BookA },
         { to: `${base}/progress`, labelKey: 'nav.app.progress', icon: ChartNoAxesColumnIncreasing },
         { to: `${base}/help`, labelKey: 'nav.app.help', icon: HelpCircle },
-        { labelKey: 'nav.app.settings', icon: Settings, comingSoon: true },
+        { to: `${base}/settings`, labelKey: 'nav.app.settings', icon: Settings },
       ],
     },
   ]

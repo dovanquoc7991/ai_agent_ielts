@@ -1,0 +1,272 @@
+/* Settings page (/dashboard/settings) and its right rail. Site tokens only: the accent family for selection and focus. */
+.settings-page {
+  /* The dashboard tints every `.dash .card` with an accent mix (layouts/dashboard.css); these cards stay plain surface. */
+  --dash-card-bg: var(--surface);
+  display: grid;
+  gap: var(--space-8);
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+/* ---------- Banner ---------- */
+.settings-banner {
+  padding: var(--space-6);
+  border-radius: 16px;
+  background: var(--accent-soft);
+}
+.settings-banner h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+}
+.settings-banner p {
+  margin: var(--space-1) 0 0;
+  color: var(--text);
+}
+
+/* ---------- Sections ---------- */
+.settings-section {
+  display: grid;
+  gap: var(--space-3);
+  scroll-margin-top: var(--space-6);
+}
+.settings-section__head h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.settings-section__head p {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.dash .card.settings-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+/* ---------- Rows ---------- */
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+}
+.settings-row + .settings-row {
+  border-top: 1px solid var(--border);
+}
+.settings-row__text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.settings-row__label {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+}
+.settings-row__desc,
+.settings-row__desc p {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.settings-row__desc .settings-row__note {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.settings-row__desc .field__error {
+  color: var(--error);
+}
+.settings-row--alert p {
+  margin: 0;
+  color: var(--text);
+}
+.settings-row__control {
+  flex: 0 1 auto;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.settings-date,
+.settings-select {
+  width: auto;
+  min-width: 160px;
+}
+/* The row already names the switch: keep only its On / Off state visible. */
+.settings-row__control .switch__label {
+  font-size: 0;
+}
+.settings-row__control .switch__state {
+  font-size: var(--fs-sm);
+}
+.settings-page .switch__track[aria-checked='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.settings-page .switch__track[aria-checked='true'] .switch__thumb {
+  background: var(--on-accent);
+}
+.settings-page .switch__track:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Segmented control ---------- */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-subtle);
+}
+.segmented__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .segmented__option:hover:not(.is-selected) {
+    color: var(--text);
+  }
+}
+.segmented__option.is-selected {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.segmented__option:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.segmented__option:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .segmented__option {
+    transition: none;
+  }
+}
+
+/* ---------- Account ---------- */
+.settings-row__value {
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.settings-row--form {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.settings-row--form > .field {
+  flex: 1 1 240px;
+  margin: 0;
+}
+.settings-row__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.settings-row__panel {
+  padding: 0 var(--space-5) var(--space-4);
+}
+/* The profile's password card, inside this card: no second frame, plain surface (the page sets --dash-card-bg). */
+.settings-row__panel > .card {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+/* The row above already shows the title and the sign-out note: keep them for assistive tech only. */
+.settings-row__panel .pcard > :is(h2, h3, h4),
+.settings-row__panel .pcard > .pcard__help {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .settings-banner {
+    padding: var(--space-5);
+  }
+  .settings-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  .settings-row__text {
+    flex-basis: auto;
+  }
+  .settings-row__panel {
+    padding-inline: var(--space-4);
+  }
+  .settings-row__control {
+    justify-content: flex-start;
+  }
+}
+
+/* ---------- Right rail ---------- */
+/* Plain surface cards here; the other pages' rail cards keep the dashboard tint. */
+.dash .dash__rail .card.schedule-rail-card--settings:not(.card--featured):not(.card--glass) {
+  background: var(--surface);
+}
+.settings-rail {
+  display: grid;
+  gap: var(--space-3);
+}
+.settings-rail__body {
+  display: grid;
+  gap: var(--space-3);
+}
+.settings-rail__muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.settings-rail__quota {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+.settings-rail__quota li {
+  display: grid;
+  gap: 4px;
+}
+.settings-rail__goal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.settings-rail__goal .mini-ring {
+  flex: none;
+  width: 64px;
+  height: 64px;
+}
+.settings-rail__goal p {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}

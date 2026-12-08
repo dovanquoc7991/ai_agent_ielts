@@ -8,9 +8,8 @@ import { cx } from '../../components/ui/cx'
 import { computePosition } from '../../components/ui/position'
 import { relativeText } from '../../components/ui/RelativeTime'
 import { useT } from '../../i18n/i18nContext'
-import { useAuth } from '../auth/authContext'
-import { desktopPermission, readDesktopPref, writeDesktopPref } from './desktop'
 import { notificationCopy, targetOf } from './notificationText'
+import { useDesktopToggle } from './useDesktopToggle'
 import { useMarkNotificationsRead, useNotifications } from './useNotifications'
 import './notifications.css'
 
@@ -40,36 +39,11 @@ function useWhen() {
  */
 function DesktopRow({ open }: { open: boolean }) {
   const { t } = useT()
-  const { user } = useAuth()
-  const [permission, setPermission] = useState(desktopPermission)
-  const [pref, setPref] = useState(() => (user ? readDesktopPref(user.id) : true))
+  // Permission is read again when the panel opens and on window focus.
+  const { available, on, blocked, toggle } = useDesktopToggle(open)
   const labelId = useId()
 
-  // Permission can change in the browser's settings: read it again when the panel opens and on window focus.
-  useEffect(() => {
-    if (!open) return
-    const refresh = () => setPermission(desktopPermission())
-    refresh()
-    window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
-  }, [open])
-
-  if (permission === 'unsupported' || !user) return null
-  const on = permission === 'granted' && pref
-  const blocked = permission === 'denied'
-  const toggle = async () => {
-    if (permission === 'granted') {
-      writeDesktopPref(user.id, !on)
-      setPref(!on)
-      return
-    }
-    const result = await Notification.requestPermission()
-    setPermission(result)
-    if (result === 'granted') {
-      writeDesktopPref(user.id, true)
-      setPref(true)
-    }
-  }
+  if (!available) return null
   return (
     <div className="notif-panel__desktop">
       <div className="notif-panel__desktop-row">

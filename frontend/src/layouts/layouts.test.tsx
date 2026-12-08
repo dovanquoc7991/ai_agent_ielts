@@ -507,14 +507,14 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
   })
 
-  it('Home, My schedule, Library, Vocabulary, Progress and Help navigate; Settings (coming soon) does not', async () => {
+  it('Home, My schedule, Library, Vocabulary, Progress, Help and Settings navigate', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
     const { router } = renderApp('/dashboard')
     await welcome()
     const links = within(sideNav()).getAllByRole('link')
-    expect(links).toHaveLength(6)
+    expect(links).toHaveLength(7)
     expect(links[0]).toHaveAccessibleName('Home')
     expect(links[0]).toHaveAttribute('href', '/dashboard')
     expect(links[0]).toHaveAttribute('aria-current', 'page')
@@ -528,13 +528,9 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect(links[4]).toHaveAttribute('href', '/dashboard/progress')
     expect(links[5]).toHaveAccessibleName('Help')
     expect(links[5]).toHaveAttribute('href', '/dashboard/help')
-    for (const name of ['Settings']) {
-      const item = within(sideNav()).getByRole('button', { name: new RegExp(`^${name}$`) })
-      expect(item).toHaveAttribute('aria-disabled', 'true')
-      expect(item).toHaveAccessibleDescription('Coming soon')
-      expect(item.closest('a')).toBeNull()
-      expect(item).not.toBeDisabled() // still focusable so it can be discovered
-    }
+    expect(links[6]).toHaveAccessibleName('Settings')
+    expect(links[6]).toHaveAttribute('href', '/dashboard/settings')
+    expect(within(sideNav()).queryAllByRole('button', { name: /Coming soon/ })).toHaveLength(0)
     await user.click(within(sideNav()).getByRole('link', { name: 'My schedule' }))
     await screen.findByRole('heading', { level: 1, name: 'My Schedule' })
     expect(router.state.location.pathname).toBe('/dashboard/schedule')
@@ -1071,7 +1067,7 @@ describe('Dashboard shell: "More" overflow', () => {
     [...sideNav().querySelectorAll('li[data-nav-index]')].map((li) => li.querySelector('.snav__label')?.textContent)
   const moreButton = () => within(sideNav()).getByRole('button', { name: 'More' })
 
-  it('moves the tabs that do not fit into the More menu, keeping coming-soon entries disabled', async () => {
+  it('moves the tabs that do not fit into the More menu as links', async () => {
     setViewport(1280)
     fakeLayout(200) // 4 tabs + More fit
     customerShell()
@@ -1087,14 +1083,10 @@ describe('Dashboard shell: "More" overflow', () => {
     expect(moreButton()).toHaveAttribute('aria-expanded', 'true')
     const items = within(menu).getAllByRole('menuitem')
     expect(items.map((i) => i.querySelector('.menu__label')?.textContent)).toEqual(['Progress', 'Help', 'Settings'])
-    const helpItem = items.find((item) => item.querySelector('.menu__label')?.textContent === 'Help')!
-    const progressItem = items.find((item) => item.querySelector('.menu__label')?.textContent === 'Progress')!
-    expect(helpItem).toHaveAttribute('href', '/dashboard/help')
-    expect(progressItem).toHaveAttribute('href', '/dashboard/progress')
-    items.filter((item) => item !== helpItem && item !== progressItem).forEach((i) => {
-      expect(i).toHaveAttribute('aria-disabled', 'true')
-      expect(i).toHaveTextContent('Coming soon')
-      expect(i.tagName).not.toBe('A')
+    expect(items.map((i) => i.getAttribute('href'))).toEqual(['/dashboard/progress', '/dashboard/help', '/dashboard/settings'])
+    items.forEach((i) => {
+      expect(i.tagName).toBe('A')
+      expect(i).not.toHaveAttribute('aria-disabled')
     })
     await waitFor(() => expect(items[0]).toHaveFocus())
   })
