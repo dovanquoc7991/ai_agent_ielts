@@ -5,7 +5,7 @@ import { makeUser, mockServer, setXsrfCookie, type ServerReply } from '../../tes
 import { polyfillDialog, resetViewport, setViewport } from '../../test/helpers'
 import { renderApp } from '../../test/renderApp'
 import { resetThrottlesForTests } from '../auth/throttle'
-import { DEADLINE, makeAttempt, NOW, PRACTICE_CONFIG, saveOk } from './examFixtures'
+import { DEADLINE, makeAttempt, NOW, UNTIMED_CONFIG, saveOk } from './examFixtures'
 
 const wait = { timeout: 10_000 }
 const me = { 'GET /api/v1/me': { body: { data: makeUser() } } }
@@ -303,8 +303,8 @@ describe('navigator and footer', () => {
   it('removes Flag when flagging is off and Previous when navigation is forward only (config flags, not mode names)', async () => {
     boot({
       attempt: makeAttempt({
-        mode: 'PRACTICE',
-        config: { ...PRACTICE_CONFIG, review: { flagging: false }, navigation: { order: 'forward_only', return_to_previous_section: false } },
+        mode: 'SKILL_TEST',
+        config: { ...UNTIMED_CONFIG, review: { flagging: false }, navigation: { order: 'forward_only', return_to_previous_section: false } },
         deadline_at: null,
       }),
     })
@@ -383,7 +383,7 @@ describe('audio controls follow the config', () => {
 
   it('Practice: the header audio line pauses, resumes and replays; there is still no seek slider', async () => {
     const user = userEvent.setup()
-    const { server } = boot({ attempt: makeAttempt({ mode: 'PRACTICE', config: PRACTICE_CONFIG, deadline_at: null }) })
+    const { server } = boot({ attempt: makeAttempt({ mode: 'SKILL_TEST', config: UNTIMED_CONFIG, deadline_at: null }) })
     await ready()
     expect(screen.queryByText(/not be permitted to pause/)).toBeNull()
     await user.click(gatePlay())
@@ -432,7 +432,7 @@ describe('audio start overlay, header and footer bar', () => {
   })
 
   it('words the overlay from the audio flags (a Practice recording can be paused and replayed)', async () => {
-    boot({ attempt: makeAttempt({ mode: 'PRACTICE', config: PRACTICE_CONFIG, deadline_at: null }) })
+    boot({ attempt: makeAttempt({ mode: 'SKILL_TEST', config: UNTIMED_CONFIG, deadline_at: null }) })
     await ready()
     const gate = await screen.findByRole('dialog', { name: /You will be listening to an audio clip/ })
     expect(within(gate).getByText(/You can pause and replay it/)).toBeInTheDocument()
@@ -770,7 +770,7 @@ describe('hardened backend contract', () => {
   it('keeps autosave working when the audio grant is refused, with no package wording (ADR-018: running attempts are never gated)', async () => {
     const user = userEvent.setup()
     const { server, flat } = boot({
-      attempt: makeAttempt({ mode: 'PRACTICE', config: PRACTICE_CONFIG, deadline_at: null }),
+      attempt: makeAttempt({ mode: 'SKILL_TEST', config: UNTIMED_CONFIG, deadline_at: null }),
       extra: { 'POST /api/v1/attempts/ATT1/media/AUD1/grant': refused },
     })
     await ready()
@@ -784,7 +784,7 @@ describe('hardened backend contract', () => {
 
   it('asks for a fresh grant on every replay of a Practice recording', async () => {
     const user = userEvent.setup()
-    const { server } = boot({ attempt: makeAttempt({ mode: 'PRACTICE', config: PRACTICE_CONFIG, deadline_at: null }) })
+    const { server } = boot({ attempt: makeAttempt({ mode: 'SKILL_TEST', config: UNTIMED_CONFIG, deadline_at: null }) })
     await ready()
     await user.click(gatePlay())
     const audio = screen.getByLabelText('Audio for Part 1') as HTMLAudioElement

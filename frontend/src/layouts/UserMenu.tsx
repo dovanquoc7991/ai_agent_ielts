@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, LayoutDashboard, LogOut, Shield, User as UserIcon } from 'lucide-react'
-import type { User } from '../api'
+import { displayName, greetingName, type User } from '../api'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { Menu, MenuItem, MenuSeparator } from '../components/ui/Menu'
@@ -9,10 +9,6 @@ import { ADMIN_AREA_AVAILABLE } from '../features/auth/redirect'
 import { useLogout } from '../features/auth/useLogout'
 import { useT } from '../i18n/i18nContext'
 import './usermenu.css'
-
-export function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] ?? ''
-}
 
 interface UserMenuProps {
   user: User
@@ -23,7 +19,7 @@ export function UserMenu({ user }: UserMenuProps) {
   const { logout } = useLogout()
   const { t } = useT()
   const [activeDialog, setActiveDialog] = useState<AccountActionDialog>(null)
-  const first = firstName(user.name)
+  const first = greetingName(user)
   return (
     <>
       <Menu
@@ -41,7 +37,7 @@ export function UserMenu({ user }: UserMenuProps) {
         }
       >
         <div role="presentation" className="usermenu__head">
-          <span className="usermenu__head-name">{user.name}</span>
+          <span className="usermenu__head-name">{displayName(user)}</span>
           <span className="usermenu__head-mail">{user.email}</span>
         </div>
         <MenuSeparator />

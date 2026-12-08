@@ -257,7 +257,7 @@ function ScheduleForm({ type: initialType, data }: { type: FormType; data: Admin
       }
       return editing ? updateAdminEvent((data as AdminEvent).id, body) : createAdminEvent(body)
     },
-    { success: t('adminSchedule.form.saved'), onSuccess: (saved) => !editing && afterCreate(`${LIST_PATH}/event/${saved.id}`), onError: onSaveError },
+    { success: t('adminSchedule.form.saved'), notifications: true, onSuccess: (saved) => !editing && afterCreate(`${LIST_PATH}/event/${saved.id}`), onError: onSaveError },
   )
   const saveCourse = useAdminMutation(
     () => {
@@ -274,14 +274,15 @@ function ScheduleForm({ type: initialType, data }: { type: FormType; data: Admin
       }
       return editing ? updateAdminCourse((data as AdminCourse).id, body) : createAdminCourse(body)
     },
-    { success: t('adminSchedule.form.saved'), onSuccess: (saved) => !editing && afterCreate(`${LIST_PATH}/course/${saved.id}`), onError: onSaveError },
+    { success: t('adminSchedule.form.saved'), notifications: true, onSuccess: (saved) => !editing && afterCreate(`${LIST_PATH}/course/${saved.id}`), onError: onSaveError },
   )
   const saveExam = useAdminMutation(
     () => setAdminExamSetSchedule(v.examId, { scheduled_start_at: localInputToIso(v.start), scheduled_end_at: localInputToIso(v.end) }),
-    { success: t('adminSchedule.form.saved'), onSuccess: (saved) => !editing && afterCreate(`${LIST_PATH}/exam/${saved.id}`), onError: onSaveError },
+    { success: t('adminSchedule.form.saved'), notifications: true, onSuccess: (saved) => !editing && afterCreate(`${LIST_PATH}/exam/${saved.id}`), onError: onSaveError },
   )
   const removeExam = useAdminMutation(() => setAdminExamSetSchedule(v.examId, { scheduled_start_at: null, scheduled_end_at: null }), {
     success: t('adminSchedule.form.removed'),
+    notifications: true,
     onSuccess: () => {
       guard.allowNext()
       navigate(LIST_PATH)
@@ -293,6 +294,7 @@ function ScheduleForm({ type: initialType, data }: { type: FormType; data: Admin
   })
   const remove = useAdminMutation(() => (type === 'course' ? deleteAdminCourse((data as AdminCourse).id) : deleteAdminEvent((data as AdminEvent).id)), {
     success: t('adminSchedule.form.deleted'),
+    notifications: true,
     onSuccess: () => {
       guard.allowNext()
       navigate(LIST_PATH)

@@ -6,6 +6,10 @@
   --dash-bg: color-mix(in srgb, var(--accent) 4%, var(--bg));
   --dash-card-bg: color-mix(in srgb, var(--accent) 14%, var(--surface));
   --dash-sidebar-bg: color-mix(in srgb, var(--accent) 2%, var(--surface));
+  /* Column widths; a collapsed sidebar / rail (desktop) becomes a slim icon bar. */
+  --dash-slim-w: 72px;
+  --dash-sidebar-w: var(--sidebar-w);
+  --dash-rail-w: var(--aside-w);
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -67,6 +71,37 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding-inline: var(--space-2);
+}
+/* Desktop collapse toggles (beside the logo / first in the rail's top row): a quiet icon with no background, fully
+   visible on hover and keyboard focus. The icon stays the same in both states. */
+.dash__toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  opacity: 0.45;
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.dash__toggle:hover,
+.dash__toggle:focus-visible {
+  opacity: 1;
+}
+.dash__toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash__toggle {
+    transition: none;
+  }
 }
 .dash__sidebar-top .brand,
 .dash__bar .brand {
@@ -384,6 +419,7 @@
   gap: var(--space-4);
   height: 100dvh;
   padding: var(--space-4);
+  overflow-x: hidden;
   overflow-y: auto;
   background: var(--dash-bg);
   border-left: 1px solid var(--border);
@@ -396,6 +432,13 @@
 }
 .dash__rail-body {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+/* The collapse toggle sits at the start of the row; language, theme and the bell stay at the end. */
+.dash__rail-toggle {
+  margin-right: auto;
 }
 
 /* ---------- Mini footer ---------- */
@@ -431,10 +474,172 @@
   margin: 0;
 }
 
+/* ---------- Collapsed sidebar (>= 1024) and rail (>= 1280): slim icon bars ---------- */
+.dash.is-sidebar-collapsed .dash__sidebar {
+  padding-inline: var(--space-2);
+}
+.dash.is-sidebar-collapsed .dash__sidebar-top {
+  flex-direction: column;
+  padding-inline: 0;
+}
+/* Compact brand mark: the start of the logo, cropped to a square. */
+.dash.is-sidebar-collapsed .dash__sidebar-top .brand__logo {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  object-position: left center;
+  border-radius: var(--r-sm);
+}
+/* The bundled mark is already compact: shown whole, not cropped. */
+.dash.is-sidebar-collapsed .dash__sidebar-top .brand__logo--mark {
+  object-fit: contain;
+  object-position: center;
+  border-radius: 0;
+}
+.dash.is-sidebar-collapsed .snav__item {
+  justify-content: center;
+  padding-inline: 0;
+}
+/* Labels stay in the accessibility tree (the row's name); the title attribute shows them on hover. */
+.dash.is-sidebar-collapsed .snav__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.dash.is-sidebar-collapsed .snav__item .snav__soon {
+  display: none;
+}
+/* A tab whose sub-tab is the current page (its sub-tabs open in a popover). */
+.snav__item.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.dash.is-sidebar-collapsed .sidebar-user__card {
+  justify-content: center;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.dash.is-sidebar-collapsed .sidebar-user__avatar-btn {
+  padding: 0;
+  border-radius: var(--r-full);
+}
+.dash.is-rail-collapsed .dash__rail {
+  align-items: center;
+  padding-inline: var(--space-2);
+}
+.dash.is-rail-collapsed .dash__rail-top {
+  flex-direction: column;
+}
+.dash.is-rail-collapsed .dash__rail-toggle {
+  margin-right: 0;
+}
+/* The dock popovers are fixed inside the rail: lift the rail above main (as the sidebar is for its "More" popover). */
+.dash.is-rail-collapsed .dash__rail {
+  z-index: var(--z-sticky);
+}
+
+/* ---------- Collapsed rail dock: one icon entry per widget card, the card in a popover on hover / focus ---------- */
+.dash__rail-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.dash__rail-dock:empty {
+  display: none;
+}
+.rail-dock__trigger {
+  position: relative;
+  display: grid;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-md);
+  color: var(--text-muted);
+  background: transparent;
+  cursor: pointer;
+}
+.rail-dock__trigger:hover,
+.rail-dock__trigger[aria-expanded='true'] {
+  color: var(--text);
+  background: var(--bg-subtle);
+}
+.rail-dock__trigger:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.rail-dock__icon {
+  display: inline-flex;
+}
+.rail-dock__count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  line-height: 1;
+  pointer-events: none;
+}
+.rail-dock__popover {
+  position: fixed;
+  z-index: var(--z-dropdown);
+  width: min(calc(var(--aside-w) - 2 * var(--space-4)), calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  border-radius: var(--r-lg);
+  background: var(--dash-bg);
+  box-shadow: var(--shadow-lg);
+  text-align: left;
+}
+.rail-dock__popover > .card {
+  margin: 0;
+}
+.mini-ring {
+  width: 32px;
+  height: 32px;
+  overflow: visible;
+  font-variant-numeric: tabular-nums;
+}
+.mini-ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+.mini-ring__track {
+  stroke: var(--neutral-soft);
+}
+.mini-ring__value {
+  transform: rotate(-90deg);
+  transform-origin: center;
+  stroke: var(--accent);
+  stroke-linecap: round;
+}
+.mini-ring text {
+  fill: var(--text);
+  font-size: 9px;
+  font-weight: 750;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+/* Language trigger in icon form: the flag only (its accessible name already names the language). */
+.dash.is-rail-collapsed .langsw .btn__label {
+  display: none;
+}
+
 /* ---------- Breakpoints ---------- */
 @media (min-width: 1024px) {
   .dash {
-    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+    grid-template-columns: var(--dash-sidebar-w) minmax(0, 1fr);
+    transition: grid-template-columns var(--dur-base) var(--ease-out);
+  }
+  .dash.is-sidebar-collapsed {
+    --dash-sidebar-w: var(--dash-slim-w);
   }
   .dash__sidebar {
     position: sticky;
@@ -445,10 +650,20 @@
     transform: none;
     visibility: visible;
     transition: none;
+    /* Content never spills out while the column width animates. */
+    overflow-x: hidden;
   }
 }
 @media (min-width: 1280px) {
   .dash {
-    grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--aside-w);
+    grid-template-columns: var(--dash-sidebar-w) minmax(0, 1fr) var(--dash-rail-w);
+  }
+  .dash.is-rail-collapsed {
+    --dash-rail-w: var(--dash-slim-w);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash {
+    transition: none;
   }
 }

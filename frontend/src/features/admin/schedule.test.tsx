@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AdminCourse, AdminEvent, AdminScheduleRow } from '../../api'
+import { queryKeys, type AdminCourse, type AdminEvent, type AdminScheduleRow } from '../../api'
 import { makeUser, mockServer, setXsrfCookie, type ServerReply } from '../../test/authHelpers'
 import { polyfillDialog } from '../../test/helpers'
 import { renderApp } from '../../test/renderApp'
@@ -53,6 +54,10 @@ const examSet = (over: Record<string, unknown> = {}) => ({
   updated_at: NOW,
   ...over,
 })
+
+/** A cached notification feed, to see whether a write marks it stale. */
+const seedFeed = (client: QueryClient) => client.setQueryData(queryKeys.notifications, null)
+const feedStale = (client: QueryClient) => client.getQueryState(queryKeys.notifications)?.isInvalidated
 
 function server(extra: Record<string, ServerReply> = {}) {
   return mockServer({ ...admin, ...extra })
@@ -110,7 +115,8 @@ describe('admin schedule form', () => {
   it('creates an event: end-after-start is checked inline, times are sent as UTC instants, then the event opens', async () => {
     const user = userEvent.setup()
     const srv = server({ 'POST /api/v1/admin/events': { status: 201, body: { data: event() } }, 'GET /api/v1/admin/events/EVT00000000000000000000001': { body: { data: event() } } })
-    const { router } = renderApp('/admin/schedule/new?type=event')
+    const { router, queryClient } = renderApp('/admin/schedule/new?type=event')
+    seedFeed(queryClient)
     await screen.findByRole('heading', { level: 1, name: 'Add schedule' }, wait)
     expect(screen.getByRole('button', { name: 'Event' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText(/Audience: All learners/)).toBeInTheDocument()
@@ -136,6 +142,7 @@ describe('admin schedule form', () => {
       ends_at: iso('2026-12-20T11:00'),
     })
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/schedule/event/EVT00000000000000000000001'))
+    await waitFor(() => expect(feedStale(queryClient)).toBe(true))
   })
 
   it('sends an all-day event midnight to midnight local', async () => {
@@ -173,7 +180,8 @@ describe('admin schedule form', () => {
   it('creates a course with sessions (rows without ids), checking every row', async () => {
     const user = userEvent.setup()
     const srv = server({ 'POST /api/v1/admin/courses': { status: 201, body: { data: course({ id: 'CRS00000000000000000000009' }) } } })
-    renderApp('/admin/schedule/new?type=event')
+    const { queryClient } = renderApp('/admin/schedule/new?type=event')
+    seedFeed(queryClient)
     await screen.findByRole('heading', { level: 1, name: 'Add schedule' }, wait)
     await user.click(screen.getByRole('button', { name: 'Course' }))
     expect(screen.getByText(/Audience: Enrolled learners/)).toBeInTheDocument()
@@ -203,6 +211,7 @@ describe('admin schedule form', () => {
         { title: 'Week 2', starts_at: iso('2026-12-29T18:00'), ends_at: iso('2026-12-29T19:00') },
       ],
     })
+    await waitFor(() => expect(feedStale(queryClient)).toBe(true))
   })
 
   it('edits a course: shows the enrolled count, keeps session ids, removes a row, and deletes after confirming', async () => {
@@ -213,7 +222,8 @@ describe('admin schedule form', () => {
       'DELETE /api/v1/admin/courses/CRS00000000000000000000001': { status: 204 },
       'GET /api/v1/admin/schedule': { body: page([]) },
     })
-    const { router } = renderApp('/admin/schedule/course/CRS00000000000000000000001')
+    const { router, queryClient } = renderApp('/admin/schedule/course/CRS00000000000000000000001')
+    seedFeed(queryClient)
     expect(await screen.findByText('12 learners enrolled', undefined, wait)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Event' })).toBeDisabled()
     expect(screen.getByLabelText('Session 1 title')).toHaveValue('Unit 1')
@@ -224,12 +234,15 @@ describe('admin schedule form', () => {
     expect(patch?.sessions).toEqual([
       { id: 5, title: 'Unit 1', starts_at: iso('2026-12-21T18:00'), ends_at: iso('2026-12-21T19:00') },
     ])
+    await waitFor(() => expect(feedStale(queryClient)).toBe(true))
+    seedFeed(queryClient)
 
     await user.click(await screen.findByRole('button', { name: 'Delete' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete this course?' })
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(srv.count('DELETE', '/api/v1/admin/courses/CRS00000000000000000000001')).toBe(1))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/schedule'))
+    await waitFor(() => expect(feedStale(queryClient)).toBe(true))
   })
 
   it('schedules a published exam set with a release time', async () => {
@@ -239,7 +252,8 @@ describe('admin schedule form', () => {
       'PUT /api/v1/admin/exam-sets/SET00000000000000000000001/schedule': { body: { data: examSet({ scheduled_start_at: iso('2026-12-22T08:00') }) } },
       'GET /api/v1/admin/exam-sets/SET00000000000000000000001': { body: { data: examSet({ scheduled_start_at: iso('2026-12-22T08:00') }) } },
     })
-    const { router } = renderApp('/admin/schedule/new?type=exam')
+    const { router, queryClient } = renderApp('/admin/schedule/new?type=exam')
+    seedFeed(queryClient)
     await screen.findByRole('heading', { level: 1, name: 'Add schedule' }, wait)
     expect(screen.getByText(/The exam opens for learners from the release time/)).toBeInTheDocument()
     const select = await screen.findByRole('combobox', { name: /Exam set/ })
@@ -252,6 +266,7 @@ describe('admin schedule form', () => {
     await waitFor(() => expect(srv.count('PUT', '/api/v1/admin/exam-sets/SET00000000000000000000001/schedule')).toBe(1))
     expect(srv.calls.find((c) => c.method === 'PUT')?.body).toEqual({ scheduled_start_at: iso('2026-12-22T08:00'), scheduled_end_at: null })
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/schedule/exam/SET00000000000000000000001'))
+    await waitFor(() => expect(feedStale(queryClient)).toBe(true))
   })
 
   it('removes an exam schedule after confirming (both values cleared)', async () => {
@@ -263,7 +278,8 @@ describe('admin schedule form', () => {
       'PUT /api/v1/admin/exam-sets/SET00000000000000000000001/schedule': { body: { data: examSet() } },
       'GET /api/v1/admin/schedule': { body: page([]) },
     })
-    const { router } = renderApp('/admin/schedule/exam/SET00000000000000000000001')
+    const { router, queryClient } = renderApp('/admin/schedule/exam/SET00000000000000000000001')
+    seedFeed(queryClient)
     expect(await screen.findByLabelText(/^Release/, undefined, wait)).toHaveValue('2026-12-22T08:00')
     expect(screen.getByRole('combobox', { name: /Exam set/ })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Remove schedule' }))
@@ -271,6 +287,7 @@ describe('admin schedule form', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Remove schedule' }))
     await waitFor(() => expect(srv.calls.find((c) => c.method === 'PUT')?.body).toEqual({ scheduled_start_at: null, scheduled_end_at: null }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/schedule'))
+    await waitFor(() => expect(feedStale(queryClient)).toBe(true))
   })
 
   it('deletes an event after confirming', async () => {
@@ -280,11 +297,13 @@ describe('admin schedule form', () => {
       'DELETE /api/v1/admin/events/EVT00000000000000000000001': { status: 204 },
       'GET /api/v1/admin/schedule': { body: page([]) },
     })
-    renderApp('/admin/schedule/event/EVT00000000000000000000001')
+    const { queryClient } = renderApp('/admin/schedule/event/EVT00000000000000000000001')
+    seedFeed(queryClient)
     expect(await screen.findByLabelText(/^Title/, undefined, wait)).toHaveValue('Open day')
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete this event?' })
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(srv.count('DELETE', '/api/v1/admin/events/EVT00000000000000000000001')).toBe(1))
+    await waitFor(() => expect(feedStale(queryClient)).toBe(true))
   })
 })

@@ -30,7 +30,7 @@ use Illuminate\Support\Str;
 class AttemptStartService
 {
     /** Set kinds served to students: single-skill sets of `servedSkills()`, and Full Mocks (skill null). */
-    public const SUPPORTED_MODES = [ExamMode::PRACTICE, ExamMode::PART_TEST, ExamMode::FULL_MOCK];
+    public const SUPPORTED_MODES = [ExamMode::FULL_MOCK, ExamMode::SKILL_TEST, ExamMode::PART_TEST];
 
     /** @return list<Skill> skills served to students now (`exam.served_skills`) */
     public static function servedSkills(): array

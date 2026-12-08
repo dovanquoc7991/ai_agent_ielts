@@ -19,9 +19,9 @@ class ProfileSessionTest extends AuthTestCase
 
         $user = $this->customer();
         $r = $this->actingAs($user)->getJson('/api/v1/me')->assertOk();
-        $r->assertJsonPath('data.role', 'CUSTOMER')->assertJsonPath('data.email_verified', true);
+        $r->assertJsonPath('data.role', 'CUSTOMER')->assertJsonPath('data.email_verified', true)->assertJsonPath('data.nickname', null);
         $this->assertEqualsCanonicalizing(
-            ['id', 'name', 'email', 'phone', 'locale', 'role', 'email_verified', 'email_verified_at', 'created_at',
+            ['id', 'name', 'nickname', 'email', 'phone', 'locale', 'role', 'email_verified', 'email_verified_at', 'created_at',
                 'avatar_emoji', 'avatar_id', 'avatar_image_url', 'date_of_birth', 'gender', 'learning_goals', 'onboarding_completed'],
             array_keys($r->json('data'))
         );
@@ -119,6 +119,50 @@ class ProfileSessionTest extends AuthTestCase
         $this->patchJson('/api/v1/me', ['phone' => 'abc'])->assertStatus(422)->assertJsonValidationErrors('phone');
         $this->patchJson('/api/v1/me', ['locale' => 'english'])->assertStatus(422)->assertJsonValidationErrors('locale');
         $this->patchJson('/api/v1/me', ['name' => ''])->assertStatus(422)->assertJsonValidationErrors('name');
+    }
+
+    public function test_nickname_is_optional_cleaned_and_clearable(): void
+    {
+        $user = $this->customer(['name' => 'Nguyen Thi Lan']);
+        $this->actingAs($user);
+
+        // Set: trimmed and tags stripped like `name`; the full name is untouched.
+        $this->patchJson('/api/v1/me', ['nickname' => '  <b>Lan</b>  '])->assertOk()
+            ->assertJsonPath('data.nickname', 'Lan')->assertJsonPath('data.name', 'Nguyen Thi Lan');
+        $this->assertSame('Lan', $user->fresh()->nickname);
+
+        // "0" is a value, not an empty nickname.
+        $this->patchJson('/api/v1/me', ['nickname' => '0'])->assertOk()->assertJsonPath('data.nickname', '0');
+        $this->patchJson('/api/v1/me', ['nickname' => 'Lan'])->assertOk();
+
+        // Omitted: kept.
+        $this->patchJson('/api/v1/me', ['phone' => '0901234567'])->assertOk()->assertJsonPath('data.nickname', 'Lan');
+
+        // Exactly 60 characters (multibyte) is accepted.
+        $max = str_repeat('Ạ', 60);
+        $this->patchJson('/api/v1/me', ['nickname' => $max])->assertOk()->assertJsonPath('data.nickname', $max);
+
+        // Clear: null, an empty string, whitespace or tags-only all store null.
+        foreach ([null, '', '   ', '<b></b>'] as $empty) {
+            $this->patchJson('/api/v1/me', ['nickname' => 'Lan'])->assertOk();
+            $this->patchJson('/api/v1/me', ['nickname' => $empty])->assertOk()->assertJsonPath('data.nickname', null);
+            $this->assertNull($user->fresh()->nickname, var_export($empty, true));
+        }
+    }
+
+    public function test_nickname_validation(): void
+    {
+        $user = $this->customer();
+        $this->actingAs($user);
+
+        $this->patchJson('/api/v1/me', ['nickname' => str_repeat('a', 61)])->assertStatus(422)
+            ->assertJsonPath('errors.nickname.0', 'The nickname field must not be greater than 60 characters.');
+        // Length is checked after cleaning, like `name`.
+        $this->patchJson('/api/v1/me', ['nickname' => '<i>'.str_repeat('a', 60).'</i>'])->assertOk();
+        $this->patchJson('/api/v1/me', ['nickname' => ['Lan']])->assertStatus(422)
+            ->assertJsonPath('errors.nickname.0', 'The nickname field must be a string.');
+        $this->patchJson('/api/v1/me', ['nickname' => 123])->assertStatus(422)->assertJsonValidationErrors('nickname');
+        $this->assertSame(str_repeat('a', 60), $user->fresh()->nickname);
     }
 
     public function test_email_change_requires_password_and_retriggers_verification(): void

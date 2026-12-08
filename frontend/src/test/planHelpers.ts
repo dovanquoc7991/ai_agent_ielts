@@ -1,9 +1,9 @@
 import type { MyPlan, PlanTier, QuotaKind, QuotaUsage } from '../api'
 
 const LIMITS: Record<PlanTier, Record<QuotaKind, number | null>> = {
-  FREE: { FULL_MOCK: 1, PRACTICE: 3, PART_TEST: 5 },
-  PLUS: { FULL_MOCK: 30, PRACTICE: 50, PART_TEST: 70 },
-  PREMIUM: { FULL_MOCK: null, PRACTICE: null, PART_TEST: null },
+  FREE: { FULL_MOCK: 1, SKILL_TEST: 3, PART_TEST: 5 },
+  PLUS: { FULL_MOCK: 30, SKILL_TEST: 50, PART_TEST: 70 },
+  PREMIUM: { FULL_MOCK: null, SKILL_TEST: null, PART_TEST: null },
 }
 
 /** A `GET /me/plan` body (ADR-018). `used` / `open` per kind default to 0; remaining is derived like the server does. */
@@ -18,7 +18,7 @@ export function makePlan(tier: PlanTier = 'FREE', usage: Partial<Record<QuotaKin
     tier,
     resets_at: '2027-01-01T00:00:00+07:00',
     timezone: 'Asia/Ho_Chi_Minh',
-    quotas: { FULL_MOCK: quota('FULL_MOCK'), PRACTICE: quota('PRACTICE'), PART_TEST: quota('PART_TEST') },
+    quotas: { FULL_MOCK: quota('FULL_MOCK'), SKILL_TEST: quota('SKILL_TEST'), PART_TEST: quota('PART_TEST') },
   }
 }
 

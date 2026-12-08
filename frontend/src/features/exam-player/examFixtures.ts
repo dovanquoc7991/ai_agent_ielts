@@ -15,7 +15,7 @@ export const PART_TEST_CONFIG: AttemptConfig = {
   autosave: { interval_ms: 500, grace_seconds: 10 },
 }
 
-export const PRACTICE_CONFIG: AttemptConfig = {
+export const UNTIMED_CONFIG: AttemptConfig = {
   timer: { scope: 'none', seconds: null, enforced: false },
   navigation: { order: 'free', return_to_previous_section: true },
   feedback: { mode: 'immediate', explanations: true },
@@ -211,9 +211,9 @@ export function makePreview(withKeys = false): ExamPreview {
   })
   return {
     is_preview: true,
-    mode: 'PRACTICE',
-    exam: { id: 'S1', title: 'Listening set', kind: 'PRACTICE', skill: 'LISTENING', module: 'BOTH', version: 1, version_status: 'DRAFT', allowed_modes: ['PRACTICE', 'PART_TEST'] },
-    config: PRACTICE_CONFIG as never,
+    mode: 'SKILL_TEST',
+    exam: { id: 'S1', title: 'Listening set', kind: 'SKILL_TEST', skill: 'LISTENING', module: 'BOTH', version: 1, version_status: 'DRAFT', allowed_modes: ['SKILL_TEST', 'PART_TEST'] },
+    config: UNTIMED_CONFIG as never,
     sections: makeContent().sections.map((section) => ({
       ...section,
       config: [],

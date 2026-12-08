@@ -1,11 +1,15 @@
 import { Link } from 'react-router'
+import { BookOpen, Play } from 'lucide-react'
 import type { AttemptSummary, StudentExam, StudyDay } from '../../api'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { useT } from '../../i18n/i18nContext'
+import { MiniRing } from '../../layouts/MiniRing'
+import { RailDockItem } from '../../layouts/RailDockItem'
 import { MODE_KEY } from '../exams/labels'
 import { useAttemptHistory, useStudentExams } from '../exam-player/hooks'
 import { EditGoalsButton } from '../goals/EditGoalsButton'
+import { goalPercent, todayGoalPercent } from '../goals/goals'
 import { useStudyGoals } from '../goals/useStudyGoals'
 import { useProgressSummary } from '../progress/useProgressSummary'
 import { formatDuration } from './libraryUtils'
@@ -82,7 +86,7 @@ const ACTIVITY_PERIODS = [
 
 function ActivityGoal({ periodKey, completedTests, studyMinutes, goalMinutes }: { periodKey: (typeof ACTIVITY_PERIODS)[number]['periodKey']; completedTests: number; studyMinutes: number; goalMinutes: number }) {
   const { t } = useT()
-  const percent = Math.min(100, Math.round((studyMinutes / goalMinutes) * 100))
+  const percent = goalPercent(studyMinutes, goalMinutes)
   const circumference = 2 * Math.PI * 19
 
   return (
@@ -149,9 +153,12 @@ function ActivityCard({ weekDays, monthDays }: { weekDays: StudyDay[]; monthDays
 
 /**
  * Library widgets: the continue and activity cards are always shown (empty progress bar, zero study time); the new
- * tests card appears only when there is a new test.
+ * tests card appears only when there is a new test. In the collapsed rail each card is a dock entry (the new tests
+ * count; a small ring of today's goal for the activity card) that shows the card in a popover.
  */
-export function LibraryRail() {
+export function LibraryRail({ collapsed = false }: { collapsed?: boolean }) {
+  const { t } = useT()
+  const { goals } = useStudyGoals()
   const attempts = useAttemptHistory({ status: 'IN_PROGRESS', counted: 1, per_page: 1 })
   const newest = useStudentExams({ sort: 'newest', per_page: 10 })
   const progress = useProgressSummary('week')
@@ -160,12 +167,38 @@ export function LibraryRail() {
   const attempt = attempts.data?.data[0]
   const fresh = (newest.data?.data ?? []).filter((exam) => exam.is_new).slice(0, MAX_NEW_ITEMS)
   if (attempts.isPending || newest.isPending || progress.isPending || month.isPending) return null
+  const weekDays = progress.data?.study.by_day ?? []
+  const activity = <ActivityCard weekDays={weekDays} monthDays={month.data?.study.by_day ?? []} />
+
+  if (collapsed) {
+    const today = t('library.activity.today')
+    return (
+      <>
+        {attempt && (
+          <RailDockItem label={t('library.continue.title')} icon={<Play size={20} />}>
+            <ContinueCard attempt={attempt} />
+          </RailDockItem>
+        )}
+        {fresh.length > 0 && (
+          <RailDockItem label={t('library.newResources.title')} icon={<BookOpen size={20} />} count={fresh.length}>
+            <NewResourcesCard fresh={fresh} />
+          </RailDockItem>
+        )}
+        <RailDockItem
+          label={t('library.activity.title')}
+          visual={<MiniRing percent={todayGoalPercent(weekDays, goals.daily)} label={t('library.activity.goalProgress', { period: today })} />}
+        >
+          {activity}
+        </RailDockItem>
+      </>
+    )
+  }
   return (
     <div className="lib-rail">
       {/* Only a counted unfinished attempt; hidden otherwise. */}
       {attempt && <ContinueCard attempt={attempt} />}
       {fresh.length > 0 && <NewResourcesCard fresh={fresh} />}
-      <ActivityCard weekDays={progress.data?.study.by_day ?? []} monthDays={month.data?.study.by_day ?? []} />
+      {activity}
     </div>
   )
 }

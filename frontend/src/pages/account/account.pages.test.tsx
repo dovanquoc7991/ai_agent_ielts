@@ -322,61 +322,61 @@ describe('Profile', () => {
     },
   ]
 
-  it('renders the cards in order (Learning profile after Personal information)', async () => {
+  /** Expands an Account row (password, sessions, ...) by its label. */
+  async function expandRow(user: ReturnType<typeof userEvent.setup>, label: string) {
+    const row = (await screen.findByText(label, { selector: '.profile-row__label' })).closest('li')!
+    await user.click(within(row).getByRole('button', { expanded: false }))
+    return row
+  }
+
+  it('renders the overview: header, progress and the Account rows', async () => {
     mockServer({ ...me, 'GET /api/v1/me/sessions': { body: { data: sessionsFixture } } })
     renderApp('/dashboard/profile')
-    await screen.findByRole('heading', { level: 1, name: 'Profile' })
-    const names = (await screen.findAllByRole('heading', { level: 2 })).map((h) => h.textContent)
-    expect(names).toEqual(['Personal information', 'Learning profile', 'Change password', 'Account', 'Active sessions'])
-    expect(screen.getByLabelText('Email')).toHaveAttribute('readonly')
-    expect(screen.getByLabelText('Phone')).toHaveAttribute('autocomplete', 'tel')
-    expect(screen.getByText('Verified')).toBeInTheDocument()
+    await screen.findByRole('heading', { level: 1, name: 'Your profile' })
+    const hero = screen.getByRole('region', { name: 'Personal information' })
+    expect(within(hero).getByText('Ann Lee')).toBeInTheDocument()
+    // Page headings do not skip a level: h1, then h2 blocks.
+    expect(screen.getByRole('heading', { level: 2, name: 'Your progress' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Account' })).toBeInTheDocument()
+    expect(screen.getByText('ann@example.test')).toBeInTheDocument()
+    expect(screen.getByText('To change your email address, contact support.')).toBeInTheDocument()
+    expect(screen.getByText('Not added')).toBeInTheDocument()
+    expect(await screen.findByText('Devices signed in: 2')).toBeInTheDocument()
+    // The survey is no longer part of the profile.
+    expect(screen.queryByLabelText(/Date of birth/)).toBeNull()
+    expect(screen.queryByText('Learning profile')).toBeNull()
   })
 
-  it('saves personal information (Save is disabled until the form changes)', async () => {
+  it('edits personal information from the page (pencil), then returns to the overview', async () => {
     const server = mockServer({
       ...me,
       'GET /api/v1/me/sessions': { body: { data: sessionsFixture } },
-      'PATCH /api/v1/me': (_u, init) => ({
-        body: { data: makeUser({ name: JSON.parse(String(init?.body)).name, phone: '+1 555 0100' }) },
-      }),
-    })
-    renderApp('/dashboard/profile')
-    const card = await screen.findByRole('region', { name: 'Personal information' })
-    const save = within(card).getByRole('button', { name: 'Save changes' })
-    expect(save).toBeDisabled()
-    const user = userEvent.setup()
-    const name = screen.getByLabelText(/Full name/)
-    await user.clear(name)
-    await user.type(name, 'Ann Marie Lee')
-    await user.type(screen.getByLabelText('Phone'), '+1 555 0100')
-    expect(save).toBeEnabled()
-    await user.click(save)
-    expect(await screen.findByText('Changes saved.')).toBeInTheDocument()
-    const call = server.calls.find((c) => c.method === 'PATCH' && c.path === '/api/v1/me')
-    expect(call?.body).toEqual({ name: 'Ann Marie Lee', phone: '+1 555 0100' })
-    await waitFor(() => expect(save).toBeDisabled())
-    // The sidebar user panel now carries the new name.
-    const panel = document.querySelector<HTMLElement>('.dash__sidebar .sidebar-user')!
-    expect(await within(panel).findByText('Ann Marie Lee')).toBeInTheDocument()
-  })
-
-  it('maps a 422 to the phone field', async () => {
-    mockServer({
-      ...me,
-      'GET /api/v1/me/sessions': { body: { data: sessionsFixture } },
-      'PATCH /api/v1/me': {
-        status: 422,
-        body: { message: 'x', code: 'validation_failed', errors: { phone: ['The phone format is invalid.'] } },
+      'PATCH /api/v1/me': (_u, init) => {
+        const body = JSON.parse(String(init?.body))
+        return { body: { data: makeUser({ name: body.name, nickname: body.nickname, phone: body.phone }) } }
       },
     })
     renderApp('/dashboard/profile')
     const user = userEvent.setup()
-    await user.type(await screen.findByLabelText('Phone'), '12345678')
-    const card = screen.getByRole('region', { name: 'Personal information' })
-    await user.click(within(card).getByRole('button', { name: 'Save changes' }))
-    expect(await screen.findByText('The phone format is invalid.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Phone')).toHaveAttribute('aria-invalid', 'true')
+    await user.click(await screen.findByRole('button', { name: 'Edit profile' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Edit profile' })).toBeInTheDocument()
+    const name = screen.getByLabelText(/Full name/)
+    await waitFor(() => expect(name).toHaveFocus())
+    await user.clear(name)
+    await user.type(name, 'Ann Marie Lee')
+    await user.type(screen.getByLabelText(/Nickname/), 'Annie')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText('Changes saved.')).toBeInTheDocument()
+    const call = server.calls.find((c) => c.method === 'PATCH' && c.path === '/api/v1/me')
+    expect(call?.body).toEqual({ name: 'Ann Marie Lee', nickname: 'Annie', phone: null })
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Your profile' })
+    await waitFor(() => expect(heading).toHaveFocus())
+    const hero = screen.getByRole('region', { name: 'Personal information' })
+    expect(within(hero).getByText('Annie')).toBeInTheDocument()
+    expect(within(hero).getByText('Ann Marie Lee')).toBeInTheDocument()
+    // The sidebar user panel now greets the user by the nickname.
+    const panel = document.querySelector<HTMLElement>('.dash__sidebar .sidebar-user')!
+    expect(await within(panel).findByText('Annie')).toBeInTheDocument()
   })
 
   it('validates the new password and keeps typed values when the current password is wrong', async () => {
@@ -390,6 +390,7 @@ describe('Profile', () => {
     })
     renderApp('/dashboard/profile')
     const user = userEvent.setup()
+    await expandRow(user, 'Password')
     await user.type(await screen.findByLabelText(/Current password/), 'Old-password-1')
     await user.type(screen.getByLabelText(/^New password/), 'short')
     await user.type(screen.getByLabelText(/Confirm new password/), 'short')
@@ -414,6 +415,7 @@ describe('Profile', () => {
     })
     renderApp('/dashboard/profile')
     const user = userEvent.setup()
+    await expandRow(user, 'Password')
     await user.type(await screen.findByLabelText(/Current password/), 'Old-password-1')
     await user.type(screen.getByLabelText(/^New password/), 'Brand-New-Pass-9')
     await user.type(screen.getByLabelText(/Confirm new password/), 'Brand-New-Pass-9')
@@ -440,6 +442,7 @@ describe('Profile', () => {
       },
     })
     renderApp('/dashboard/profile')
+    const sessionsRow = await expandRow(userEvent.setup(), 'Sessions')
     await screen.findByText('Chrome on Windows')
     const items = screen.getAllByRole('listitem')
     const rows = items.filter((li) => li.classList.contains('session'))
@@ -453,6 +456,8 @@ describe('Profile', () => {
     expect(within(dialog).getByText('Safari on iOS will need to log in again.')).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Sign out' }))
     expect(await screen.findByText('Device signed out.')).toBeInTheDocument()
+    // Focus returns to the row's visible View pill.
+    await waitFor(() => expect(within(sessionsRow).getByRole('button', { name: 'View' })).toHaveFocus())
     expect(server.count('DELETE', `/api/v1/me/sessions/${'a'.repeat(64)}`)).toBe(1)
     await waitFor(() => expect(screen.queryByText('Safari on iOS')).toBeNull())
     expect(screen.getByText('No other active sessions.')).toBeInTheDocument()
@@ -470,6 +475,7 @@ describe('Profile', () => {
       },
     })
     renderApp('/dashboard/profile')
+    await expandRow(userEvent.setup(), 'Sessions')
     await userEvent.click(await screen.findByRole('button', { name: 'Sign out other devices' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Sign out other devices?' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Sign out other devices' }))
@@ -482,7 +488,10 @@ describe('Profile', () => {
     mockServer({ ...me, 'GET /api/v1/me/sessions': { body: { data: sessionsFixture } } })
     const { router } = renderApp('/dashboard/profile')
     const user = userEvent.setup()
-    await user.type(await screen.findByLabelText('Phone'), '12345678')
+    await user.click(await screen.findByRole('button', { name: 'Edit phone number' }))
+    const phone = await screen.findByLabelText(/^Phone/)
+    await waitFor(() => expect(phone).toHaveFocus())
+    await user.type(phone, '12345678')
     const nav = screen.getByRole('navigation', { name: 'Dashboard navigation' })
     await user.click(within(nav).getByRole('link', { name: 'Home' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })

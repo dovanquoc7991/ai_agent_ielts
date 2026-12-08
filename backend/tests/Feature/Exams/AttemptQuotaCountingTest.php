@@ -51,7 +51,7 @@ class AttemptQuotaCountingTest extends AttemptTestCase
     public function test_the_threshold_is_configurable_with_a_minimum_of_one_answer(): void
     {
         config(['exam.quota_count_threshold' => 0.0]);
-        $this->makeExam(ExamMode::PRACTICE);
+        $this->makeExam(ExamMode::SKILL_TEST);
         $user = User::factory()->create();
         $id = $this->begin($user);
 
@@ -95,7 +95,8 @@ class AttemptQuotaCountingTest extends AttemptTestCase
 
     public function test_an_abandoned_attempt_below_the_threshold_never_counts(): void
     {
-        $this->makeExam(ExamMode::PRACTICE);
+        // Abandoning needs an attempt without a hard deadline: the version turns the Skill Test timer off.
+        $this->makeExam(ExamMode::SKILL_TEST, ['SKILL_TEST' => ['timer' => ['scope' => 'none', 'enforced' => false]]]);
         $user = User::factory()->create();
         $id = $this->begin($user);
 
@@ -104,7 +105,7 @@ class AttemptQuotaCountingTest extends AttemptTestCase
         $this->assertSame('ABANDONED', $this->attemptModel($id)->status->value);
         $this->assertNull($this->attemptModel($id)->counted_at);
         $this->actingAs($user)->getJson('/api/v1/me/plan')
-            ->assertJsonPath('data.quotas.PRACTICE.used', 0)->assertJsonPath('data.quotas.PRACTICE.open', 0);
+            ->assertJsonPath('data.quotas.SKILL_TEST.used', 0)->assertJsonPath('data.quotas.SKILL_TEST.open', 0);
     }
 
     public function test_an_expired_attempt_counted_before_expiry_stays_counted(): void

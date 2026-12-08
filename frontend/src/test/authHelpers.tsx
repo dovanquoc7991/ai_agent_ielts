@@ -11,6 +11,7 @@ export function makeUser(over: Record<string, unknown> = {}) {
   return {
     id: 1,
     name: 'Ann Lee',
+    nickname: null,
     email: 'ann@example.test',
     phone: null,
     locale: null,

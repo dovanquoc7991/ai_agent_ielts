@@ -134,3 +134,12 @@ export function clearLegacyStudySessions(): void {
     if (!(error instanceof DOMException)) throw error
   }
 }
+
+/** The item a refused save overlaps (`conflict` of a `schedule_conflict` 422), or null when the details are unusable. */
+export function toScheduleConflict(data: unknown): { title: string; starts_at: string; ends_at: string } | null {
+  const conflict = (data as { conflict?: Record<string, unknown> } | undefined)?.conflict
+  const { title, starts_at, ends_at } = conflict ?? {}
+  if (typeof title !== 'string' || typeof starts_at !== 'string' || typeof ends_at !== 'string') return null
+  if (Number.isNaN(Date.parse(starts_at)) || Number.isNaN(Date.parse(ends_at))) return null
+  return { title, starts_at, ends_at }
+}

@@ -70,7 +70,7 @@ export const TYPES_BY_SKILL: Record<ExamSkill, QuestionType[]> = {
 export const SKILLS: ExamSkill[] = ['LISTENING', 'READING', 'WRITING', 'SPEAKING']
 export const PASSAGE_SKILLS: ('READING' | 'LISTENING')[] = ['READING', 'LISTENING']
 export const MODULES: ExamModule[] = ['ACADEMIC', 'GENERAL_TRAINING', 'BOTH']
-export const MODES: ExamMode[] = ['PRACTICE', 'PART_TEST', 'FULL_MOCK']
+export const MODES: ExamMode[] = ['FULL_MOCK', 'SKILL_TEST', 'PART_TEST']
 
 /** Skills whose groups are bound to a passage or audio section. */
 export const hasPassage = (skill: ExamSkill) => skill === 'READING' || skill === 'LISTENING'

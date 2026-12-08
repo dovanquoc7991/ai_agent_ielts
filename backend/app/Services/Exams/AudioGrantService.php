@@ -19,12 +19,12 @@ use Illuminate\Support\Facades\URL;
  *
  * Play-once: when the attempt's `audio.replay` is false the first grant inserts attempt_media_plays; the unique key
  * (attempt, media) makes first-play-wins atomic across tabs, and every later grant is refused. With `audio.replay`
- * true (Practice default) audio is granted every time. Images are always granted. This is policy at the grant, not
+ * true (a per-version override; every mode defaults to false) audio is granted every time. Images are always granted. This is policy at the grant, not
  * DRM: bytes reached through an issued URL can still be saved by the browser during its lifetime.
  *
  * Lost response: the play-once marker is written at the grant, not at the first fetch, so a grant whose response never
  * reached the browser cannot be re-issued (re-issuing only when nothing was fetched needs a fetched_at column; not
- * built). The student loses that audio in Part Test; Practice (replay allowed) is unaffected.
+ * built). The student loses that audio in Part Test; a version that allows replay is unaffected.
  */
 class AudioGrantService
 {

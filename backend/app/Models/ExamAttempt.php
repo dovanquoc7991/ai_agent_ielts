@@ -67,7 +67,7 @@ class ExamAttempt extends Model
     /** Seconds a write is still accepted after `deadline_at` (config snapshot, `autosave.grace_seconds`). */
     public function graceSeconds(): int
     {
-        return max(0, (int) ($this->config_snapshot['autosave']['grace_seconds'] ?? config('exam.modes.PRACTICE.autosave.grace_seconds', 10)));
+        return max(0, (int) ($this->config_snapshot['autosave']['grace_seconds'] ?? config('exam.modes.SKILL_TEST.autosave.grace_seconds', 10)));
     }
 
     /** True once `now` is past `deadline_at + grace` (an attempt without a hard deadline never is). */

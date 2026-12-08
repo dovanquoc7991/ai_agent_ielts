@@ -3,6 +3,7 @@ import { ChevronDown, Home, Menu as MenuIcon, X } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router'
 import { Button } from '../components/ui/Button'
 import { useMediaQuery } from '../components/ui/useMediaQuery'
+import { displayName } from '../api'
 import { Avatar } from '../components/ui/Avatar'
 import { Menu, MenuItem } from '../components/ui/Menu'
 import { Skeleton } from '../components/ui/Skeleton'
@@ -219,7 +220,7 @@ export function Header() {
   return (
     <header ref={headerRef} className={`hdr${scrolled ? ' is-scrolled' : ''}`}>
       <div className="hdr__inner">
-        <Brand />
+        <Brand onDark />
         <nav aria-label={t('nav.main')} className="hdr__nav">
           <ul>
             {navItems.map((item) => (
@@ -302,7 +303,7 @@ export function Header() {
                 <div className="mmenu__user">
                   <Avatar name={auth.user.name} emoji={auth.user.avatar_emoji} avatarId={auth.user.avatar_id} imageUrl={auth.user.avatar_image_url} size={40} />
                   <div className="mmenu__user-text">
-                    <strong>{auth.user.name}</strong>
+                    <strong>{displayName(auth.user)}</strong>
                     <span>{auth.user.email}</span>
                   </div>
                 </div>

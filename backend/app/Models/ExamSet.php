@@ -36,6 +36,7 @@ class ExamSet extends Model
             'first_published_at' => 'datetime',
             'scheduled_start_at' => 'datetime',
             'scheduled_end_at' => 'datetime',
+            'schedule_changed_at' => 'datetime',
         ];
     }
 

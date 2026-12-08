@@ -1,28 +1,19 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useBlocker } from 'react-router'
-import { ConfirmDialog } from '../../components/ui/Modal'
-import { ProfileSections, type ProfileDirtyState, type ProfileSection } from '../../features/account/profile/ProfileSections'
+import { ArrowLeft } from 'lucide-react'
+import { Button } from '../../components/ui/Button'
+import { EditProfileButton } from '../../features/account/profile/ProfileHeader'
+import { ProfileDiscardDialog, ProfileSections } from '../../features/account/profile/ProfileSections'
+import { useProfileState } from '../../features/account/profile/useProfileState'
+import { useT } from '../../i18n/i18nContext'
 import { Seo } from '../../seo'
 import '../pages.css'
 
-const SECTION_NAMES: Record<ProfileSection, string> = {
-  info: 'personal information',
-  learning: 'learning profile',
-  password: 'password',
-}
-
 export default function ProfilePage() {
-  const [dirty, setDirty] = useState<ProfileDirtyState>({ info: false, learning: false, password: false })
-  const dirtySection = (Object.keys(dirty) as ProfileSection[]).find((s) => dirty[s])
-  const anyDirty = dirtySection !== undefined
-
-  const onDirtyChange = useCallback((next: ProfileDirtyState) => {
-    setDirty((current) =>
-      current.info === next.info && current.learning === next.learning && current.password === next.password
-        ? current
-        : next,
-    )
-  }, [])
+  const { t } = useT()
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const state = useProfileState()
+  const { editing, setEditing, anyDirty, dirtySection, confirm, setConfirm } = state
 
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) => anyDirty && currentLocation.pathname !== nextLocation.pathname,
@@ -37,22 +28,54 @@ export default function ProfilePage() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [anyDirty])
 
+  // Back from the Edit view: focus the title (the Back button is gone).
+  const previousEditing = useRef(editing)
+  useEffect(() => {
+    if (previousEditing.current !== null && editing === null) titleRef.current?.focus()
+    previousEditing.current = editing
+  }, [editing])
+
+  const discard = () => {
+    setConfirm(null)
+    if (blocker.state === 'blocked') {
+      state.resetDirty()
+      blocker.proceed()
+    } else setEditing(null)
+  }
+  const keepEditing = () => {
+    setConfirm(null)
+    if (blocker.state === 'blocked') blocker.reset()
+  }
+
   return (
     <div className="stack">
-      <Seo title="Profile" noindex canonicalPath={false} />
-      <div className="acct-head">
-        <h1>Profile</h1>
+      <Seo title={t('profile.title')} noindex canonicalPath={false} />
+      <div className="profile-page">
+        <div className="profile-bar">
+          {editing && (
+            <Button variant="ghost" size="sm" iconOnly className="profile-icon-btn" aria-label={t('common.back')} onClick={state.requestBack}>
+              <ArrowLeft size={20} aria-hidden="true" />
+            </Button>
+          )}
+          <h1 ref={titleRef} tabIndex={-1} className="profile-bar__title">
+            {editing ? t('profile.editTitle') : t('profile.title')}
+          </h1>
+          {!editing && <EditProfileButton onClick={() => setEditing('name')} />}
+        </div>
+        <ProfileSections
+          headingLevel={2}
+          editing={editing}
+          onEdit={setEditing}
+          onBack={state.requestBack}
+          onSaved={() => setEditing(null)}
+          onDirtyChange={state.onDirtyChange}
+        />
       </div>
-      <ProfileSections onDirtyChange={onDirtyChange} />
-      <ConfirmDialog
-        open={blocker.state === 'blocked'}
-        title="Discard unsaved changes?"
-        description={`Your changes to ${SECTION_NAMES[dirtySection ?? 'info']} haven't been saved.`}
-        confirmLabel="Discard changes"
-        cancelLabel="Keep editing"
-        destructive
-        onConfirm={() => blocker.state === 'blocked' && blocker.proceed()}
-        onCancel={() => blocker.state === 'blocked' && blocker.reset()}
+      <ProfileDiscardDialog
+        open={confirm !== null || blocker.state === 'blocked'}
+        section={confirm === 'back' ? 'info' : (dirtySection ?? 'info')}
+        onConfirm={discard}
+        onCancel={keepEditing}
       />
     </div>
   )

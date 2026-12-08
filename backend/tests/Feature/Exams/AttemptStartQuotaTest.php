@@ -62,13 +62,13 @@ class AttemptStartQuotaTest extends AttemptTestCase
         $this->assertSame(5, ExamAttempt::count(), 'the refused start left no attempt row');
     }
 
-    public function test_free_limits_are_one_full_mock_three_practice_and_five_part_tests(): void
+    public function test_free_limits_are_one_full_mock_three_skill_tests_and_five_part_tests(): void
     {
-        $this->makeExam(ExamMode::PRACTICE, slug: 'practice-a');
+        $this->makeExam(ExamMode::SKILL_TEST, slug: 'skill-a');
         $user = User::factory()->create();
-        $this->counted($user, ExamMode::PRACTICE, 2);
-        $this->finish($user, $this->begin($user, 'practice-3rd'));
-        $this->startAttempt($user, key: 'practice-4th')->assertForbidden()->assertJsonPath('quota.limit', 3);
+        $this->counted($user, ExamMode::SKILL_TEST, 2);
+        $this->finish($user, $this->begin($user, 'skill-3rd'));
+        $this->startAttempt($user, key: 'skill-4th')->assertForbidden()->assertJsonPath('quota.limit', 3);
 
         $this->makeExam(ExamMode::FULL_MOCK, slug: 'mock-a');
         $this->set->update(['skill' => null]);
@@ -77,7 +77,7 @@ class AttemptStartQuotaTest extends AttemptTestCase
         $this->startAttempt($mock, 'mock-a', ExamMode::FULL_MOCK, key: 'mock-2nd')->assertForbidden()->assertJsonPath('quota.limit', 1)
             ->assertJsonPath('quota.mode', 'FULL_MOCK');
         // The quota of one mode does not touch another.
-        $this->startAttempt($mock, 'practice-a', ExamMode::PRACTICE, key: 'mock-user-practice')->assertCreated();
+        $this->startAttempt($mock, 'skill-a', ExamMode::SKILL_TEST, key: 'mock-user-skill')->assertCreated();
     }
 
     public function test_plus_via_a_time_boxed_purchase_raises_the_limits(): void
@@ -289,7 +289,7 @@ class AttemptStartQuotaTest extends AttemptTestCase
 
     public function test_mode_must_match_the_exam_kind(): void
     {
-        $this->makeExam(ExamMode::PRACTICE);
+        $this->makeExam(ExamMode::SKILL_TEST);
         $user = $this->student();
 
         $this->startAttempt($user, mode: ExamMode::PART_TEST)->assertStatus(409)->assertJsonPath('reason', 'mode_not_allowed');

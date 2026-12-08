@@ -1,4 +1,6 @@
+import { PanelRight } from 'lucide-react'
 import { useLocation } from 'react-router'
+import { useT } from '../i18n/i18nContext'
 import { LanguageSwitcher } from '../i18n/LanguageSwitcher'
 import { ThemeToggle } from '../theme'
 import { ScheduleRail } from '../features/schedule/ScheduleRail'
@@ -6,10 +8,23 @@ import { NotificationBell } from '../features/notifications/NotificationBell'
 import { LibraryRail } from '../features/library/LibraryRail'
 import { ProgressRail } from '../features/progress/ProgressRail'
 import { HelpRail } from '../features/help/HelpRail'
+import { OngoingCard } from '../features/schedule/OngoingCard'
+import { useDashboard } from './dashboardContext'
 import { MiniFooter } from './MiniFooter'
 
-/** Right column of the signed-in shell: language, theme and the notification bell, then the page's own widgets. */
-export function RightRail() {
+interface RightRailProps {
+  /** Slim bar: the toggle and the icon controls (stacked), then one dock entry per widget card; no mini footer. */
+  collapsed: boolean
+  onToggle: () => void
+}
+
+/**
+ * Right column of the signed-in shell: the collapse toggle, language, theme and the notification bell, then (learners
+ * only) "Happening now" and the page's own widgets. Collapsed, the widgets become icon entries with a popover each.
+ */
+export function RightRail({ collapsed, onToggle }: RightRailProps) {
+  const { t } = useT()
+  const { variant } = useDashboard()
   const { pathname } = useLocation()
   const pagePath = pathname.replace(/\/+$/, '')
   const isSchedulePage = pagePath === '/dashboard/schedule'
@@ -19,19 +34,42 @@ export function RightRail() {
   const isProgressPage = pagePath === '/dashboard/progress'
   const isHelpPage = pagePath === '/dashboard/help'
   return (
-    <aside className="dash__rail">
+    <aside id="dash-rail" className="dash__rail">
       <div className="dash__rail-top">
+        <button
+          type="button"
+          className="dash__toggle dash__rail-toggle"
+          aria-label={t(collapsed ? 'nav.expandRail' : 'nav.collapseRail')}
+          title={t(collapsed ? 'nav.expandRail' : 'nav.collapseRail')}
+          aria-expanded={!collapsed}
+          aria-controls="dash-rail"
+          onClick={onToggle}
+        >
+          <PanelRight size={18} aria-hidden="true" />
+        </button>
         <LanguageSwitcher />
         <ThemeToggle />
         <NotificationBell />
       </div>
-      <div className="dash__rail-body">
-        {isSchedulePage && <ScheduleRail />}
-        {isLibraryPage && <LibraryRail />}
-        {isProgressPage && <ProgressRail />}
-        {isHelpPage && <HelpRail />}
-      </div>
-      <MiniFooter />
+      {collapsed ? (
+        <div className="dash__rail-dock">
+          {variant === 'customer' && <OngoingCard collapsed />}
+          {isSchedulePage && <ScheduleRail collapsed />}
+          {isLibraryPage && <LibraryRail collapsed />}
+          {isProgressPage && <ProgressRail collapsed />}
+        </div>
+      ) : (
+        <>
+          <div className="dash__rail-body">
+            {variant === 'customer' && <OngoingCard />}
+            {isSchedulePage && <ScheduleRail />}
+            {isLibraryPage && <LibraryRail />}
+            {isProgressPage && <ProgressRail />}
+            {isHelpPage && <HelpRail />}
+          </div>
+          <MiniFooter />
+        </>
+      )}
     </aside>
   )
 }

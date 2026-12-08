@@ -20,6 +20,7 @@ class Event extends Model
         return [
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'schedule_changed_at' => 'datetime',
             'all_day' => 'boolean',
             'status' => EventStatus::class,
         ];

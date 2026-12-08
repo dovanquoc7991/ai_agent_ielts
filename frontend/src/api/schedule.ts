@@ -19,9 +19,12 @@ export interface ScheduleItem {
 
 export type NotificationTrigger = 'BEFORE_30' | 'BEFORE_15' | 'START' | 'END'
 
+/** Notifications also cover the learner's own study sessions, which are not schedule items. */
+export type NotificationKind = ScheduleKind | 'study'
+
 export interface AppNotification {
   key: string
-  kind: ScheduleKind
+  kind: NotificationKind
   trigger: NotificationTrigger
   item_title: string
   fired_at: string
@@ -35,6 +38,8 @@ export interface AppNotification {
 export interface NotificationFeed {
   unread_count: number
   server_now: string
+  /** Next future trigger within 24 hours, or null. */
+  next_trigger_at: string | null
   /** Newest first, at most 30. */
   items: AppNotification[]
 }

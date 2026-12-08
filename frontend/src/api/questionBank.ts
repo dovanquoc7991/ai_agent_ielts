@@ -13,7 +13,7 @@ export type BankParams = QueryParams
 
 export type ExamSkill = 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING'
 export type ExamModule = 'ACADEMIC' | 'GENERAL_TRAINING' | 'BOTH'
-export type ExamMode = 'PRACTICE' | 'PART_TEST' | 'FULL_MOCK'
+export type ExamMode = 'FULL_MOCK' | 'SKILL_TEST' | 'PART_TEST'
 export type ContentStatus = 'DRAFT' | 'READY' | 'ARCHIVED'
 export type PublicationStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
 export type MediaKind = 'AUDIO' | 'IMAGE' | 'DIAGRAM'

@@ -8,7 +8,10 @@ export type UserRole = 'CUSTOMER' | 'ADMIN'
 
 export interface User {
   id: number
+  /** Full name (sign-up, Edit profile). */
   name: string
+  /** What the user wants to be called (onboarding, Edit profile); null until set. Use `displayName`. */
+  nickname: string | null
   email: string
   phone: string | null
   locale: string | null
@@ -83,9 +86,12 @@ export interface LearningGoals {
   monthly_study_minutes?: number | null
 }
 
-/** Body of POST /me/onboarding; the same keys are optional on PATCH /me. */
+/**
+ * Body of POST /me/onboarding; the same keys are optional on PATCH /me. The "What should we call you?"
+ * answer is sent as `nickname`; the full name from sign-up stays as it is.
+ */
 export interface OnboardingPayload {
-  name: string
+  nickname: string
   date_of_birth: string
   gender: Gender | null
   avatar_id?: AvatarPreset | null
@@ -131,8 +137,10 @@ export interface VerifyEmailParams {
   signature: string
 }
 
-export interface ProfilePayload extends Partial<Omit<OnboardingPayload, 'name' | 'target_band'>> {
+export interface ProfilePayload extends Partial<Omit<OnboardingPayload, 'nickname' | 'target_band'>> {
   name?: string
+  /** Trimmed, at most 60 characters; null (or empty) clears it. */
+  nickname?: string | null
   phone?: string | null
   locale?: string | null
   /** 4.0-9.0 in 0.5 steps; null clears it (study goals dialog). */
@@ -141,6 +149,16 @@ export interface ProfilePayload extends Partial<Omit<OnboardingPayload, 'name' |
   daily_study_minutes?: number | null
   weekly_study_minutes?: number | null
   monthly_study_minutes?: number | null
+}
+
+/** The name the app greets the user by: the nickname when set, otherwise the full name. */
+export function displayName(user: Pick<User, 'name' | 'nickname'>): string {
+  return user.nickname?.trim() || user.name
+}
+
+/** Short name for greetings ("Hi Ann"): the whole nickname when set, otherwise the first word of the full name. */
+export function greetingName(user: Pick<User, 'name' | 'nickname'>): string {
+  return user.nickname?.trim() || (user.name.trim().split(/\s+/)[0] ?? '')
 }
 
 export interface ChangePasswordPayload {

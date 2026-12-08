@@ -18,7 +18,7 @@ class ExamVersionFactory extends Factory
             'exam_set_id' => ExamSet::factory(),
             'version' => 1,
             'status' => PublicationStatus::DRAFT,
-            'allowed_modes' => ['PRACTICE', 'PART_TEST'],
+            'allowed_modes' => ['SKILL_TEST', 'PART_TEST'],
         ];
     }
 }

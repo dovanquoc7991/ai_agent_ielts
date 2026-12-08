@@ -215,8 +215,8 @@ class QuestionBankSchemaTest extends TestCase
         $setId = $this->examSet('cfg');
         $versionId = $this->examVersion($setId, 1);
         $row = DB::table('exam_versions')->where('id', $versionId)->first();
-        $this->assertSame(['PRACTICE', 'PART_TEST'], json_decode($row->allowed_modes, true));
-        $this->assertSame(['PRACTICE' => ['audio' => ['replay' => true]]], json_decode($row->config, true));
+        $this->assertSame(['SKILL_TEST', 'PART_TEST'], json_decode($row->allowed_modes, true));
+        $this->assertSame(['SKILL_TEST' => ['audio' => ['replay' => true]]], json_decode($row->config, true));
 
         $group = $this->group($this->passage('L9'));
         $this->assertRejected(fn () => DB::table('questions')->insert([
@@ -283,7 +283,7 @@ class QuestionBankSchemaTest extends TestCase
     private function examSet(string $slug): int
     {
         return $this->insert('exam_sets', [
-            'public_id' => (string) Str::ulid(), 'slug' => $slug, 'title' => $slug, 'kind' => 'PRACTICE',
+            'public_id' => (string) Str::ulid(), 'slug' => $slug, 'title' => $slug, 'kind' => 'SKILL_TEST',
             'module' => 'ACADEMIC', 'created_by' => $this->userId,
         ]);
     }
@@ -292,8 +292,8 @@ class QuestionBankSchemaTest extends TestCase
     {
         return $this->insert('exam_versions', [
             'exam_set_id' => $setId, 'version' => $version,
-            'allowed_modes' => json_encode(['PRACTICE', 'PART_TEST']),
-            'config' => json_encode(['PRACTICE' => ['audio' => ['replay' => true]]]),
+            'allowed_modes' => json_encode(['SKILL_TEST', 'PART_TEST']),
+            'config' => json_encode(['SKILL_TEST' => ['audio' => ['replay' => true]]]),
         ]);
     }
 }

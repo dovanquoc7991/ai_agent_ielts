@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { OnboardingPayload, User } from '../../api'
+import { greetingName, type OnboardingPayload, type User } from '../../api'
 import type { Translate } from '../../i18n/types'
 import { dateBounds, isValidIsoDate } from './dates'
 import {
@@ -19,9 +19,12 @@ import {
 import type { ProfilePayload } from '../../api'
 import { isAvatarPreset } from '../../components/ui/avatarAssets'
 
-/** Form state of the onboarding survey and the profile "Learning profile" card. '' = not chosen. */
+/**
+ * Form state of the onboarding survey (the profile Edit view uses it for the avatar picker). '' = not chosen.
+ * `nickname` is the "What should we call you?" answer.
+ */
 export interface OnboardingValues {
-  name: string
+  nickname: string
   date_of_birth: string
   gender: Gender | ''
   avatar_id: AvatarPreset | 'uploaded' | 'legacy' | ''
@@ -38,7 +41,7 @@ export type OnboardingField = keyof OnboardingValues
 
 /** Fields per wizard step, in focus order. */
 export const STEP_FIELDS: readonly (readonly OnboardingField[])[] = [
-  ['name'],
+  ['nickname'],
   ['avatar_id', 'avatar_image', 'date_of_birth', 'gender'],
   ['study_purpose'],
   ['current_level'],
@@ -47,7 +50,7 @@ export const STEP_FIELDS: readonly (readonly OnboardingField[])[] = [
 
 /** API keys the forms render (server 422 errors on these are shown on the field). */
 export const API_FIELDS = [
-  'name',
+  'nickname',
   'date_of_birth',
   'gender',
   'avatar_id',
@@ -90,12 +93,11 @@ export function createOnboardingSchema(t: Translate, opts: OnboardingSchemaOptio
   const required = requiredFields(initial)
   return z
     .object({
-      name: z
+      nickname: z
         .string()
         .trim()
         .min(1, t('onboarding.errors.nameRequired'))
-        .min(2, t('validation.minChars', { min: 2 }))
-        .max(120, t('validation.maxChars', { max: 120 })),
+        .max(60, t('validation.maxChars', { max: 60 })),
       date_of_birth: z
         .string()
         .refine((v) => v !== '' || !required.date_of_birth, t('onboarding.errors.dobRequired'))
@@ -135,11 +137,14 @@ export function createOnboardingSchema(t: Translate, opts: OnboardingSchemaOptio
     })
 }
 
-/** Current profile values as form state (name prefilled from sign-up). */
+/**
+ * Current profile values as form state. Until a nickname is set it is prefilled with the first word
+ * of the sign-up name, so a plain Continue does not store the full name as the nickname.
+ */
 export function valuesFromUser(user: User | null): OnboardingValues {
   const goals = user?.learning_goals
   return {
-    name: user?.name ?? '',
+    nickname: user ? greetingName(user) : '',
     date_of_birth: user?.date_of_birth ?? '',
     gender: user?.gender ?? '',
     avatar_id: user?.avatar_id ?? (user?.avatar_image_url ? 'uploaded' : user?.avatar_emoji ? 'legacy' : ''),
@@ -157,7 +162,7 @@ export function valuesFromUser(user: User | null): OnboardingValues {
 /** Validated form state -> request body (numbers and nulls as the API expects). */
 export function toPayload(v: OnboardingValues): OnboardingPayload {
   return {
-    name: v.name.trim(),
+    nickname: v.nickname.trim(),
     date_of_birth: v.date_of_birth,
     gender: v.gender === '' ? null : v.gender,
     ...(isAvatarPreset(v.avatar_id) ? { avatar_id: v.avatar_id } : {}),
@@ -176,8 +181,8 @@ function examDateOf(v: OnboardingValues): string | null {
 }
 
 /**
- * PATCH /me body for the profile card: only the survey fields that changed (the name is edited in
- * Personal information). Empty choices are never sent, so required fields are not cleared.
+ * PATCH /me body: only the survey fields that changed (name and nickname are not included). Empty
+ * choices are never sent, so required fields are not cleared.
  */
 export function changedProfileFields(values: OnboardingValues, initial: OnboardingValues): ProfilePayload {
   const out: ProfilePayload = {}
@@ -195,7 +200,7 @@ export function changedProfileFields(values: OnboardingValues, initial: Onboardi
 /** Element ids for the fields (prefix keeps the wizard and the profile card apart). */
 export function fieldIds(prefix: string): Record<OnboardingField, string> {
   return {
-    name: `${prefix}-name`,
+    nickname: `${prefix}-nickname`,
     date_of_birth: `${prefix}-dob`,
     gender: `${prefix}-gender`,
     avatar_id: `${prefix}-avatar`,

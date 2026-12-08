@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { CalendarClock, CalendarHeart, FileCheck2, GraduationCap } from 'lucide-react'
+import { CalendarClock, CalendarHeart, GraduationCap } from 'lucide-react'
 import type { ScheduleItem } from '../../api'
 import { Button } from '../../components/ui/Button'
-import { Card } from '../../components/ui/Card'
 import { useT } from '../../i18n/i18nContext'
+import { RailDockItem } from '../../layouts/RailDockItem'
 import { BrowseCoursesDialog } from './BrowseCoursesDialog'
+import { RailCard, RailTile } from './RailCard'
 import { startOfCalendarWeek, weekRange } from './scheduleData'
 import { useScheduleItems } from './useSchedule'
 import './schedule.css'
@@ -12,7 +13,6 @@ import './schedule.css'
 const UP_NEXT_LIMIT = 3
 const IMPORTANT_LIMIT = 4
 const LOOKAHEAD_DAYS = 30
-const KIND_ICON = { exam: FileCheck2, course: GraduationCap, event: CalendarHeart } as const
 
 /** The next 30 days from `now` (rounded to the minute so the query key stays stable). */
 function lookahead(now: number) {
@@ -23,24 +23,6 @@ function lookahead(now: number) {
 }
 
 type IconType = typeof CalendarClock
-
-/** The one tile of the rail cards: kind mark, title, subtitle and the kind chip. */
-function RailTile({ item, subtitle }: { item: ScheduleItem; subtitle: string }) {
-  const { t } = useT()
-  const Icon = KIND_ICON[item.kind]
-  return (
-    <li className="schedule-rail-tile">
-      <span className={`schedule-rail-tile__mark schedule-rail-mark--${item.kind}`} aria-hidden="true">
-        <Icon size={18} />
-      </span>
-      <span className="schedule-rail-tile__copy">
-        <strong>{item.title}</strong>
-        <span>{subtitle}</span>
-      </span>
-      <span className={`schedule-rail-chip schedule-rail-chip--${item.kind}`}>{t(`schedulePage.eventTypes.${item.kind}`)}</span>
-    </li>
-  )
-}
 
 /** The zero-data state of a card: a muted icon, one line and an optional action under it. */
 function RailEmpty({ icon: Icon, text, children }: { icon: IconType; text: string; children?: ReactNode }) {
@@ -71,18 +53,6 @@ function useWhen(now: number) {
   }
 }
 
-function RailCard({ id, variant, title, subtitle, children }: { id: string; variant: string; title: string; subtitle?: string; children: ReactNode }) {
-  return (
-    <Card as="section" padding="md" className={`schedule-rail-card schedule-rail-card--${variant}`} aria-labelledby={id}>
-      <div className="schedule-rail-card__heading">
-        <h2 id={id}>{title}</h2>
-        {subtitle && <span>{subtitle}</span>}
-      </div>
-      {children}
-    </Card>
-  )
-}
-
 /** "Up next": the three nearest future server items of any kind. */
 function UpNextCard({ items, now }: { items: ScheduleItem[]; now: number }) {
   const { t } = useT()
@@ -94,7 +64,7 @@ function UpNextCard({ items, now }: { items: ScheduleItem[]; now: number }) {
       ) : (
         <ul className="schedule-rail-list">
           {items.map((item) => (
-            <RailTile key={item.id} item={item} subtitle={when(item)} />
+            <RailTile key={item.id} kind={item.kind} title={item.title} subtitle={when(item)} />
           ))}
         </ul>
       )}
@@ -122,7 +92,7 @@ function CoursesCard({ items, now }: { items: ScheduleItem[]; now: number }) {
         <>
           <ul className="schedule-rail-list">
             {items.map((item) => (
-              <RailTile key={item.id} item={item} subtitle={when(item)} />
+              <RailTile key={item.id} kind={item.kind} title={item.title} subtitle={when(item)} />
             ))}
           </ul>
           <div className="schedule-rail-card__action">{explore}</div>
@@ -144,7 +114,7 @@ function ImportantDaysCard({ items, now }: { items: ScheduleItem[]; now: number 
       ) : (
         <ul className="schedule-rail-list">
           {items.map((item) => (
-            <RailTile key={item.id} item={item} subtitle={item.description ? `${when(item)} · ${item.description}` : when(item)} />
+            <RailTile key={item.id} kind={item.kind} title={item.title} subtitle={item.description ? `${when(item)} · ${item.description}` : when(item)} />
           ))}
         </ul>
       )}
@@ -154,9 +124,11 @@ function ImportantDaysCard({ items, now }: { items: ScheduleItem[]; now: number 
 
 /**
  * Right rail of My Schedule: the next items, this week's course sessions and important days, all from the server
- * schedule. Each card has a zero-data state. Notifications live in the bell at the top of the rail.
+ * schedule. Each card has a zero-data state. Notifications live in the bell at the top of the rail. In the collapsed
+ * rail each card is a dock entry (its icon and item count) that shows the card in a popover.
  */
-export function ScheduleRail() {
+export function ScheduleRail({ collapsed = false }: { collapsed?: boolean }) {
+  const { t } = useT()
   // The moment the rail opened: ranges and "future" are measured from it.
   const [now] = useState(() => Date.now())
   const ahead = useMemo(() => lookahead(now), [now])
@@ -166,11 +138,29 @@ export function ScheduleRail() {
   const future = (upcoming.data ?? []).filter((item) => new Date(item.starts_at).getTime() >= now).sort((a, b) => a.starts_at.localeCompare(b.starts_at))
   const courses = (thisWeek.data ?? []).filter((item) => item.kind === 'course').sort((a, b) => a.starts_at.localeCompare(b.starts_at))
 
+  const upNext = future.slice(0, UP_NEXT_LIMIT)
+  const events = future.filter((item) => item.kind === 'event').slice(0, IMPORTANT_LIMIT)
+
+  if (collapsed) {
+    return (
+      <>
+        <RailDockItem label={t('schedulePage.upNext.title')} icon={<CalendarClock size={20} />} count={upNext.length}>
+          <UpNextCard items={upNext} now={now} />
+        </RailDockItem>
+        <RailDockItem label={t('schedulePage.courses.title')} icon={<GraduationCap size={20} />} count={courses.length}>
+          <CoursesCard items={courses} now={now} />
+        </RailDockItem>
+        <RailDockItem label={t('schedulePage.system.title')} icon={<CalendarHeart size={20} />} count={events.length}>
+          <ImportantDaysCard items={events} now={now} />
+        </RailDockItem>
+      </>
+    )
+  }
   return (
     <div className="schedule-rail">
-      <UpNextCard items={future.slice(0, UP_NEXT_LIMIT)} now={now} />
+      <UpNextCard items={upNext} now={now} />
       <CoursesCard items={courses} now={now} />
-      <ImportantDaysCard items={future.filter((item) => item.kind === 'event').slice(0, IMPORTANT_LIMIT)} now={now} />
+      <ImportantDaysCard items={events} now={now} />
     </div>
   )
 }

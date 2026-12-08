@@ -21,9 +21,9 @@ return [
     // in `quota_timezone`. An attempt counts once `quota_count_threshold` of its questions are answered (minimum 1)
     // or when it is submitted. `new_badge_days`: catalog "new" label lifetime from exam_sets.first_published_at.
     'plan_quotas' => [
-        'FREE' => ['FULL_MOCK' => 1, 'PRACTICE' => 3, 'PART_TEST' => 5],
-        'PLUS' => ['FULL_MOCK' => 30, 'PRACTICE' => 50, 'PART_TEST' => 70],
-        'PREMIUM' => ['FULL_MOCK' => null, 'PRACTICE' => null, 'PART_TEST' => null],
+        'FREE' => ['FULL_MOCK' => 1, 'SKILL_TEST' => 3, 'PART_TEST' => 5],
+        'PLUS' => ['FULL_MOCK' => 30, 'SKILL_TEST' => 50, 'PART_TEST' => 70],
+        'PREMIUM' => ['FULL_MOCK' => null, 'SKILL_TEST' => null, 'PART_TEST' => null],
     ],
     'quota_timezone' => 'Asia/Ho_Chi_Minh',
     'quota_count_threshold' => 0.10,
@@ -67,14 +67,16 @@ return [
 
     // Defaults per mode; merged under exam_versions.config[mode] and exam_sections.config.
     'modes' => [
-        'PRACTICE' => [
-            'timer' => ['scope' => 'none', 'seconds' => null, 'enforced' => false],
+        // A timed test of one whole skill: the section timer (section_seconds of the set's skill unless timer.seconds
+        // is set), free navigation within the section, review after submit with explanations, audio played once.
+        'SKILL_TEST' => [
+            'timer' => ['scope' => 'section', 'seconds' => null, 'enforced' => true],
             'navigation' => ['order' => 'free', 'return_to_previous_section' => true],
-            'feedback' => ['mode' => 'immediate', 'explanations' => true],
-            'audio' => ['replay' => true, 'pausable' => true],
+            'feedback' => ['mode' => 'after_submit', 'explanations' => true],
+            'audio' => ['replay' => false, 'pausable' => false],
             'review' => ['flagging' => true, 'highlight' => true, 'notes' => true],
             'retry' => ['allowed' => true],
-            'entitlement' => ['cost' => 0],
+            'entitlement' => ['cost' => 1],
             'autosave' => ['interval_ms' => 3000, 'grace_seconds' => 10],
         ],
         'PART_TEST' => [

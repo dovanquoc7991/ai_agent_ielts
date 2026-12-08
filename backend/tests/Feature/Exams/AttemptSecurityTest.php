@@ -211,7 +211,7 @@ class AttemptSecurityTest extends AttemptTestCase
     public function test_catalog_lists_only_published_served_sets_and_full_mocks_with_quota_access(): void
     {
         $this->makeExam(ExamMode::PART_TEST, slug: 'visible-part');
-        $this->makeExam(ExamMode::PRACTICE, slug: 'visible-practice');
+        $this->makeExam(ExamMode::SKILL_TEST, slug: 'visible-skill');
         $this->makeExam(ExamMode::PART_TEST, slug: 'archived-one');
         ExamSet::where('slug', 'archived-one')->update(['status' => 'ARCHIVED']);
         $this->makeExam(ExamMode::PART_TEST, slug: 'draft-one');
@@ -228,10 +228,10 @@ class AttemptSecurityTest extends AttemptTestCase
         $res = $this->actingAs($free)->getJson('/api/v1/exams?per_page=30')->assertOk();
         $slugs = array_column($res->json('data'), 'slug');
         sort($slugs);
-        $this->assertSame(['full-mock', 'visible-part', 'visible-practice'], $slugs);
+        $this->assertSame(['full-mock', 'visible-part', 'visible-skill'], $slugs);
 
         $byKind = collect($res->json('data'))->keyBy('kind');
-        $this->assertSame(['allowed' => true, 'reason' => null], $byKind['PRACTICE']['access']);
+        $this->assertSame(['allowed' => true, 'reason' => null], $byKind['SKILL_TEST']['access']);
         $this->assertSame(['allowed' => true, 'reason' => null], $byKind['PART_TEST']['access']);
         $this->assertSame(['allowed' => false, 'reason' => 'quota_exceeded'], $byKind['FULL_MOCK']['access']);
         $this->assertNull($byKind['FULL_MOCK']['skill']);
@@ -240,7 +240,7 @@ class AttemptSecurityTest extends AttemptTestCase
             $this->assertArrayHasKey($key, $byKind['PART_TEST']);
         }
 
-        $this->actingAs($free)->getJson('/api/v1/exams?kind=PRACTICE')->assertOk()->assertJsonCount(1, 'data');
+        $this->actingAs($free)->getJson('/api/v1/exams?kind=SKILL_TEST')->assertOk()->assertJsonCount(1, 'data');
         $this->actingAs($free)->getJson('/api/v1/exams?q=Listening')->assertOk()->assertJsonCount(3, 'data');
         $this->actingAs($free)->getJson('/api/v1/exams?kind=FULL_MOCK')->assertOk()->assertJsonCount(1, 'data');
         $this->actingAs($free)->getJson('/api/v1/exams?skill=WRITING')->assertStatus(422);

@@ -55,7 +55,7 @@ function dateFromToday(years: number, days = 0): string {
 /** A user as the API returns it after a successful POST /me/onboarding. */
 function onboardedFrom(body: Record<string, unknown>): User {
   return makeUser({
-    name: body.name,
+    nickname: body.nickname,
     date_of_birth: body.date_of_birth,
     gender: body.gender,
     avatar_emoji: body.avatar_emoji,
@@ -216,12 +216,12 @@ describe('Onboarding gate', () => {
 })
 
 describe('Onboarding steps', () => {
-  it('step 1: the name is prefilled and required', async () => {
+  it('step 1: the name is prefilled (first word of the sign-up name) and required', async () => {
     const srv = server()
     const { dialog } = await openWizard()
     const user = userEvent.setup()
     const name = within(dialog).getByLabelText(/What should we call you/)
-    expect(name).toHaveValue('Ann Lee')
+    expect(name).toHaveValue('Ann')
     await user.clear(name)
     await clickContinue(user, dialog)
     expect(await within(dialog).findByText('Enter the name you want to be called.')).toBeInTheDocument()
@@ -306,7 +306,7 @@ describe('Onboarding steps', () => {
     await waitFor(() => expect(within(group).getAllByRole('radio')[0]).toHaveFocus())
 
     const preview = dialog.querySelector<HTMLElement>('.onb-avatar-preview')!
-    expect(preview).toHaveTextContent('Ann Lee')
+    expect(preview.querySelector('.onb-avatar-preview__name')).toHaveTextContent('Ann')
     expect(preview.querySelector('img')).toBeNull()
     expect(within(dialog).getByRole('button', { name: 'Upload a photo' })).toBeInTheDocument()
     await user.click(within(group).getByRole('radio', { name: 'Portrait 3' }))
@@ -446,9 +446,12 @@ describe('Onboarding Finish', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // The dashboard greets the user by the nickname (the whole of it, not its first word).
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hi Ann Marie Lee' })).toBeInTheDocument()
     const call = srv.calls.find((c) => c.method === 'POST' && c.path === '/api/v1/me/onboarding')
+    // The answer is the nickname; the full name from sign-up is not sent.
     expect(call?.body).toEqual({
-      name: 'Ann Marie Lee',
+      nickname: 'Ann Marie Lee',
       date_of_birth: '2000-05-17',
       gender: 'female',
       avatar_id: 'portrait-03',
@@ -483,7 +486,7 @@ describe('Onboarding Finish', () => {
     await waitFor(() => expect(srv.count('POST', '/api/v1/me/onboarding')).toBe(1))
     const call = srv.calls.find((c) => c.method === 'POST' && c.path === '/api/v1/me/onboarding')
     expect(call?.body).toEqual({
-      name: 'Ann Lee',
+      nickname: 'Ann',
       date_of_birth: '2000-05-17',
       gender: null,
       avatar_id: 'portrait-02',
@@ -615,7 +618,7 @@ describe('onboarding schema and payload', () => {
   const today = new Date(2026, 11, 1)
   const schema = createOnboardingSchema(enT, { today })
   const valid: OnboardingValues = {
-    name: 'Ann Lee',
+    nickname: 'Ann Lee',
     date_of_birth: '2000-05-17',
     gender: '',
     avatar_id: 'portrait-01',
@@ -697,8 +700,8 @@ describe('onboarding schema and payload', () => {
   })
 
   it('toPayload sends numbers and nulls as the API expects', () => {
-    expect(toPayload({ ...valid, name: '  Ann  ', target_band: '7.0', exam_date: '2027-03-01', no_exam_date: false })).toEqual({
-      name: 'Ann',
+    expect(toPayload({ ...valid, nickname: '  Ann  ', target_band: '7.0', exam_date: '2027-03-01', no_exam_date: false })).toEqual({
+      nickname: 'Ann',
       date_of_birth: '2000-05-17',
       gender: null,
       avatar_id: 'portrait-01',
@@ -711,6 +714,17 @@ describe('onboarding schema and payload', () => {
     expect(toPayload({ ...valid, avatar_id: 'legacy', avatar_emoji: 'owl' }).avatar_emoji).toBe('owl')
   })
 
+  it('nickname: required, at most 60 characters', () => {
+    expect(errorsFor({ nickname: '  ' }).nickname).toBe('Enter the name you want to be called.')
+    expect(errorsFor({ nickname: 'a'.repeat(61) }).nickname).toBe('Use 60 characters or fewer.')
+    expect(errorsFor({ nickname: 'a'.repeat(60) })).toEqual({})
+  })
+
+  it('valuesFromUser prefills the nickname: the saved one, else the first word of the sign-up name', () => {
+    expect(valuesFromUser(makeUser({ nickname: 'Annie' }) as unknown as User).nickname).toBe('Annie')
+    expect(valuesFromUser(makeUser() as unknown as User).nickname).toBe('Ann')
+  })
+
   it('valuesFromUser keeps a legacy avatar and only marks "not booked" for a completed profile', () => {
     const done = makeUser({
       gender: 'male',
@@ -719,7 +733,7 @@ describe('onboarding schema and payload', () => {
       learning_goals: { target_band: 7, exam_date: null, study_purpose: 'school', current_level: 'band_7_plus' },
     }) as unknown as User
     expect(valuesFromUser(done)).toEqual({
-      name: 'Ann Lee',
+      nickname: 'Ann',
       date_of_birth: '1999-01-02',
       gender: 'male',
       avatar_id: 'legacy',

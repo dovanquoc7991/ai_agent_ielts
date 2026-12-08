@@ -8,7 +8,7 @@ use App\Models\MediaAsset;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 
-/** Listening audio play-once in Part Test, replay in Practice, signed grants and streaming (acceptance 1a and 4). */
+/** Listening audio play-once by default (Skill Test and Part Test), replay when a version allows it, signed grants and streaming (acceptance 1a and 4). */
 class AttemptMediaTest extends AttemptTestCase
 {
     private function grantMedia(User $user, string $attempt, string $media, string $client = self::CLIENT_A)
@@ -62,11 +62,11 @@ class AttemptMediaTest extends AttemptTestCase
         AttemptMediaPlay::create(['exam_attempt_id' => $id->id, 'media_asset_id' => $this->audio->id]);
     }
 
-    public function test_practice_audio_can_be_replayed_and_leaves_no_play_row(): void
+    public function test_a_version_can_allow_replay_in_a_skill_test_and_it_leaves_no_play_row(): void
     {
-        $this->makeExam(ExamMode::PRACTICE);
+        $this->makeExam(ExamMode::SKILL_TEST, ['SKILL_TEST' => ['audio' => ['replay' => true, 'pausable' => true]]], slug: 'replay-skill');
         $user = User::factory()->create();
-        $this->grant($user, ['practice']);
+        $this->grant($user, ['skill']);
         $id = $this->begin($user);
 
         foreach (range(1, 3) as $_) {
@@ -75,15 +75,16 @@ class AttemptMediaTest extends AttemptTestCase
         $this->assertSame(0, AttemptMediaPlay::count());
     }
 
-    public function test_a_version_can_forbid_replay_in_practice_and_the_rule_follows_the_snapshot(): void
+    public function test_skill_test_audio_plays_once_by_default_like_a_real_test(): void
     {
-        $this->makeExam(ExamMode::PRACTICE, ['PRACTICE' => ['audio' => ['replay' => false]]], slug: 'strict-practice');
+        $this->makeExam(ExamMode::SKILL_TEST, slug: 'strict-skill');
         $user = User::factory()->create();
-        $this->grant($user, ['practice']);
+        $this->grant($user, ['skill']);
         $id = $this->begin($user);
 
-        $this->grantMedia($user, $id, $this->audio->public_id)->assertOk();
+        $this->grantMedia($user, $id, $this->audio->public_id)->assertOk()->assertJsonPath('data.replay_allowed', false)->assertJsonPath('data.pausable', false);
         $this->grantMedia($user, $id, $this->audio->public_id)->assertStatus(409)->assertJsonPath('reason', 'audio_already_played');
+        $this->assertSame(1, AttemptMediaPlay::count());
     }
 
     public function test_images_are_granted_every_time_in_every_mode(): void

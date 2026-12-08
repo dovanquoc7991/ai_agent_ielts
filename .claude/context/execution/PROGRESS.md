@@ -30,6 +30,63 @@ None recorded.
 
 ## Recent Changes
 
+### 2026-12-08 - Rebase of improve-p3 onto main (939f3e3: Vocabulary VT-1..3, Reading, Speaking config)
+
+- Conflicts resolved keeping both sides (user decisions): `errors.ts` top-level details = quota + conflict + minimum/available; exam catalog i18n keeps main's SPEAKING tab with the branch's "whole skill test" intro; `ReadingPlayer.test` imports `makeReadingContent` + `UNTIMED_CONFIG`; API_CONTRACT and SCHEMA keep main's sections and text, with the branch's Skill Test wording and `schedule_changed_at` note merged in.
+- SCHEMA numbering: main owns section 17 (Speaking recordings) and 18 (Vocabulary); the branch's sections are now 19 (schedule change time), 20 (PRACTICE renamed SKILL_TEST), 21 (nickname); references updated (ADR-018, QUESTION_BANK_DESIGN, EXAM_ENGINE_ARCHITECTURE, this file).
+- Main's new tests used `ExamMode::PRACTICE`: changed to `SKILL_TEST` (ReadingSampleSeederTest, ReadingAttemptTest).
+- Verified: backend `php artisan test` 1067 passed / 2 skipped; frontend vitest 1680 passed, tsc, lint 0 errors, build. `pint --test` fails only on `bootstrap/app.php` (pre-existing since 6f1784d, untouched by either side).
+- Open (from main, not the merge): `ExamAttempt::recordings()` references a `SpeakingRecording` model and SCHEMA section 17 a speaking-recording migration, neither exists in the repo. Local DB: main's 4 vocab migrations are still pending (`php artisan migrate`). `git rebase --continue` not run.
+
+### 2026-12-08 - TheTestRoom logo (TTR) as the bundled site logo and favicon
+
+- Logo cut from the user's image (Pillow only): transparent PNGs, upscaled 4x, light edge fringe removed; a dark variant recolours the navy wordmark to near-white. High-res masters in `docs/design-system/brand/`; served copies in `frontend/public/brand/ttr-*` (160px high, 256 colours, ~200 KB total).
+- `siteInfo.ts` `DEFAULT_LOGO` {light, dark, mark}; `Brand` picks: uploaded `logo_url` as is > mark when `compact` (collapsed dashboard sidebar, shown whole) > dark when the theme is dark or `onDark` (public header is a dark band in both themes) > light. Exam header keeps the light logo.
+- `index.html` favicon -> `ttr-favicon.ico` + 512 PNG + apple-touch-icon; desktop-notification icon -> `ttr-favicon-512.png`. Placeholder `public/brand/logo.svg` and `public/favicon.svg` deleted. `docs/design-system/README.md` updated.
+- Verified: frontend full vitest 1524 passed, tsc, lint (0 errors), build; browser at 1024px: dashboard light/dark, collapsed sidebar mark, public header light/dark, files served 200.
+- Limits: source is a ~1349px compressed raster (upscaled, not redrawn); the tagline is unreadable at sidebar size and the mark is hard to read at 16px. A vector (SVG) from the designer would be sharper. Nothing committed.
+
+### 2026-12-08 - Profile dialog redesign (casual, colourful) and users.nickname
+
+- **Decisions (user, 2026-12-08, from three chat previews):** warm header band covering avatar + nickname + full name with a pencil to an in-dialog edit view; no survey fields in profile; "Your progress" = 4 tinted tiles (tests, latest band, streak, study time), no skill bars; "Account" block with email, phone and security rows; one scrolling page; no purple backgrounds; separate optional nickname.
+- **Backend:** migration `2026_12_12_100000_add_nickname_to_users` (varchar 60, nullable, applied to the local dev DB); `UserResource.nickname`; PATCH /me `nickname` (trim + strip_tags, empty -> null, max 60); POST /me/onboarding accepts `nickname` (`required_without:name`; legacy `name`-only still works); `claimUnverified` clears nickname. Docs: API_CONTRACT, SCHEMA section 21.
+- **Frontend:** new `ProfileHeader`, `ProgressSummaryPanel`, `AccountSection`, `EditPersonalInfo`, `useProfileState` in `features/account/profile/`; `LearningProfileCard` and `PersonalInfoCard` removed; `displayName` / `greetingName` in `api/auth.ts`; onboarding sends `nickname` (prefill: saved nickname, else first word of the name); all profile strings en/vi; Modal `actions`/`onBack`, Avatar size 88; local coral/teal/pink tokens in `account.css`.
+- **Verification:** backend 874 passed, 2 skipped (one flaky pre-existing `AdminUserTest` faker search failed once, passes on rerun); frontend tsc, lint (0 errors), vitest 1523 (profile/layout suites rerun after follow-ups: 152 passed), build; code review (M1 + 5 low fixed) and security review (no vulnerabilities). Not done: browser check (needs sign-in).
+- **Follow-up (same day):** purple still showed in the expanded cards (field focus, checkboxes, chips, links come from the shared --accent/--primary tokens); `account.css` now remaps --accent*, --primary*, --focus-ring to the profile teal/coral inside `.profile-dialog` / `.profile-page` (light and dark). Second follow-up: the app's indigo-leaning neutrals (dark surface #131841, lavender borders/greys) made the expanded Sessions/Password panels look purple, so the profile scope now uses plain grey surfaces, borders and muted text (light and dark). The progress panel is now shown to admins too (user decision). Pills are now `user-select: none` and selection inside the profile is a neutral grey. Real root cause of the lavender expanded panels (checked in the live page as a test user): on /dashboard/profile, `.dash .card:not(.card--featured):not(.card--glass)` (specificity 0,4,0) paints every card with `--dash-card-bg` (accent 14% mix resolved on `.dash`), beating `.profile-row__panel > .card { background: transparent }`. Fix: the profile scope sets `--dash-card-bg: var(--surface)`; the panels are now white in light mode and #1c1c21 in dark mode. The earlier `::selection` diagnosis was wrong.
+- **Open:** "Delete account" row has no deletion API (shows contact-support); help FAQ still says target band / survey answers are set in Profile; nickname prefill uses the first word of the name, which for Vietnamese names is the family name.
+
+### 2026-12-08 - Clash banner dismiss/auto-hide, "Happening now" card, notification limit, collapsed-rail dock
+
+- **Clash banner (My Schedule):** hides once a clash has ended (`clashEnd` in `scheduleLayout.ts`, `useMinuteNow`), and has an X; dismissed clashes are kept in localStorage `schedule.dismissedClashes` (`sessionId@clashEnd`, pruned when over). The banner returns for a new clash.
+- **Happening now card** (`features/schedule/OngoingCard.tsx`): at the top of the right rail on every customer page; timed schedule items and study sessions running now, newest 3, older ones behind "+N more"; hidden when empty. `RailCard`/`RailTile` moved to `features/schedule/RailCard.tsx`.
+- **Notifications panel:** 5 rows (unread kept, frozen per opening), "Show N more".
+- **Toggles:** original positions kept (user change), arrowless `PanelLeft`/`PanelRight`, faded, no background.
+- **Collapsed rail dock** (`layouts/RailDockItem.tsx`, `layouts/MiniRing.tsx`): one icon per card with a count badge and a hover/focus popover holding the card (Esc, press outside, route change close it; dialogs opened from a card stay open). Schedule: Up next / Courses / Important days; Library: Continue, New (book icon), Activity mini ring (today); Progress: Streak (orange flame), Goal mini ring (today), For you next; Happening now (calendar icon) on all pages. `todayGoalPercent` in `features/goals/goals.ts`.
+- **Verification:** tsc, lint (0 errors), vitest 1510 passed, build passed; code review (1 high, 3 medium, 4 low) fixed. Not done: browser check (needs sign-in).
+
+### 2026-12-08 - Exam kinds Full / Skill / Part (PRACTICE renamed SKILL_TEST), collapsible sidebar and rail, local seeder removed
+
+- **Decisions (user, 2026-12-08):** only three test kinds exist: Full test (FULL_MOCK), Skill test (SKILL_TEST), Part test (PART_TEST). The `PRACTICE` mode value is renamed `SKILL_TEST` everywhere and behaves like a real test of one skill: enforced section timer (`exam.section_seconds`), after-submit feedback with explanations, audio once. Quota numbers unchanged (FREE 3 / PLUS 50 / PREMIUM unlimited).
+- **Backend:** enum, `config/exam.php`, services, seeders/factories (sample titles now "... Skill Test", slugs unchanged), data migration `2026_12_11_100000_rename_practice_mode_to_skill_test` (sets, attempts, `allowed_modes`, version config keys; practice-era timer/audio/feedback overrides dropped; non-empty `down()` as a documented exception, SCHEMA.md section 20). Breaking API: `PRACTICE` now 422; quota key `SKILL_TEST`. In-progress legacy attempts keep their snapshot (may stay untimed). Migration applied to the local dev DB.
+- **Frontend:** `ExamMode`/`QuotaKind`, mode order Full -> Skill -> Part, admin labels "Full test / Skill test / Part test" (vi "Bài thi đầy đủ / Bài thi kỹ năng / Bài thi từng phần"), new-set default kind SKILL_TEST. Left sidebar and right rail collapse to a 72px icon bar (toggles, localStorage `dash.sidebarCollapsed` / `dash.railCollapsed`, drawer mode unchanged).
+- **Removed:** `InsuranceClaimListeningSeeder` (the exam it created, slug `insurance-claim-listening-practice`, is still in the local DB).
+- **e2e:** s7/s8/s9 specs updated for SKILL_TEST; typechecked, not run.
+- **Verification:** backend `php artisan test` 869 passed, 2 skipped; pint passed; frontend tsc, lint (0 errors), vitest 1498 passed, build passed; code review approved (medium finding fixed). Not done: browser check of the collapsed bars (needs sign-in), Playwright run.
+- **Open:** ADR-018 / EXAM_ENGINE_ARCHITECTURE / QUESTION_BANK_DESIGN carry dated notes needing human acknowledgement; EXAM_PLAYER_UI_SPEC still has a Practice column; deploy must run the migration before traffic reaches the new code.
+
+### 2026-12-08 - My Schedule: overlapping items in lanes, clash warnings
+
+- **User decisions:** admins are never blocked; learner blocking rules unchanged (own sessions and enrolled course sessions); clashes caused by admin items are noted with a warning icon only (no outline); schedule blocks slightly translucent.
+- **Changes (frontend):** `features/schedule/scheduleLayout.ts` (lanes, "+N" for 3 or more), warning icon, week banner, slot dialog with "Change time". All-day and multi-day items do not warn.
+- **Verification:** tsc, lint (0 errors), vitest 1494, build passed. Not checked visually.
+
+### 2026-12-08 - Notifications for personal sessions, on-time refresh, no overlapping sessions
+
+- **User decisions:** personal study sessions notify like other items; a personal session may not overlap another of the same user or a session of an enrolled published course (exams and events do not block; touching times allowed); the notification panel stays as it is.
+- **Changes:** study kind in the feed, `next_trigger_at` with a client timer, feed refresh after saves, `schedule_changed_at` (migration `2026_12_10_100000`) so title edits no longer drop due notices and late publishing emits no stale ones, END keys tokened by end time, 422 `schedule_conflict` shown in the dialog.
+- **Verification:** backend 867 passed (2 skipped); frontend tsc, lint, vitest 1476, build passed. Code review: approved. Not checked in a signed-in browser.
+- **Open:** joining a course (or an admin adding a session) can still overlap a personal session; events/course sessions rescheduled before the migration may show stale "before" notices once (7-day window); each environment needs `php artisan migrate`.
+
 ### 2026-12-09 - Schedule UI aligned with the approved preview, personal sessions per account, desktop notifications only
 
 - **Fixes:** notification panel rendered in a portal with fixed positioning (it was clipped by the right rail), preview-exact glass panel without a schedule link, smaller bell badge; rail cards and empty states as in the approved screenshots; per-kind and per-trigger notification messages (en and vi); in-page popups removed, OS desktop notifications only, with a per-user pill to turn them on or off (browser permission itself cannot be revoked from the page).
@@ -56,6 +113,8 @@ None recorded.
 - **Open:** ADR-018 formal approval; credit-pack holders drop to FREE; untimed uncounted attempts hold a quota slot up to 7 days (no abandon endpoint, product decision); band seed values and Vietnamese strings need review; refund guard no longer reflects usage; run `BandConversionSeeder` and `PackageSeeder` in every environment.
 
 ### 2026-12-06 - Local Listening test from a real recording (seeder)
+
+- **Removed 2026-12-08** at the user's request (seeder file deleted).
 
 - **Files or Areas:** `backend/database/seeders/InsuranceClaimListeningSeeder.php` (local-only, idempotent by slug `insurance-claim-listening-practice`, not in `DatabaseSeeder`). Audio expected at `backend/storage/app/seed-audio/63P1-InsuranceClaimForm.mp3` (git-ignored). 1 part, 10 placeholder questions (6 FORM_COMPLETION + 4 MCQ single); answers are invented and do not match the audio. Uses the services directly because the local PHP upload limit (2M) blocks the 7.4 MB file in the admin UI.
 - **Verification:** seeder run (published) and re-run (no-op); read-only tinker check: set + version PUBLISHED, visible to students, numbers 1-6 / 7-10, audio file on the private disk. `pint --test` passed; `php artisan test` 715 passed, 2 skipped. Browser play-through not done (needs a signed-in customer).

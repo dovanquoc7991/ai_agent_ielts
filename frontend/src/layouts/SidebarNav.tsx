@@ -4,18 +4,21 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentType,
   type FocusEvent,
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { ChevronDown, MoreHorizontal } from 'lucide-react'
-import { Link, NavLink } from 'react-router'
+import { Link, matchPath, NavLink, useLocation } from 'react-router'
 import { useT } from '../i18n/i18nContext'
 import type { DashboardNavGroup, DashboardNavItem } from './dashboardContext'
 import '../components/ui/menu.css'
 
 interface SidebarNavProps {
   groups: DashboardNavGroup[]
+  /** Slim sidebar: icon-only rows (labels stay as visually hidden text and tooltips); tabs with sub-tabs open a popover. */
+  collapsed?: boolean
   /** Called when a link is followed (the drawer closes on route change; this also covers the current page). */
   onNavigate?: () => void
 }
@@ -27,8 +30,9 @@ const HOVER_CLOSE_MS = 200
  * Sidebar navigation: one flat row per top-level tab. Tabs that do not fit the available height move
  * into a "More" item at the end (measured with ResizeObserver; without it, all tabs are shown).
  */
-export function SidebarNav({ groups, onNavigate }: SidebarNavProps) {
+export function SidebarNav({ groups, collapsed = false, onNavigate }: SidebarNavProps) {
   const { t } = useT()
+  const { pathname } = useLocation()
   const uid = useId()
   const soonId = `${uid}-soon`
   const supported = typeof ResizeObserver !== 'undefined'
@@ -71,6 +75,13 @@ export function SidebarNav({ groups, onNavigate }: SidebarNavProps) {
     setLayout({ measuring: false, count })
   }, [layout.measuring])
 
+  // Collapsing swaps open sub-tab lists for popovers, which changes the row heights: measure again.
+  const [measuredCollapsed, setMeasuredCollapsed] = useState(collapsed)
+  if (measuredCollapsed !== collapsed) {
+    setMeasuredCollapsed(collapsed)
+    if (supported) setLayout((l) => ({ ...l, measuring: true }))
+  }
+
   const toggle = (key: string) => {
     setExpanded((e) => ({ ...e, [key]: !e[key] }))
     // Opening a disclosure changes how many tabs fit.
@@ -87,7 +98,7 @@ export function SidebarNav({ groups, onNavigate }: SidebarNavProps) {
     )
     if (item.to) {
       return (
-        <NavLink to={item.to} end={item.end} className={cls} onClick={onNavigate}>
+        <NavLink to={item.to} end={item.end} className={cls} title={collapsed ? item.label : undefined} onClick={onNavigate}>
           {content}
         </NavLink>
       )
@@ -99,7 +110,7 @@ export function SidebarNav({ groups, onNavigate }: SidebarNavProps) {
         className={`${cls} snav__item--soon`}
         aria-disabled="true"
         aria-describedby={soonId}
-        title={t('nav.comingSoon')}
+        title={collapsed ? item.label : t('nav.comingSoon')}
       >
         {content}
         <span className="snav__soon" aria-hidden="true">
@@ -111,6 +122,21 @@ export function SidebarNav({ groups, onNavigate }: SidebarNavProps) {
 
   const row = (item: DashboardNavItem, index: number) => {
     if (!item.children) return leaf(item)
+    if (collapsed) {
+      // Slim sidebar: no room for the sub-tab list, so the tab opens its sub-tabs in a popover beside it.
+      const active = item.children.some((c) => c.to && matchPath({ path: c.to, end: c.end ?? false }, pathname))
+      return (
+        <MoreMenu
+          items={[item]}
+          label={item.label}
+          icon={item.icon}
+          active={active}
+          showTitle
+          soonLabel={t('nav.comingSoon')}
+          onNavigate={onNavigate}
+        />
+      )
+    }
     const key = item.id
     const open = Boolean(expanded[key])
     const subId = `${uid}-sub-${index}`
@@ -151,7 +177,13 @@ export function SidebarNav({ groups, onNavigate }: SidebarNavProps) {
         </ul>
         {showMore && (
           <div data-nav-more="" className="snav__more">
-            <MoreMenu items={hidden} label={t('nav.more')} soonLabel={t('nav.comingSoon')} onNavigate={onNavigate} />
+            <MoreMenu
+              items={hidden}
+              label={t('nav.more')}
+              showTitle={collapsed}
+              soonLabel={t('nav.comingSoon')}
+              onNavigate={onNavigate}
+            />
           </div>
         )}
       </div>
@@ -162,6 +194,12 @@ export function SidebarNav({ groups, onNavigate }: SidebarNavProps) {
 interface MoreMenuProps {
   items: DashboardNavItem[]
   label: string
+  /** Button icon (default: the "More" dots). */
+  icon?: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>
+  /** One of the entries is the current page (slim sidebar). */
+  active?: boolean
+  /** Show the label as a tooltip (slim sidebar, where it is visually hidden). */
+  showTitle?: boolean
   soonLabel: string
   onNavigate?: () => void
 }
@@ -173,7 +211,7 @@ type OpenedBy = 'hover' | 'click'
  * Arrow keys, Home and End move between entries (coming-soon entries included, so they can be
  * discovered); Esc closes and returns focus to the button. Reuses the menu.css look.
  */
-function MoreMenu({ items, label, soonLabel, onNavigate }: MoreMenuProps) {
+function MoreMenu({ items, label, icon: Icon = MoreHorizontal, active = false, showTitle = false, soonLabel, onNavigate }: MoreMenuProps) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const openedBy = useRef<OpenedBy>('click')
@@ -357,14 +395,15 @@ function MoreMenu({ items, label, soonLabel, onNavigate }: MoreMenuProps) {
         ref={buttonRef}
         id={buttonId}
         type="button"
-        className="snav__item"
+        className={`snav__item${active ? ' is-active' : ''}`}
+        title={showTitle ? label : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={onButtonClick}
         onKeyDown={onButtonKeyDown}
       >
-        <MoreHorizontal size={20} aria-hidden="true" />
+        <Icon size={20} aria-hidden="true" />
         <span className="snav__label">{label}</span>
       </button>
       {open && (

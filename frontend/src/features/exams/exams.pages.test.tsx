@@ -446,7 +446,7 @@ const versionOf = (over: Record<string, unknown> = {}) => ({
   status: 'DRAFT',
   is_current: false,
   immutable: false,
-  allowed_modes: ['PRACTICE'],
+  allowed_modes: ['SKILL_TEST'],
   config: [],
   notes: null,
   published_at: null,
@@ -480,7 +480,7 @@ const setOf = (over: Record<string, unknown> = {}) => ({
   id: 'S1',
   slug: 'set-a',
   title: 'Set A',
-  kind: 'PRACTICE',
+  kind: 'SKILL_TEST',
   skill: 'READING',
   module: 'ACADEMIC',
   status: 'DRAFT',
@@ -525,7 +525,7 @@ describe('exam sets', () => {
     await user.selectOptions(screen.getByLabelText(/^Skill/), 'READING')
     await user.click(screen.getByRole('button', { name: /^(Save|Create exam set)$/ }))
     await waitFor(() => expect(server.count('POST', '/api/v1/admin/exam-sets')).toBe(1), wait)
-    expect(server.calls.find((c) => c.method === 'POST')?.body).toMatchObject({ title: 'Set A', kind: 'PRACTICE', skill: 'READING' })
+    expect(server.calls.find((c) => c.method === 'POST')?.body).toMatchObject({ title: 'Set A', kind: 'SKILL_TEST', skill: 'READING' })
   })
 })
 
@@ -751,8 +751,8 @@ describe('exam preview', () => {
   const previewBody = (keys: boolean) => ({
     data: {
       is_preview: true,
-      mode: 'PRACTICE',
-      exam: { id: 'S1', title: 'Set A', kind: 'PRACTICE', skill: 'READING', module: 'ACADEMIC', version: 1, version_status: 'DRAFT', allowed_modes: ['PRACTICE', 'FULL_MOCK'] },
+      mode: 'SKILL_TEST',
+      exam: { id: 'S1', title: 'Set A', kind: 'SKILL_TEST', skill: 'READING', module: 'ACADEMIC', version: 1, version_status: 'DRAFT', allowed_modes: ['SKILL_TEST', 'FULL_MOCK'] },
       config: { timer: { scope: 'none' } },
       sections: [
         {

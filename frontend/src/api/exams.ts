@@ -25,7 +25,7 @@ export interface LastResult {
   score: AttemptScore | null
 }
 
-/** `kind` of a set served to students (ADR-018: full mocks, whole-skill practice and part tests). */
+/** `kind` of a set served to students (ADR-018: full tests, skill tests and part tests). */
 export type StudentExamKind = ExamMode
 export type AttemptStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED' | 'ABANDONED' | 'VOIDED'
 export type AttemptResultStatus = 'PENDING' | 'COMPLETE'

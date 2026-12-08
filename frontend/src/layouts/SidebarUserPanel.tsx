@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Crown, LayoutDashboard, LogOut, Package, Settings, Shield, User as UserIcon } from 'lucide-react'
+import { displayName } from '../api'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { Menu, MenuItem, MenuSeparator } from '../components/ui/Menu'
@@ -46,36 +47,46 @@ function UpgradeCard() {
   )
 }
 
-/** Sidebar upgrade prompt and the signed-in user's account card. */
-export function SidebarUserPanel({ variant }: { variant: DashboardVariant }) {
+/**
+ * Sidebar upgrade prompt and the signed-in user's account card. Collapsed (slim sidebar): only the avatar, which opens
+ * the account actions menu.
+ */
+export function SidebarUserPanel({ variant, collapsed = false }: { variant: DashboardVariant; collapsed?: boolean }) {
   const { user } = useAuth()
   const { t } = useT()
   const { logout } = useLogout()
   const [activeDialog, setActiveDialog] = useState<AccountActionDialog>(null)
   if (!user) return null
+  const avatar = (size: 32 | 40) => (
+    <Avatar name={user.name} emoji={user.avatar_emoji} avatarId={user.avatar_id} imageUrl={user.avatar_image_url} size={size} />
+  )
   return (
     <div className="sidebar-user">
-      {variant !== 'admin' && <UpgradeCard />}
+      {variant !== 'admin' && !collapsed && <UpgradeCard />}
       <div className="sidebar-user__card">
-        <Avatar name={user.name} emoji={user.avatar_emoji} avatarId={user.avatar_id} imageUrl={user.avatar_image_url} size={40} />
-        <div className="sidebar-user__who">
-          <span className="sidebar-user__name" title={user.name}>
-            {user.name}
-          </span>
-          {variant === 'admin' ? (
-            <span className="sidebar-user__plan">
-              {t('nav.admin')}
-            </span>
-          ) : (
-            <PlanName />
-          )}
-        </div>
+        {!collapsed && (
+          <>
+            {avatar(40)}
+            <div className="sidebar-user__who">
+              <span className="sidebar-user__name" title={displayName(user)}>
+                {displayName(user)}
+              </span>
+              {variant === 'admin' ? <span className="sidebar-user__plan">{t('nav.admin')}</span> : <PlanName />}
+            </div>
+          </>
+        )}
         <Menu
-          placement="top-end"
+          placement={collapsed ? 'top-start' : 'top-end'}
           trigger={
-            <Button variant="ghost" size="sm" iconOnly aria-label={t('nav.userActions')}>
-              <Settings size={19} aria-hidden="true" />
-            </Button>
+            collapsed ? (
+              <Button variant="ghost" iconOnly aria-label={t('nav.userActions')} title={displayName(user)} className="sidebar-user__avatar-btn">
+                {avatar(32)}
+              </Button>
+            ) : (
+              <Button variant="ghost" size="sm" iconOnly aria-label={t('nav.userActions')}>
+                <Settings size={19} aria-hidden="true" />
+              </Button>
+            )
           }
         >
           <MenuItem onSelect={() => setActiveDialog('profile')} icon={<UserIcon size={18} />}>

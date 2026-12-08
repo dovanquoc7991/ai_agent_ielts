@@ -547,7 +547,7 @@ describe('Auth dialog: Sign up', () => {
     expect(router.state.location.pathname).toBe('/')
     expect(router.state.location.search).toBe('?auth=register&next=%2Fpackages')
     expect(within(dialog).getByText('Step 1 of 5')).toBeInTheDocument()
-    expect(await within(dialog).findByLabelText(/What should we call you/)).toHaveValue('Ann Lee')
+    expect(await within(dialog).findByLabelText(/What should we call you/)).toHaveValue('Ann')
     expect(within(dialog).queryByRole('button', { name: 'Close' })).toBeNull()
     const call = server.calls.find((c) => c.path === '/api/v1/auth/register')
     expect(call?.body).toEqual({

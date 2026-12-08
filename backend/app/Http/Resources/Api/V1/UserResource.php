@@ -16,6 +16,7 @@ class UserResource extends JsonResource
         return [
             'id' => $u->id,
             'name' => $u->name,
+            'nickname' => $u->nickname,
             'email' => $u->email,
             'phone' => $u->phone,
             'locale' => $u->locale,

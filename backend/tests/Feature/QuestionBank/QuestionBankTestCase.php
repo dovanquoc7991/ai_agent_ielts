@@ -99,7 +99,7 @@ abstract class QuestionBankTestCase extends AdminTestCase
         $passage ??= Passage::factory()->create();
         $group ??= $this->readyGroup();
         $set = $this->newSet();
-        $this->putVersion($set, ['allowed_modes' => ['PRACTICE', 'PART_TEST'], 'sections' => $this->readingSections($passage, [$group])])->assertOk();
+        $this->putVersion($set, ['allowed_modes' => ['SKILL_TEST', 'PART_TEST'], 'sections' => $this->readingSections($passage, [$group])])->assertOk();
 
         return $set;
     }

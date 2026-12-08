@@ -4,9 +4,9 @@ import { api } from './client'
 
 export type PlanTier = 'FREE' | 'PLUS' | 'PREMIUM'
 /** The kinds a quota is counted for. */
-export type QuotaKind = 'FULL_MOCK' | 'PRACTICE' | 'PART_TEST'
+export type QuotaKind = 'FULL_MOCK' | 'SKILL_TEST' | 'PART_TEST'
 
-export const QUOTA_KINDS: readonly QuotaKind[] = ['FULL_MOCK', 'PRACTICE', 'PART_TEST']
+export const QUOTA_KINDS: readonly QuotaKind[] = ['FULL_MOCK', 'SKILL_TEST', 'PART_TEST']
 
 export interface QuotaUsage {
   /** null = unlimited. */

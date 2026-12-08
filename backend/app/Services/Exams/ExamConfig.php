@@ -45,12 +45,12 @@ class ExamConfig
             return [];
         }
         if (! is_array($config) || ($config !== [] && array_is_list($config))) {
-            return [$path => ['config must be an object keyed by mode (PRACTICE, PART_TEST, FULL_MOCK).']];
+            return [$path => ['config must be an object keyed by mode (FULL_MOCK, SKILL_TEST, PART_TEST).']];
         }
         $errors = [];
         foreach ($config as $mode => $overrides) {
             if (ExamMode::tryFrom((string) $mode) === null) {
-                $errors["$path.$mode"][] = "Unknown mode '$mode'. Use PRACTICE, PART_TEST or FULL_MOCK.";
+                $errors["$path.$mode"][] = "Unknown mode '$mode'. Use FULL_MOCK, SKILL_TEST or PART_TEST.";
 
                 continue;
             }

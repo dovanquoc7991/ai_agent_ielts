@@ -3,7 +3,7 @@ import { loggedIn as apiLoggedIn, uniq, PW } from './s6-lib';
 import { collectErrors, makeUser, resetThrottle, tinker, uiLogin } from './s3-helpers';
 
 /**
- * Sprint 9 student exam UI: Reading Practice and Part Test (catalog skill switch, detail, split-pane player, result).
+ * Sprint 9 student exam UI: Reading Skill Test and Part Test (catalog skill switch, detail, split-pane player, result).
  * Needs the running QA stack (frontend on :5173, API on :8000) and the QA temp database (see s3-helpers), and the
  * backend support for skill=READING sets. Seeding goes through the admin API and tinker.
  *
@@ -15,7 +15,7 @@ test.setTimeout(180000);
 
 let adminEmail: string;
 let studentEmail: string;
-const practiceTitle = uniq('QA Reading Practice ');
+const skillTestTitle = uniq('QA Reading Skill Test ');
 const partTestTitle = uniq('QA Reading Part Test ');
 
 /** About 400 words, several paragraphs: long enough that the passage pane scrolls at 900px height. */
@@ -29,7 +29,7 @@ function grantEntitlement(email: string) {
   );
 }
 
-async function seedSet(adm: Awaited<ReturnType<typeof apiLoggedIn>>, kind: 'PRACTICE' | 'PART_TEST', title: string) {
+async function seedSet(adm: Awaited<ReturnType<typeof apiLoggedIn>>, kind: 'SKILL_TEST' | 'PART_TEST', title: string) {
   const passage = await adm.post('/api/v1/admin/passages', {
     skill: 'READING',
     module: 'ACADEMIC',
@@ -85,6 +85,8 @@ async function seedSet(adm: Awaited<ReturnType<typeof apiLoggedIn>>, kind: 'PRAC
   }
   const patch = await adm.patch(`/api/v1/admin/exam-sets/${setId}/versions/${version}`, {
     allowed_modes: [kind],
+    // The Skill Test keeps the mode default on purpose (section timer = exam.section_seconds.READING, 3600 s), so the
+    // spec covers that default; the Part Test sets an explicit timer.
     ...(kind === 'PART_TEST' ? { config: { PART_TEST: { timer: { seconds: 3600 } } } } : {}),
     sections: [
       {
@@ -107,7 +109,7 @@ test.beforeAll(async () => {
   makeUser(studentEmail, { name: 'QA Student S9' });
   grantEntitlement(studentEmail);
   const adm = await apiLoggedIn(adminEmail, PW);
-  await seedSet(adm, 'PRACTICE', practiceTitle);
+  await seedSet(adm, 'SKILL_TEST', skillTestTitle);
   await seedSet(adm, 'PART_TEST', partTestTitle);
 });
 
@@ -135,9 +137,9 @@ test('catalog skill switch lists Reading sets and the detail page has no audio w
   await uiLogin(page, studentEmail, PW);
   await page.goto('/dashboard/exams');
   await page.getByRole('tab', { name: 'Reading' }).click();
-  await expect(page.getByRole('heading', { name: practiceTitle })).toBeVisible({ timeout: 20000 });
-  await page.getByRole('link', { name: new RegExp(practiceTitle) }).first().click();
-  await expect(page.getByRole('heading', { level: 1, name: practiceTitle })).toBeVisible();
+  await expect(page.getByRole('heading', { name: skillTestTitle })).toBeVisible({ timeout: 20000 });
+  await page.getByRole('link', { name: new RegExp(skillTestTitle) }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: skillTestTitle })).toBeVisible();
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByText(/audio|recording|headphones/i)).toHaveCount(0);
 });
@@ -146,18 +148,22 @@ for (const viewport of [
   { name: 'desktop', width: 1280, height: 900 },
   { name: 'tablet', width: 820, height: 1180 },
 ]) {
-  test(`Practice (${viewport.name}): answer, survive a refresh, submit, read the result with explanations`, async ({ page }) => {
+  test(`Skill Test (${viewport.name}): timed by the Reading section default, answer, survive a refresh, submit, read the result with explanations`, async ({ page }) => {
     const errs = collectErrors(page);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto('/');
     await uiLogin(page, studentEmail, PW);
-    await openReadingExam(page, practiceTitle);
+    await openReadingExam(page, skillTestTitle);
     await startExam(page);
 
     // The page itself never scrolls and nothing overflows sideways.
     const noPageScroll = await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1 && document.documentElement.scrollWidth <= window.innerWidth);
     expect(noPageScroll).toBe(true);
     await expect(page.locator('header.hdr')).toHaveCount(0);
+
+    // SKILL_TEST enforces the section timer; with no timer.seconds a Reading set gets exam.section_seconds.READING (3600 s).
+    const timer = page.getByRole('button', { name: /Time remaining: (1:00:00|59:\d\d)/ });
+    await expect(timer).toBeVisible();
 
     if (viewport.width >= 1024) {
       await expect(page.getByRole('region', { name: /Reading passage 1/ })).toBeVisible();
@@ -181,11 +187,14 @@ for (const viewport of [
     await page.reload();
     await expect(page.getByRole('radio', { name: 'TRUE', exact: true }).first()).toBeChecked({ timeout: 20000 });
     await expect(page.getByRole('button', { name: /^Question 3: i\./ })).toBeVisible();
+    // The countdown is still shown after the reload (it is derived from the server deadline).
+    await expect(timer).toBeVisible();
 
     await submit(page);
     await expect(page.getByRole('heading', { name: 'Your answers were submitted' })).toBeVisible({ timeout: 20000 });
     await page.getByRole('link', { name: 'View result' }).click();
     await expect(page.getByText('Raw score')).toBeVisible({ timeout: 20000 });
+    // Feedback after submit with explanations (SKILL_TEST default).
     await expect(page.getByText('The first paragraph says so.')).toBeVisible();
     expect(errs.filter((e) => !/favicon/i.test(e))).toEqual([]);
   });
@@ -195,7 +204,7 @@ test('divider: keyboard resize on desktop', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   await uiLogin(page, studentEmail, PW);
-  await openReadingExam(page, practiceTitle);
+  await openReadingExam(page, skillTestTitle);
   await startExam(page);
   const divider = page.getByRole('separator', { name: 'Resize the passage and question panes' });
   await expect(divider).toHaveAttribute('aria-valuenow', '50');
@@ -214,7 +223,7 @@ test('narrow screen: Passage / Questions tabs, no horizontal overflow', async ({
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/');
   await uiLogin(page, studentEmail, PW);
-  await openReadingExam(page, practiceTitle);
+  await openReadingExam(page, skillTestTitle);
   await startExam(page).catch(async () => {
     // On a phone the footer navigator is a button that opens a sheet, so the navigation landmark may be hidden.
     await expect(page).toHaveURL(/\/exam\/attempts\//);

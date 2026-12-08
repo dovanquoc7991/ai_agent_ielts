@@ -97,3 +97,13 @@ export function daysPerWeekOf(goals: StudyGoals): number | null {
   })
   return days ?? null
 }
+
+/** Share of a goal reached, as a whole percent capped at 100. */
+export function goalPercent(studyMinutes: number, goalMinutes: number): number {
+  return Math.min(100, Math.round((studyMinutes / goalMinutes) * 100))
+}
+
+/** Today's share of the daily goal from the progress summary's days (today is the last one). */
+export function todayGoalPercent(days: readonly { seconds: number }[], dailyGoal: number): number {
+  return goalPercent(Math.round((days[days.length - 1]?.seconds ?? 0) / 60), dailyGoal)
+}

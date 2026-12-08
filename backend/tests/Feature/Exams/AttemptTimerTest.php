@@ -112,10 +112,11 @@ class AttemptTimerTest extends AttemptTestCase
 
     public function test_the_command_skips_attempts_without_a_hard_deadline_and_finished_ones(): void
     {
-        $practice = $this->makeExam(ExamMode::PRACTICE, slug: 'practice-advisory');
+        // No mode is untimed by default: the version makes this Skill Test's timer advisory.
+        $skill = $this->makeExam(ExamMode::SKILL_TEST, ['SKILL_TEST' => ['timer' => ['scope' => 'none', 'enforced' => false]]], slug: 'skill-advisory');
         $u = User::factory()->create();
         $this->grant($u, ['practice']);
-        $advisory = $this->startAttempt($u, $practice->slug, ExamMode::PRACTICE)->assertCreated()->json('data.id');
+        $advisory = $this->startAttempt($u, $skill->slug, ExamMode::SKILL_TEST)->assertCreated()->json('data.id');
         $this->submitAttempt($this->user, $this->id)->assertOk();
 
         $this->travel(3)->days(); // under the idle cut-off (7 days): see AttemptHardeningTest for the abandon rule

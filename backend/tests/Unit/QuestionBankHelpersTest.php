@@ -46,9 +46,9 @@ class QuestionBankHelpersTest extends TestCase
     public function test_config_validation_and_resolution(): void
     {
         $this->assertSame([], ExamConfig::validateVersionConfig(null));
-        $this->assertSame([], ExamConfig::validateVersionConfig(['PRACTICE' => ['timer' => ['seconds' => null, 'scope' => 'part']]]));
-        $errors = ExamConfig::validateVersionConfig(['PRACTICE' => ['timer' => ['seconds' => 0], 'entitlement' => ['cost' => -1], 'x' => 'y'], 'NOPE' => []]);
-        $this->assertSame(['config.PRACTICE.timer.seconds', 'config.PRACTICE.entitlement.cost', 'config.PRACTICE.x', 'config.NOPE'], array_keys($errors));
+        $this->assertSame([], ExamConfig::validateVersionConfig(['SKILL_TEST' => ['timer' => ['seconds' => null, 'scope' => 'part']]]));
+        $errors = ExamConfig::validateVersionConfig(['SKILL_TEST' => ['timer' => ['seconds' => 0], 'entitlement' => ['cost' => -1], 'x' => 'y'], 'NOPE' => []]);
+        $this->assertSame(['config.SKILL_TEST.timer.seconds', 'config.SKILL_TEST.entitlement.cost', 'config.SKILL_TEST.x', 'config.NOPE'], array_keys($errors));
         $this->assertArrayHasKey('config', ExamConfig::validateVersionConfig([0 => 'list']));
 
         $resolved = ExamConfig::resolve(ExamMode::PART_TEST, ['PART_TEST' => ['audio' => ['replay' => true]]], ['timer' => ['seconds' => 900]], Skill::READING);
@@ -56,6 +56,11 @@ class QuestionBankHelpersTest extends TestCase
         $this->assertFalse($resolved['audio']['pausable']); // untouched default
         $this->assertSame(900, $resolved['timer']['seconds']);
         $this->assertSame(1, $resolved['entitlement']['cost']);
-        $this->assertSame(0, ExamConfig::resolve(ExamMode::PRACTICE, null)['entitlement']['cost']);
+        $skill = ExamConfig::resolve(ExamMode::SKILL_TEST, null, null, Skill::LISTENING);
+        $this->assertSame(1, $skill['entitlement']['cost']);
+        $this->assertSame(['scope' => 'section', 'seconds' => 1800, 'enforced' => true], $skill['timer']); // exam.section_seconds.LISTENING
+        $this->assertSame(['mode' => 'after_submit', 'explanations' => true], $skill['feedback']);
+        $this->assertSame(['replay' => false, 'pausable' => false], $skill['audio']);
+        $this->assertSame('free', $skill['navigation']['order']);
     }
 }

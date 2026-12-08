@@ -32,11 +32,11 @@ class ExamAttemptSchemaTest extends TestCase
         $this->userId = User::factory()->create()->id;
 
         $setId = $this->insert('exam_sets', [
-            'public_id' => (string) Str::ulid(), 'slug' => 'listening-1', 'title' => 'Listening 1', 'kind' => 'PRACTICE',
+            'public_id' => (string) Str::ulid(), 'slug' => 'listening-1', 'title' => 'Listening 1', 'kind' => 'SKILL_TEST',
             'skill' => 'LISTENING', 'module' => 'ACADEMIC', 'created_by' => $this->userId,
         ]);
         $this->versionId = $this->insert('exam_versions', [
-            'exam_set_id' => $setId, 'version' => 1, 'allowed_modes' => json_encode(['PRACTICE', 'PART_TEST']),
+            'exam_set_id' => $setId, 'version' => 1, 'allowed_modes' => json_encode(['SKILL_TEST', 'PART_TEST']),
         ]);
         $groupId = $this->insert('question_groups', [
             'public_id' => $ulid = (string) Str::ulid(), 'lineage_id' => $ulid, 'revision' => 1, 'skill' => 'LISTENING',
@@ -171,7 +171,7 @@ class ExamAttemptSchemaTest extends TestCase
         // The resolved configuration is mandatory.
         $this->assertRejected(fn () => DB::table('exam_attempts')->insert([
             'public_id' => (string) Str::ulid(), 'user_id' => $this->userId, 'exam_version_id' => $this->versionId,
-            'mode' => 'PRACTICE', 'start_key' => 'no-config', 'started_at' => now(),
+            'mode' => 'SKILL_TEST', 'start_key' => 'no-config', 'started_at' => now(),
             'created_at' => now(), 'updated_at' => now(),
         ]));
     }
@@ -294,7 +294,7 @@ class ExamAttemptSchemaTest extends TestCase
     {
         return $this->insert('exam_attempts', [
             'public_id' => (string) Str::ulid(), 'user_id' => $userId ?? $this->userId, 'exam_version_id' => $this->versionId,
-            'mode' => 'PRACTICE', 'config_snapshot' => json_encode(['audio' => ['replay' => false]]),
+            'mode' => 'SKILL_TEST', 'config_snapshot' => json_encode(['audio' => ['replay' => false]]),
             'start_key' => $startKey, 'started_at' => now(),
         ]);
     }

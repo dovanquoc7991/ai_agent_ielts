@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { isApiError } from '../../api'
+import { isApiError, queryKeys } from '../../api'
 import { useToast } from '../../components/ui'
 import { describeWait, useThrottle } from '../auth/throttle'
 import { adminKeys, invalidatePublic } from './keys'
@@ -9,6 +9,8 @@ export interface AdminMutationOptions<V, R> {
   success?: string | ((data: R, vars: V) => string)
   /** Also refetch the storefront queries (packages, public settings, FAQs). */
   public?: boolean
+  /** Also refetch the notification feed (the write changes scheduled items). */
+  notifications?: boolean
   onSuccess?: (data: R, vars: V) => void
   /**
    * Called for every failure. When given, 409/422 are left to the caller (field errors, dialogs);
@@ -39,6 +41,7 @@ export function useAdminMutation<V = void, R = unknown>(fn: (vars: V) => Promise
   const mutation = useMutation<R, unknown, V>({
     mutationFn: fn,
     onSuccess: async (data, vars) => {
+      if (opts.notifications) void qc.invalidateQueries({ queryKey: queryKeys.notifications })
       await Promise.all([qc.invalidateQueries({ queryKey: adminKeys.all }), opts.public ? invalidatePublic(qc) : null])
       const message = typeof opts.success === 'function' ? opts.success(data, vars) : opts.success
       if (message) toast.success(message)

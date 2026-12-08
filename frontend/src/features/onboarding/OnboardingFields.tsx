@@ -11,8 +11,8 @@ import { AVATAR_PRESETS, BANDS, CURRENT_LEVELS, GENDERS, STUDY_PURPOSES } from '
 import { fieldIds, requiredFields, type OnboardingValues } from './schema'
 
 /**
- * Field groups shared by the onboarding wizard (one group per step) and the profile
- * "Learning profile" card. All pickers are native radios (RadioGroup choice variants).
+ * Field groups of the onboarding wizard (one group per step); the profile Edit view reuses AvatarField.
+ * All pickers are native radios (RadioGroup choice variants).
  */
 interface FieldsProps {
   form: UseFormReturn<OnboardingValues>
@@ -27,30 +27,30 @@ interface FieldsProps {
 
 const ALL_REQUIRED = requiredFields()
 
-/** `withName` false: the name is edited elsewhere (profile Personal information card). */
+/** `withNickname`: the "What should we call you?" question (wizard step 1). */
 export function AboutFields({
   form,
   idPrefix,
   disabled,
   required = ALL_REQUIRED,
-  withName = true,
+  withNickname = true,
   withDemographics = true,
-}: FieldsProps & { withName?: boolean; withDemographics?: boolean }) {
+}: FieldsProps & { withNickname?: boolean; withDemographics?: boolean }) {
   const { t } = useT()
   const ids = fieldIds(idPrefix)
   const { errors } = form.formState
   const { dobMax, dobAfter } = dateBounds()
   return (
     <>
-      {withName && (
+      {withNickname && (
         <TextField
           label={t('onboarding.fields.name')}
-          id={ids.name}
+          id={ids.nickname}
           required
-          autoComplete="name"
+          autoComplete="nickname"
           readOnly={disabled}
-          error={errors.name?.message}
-          {...form.register('name')}
+          error={errors.nickname?.message}
+          {...form.register('nickname')}
         />
       )}
       {withDemographics && (
@@ -102,7 +102,7 @@ export function AvatarField({
   const ids = fieldIds(idPrefix)
   const chosen = form.watch('avatar_id')
   const image = form.watch('avatar_image')
-  const name = form.watch('name')
+  const name = form.watch('nickname')
   const fileInput = useRef<HTMLInputElement>(null)
   const imagePreview = useObjectUrl(image)
   return (

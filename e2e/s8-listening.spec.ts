@@ -3,7 +3,7 @@ import { loggedIn as apiLoggedIn, uniq, PW } from './s6-lib';
 import { collectErrors, makeUser, resetThrottle, tinker, uiLogin } from './s3-helpers';
 
 /**
- * Sprint 8 student exam UI: Listening Practice and Part Test (catalog, detail, player, result).
+ * Sprint 8 student exam UI: Listening Skill Test and Part Test (catalog, detail, player, result).
  * Needs the running QA stack (frontend on :5173, API on :8000) and the QA temp database (see s3-helpers).
  * Seeding goes through the admin API and tinker so the browser steps stay short.
  *
@@ -16,7 +16,7 @@ test.setTimeout(180000);
 let adminEmail: string;
 let entitledEmail: string;
 let deniedEmail: string;
-const practiceTitle = uniq('QA Listening Practice ');
+const skillTestTitle = uniq('QA Listening Skill Test ');
 const partTestTitle = uniq('QA Listening Part Test ');
 
 /** About 0.5 s of MPEG-1 Layer III frames (128 kbps, 44.1 kHz). */
@@ -34,7 +34,7 @@ function grantEntitlement(email: string) {
   );
 }
 
-async function seedSet(adm: Awaited<ReturnType<typeof apiLoggedIn>>, kind: 'PRACTICE' | 'PART_TEST', title: string, audioId: string) {
+async function seedSet(adm: Awaited<ReturnType<typeof apiLoggedIn>>, kind: 'SKILL_TEST' | 'PART_TEST', title: string, audioId: string) {
   const passage = await adm.post('/api/v1/admin/passages', {
     skill: 'LISTENING',
     module: 'ACADEMIC',
@@ -73,8 +73,9 @@ async function seedSet(adm: Awaited<ReturnType<typeof apiLoggedIn>>, kind: 'PRAC
   }
   const patch = await adm.patch(`/api/v1/admin/exam-sets/${setId}/versions/${version}`, {
     allowed_modes: [kind],
-    // Explicit timer for the Part Test (1800 s) so the attempt never expires during the run; Practice has no deadline.
-    ...(kind === 'PART_TEST' ? { config: { PART_TEST: { timer: { seconds: 1800 } } } } : {}),
+    // Explicit timer (1800 s) for both modes so the attempt never expires during the run: with no timer.seconds the
+    // deadline of a single-skill Listening attempt is derived from the audio length (120 s here).
+    config: { [kind]: { timer: { seconds: 1800 } } },
     sections: [{ skill: 'LISTENING', title: 'Listening', parts: [{ label: 'Part 1', passage_id: passage.body.data.id, items: [{ question_group_id: group.body.data.id }] }] }],
   });
   expect(patch.status, patch.text).toBe(200);
@@ -100,14 +101,14 @@ test.beforeAll(async () => {
       kind: 'AUDIO',
       source: 'QA seed',
       confirm_original: '1',
-      // A realistic length: with no timer.seconds the Part Test deadline is derived from the audio length.
+      // A realistic length: with no timer.seconds the deadline is derived from the audio length (both sets set one).
       duration_ms: '120000',
       file: { name: 'qa.mp3', mimeType: 'audio/mpeg', buffer: fakeMp3() },
     },
   });
   expect(upload.status(), await upload.text()).toBe(201);
   const audioId = (await upload.json()).data.id as string;
-  await seedSet(adm, 'PRACTICE', practiceTitle, audioId);
+  await seedSet(adm, 'SKILL_TEST', skillTestTitle, audioId);
   await seedSet(adm, 'PART_TEST', partTestTitle, audioId);
 });
 
@@ -122,14 +123,18 @@ async function startAudio(page: Page) {
   await page.getByRole('dialog').getByRole('button', { name: 'Play', exact: true }).click();
 }
 
-test('Practice: start, answer, survive a refresh, submit and read the result with explanations', async ({ page }) => {
+test('Skill Test: acknowledge play-once, timed, answer, survive a refresh (no replay), submit and read the result with explanations', async ({ page }) => {
   const errs = collectErrors(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   await uiLogin(page, entitledEmail, PW);
 
-  await openExam(page, practiceTitle);
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await openExam(page, skillTestTitle);
+  // SKILL_TEST defaults to audio.replay=false: Start stays disabled until the play-once rule is acknowledged.
+  const start = page.getByRole('button', { name: 'Start', exact: true });
+  await expect(start).toBeDisabled();
+  await page.getByRole('checkbox', { name: /plays once/ }).check();
+  await start.click();
   await expect(page).toHaveURL(/\/exam\/attempts\//, { timeout: 20000 });
 
   // Full-viewport shell: the exam has its own header and footer, and the site chrome (header.hdr from layouts/Header.tsx,
@@ -139,29 +144,43 @@ test('Practice: start, answer, survive a refresh, submit and read the result wit
   await expect(page.locator('header.hdr')).toHaveCount(0);
   await expect(page.locator('footer.ftr')).toHaveCount(0);
 
+  // The audio start overlay states the play-once rule, and there is no Pause control (audio.pausable=false).
+  await expect(page.getByText(/You will not be permitted to pause or rewind/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pause' })).toHaveCount(0);
+
   // Audio comes from a grant, never from a URL in the content.
   const grant = page.waitForRequest((r) => /\/media\/[^/]+\/grant$/.test(r.url()) && r.method() === 'POST');
   await startAudio(page);
   await grant;
 
+  // The section timer is enforced: a server deadline drives the countdown (explicit 1800 s for this set).
+  await expect(page.getByRole('button', { name: /Time remaining: (30:00|29:\d\d)/ })).toBeVisible();
+
   await page.getByRole('radio', { name: 'A. Library' }).check();
   await expect(page.getByRole('img', { name: 'Saved', exact: true })).toBeVisible({ timeout: 15000 });
 
-  // Refresh mid-attempt: the answer and the position come back.
+  // Refresh mid-attempt: the answer and the position come back, the timer keeps counting from the server deadline.
   await page.reload();
   await expect(page.getByRole('radio', { name: 'A. Library' })).toBeChecked({ timeout: 20000 });
-  await startAudio(page); // the overlay is shown again after a reload
+  await expect(page.getByRole('button', { name: /Time remaining: (30:00|29:\d\d)/ })).toBeVisible();
+  // The overlay is shown again after a reload, but the audio was already granted once: the server refuses a second
+  // grant (409 audio_already_played) and the player shows the calm notice instead of playing again.
+  const regrant = page.waitForResponse((r) => /\/media\/[^/]+\/grant$/.test(r.url()) && r.request().method() === 'POST');
+  await startAudio(page);
+  expect((await regrant).status()).toBe(409);
+  await expect(page.getByText(/already played in this attempt and cannot be played again/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Review' }).click();
   await page.getByRole('button', { name: 'Submit', exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Submit', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Your answers were submitted' })).toBeVisible({ timeout: 20000 });
 
+  // Feedback after submit with explanations (SKILL_TEST default).
   await page.getByRole('link', { name: 'View result' }).click();
   await expect(page.getByText('Raw score')).toBeVisible({ timeout: 20000 });
   await expect(page.getByText(/practice estimate/)).toBeVisible();
   await expect(page.getByText('They say the library.')).toBeVisible();
-  expect(errs.filter((e) => !/favicon|audio|media|NotSupported|NotAllowed/i.test(e))).toEqual([]);
+  expect(errs.filter((e) => !/favicon|audio|media|grant|409|Conflict|NotSupported|NotAllowed/i.test(e))).toEqual([]);
 });
 
 test('Part Test: no explanations in the result, and the audio plays once', async ({ page }) => {
@@ -204,7 +223,12 @@ test('keyboard only: start, answer and move between questions without a mouse', 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   await uiLogin(page, entitledEmail, PW);
-  await openExam(page, practiceTitle);
+  await openExam(page, skillTestTitle);
+  // The play-once acknowledgement (SKILL_TEST: audio.replay=false) is ticked with Space, then Start with Enter.
+  const ack = page.getByRole('checkbox', { name: /plays once/ });
+  await ack.focus();
+  await page.keyboard.press('Space');
+  await expect(ack).toBeChecked();
   const start = page.getByRole('button', { name: 'Start', exact: true });
   await start.focus();
   await page.keyboard.press('Enter');

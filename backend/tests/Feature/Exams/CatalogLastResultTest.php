@@ -73,7 +73,7 @@ class CatalogLastResultTest extends AttemptTestCase
         $v2 = $this->secondVersion();
 
         $this->make($user, status: AttemptStatus::SUBMITTED, submittedAt: '2026-12-01 10:00:00');
-        $newest = $this->make($user, $v2, submittedAt: '2026-12-03 10:00:00', mode: ExamMode::PRACTICE);
+        $newest = $this->make($user, $v2, submittedAt: '2026-12-03 10:00:00', mode: ExamMode::SKILL_TEST);
         $this->make($user, submittedAt: '2026-12-02 10:00:00');
         $this->make($user, $v2, status: AttemptStatus::EXPIRED); // newer but not completed
         $this->make($other, $v2, submittedAt: '2026-12-05 10:00:00');

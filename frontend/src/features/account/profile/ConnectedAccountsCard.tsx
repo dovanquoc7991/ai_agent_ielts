@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type RefObject } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation } from 'react-router'
 import {
@@ -27,13 +27,20 @@ import { ProviderMark } from '../../auth/SocialSignIn'
  * the list is empty. Connect is a full-page navigation that returns here; connect errors come back
  * as `?social_error=` (shown by the profile page).
  */
-export function ConnectedAccountsCard() {
-  const { user } = useAuth()
-  if (!user || user.role === 'ADMIN') return null
-  return <ConnectedAccountsList />
+interface ConnectedAccountsCardProps {
+  headingLevel?: 2 | 3 | 4
+  /** Where focus goes after a disconnect (default: the card heading). */
+  returnFocusRef?: RefObject<HTMLElement | null>
 }
 
-function ConnectedAccountsList() {
+export function ConnectedAccountsCard(props: ConnectedAccountsCardProps) {
+  const { user } = useAuth()
+  if (!user || user.role === 'ADMIN') return null
+  return <ConnectedAccountsList {...props} />
+}
+
+function ConnectedAccountsList({ headingLevel = 2, returnFocusRef }: ConnectedAccountsCardProps) {
+  const Heading = `h${headingLevel}` as const
   const { t } = useT()
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -50,7 +57,8 @@ function ConnectedAccountsList() {
     mutationFn: (provider: SocialProvider) => unlinkSocialAccount(provider),
     onSuccess: (_data, provider) => {
       toast.success(t('auth.social.connected.disconnected', { provider: SOCIAL_PROVIDER_NAMES[provider] }))
-      headingRef.current?.focus()
+      const focusTarget = returnFocusRef?.current ?? headingRef.current
+      focusTarget?.focus()
     },
     onError: (_err, provider) => {
       toast.error(t('auth.social.connected.disconnectFailed', { provider: SOCIAL_PROVIDER_NAMES[provider] }))
@@ -68,9 +76,9 @@ function ConnectedAccountsList() {
   return (
     <Card as="section" aria-labelledby="social-heading" padding="lg">
       <div className="pcard">
-        <h2 id="social-heading" ref={headingRef} tabIndex={-1}>
+        <Heading id="social-heading" ref={headingRef} tabIndex={-1}>
           {t('auth.social.connected.title')}
-        </h2>
+        </Heading>
         <p className="pcard__help">{t('auth.social.connected.help')}</p>
         {query.isPending ? (
           <div aria-busy="true" className="sessions">

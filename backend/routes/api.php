@@ -173,7 +173,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/payments/{publicId}/test-complete', [TestPaymentController::class, 'complete'])
             ->where('publicId', '[A-Za-z0-9]{26}')->middleware(['onboarded', 'throttle:test-payment']);
 
-        // --- Student exams (Sprint 8): Listening Practice and Part Test attempts, owner-scoped (404 for other users) ---
+        // --- Student exams (Sprint 8): Skill Test, Part Test and Full Mock attempts, owner-scoped (404 for other users) ---
         Route::middleware('onboarded')->group(function () {
             $ulid = '[A-Za-z0-9]{26}';
             $slug = '[a-z0-9]+(?:-[a-z0-9]+)*';

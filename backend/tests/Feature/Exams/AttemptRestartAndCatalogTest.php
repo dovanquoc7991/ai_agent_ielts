@@ -44,8 +44,19 @@ class AttemptRestartAndCatalogTest extends AttemptTestCase
 
     public function test_time_limit_seconds_is_null_when_untimed(): void
     {
-        $this->makeExam(ExamMode::PRACTICE, [], 'untimed-set');
+        $this->makeExam(ExamMode::SKILL_TEST, ['SKILL_TEST' => ['timer' => ['scope' => 'none', 'enforced' => false]]], 'untimed-set');
         $this->assertNull($this->catalogItem($this->student(), 'untimed-set')['time_limit_seconds']);
+    }
+
+    public function test_a_skill_test_is_timed_by_its_skill_section_default(): void
+    {
+        // SKILL_TEST: section timer of the set's skill (exam.section_seconds), not the audio length.
+        $this->makeExam(ExamMode::SKILL_TEST, [], 'skill-set', audioMs: 60000);
+        $user = $this->student();
+        $this->assertSame(1800, $this->catalogItem($user, 'skill-set')['time_limit_seconds']);
+
+        $attempt = $this->attemptModel($this->begin($user));
+        $this->assertSame(1800, (int) $attempt->started_at->diffInSeconds($attempt->deadline_at));
     }
 
     public function test_unfinished_is_null_below_the_threshold_and_populated_once_counted(): void

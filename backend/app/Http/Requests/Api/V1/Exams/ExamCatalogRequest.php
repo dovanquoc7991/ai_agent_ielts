@@ -7,7 +7,7 @@ use App\Services\Exams\AttemptStartService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Student catalog filters. Only the scope the attempt engine serves (Listening and Reading: Practice, Part Test and Full Mock). */
+/** Student catalog filters. Only the scope the attempt engine serves (Listening and Reading: Skill Test, Part Test and Full Mock). */
 class ExamCatalogRequest extends FormRequest
 {
     public function authorize(): bool

@@ -20,7 +20,7 @@ interface AvatarProps {
   emoji?: AvatarEmoji | null
   avatarId?: AvatarPreset | null
   imageUrl?: string | null
-  size?: 24 | 32 | 40 | 48 | 64
+  size?: 24 | 32 | 40 | 48 | 64 | 88
   className?: string
 }
 

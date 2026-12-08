@@ -7,7 +7,7 @@ import { makeUser, mockServer, setXsrfCookie, type ServerReply } from '../../tes
 import { makePlan, planReply } from '../../test/planHelpers'
 import { renderApp } from '../../test/renderApp'
 import { resetThrottlesForTests } from '../auth/throttle'
-import { makeAttempt, makeContent, makeExam, makeExamDetail, NOW, PRACTICE_CONFIG } from './examFixtures'
+import { makeAttempt, makeContent, makeExam, makeExamDetail, NOW, UNTIMED_CONFIG } from './examFixtures'
 
 const wait = { timeout: 5000 }
 const me = { 'GET /api/v1/me': { body: { data: makeUser() } } }
@@ -34,7 +34,7 @@ describe('Listening catalog', () => {
       'GET /api/v1/exams': {
         body: listOf([
           makeExam(),
-          makeExam({ id: 'EX2', slug: 'practice-2', title: 'Listening Practice 2', kind: 'PRACTICE', access: { allowed: false, reason: 'quota_exceeded' } }),
+          makeExam({ id: 'EX2', slug: 'practice-2', title: 'Listening Practice 2', kind: 'SKILL_TEST', access: { allowed: false, reason: 'quota_exceeded' } }),
         ]),
       },
     })
@@ -63,7 +63,7 @@ describe('Listening catalog', () => {
     expect(screen.getByText('Full tests left this month: 1')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: 'Full tests' }))
     const card = await screen.findByRole('article', { name: 'Full Mock 1' }, wait)
-    expect(within(card).getByText('Full mock')).toBeInTheDocument()
+    expect(within(card).getByText('Full test')).toBeInTheDocument()
     expect(within(card).getByText('New')).toBeInTheDocument()
     const asked = server.calls.filter((c) => c.path.startsWith('/api/v1/exams?') && c.path.includes('kind=FULL_MOCK'))
     expect(asked.length).toBeGreaterThan(0)
@@ -113,8 +113,8 @@ describe('exam detail and start', () => {
   it('starts once with an Idempotency-Key and a client id even on a double click, then opens the player', async () => {
     const user = userEvent.setup()
     const server = mockServer({
-      ...detail({ kind: 'PRACTICE', config: PRACTICE_CONFIG, time_limit_seconds: null }),
-      [START]: { body: { data: makeAttempt({ mode: 'PRACTICE', config: PRACTICE_CONFIG, deadline_at: null }), meta: { resumed: false } } },
+      ...detail({ kind: 'SKILL_TEST', config: UNTIMED_CONFIG, time_limit_seconds: null }),
+      [START]: { body: { data: makeAttempt({ mode: 'SKILL_TEST', config: UNTIMED_CONFIG, deadline_at: null }), meta: { resumed: false } } },
       'POST /api/v1/attempts/ATT1/resume': { body: { data: makeAttempt({ status: 'SUBMITTED', content: null, submitted_at: NOW }) } },
     })
     open()
@@ -122,7 +122,7 @@ describe('exam detail and start', () => {
     await waitFor(() => expect(server.count('POST', '/api/v1/exams/listening-test-1/attempts')).toBe(1), wait)
     const call = server.calls.find((c) => c.path.endsWith('/listening-test-1/attempts'))
     expect(call?.headers['Idempotency-Key']).toEqual(expect.any(String))
-    expect(call?.body).toMatchObject({ mode: 'PRACTICE', client_id: expect.any(String) })
+    expect(call?.body).toMatchObject({ mode: 'SKILL_TEST', client_id: expect.any(String) })
     expect(await screen.findByRole('heading', { name: 'Your answers were submitted' }, wait)).toBeInTheDocument()
   })
 
@@ -143,14 +143,14 @@ describe('exam detail and start', () => {
   it('shows the monthly-limit notice when a start is refused (403 quota_exceeded), using the quota sent with the refusal', async () => {
     const user = userEvent.setup()
     const server = mockServer({
-      ...detail({ kind: 'PRACTICE', config: PRACTICE_CONFIG, time_limit_seconds: null }),
+      ...detail({ kind: 'SKILL_TEST', config: UNTIMED_CONFIG, time_limit_seconds: null }),
       [START]: {
         status: 403,
         body: {
           message: 'Limit reached.',
           code: 'forbidden',
           reason: 'quota_exceeded',
-          quota: { mode: 'PRACTICE', tier: 'PLUS', limit: 50, used: 49, open: 1, remaining: 0, resets_at: '2027-02-01T00:00:00+07:00', timezone: 'Asia/Ho_Chi_Minh' },
+          quota: { mode: 'SKILL_TEST', tier: 'PLUS', limit: 50, used: 49, open: 1, remaining: 0, resets_at: '2027-02-01T00:00:00+07:00', timezone: 'Asia/Ho_Chi_Minh' },
           links: { pricing: '/pricing' },
         },
       },
@@ -171,7 +171,7 @@ describe('exam detail and start', () => {
   it('tells the learner about the daily practice limit (429 practice_start_limit) and not the generic rate message', async () => {
     const user = userEvent.setup()
     mockServer({
-      ...detail({ kind: 'PRACTICE', config: PRACTICE_CONFIG, time_limit_seconds: null }),
+      ...detail({ kind: 'SKILL_TEST', config: UNTIMED_CONFIG, time_limit_seconds: null }),
       [START]: { status: 429, body: { message: 'Too many practice starts.', code: 'too_many_requests', reason: 'practice_start_limit' } },
     })
     open()
@@ -185,7 +185,7 @@ describe('exam detail and start', () => {
   it('shows the generic message for any other 429', async () => {
     const user = userEvent.setup()
     mockServer({
-      ...detail({ kind: 'PRACTICE', config: PRACTICE_CONFIG, time_limit_seconds: null }),
+      ...detail({ kind: 'SKILL_TEST', config: UNTIMED_CONFIG, time_limit_seconds: null }),
       [START]: { status: 429, body: { message: 'Slow down', code: 'too_many_requests' } },
     })
     open()
@@ -196,8 +196,8 @@ describe('exam detail and start', () => {
   it('starts over from the Library (?restart=1): Start over sends restart: true and opens the new attempt', async () => {
     const user = userEvent.setup()
     const server = mockServer({
-      ...detail({ kind: 'PRACTICE', config: PRACTICE_CONFIG, time_limit_seconds: null, active_attempt_id: 'ATT9' }),
-      [START]: { status: 201, body: { data: makeAttempt({ id: 'FRESH', mode: 'PRACTICE', config: PRACTICE_CONFIG, deadline_at: null }) } },
+      ...detail({ kind: 'SKILL_TEST', config: UNTIMED_CONFIG, time_limit_seconds: null, active_attempt_id: 'ATT9' }),
+      [START]: { status: 201, body: { data: makeAttempt({ id: 'FRESH', mode: 'SKILL_TEST', config: UNTIMED_CONFIG, deadline_at: null }) } },
     })
     const { router } = renderApp('/dashboard/exams/listening-test-1?restart=1')
     // Continuing is still offered next to starting over.
@@ -205,20 +205,20 @@ describe('exam detail and start', () => {
     expect(screen.getByText(/Starting over ends your unfinished attempt/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Start over' }))
     await waitFor(() => expect(server.count('POST', '/api/v1/exams/listening-test-1/attempts')).toBe(1), wait)
-    expect(server.calls.find((c) => c.method === 'POST' && c.path.startsWith('/api/v1/exams/'))?.body).toEqual({ mode: 'PRACTICE', client_id: expect.any(String), restart: true })
+    expect(server.calls.find((c) => c.method === 'POST' && c.path.startsWith('/api/v1/exams/'))?.body).toEqual({ mode: 'SKILL_TEST', client_id: expect.any(String), restart: true })
     await waitFor(() => expect(router.state.location.pathname).toBe('/exam/attempts/FRESH'), wait)
   })
 
   it('sends no restart flag for a plain start, even with ?restart=1 when nothing is in progress', async () => {
     const user = userEvent.setup()
     const server = mockServer({
-      ...detail({ kind: 'PRACTICE', config: PRACTICE_CONFIG, time_limit_seconds: null }),
-      [START]: { status: 201, body: { data: makeAttempt({ mode: 'PRACTICE', config: PRACTICE_CONFIG, deadline_at: null }) } },
+      ...detail({ kind: 'SKILL_TEST', config: UNTIMED_CONFIG, time_limit_seconds: null }),
+      [START]: { status: 201, body: { data: makeAttempt({ mode: 'SKILL_TEST', config: UNTIMED_CONFIG, deadline_at: null }) } },
     })
     renderApp('/dashboard/exams/listening-test-1?restart=1')
     await user.click(await startButton())
     await waitFor(() => expect(server.count('POST', '/api/v1/exams/listening-test-1/attempts')).toBe(1), wait)
-    expect(server.calls.find((c) => c.method === 'POST' && c.path.startsWith('/api/v1/exams/'))?.body).toEqual({ mode: 'PRACTICE', client_id: expect.any(String) })
+    expect(server.calls.find((c) => c.method === 'POST' && c.path.startsWith('/api/v1/exams/'))?.body).toEqual({ mode: 'SKILL_TEST', client_id: expect.any(String) })
   })
 
   it('shows the visible exam title and the exam flag (skill or Full test) instead of the mode, and centres Back to Library next to Start', async () => {
@@ -232,7 +232,7 @@ describe('exam detail and start', () => {
     const main = screen.getByRole('main')
     expect(within(main).getByText('Listening', { selector: '.badge' })).toBeInTheDocument()
     expect(within(main).queryByText('Part test', { selector: '.badge' })).toBeNull()
-    expect(within(main).queryByText('Practice', { selector: '.badge' })).toBeNull()
+    expect(within(main).queryByText('Skill test', { selector: '.badge' })).toBeNull()
     const actions = (await startButton()).closest('.xs-start__actions') as HTMLElement
     const buttons = Array.from(actions.querySelectorAll('a, button'))
     expect(buttons.map((b) => b.textContent)).toEqual(['Back to Library', 'Start'])
@@ -278,7 +278,7 @@ describe('exam detail and start', () => {
   it('maps a start refused as exam_not_open to the "Opens soon" notice', async () => {
     const user = userEvent.setup()
     mockServer({
-      ...detail({ kind: 'PRACTICE', config: PRACTICE_CONFIG, time_limit_seconds: null }),
+      ...detail({ kind: 'SKILL_TEST', config: UNTIMED_CONFIG, time_limit_seconds: null }),
       [START]: {
         status: 403,
         body: { message: 'Not open.', code: 'forbidden', reason: 'exam_not_open', schedule: { starts_at: '2026-12-20T02:00:00Z', ends_at: null, state: 'UPCOMING' } },
@@ -349,7 +349,7 @@ describe('result page', () => {
     expect(h1).not.toHaveClass('visually-hidden')
     const main = screen.getByRole('main')
     expect(within(main).getByText('Listening', { selector: '.badge' })).toBeInTheDocument()
-    for (const mode of ['Part test', 'Practice', 'Full mock']) expect(within(main).queryByText(mode, { selector: '.badge' })).toBeNull()
+    for (const mode of ['Full test', 'Skill test', 'Part test']) expect(within(main).queryByText(mode, { selector: '.badge' })).toBeNull()
     expect(within(main).queryByRole('heading', { name: 'Your result' })).toBeNull()
     expect(within(main).queryByRole('link', { name: 'My attempts' })).toBeNull()
     expect(within(main).queryByRole('navigation', { name: /breadcrumb/i })).toBeNull()

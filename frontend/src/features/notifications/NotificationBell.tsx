@@ -15,6 +15,8 @@ import { useMarkNotificationsRead, useNotifications } from './useNotifications'
 import './notifications.css'
 
 const DAY_MS = 86_400_000
+/** Rows listed before "Show N more"; unread items are kept among them first. */
+const VISIBLE_LIMIT = 5
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 
 /** "19:30 today", "08:00 tomorrow", or a date: when the item happens (its end for an END notification). */
@@ -110,10 +112,25 @@ export function NotificationBell() {
   const items = feed.data?.items ?? []
   // The moment the panel opened: "today" and the relative times are measured from it.
   const [now, setNow] = useState(0)
+  // The whole list after "Show N more"; back to the short list whenever the panel closes.
+  const [showAll, setShowAll] = useState(false)
+  // The first row revealed by "Show N more", which takes the focus from the disappearing button.
+  const revealKey = useRef<string | null>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  // The short list is chosen once per opening (as soon as the feed is there), so Mark all read or a refetch does not
+  // reshuffle the rows; later arrivals sit behind "Show N more".
+  const [kept, setKept] = useState<Set<string> | null>(null)
+  if (open && kept === null && items.length > 0) {
+    setKept(new Set([...items.filter((n) => !n.read), ...items.filter((n) => n.read)].slice(0, VISIBLE_LIMIT).map((n) => n.key)))
+  }
+  const visible = showAll || !kept ? items : items.filter((n) => kept.has(n.key))
+  const hiddenCount = items.length - visible.length
 
   const close = useCallback((refocus = true) => {
     setOpen(false)
     setPos(null)
+    setShowAll(false)
+    setKept(null)
     if (refocus) buttonRef.current?.focus()
   }, [])
 
@@ -138,6 +155,19 @@ export function NotificationBell() {
     if (!open) return
     if (pos) panelRef.current?.focus()
   }, [open, pos])
+
+  useEffect(() => {
+    if (!showAll || !revealKey.current) return
+    const key = revealKey.current
+    const rows = Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-key]') ?? [])
+    rows.find((el) => el.dataset.key === key)?.focus()
+    revealKey.current = null
+  }, [showAll])
+
+  const showMore = () => {
+    revealKey.current = items.find((n) => !visible.includes(n))?.key ?? null
+    setShowAll(true)
+  }
 
   useEffect(() => {
     if (!open) return
@@ -195,28 +225,35 @@ export function NotificationBell() {
         ) : items.length === 0 ? (
           <p className="notif-panel__empty">{feed.isPending ? t('common.loading') : t('notifications.empty')}</p>
         ) : (
-          <ul className="notif-panel__list">
-            {items.map((n) => {
-              const copy = notificationCopy(n)
-              return (
-                <li key={n.key}>
-                  <button type="button" className={cx('notif-item', !n.read && 'is-unread')} onClick={() => openItem(n)}>
-                    {!n.read && <span className="notif-item__dot" aria-hidden="true" />}
-                    <span className="notif-item__copy">
-                      <strong>{t(copy.body, { title: n.item_title })}</strong>
-                      <span className="notif-item__sub">
-                        {t(`schedulePage.eventTypes.${n.kind}`)} · {when(n, now)}
+          <>
+            <ul ref={listRef} className="notif-panel__list">
+              {visible.map((n) => {
+                const copy = notificationCopy(n)
+                return (
+                  <li key={n.key}>
+                    <button type="button" data-key={n.key} className={cx('notif-item', !n.read && 'is-unread')} onClick={() => openItem(n)}>
+                      {!n.read && <span className="notif-item__dot" aria-hidden="true" />}
+                      <span className="notif-item__copy">
+                        <strong>{t(copy.body, { title: n.item_title })}</strong>
+                        <span className="notif-item__sub">
+                          {t(`schedulePage.eventTypes.${n.kind}`)} · {when(n, now)}
+                        </span>
                       </span>
-                    </span>
-                    <time className="notif-item__time" dateTime={n.fired_at}>
-                      {relativeText(n.fired_at, now, locale)}
-                    </time>
-                    {!n.read && <span className="visually-hidden">{t('notifications.unread')}</span>}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+                      <time className="notif-item__time" dateTime={n.fired_at}>
+                        {relativeText(n.fired_at, now, locale)}
+                      </time>
+                      {!n.read && <span className="visually-hidden">{t('notifications.unread')}</span>}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            {hiddenCount > 0 && (
+              <Button variant="link" size="sm" className="notif-panel__more" onClick={showMore}>
+                {t(hiddenCount === 1 ? 'notifications.showMoreOne' : 'notifications.showMore', { count: hiddenCount })}
+              </Button>
+            )}
+          </>
         )}
       </div>
       <div className="notif-panel__foot">

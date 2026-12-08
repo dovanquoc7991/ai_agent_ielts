@@ -198,17 +198,12 @@
   }
 }
 
-/* Profile */
-.profile {
-  display: grid;
-  gap: var(--space-6);
-  max-width: var(--container-narrow);
-}
+/* Profile cards (password, account details, connected accounts, sessions) */
 .pcard {
   display: grid;
   gap: var(--space-4);
 }
-.pcard h2 {
+.pcard > :is(h2, h3, h4) {
   margin: 0;
   font-size: var(--fs-h3);
 }
@@ -285,4 +280,526 @@
   .session > .btn {
     width: 100%;
   }
+}
+
+/*
+ * Profile dialog and /dashboard/profile: casual and colourful. Warm band on top, tinted tiles and
+ * icon squares from the semantic tokens mixed with --surface; no accent (purple) backgrounds.
+ * Coral, teal, pink and the flame are local tones (light text >= 4.5:1 on their tints, white on coral
+ * 5:1; dark values are light tints on dark surfaces).
+ */
+.profile-dialog,
+.profile-page {
+  --profile-pad: 24px;
+  --profile-radius: 20px;
+  --profile-coral: #c2412d;
+  --profile-coral-hover: #a3341f;
+  --on-profile-coral: #ffffff;
+  --profile-teal: #0f766e;
+  --profile-pink: #be185d;
+  --profile-flame: #e8590c;
+  --profile-ring: #ffffff;
+  --profile-warm-bg: color-mix(in srgb, var(--warning) 14%, var(--surface));
+  --profile-warm-text: color-mix(in srgb, var(--warning) 80%, var(--text));
+}
+[data-theme='dark'] .profile-dialog,
+[data-theme='dark'] .profile-page {
+  --profile-coral: #ff8f7a;
+  --profile-coral-hover: #ffab9b;
+  --on-profile-coral: #0a0e24;
+  --profile-teal: #5eead4;
+  --profile-pink: #f9a8d4;
+  --profile-flame: #ffa94d;
+}
+
+/*
+ * No purple anywhere in the profile: the shared purple/indigo tokens (field focus, checkboxes,
+ * choice chips, badges, links, focus ring, primary buttons) are remapped to the profile's teal and
+ * coral inside its scope, so the expanded cards (password, sessions, connected accounts) follow too.
+ */
+.profile-dialog,
+.profile-page {
+  --accent: var(--profile-teal);
+  --accent-hover: color-mix(in srgb, var(--profile-teal) 85%, var(--text));
+  --on-accent: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--profile-teal) 12%, var(--surface));
+  --accent-text: var(--profile-teal);
+  --primary: var(--profile-coral);
+  --primary-hover: var(--profile-coral-hover);
+  --on-primary: var(--on-profile-coral);
+  --focus-ring: var(--profile-teal);
+  /* The dashboard tints every `.dash .card` with an accent mix (layouts/dashboard.css), resolved
+     on .dash before the remap above; the expanded account cards stay plain surface. */
+  --dash-card-bg: var(--surface);
+}
+[data-theme='dark'] .profile-dialog,
+[data-theme='dark'] .profile-page {
+  --on-accent: #0a0e24;
+}
+
+/*
+ * The app's neutrals lean indigo (dark surfaces are #131841), which reads as purple panels in the
+ * profile. Inside the profile the surfaces, borders and muted text are plain greys instead.
+ */
+.profile-dialog,
+.profile-page {
+  --bg-subtle: #f6f6f7;
+  --border: #e4e4e8;
+  --border-strong: #8b8d96;
+  --neutral-soft: #f1f1f3;
+  --text-muted: #50525c;
+  --text-faint: #63656f;
+}
+[data-theme='dark'] .profile-dialog,
+[data-theme='dark'] .profile-page {
+  --bg: #141418;
+  --bg-subtle: #18181c;
+  --surface: #1c1c21;
+  --border: #34353d;
+  --border-strong: #5a5c66;
+  --neutral-soft: #2a2b31;
+  --text: #ececf0;
+  --text-muted: #b0b2ba;
+  --text-faint: #9597a0;
+}
+
+/* Dialog frame: the dialog is warm, the body is the surface; the hero continues the warm header. */
+.modal.profile-dialog {
+  border-radius: var(--profile-radius);
+  background: var(--profile-warm-bg);
+}
+@media (max-width: 639px) {
+  .modal.profile-dialog {
+    border-radius: var(--profile-radius) var(--profile-radius) 0 0;
+  }
+}
+.profile-dialog > .modal__panel > .modal__header {
+  align-items: center;
+  padding-bottom: var(--space-3);
+  color: var(--profile-warm-text);
+}
+.profile-dialog > .modal__panel > .modal__header .modal__title {
+  padding-top: 0;
+}
+.profile-dialog > .modal__panel > .modal__header .btn--ghost {
+  color: var(--profile-warm-text);
+}
+.profile-dialog > .modal__panel > .modal__body {
+  padding: 0 var(--profile-pad) var(--profile-pad);
+  background: var(--surface);
+}
+
+/* Page frame: the same look as the dialog. */
+.profile-page {
+  max-width: var(--container-narrow);
+  padding: 0 var(--profile-pad) var(--profile-pad);
+  border: 1px solid var(--border);
+  border-radius: var(--profile-radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+.profile-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--profile-pad));
+  padding: var(--space-4) var(--space-4) var(--space-3) var(--profile-pad);
+  background: var(--profile-warm-bg);
+  color: var(--profile-warm-text);
+}
+.profile-bar__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+.profile-bar__title:focus {
+  outline: none;
+}
+.profile-bar .btn--ghost {
+  color: var(--profile-warm-text);
+}
+
+/* Every profile button is a pill; primary actions are coral. */
+.profile-dialog .btn,
+.profile-page .btn {
+  border-radius: var(--r-full);
+}
+.profile-dialog .btn--primary,
+.profile-page .btn--primary {
+  background: var(--profile-coral);
+  color: var(--on-profile-coral);
+}
+/* Beat button.css's hover/active rules (which would turn them navy or grey). */
+.profile-dialog .btn--primary:not(:disabled):not([aria-disabled='true']):hover,
+.profile-dialog .btn--primary:not(:disabled):not([aria-disabled='true']):active,
+.profile-page .btn--primary:not(:disabled):not([aria-disabled='true']):hover,
+.profile-page .btn--primary:not(:disabled):not([aria-disabled='true']):active {
+  background: var(--profile-coral-hover);
+}
+.profile-dialog .profile-icon-btn.btn--ghost:not(:disabled):not([aria-disabled='true']):hover,
+.profile-page .profile-icon-btn.btn--ghost:not(:disabled):not([aria-disabled='true']):hover {
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
+}
+
+.profile {
+  display: grid;
+  gap: var(--space-5);
+}
+.profile__overview {
+  display: grid;
+  gap: var(--space-6);
+}
+.profile__overview[hidden],
+.profile-row__panel[hidden] {
+  display: none;
+}
+
+/* Header */
+.profile-hero {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  margin: 0 calc(-1 * var(--profile-pad));
+  padding: var(--space-2) var(--profile-pad) var(--space-6);
+  border-radius: 0 0 var(--profile-radius) var(--profile-radius);
+  background: var(--profile-warm-bg);
+  color: var(--profile-warm-text);
+  text-align: center;
+}
+.profile-hero__avatar {
+  position: relative;
+  margin-bottom: var(--space-2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-full);
+  background: none;
+  cursor: pointer;
+}
+.profile-hero__avatar:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+}
+.profile-hero__avatar .avatar,
+.profile-edit .onb-avatar-preview .avatar {
+  background: color-mix(in srgb, var(--profile-coral) 16%, var(--surface));
+  color: var(--profile-warm-text);
+}
+.profile-hero__avatar .avatar {
+  box-shadow: 0 0 0 4px var(--profile-ring);
+}
+.profile-hero__badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--profile-ring);
+  border-radius: var(--r-full);
+  background: var(--profile-coral);
+  color: var(--on-profile-coral);
+}
+.profile-hero__name {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  line-height: var(--lh-h3);
+  overflow-wrap: anywhere;
+}
+.profile-hero__fullname {
+  margin: 0;
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Blocks (progress, account) */
+.profile-block {
+  display: grid;
+  gap: var(--space-3);
+}
+.profile-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.profile-block__head h3 {
+  margin: 0;
+  font-size: var(--fs-h4);
+  line-height: var(--lh-h4);
+}
+.profile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-full);
+  color: var(--info);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.profile-link:hover {
+  background: var(--info-soft);
+}
+.profile-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Progress tiles */
+.profile-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .profile-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.profile-tile {
+  --tone: var(--info);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface));
+  color: color-mix(in srgb, var(--tone) 85%, var(--text));
+}
+.profile-tile--success {
+  --tone: var(--success);
+}
+.profile-tile--warning {
+  --tone: var(--warning);
+}
+.profile-tile--coral {
+  --tone: var(--profile-coral);
+}
+.profile-tile__icon {
+  order: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: var(--space-2);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface));
+}
+.profile-tile--warning .profile-tile__icon {
+  color: var(--profile-flame);
+}
+.profile-tile__value {
+  order: 1;
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.profile-tile__label {
+  order: 2;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.profile-progress__empty {
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--neutral-soft);
+  color: var(--text-muted);
+}
+
+/* Account rows */
+.profile-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.profile-row + .profile-row {
+  border-top: 1px solid var(--border);
+}
+.profile-row__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.profile-row__icon {
+  --tone: var(--info);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface));
+  color: var(--tone);
+}
+.profile-row__icon--teal {
+  --tone: var(--profile-teal);
+}
+.profile-row__icon--warning {
+  --tone: var(--warning);
+}
+.profile-row__icon--pink {
+  --tone: var(--profile-pink);
+}
+.profile-row__icon--neutral {
+  --tone: var(--text-muted);
+}
+.profile-row__icon--danger {
+  --tone: var(--error);
+}
+.profile-row__text {
+  display: grid;
+  flex: 1 1 160px;
+  gap: 2px;
+  min-width: 0;
+}
+.profile-row__label {
+  font-weight: 600;
+}
+.profile-row__label--danger {
+  color: var(--error);
+}
+.profile-row__meta {
+  display: grid;
+  gap: 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.profile-row__value {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+}
+.profile-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 36px;
+  margin-left: auto;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+/* A quick double click on the pill must not select the panel it opens (Safari did, tinting it). */
+.profile-pill {
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Text selection in the profile is a neutral grey, not the app's lavender. */
+.profile-dialog ::selection,
+.profile-page ::selection {
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  color: var(--text);
+}
+.profile-pill:hover {
+  background: var(--neutral-soft);
+}
+.profile-pill:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.profile-pill__chev {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.profile-pill[aria-expanded='true'] .profile-pill__chev {
+  transform: rotate(180deg);
+}
+.profile-row__panel {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+.profile-row__panel > * {
+  justify-self: stretch;
+}
+.profile-row__panel > .btn {
+  justify-self: start;
+}
+/* The row is the frame of an expanded card: no second border, and its title is the row label. */
+.profile-row__panel > .card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.profile-row__panel .pcard > :is(h2, h3, h4) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-pill__chev {
+    transition: none;
+  }
+}
+
+/* Edit view */
+.profile-edit {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+}
+.profile-edit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+@media (max-width: 639px) {
+  .profile-edit__actions > .btn {
+    flex: 1 1 100%;
+  }
+}
+/* Avatar picker: teal ring on the chosen portrait instead of the accent tint. */
+.profile-edit .choice-group--tiles .choice__input:checked + .choice__body {
+  border-color: var(--profile-teal);
+  background: var(--neutral-soft);
+  color: var(--text);
+}
+.profile-edit .choice-group--tiles .choice__check {
+  background: var(--profile-teal);
+  color: var(--surface);
+}
+.profile-edit .onb-avatar-upload__button:hover,
+.profile-edit .onb-avatar-upload__button[aria-pressed='true'] {
+  border-color: var(--profile-teal);
+  background: color-mix(in srgb, var(--profile-teal) 10%, var(--surface));
+  color: var(--text);
 }

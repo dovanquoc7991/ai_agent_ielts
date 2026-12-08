@@ -2,6 +2,7 @@
 
 namespace App\Services\Schedule;
 
+use App\Enums\CourseStatus;
 use App\Models\Course;
 use App\Models\CourseSession;
 use App\Models\ExamSet;
@@ -44,9 +45,15 @@ class ScheduleAdminService
             $before = $this->snap($course->load('sessions'));
             $sessions = $data['sessions'] ?? null;
             unset($data['sessions']);
-            $course->fill($data)->save();
+            $course->fill($data);
+            $becomesVisible = $course->isDirty('status') && $course->status === CourseStatus::PUBLISHED;
+            $course->save();
             if ($sessions !== null) {
                 $this->syncSessions($course, $sessions);
+            }
+            if ($becomesVisible) {
+                // Sessions count as new, so "before" notices that passed while the course was hidden stay out.
+                CourseSession::query()->where('course_id', $course->id)->update(['schedule_changed_at' => now()]);
             }
             $course->unsetRelation('sessions')->load('sessions');
             AuditLogger::recordFor('course.updated', $course, $actor, $this->snap($course), $before, $request);
@@ -73,7 +80,11 @@ class ScheduleAdminService
                 'scheduled_end_at' => $s->scheduled_end_at?->toIso8601String(),
             ];
             $before = $snap($set);
-            $set->forceFill(['scheduled_start_at' => $start, 'scheduled_end_at' => $end])->save();
+            $set->forceFill(['scheduled_start_at' => $start, 'scheduled_end_at' => $end]);
+            if ($set->isDirty(['scheduled_start_at', 'scheduled_end_at'])) {
+                $set->forceFill(['schedule_changed_at' => now()]);
+            }
+            $set->save();
             AuditLogger::recordFor('exam_set.schedule_updated', $set, $actor, $snap($set->refresh()), $before, $request);
 
             return $set;
@@ -144,11 +155,16 @@ class ScheduleAdminService
             $attrs = ['title' => $row['title'], 'starts_at' => $row['starts_at'], 'ends_at' => $row['ends_at']];
             if (isset($row['id'])) {
                 $session = $existing[$row['id']] ?? throw ValidationException::withMessages(["sessions.$i.id" => ['This session does not belong to the course.']]);
-                $session->fill($attrs)->save();
-                $keep[] = $session->id;
+                $session->fill($attrs);
             } else {
-                $keep[] = $course->sessions()->create($attrs)->id;
+                $session = $course->sessions()->make($attrs);
             }
+            // isDirty compares the date casts as instants (input is already in the application time zone).
+            if (! $session->exists || $session->isDirty(['starts_at', 'ends_at'])) {
+                $session->forceFill(['schedule_changed_at' => now()]);
+            }
+            $session->save();
+            $keep[] = $session->id;
         }
         CourseSession::query()->where('course_id', $course->id)->whereNotIn('id', $keep)->delete();
     }

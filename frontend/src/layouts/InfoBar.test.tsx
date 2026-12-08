@@ -123,7 +123,8 @@ describe('Header logo (Brand)', () => {
     mockServer(guest)
     await aboutPage()
     const img = await within(header()).findByRole('img', { name: 'Test Site' })
-    expect(img).toHaveAttribute('src', '/brand/logo.svg')
+    // The header band is dark in both themes, so it carries the dark logo version.
+    expect(img).toHaveAttribute('src', '/brand/ttr-logo-full-dark.png')
     expect(img.closest('a')).toHaveAttribute('href', '/')
     const inner = header().querySelector('.hdr__inner')!
     expect(inner.firstElementChild).toBe(img.closest('a'))
@@ -140,7 +141,7 @@ describe('Header logo (Brand)', () => {
     mockServer(guest)
     const first = renderApp('/reset-password?token=tok&email=ann%40example.test')
     await screen.findByRole('heading', { level: 1, name: 'Choose a new password' })
-    expect(await screen.findByRole('img', { name: 'Test Site' })).toHaveAttribute('src', '/brand/logo.svg')
+    expect(await screen.findByRole('img', { name: 'Test Site' })).toHaveAttribute('src', '/brand/ttr-logo-full.png')
     first.unmount()
 
     mockServer({ ...guest, ...withLogo })
@@ -160,7 +161,7 @@ describe('Header logo (Brand)', () => {
     // At >=1280 the logo sits at the top of the sidebar (there is no top header or compact bar).
     const top = () => document.querySelector<HTMLElement>('.dash__sidebar .dash__sidebar-top')!
     expect(document.querySelector('.dash__bar')).toBeNull()
-    expect(await within(top()).findByRole('img', { name: 'Test Site' })).toHaveAttribute('src', '/brand/logo.svg')
+    expect(await within(top()).findByRole('img', { name: 'Test Site' })).toHaveAttribute('src', '/brand/ttr-logo-full.png')
     first.unmount()
 
     mockServer({ ...signedIn, ...withLogo })

@@ -60,8 +60,8 @@ function previewOf(type: QuestionType, numbered: boolean): ExamPreview {
   const skill = group.skill
   return {
     is_preview: true,
-    mode: 'PRACTICE',
-    exam: { id: 'S1', title: 'Set', kind: 'PRACTICE', skill, module: 'ACADEMIC', version: 1, version_status: 'DRAFT', allowed_modes: ['PRACTICE'] },
+    mode: 'SKILL_TEST',
+    exam: { id: 'S1', title: 'Set', kind: 'SKILL_TEST', skill, module: 'ACADEMIC', version: 1, version_status: 'DRAFT', allowed_modes: ['SKILL_TEST'] },
     config: [],
     sections: [
       {
