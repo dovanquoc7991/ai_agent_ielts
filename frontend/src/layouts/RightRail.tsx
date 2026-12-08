@@ -8,6 +8,7 @@ import { NotificationBell } from '../features/notifications/NotificationBell'
 import { LibraryRail } from '../features/library/LibraryRail'
 import { ProgressRail } from '../features/progress/ProgressRail'
 import { HelpRail } from '../features/help/HelpRail'
+import { SettingsRail } from '../features/settings/SettingsRail'
 import { OngoingCard } from '../features/schedule/OngoingCard'
 import { useDashboard } from './dashboardContext'
 import { MiniFooter } from './MiniFooter'
@@ -33,6 +34,7 @@ export function RightRail({ collapsed, onToggle }: RightRailProps) {
     pagePath === '/dashboard/library' || /^\/dashboard\/exams\/[^/]+$/.test(pagePath) || /^\/dashboard\/attempts\/[^/]+\/result$/.test(pagePath)
   const isProgressPage = pagePath === '/dashboard/progress'
   const isHelpPage = pagePath === '/dashboard/help'
+  const isSettingsPage = variant === 'customer' && pagePath === '/dashboard/settings'
   return (
     <aside id="dash-rail" className="dash__rail">
       <div className="dash__rail-top">
@@ -57,6 +59,7 @@ export function RightRail({ collapsed, onToggle }: RightRailProps) {
           {isSchedulePage && <ScheduleRail collapsed />}
           {isLibraryPage && <LibraryRail collapsed />}
           {isProgressPage && <ProgressRail collapsed />}
+          {isSettingsPage && <SettingsRail collapsed />}
         </div>
       ) : (
         <>
@@ -66,6 +69,7 @@ export function RightRail({ collapsed, onToggle }: RightRailProps) {
             {isLibraryPage && <LibraryRail />}
             {isProgressPage && <ProgressRail />}
             {isHelpPage && <HelpRail />}
+            {isSettingsPage && <SettingsRail />}
           </div>
           <MiniFooter />
         </>

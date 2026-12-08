@@ -30,6 +30,15 @@ None recorded.
 
 ## Recent Changes
 
+### 2026-12-08 - Learner Settings page (/dashboard/settings) and settings rail
+
+- Design picked by the user after 5 previews: `--accent-soft` banner with a dark title and no stats; section title and description above each white card; few icons; site accent tokens (no teal); one scrolling page, no tabs; no links to Profile.
+- Sections: Study (daily goal 15/30/60/120 with weekly/monthly from `deriveGoals`, target band, exam date), Appearance (theme, language), Notifications (desktop switch, shared `useDesktopToggle` extracted from NotificationBell), Vocabulary (onboarded learners only; GET/PUT /vocabulary/settings), Exam room (text size, contrast in `ielts.exam.display`), Account (email read-only, inline phone edit via PATCH /me, the profile's `PasswordCard` expanded inline).
+- Autosave with a "Saved" toast and revert on error. Code review fixes: Study saves are debounced 400 ms and sequenced and revert to the last server-confirmed value; Vocabulary saves are serialized with refetch cancelled and controls disabled until loaded (load error shows a retry); exam date clears only on blur; desktop switch shared across instances and tabs; 422 messages mapped to i18n keys.
+- Right rail on the settings page: Your plan (quota bars; upgrade hidden on the top tier), Today's goal (MiniRing, updates live), Need help?; white cards; collapsed dock items. `QuotaUsageList` has an optional `bars` prop (styles in plan.css). `SPEECH_RATES` moved to vocabLogic.
+- Sidebar "Settings" is no longer "coming soon". GoalsDialog, SettingsModal and OptionsDialog are kept.
+- Verified: tsc, lint 0 errors, vitest 1703 passed, build; browser at 1440 and 375, light and dark (save persists after reload, rail ring updates, password form white, no overflow). No backend change; nothing committed.
+
 ### 2026-12-08 - Rebase of improve-p3 onto main (939f3e3: Vocabulary VT-1..3, Reading, Speaking config)
 
 - Conflicts resolved keeping both sides (user decisions): `errors.ts` top-level details = quota + conflict + minimum/available; exam catalog i18n keeps main's SPEAKING tab with the branch's "whole skill test" intro; `ReadingPlayer.test` imports `makeReadingContent` + `UNTIMED_CONFIG`; API_CONTRACT and SCHEMA keep main's sections and text, with the branch's Skill Test wording and `schedule_changed_at` note merged in.

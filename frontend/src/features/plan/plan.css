@@ -11,3 +11,18 @@
 .quota-banner p {
   margin: 0;
 }
+
+/* Usage bar of QuotaUsageList (`bars`): decorative, the line above carries the numbers. */
+.quota-usage__bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--r-full);
+  background: var(--neutral-soft);
+}
+.quota-usage__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}

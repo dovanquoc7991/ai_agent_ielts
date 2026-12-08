@@ -6,6 +6,9 @@ import type { Locale, MessageKey } from '../../i18n/types'
 export const WORDS_PER_PAGE = 20
 export const MY_WORDS_PER_PAGE = 20
 
+/** Speech rates the vocabulary settings offer: 0.5x to 1.5x in 0.1 steps. */
+export const SPEECH_RATES: readonly number[] = Array.from({ length: 11 }, (_, i) => (5 + i) / 10)
+
 export const STATE_KEY: Record<UserWordState, MessageKey> = {
   NEW: 'vocabulary.state.NEW',
   LEARNING: 'vocabulary.state.LEARNING',

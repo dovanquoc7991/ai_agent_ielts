@@ -131,6 +131,7 @@ export const routes: RouteObject[] = [
               { path: 'orders/:orderId', lazy: page(() => import('../pages/commerce/OrderDetailPage')) },
               { path: 'payments', lazy: page(() => import('../pages/account/PaymentsPage')) },
               { path: 'profile', lazy: page(() => import('../pages/account/ProfilePage')) },
+              { path: 'settings', lazy: page(() => import('../pages/account/SettingsPage')) },
               { path: '*', lazy: notFound },
             ],
           },

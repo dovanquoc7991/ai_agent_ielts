@@ -13,8 +13,7 @@ import { Select, Switch } from '../../components/ui/fields'
 import { useToast } from '../../components/ui'
 import { useT } from '../../i18n/i18nContext'
 import { useVocabMutation, useVocabSettings } from './hooks'
-
-const RATES = Array.from({ length: 11 }, (_, i) => (5 + i) / 10)
+import { SPEECH_RATES } from './vocabLogic'
 
 export function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { settings } = useVocabSettings()
@@ -77,7 +76,7 @@ function SettingsForm({ initial, onClose }: { initial: VocabSettings; onClose: (
         <Select
           label={t('vocabulary.settings.rate')}
           value={String(v.speech_rate)}
-          options={RATES.map((r) => ({ value: String(r), label: `${r}x` }))}
+          options={SPEECH_RATES.map((r) => ({ value: String(r), label: `${r}x` }))}
           onChange={(e) => setV({ ...v, speech_rate: Number(e.target.value) })}
         />
         <Switch label={t('vocabulary.settings.showVi')} checked={v.show_vi} onChange={(c) => setV({ ...v, show_vi: c })} />
