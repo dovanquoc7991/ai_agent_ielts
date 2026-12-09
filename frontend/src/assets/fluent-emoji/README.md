@@ -19,6 +19,7 @@ Rendered through `src/components/ui/Emoji.tsx`; the name-to-file map is `src/com
 | `Cat face/Flat/cat_face_flat.svg` | `cat-face.svg` |
 | `Check mark button/Flat/check_mark_button_flat.svg` | `check-mark-button.svg` |
 | `Dog face/Flat/dog_face_flat.svg` | `dog-face.svg` |
+| `Fire/Flat/fire_flat.svg` | `fire.svg` |
 | `Fox/Flat/fox_flat.svg` | `fox.svg` |
 | `Frog/Flat/frog_flat.svg` | `frog.svg` |
 | `Gem stone/Flat/gem_stone_flat.svg` | `gem-stone.svg` |

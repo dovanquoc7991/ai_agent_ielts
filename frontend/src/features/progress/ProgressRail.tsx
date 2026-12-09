@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Flame, Lightbulb, Target } from 'lucide-react'
-import type { StudyDay } from '../../api'
+import type { Streak, StudyDay } from '../../api'
 import { Card } from '../../components/ui/Card'
 import { Emoji } from '../../components/ui/Emoji'
 import { useT } from '../../i18n/i18nContext'
@@ -22,38 +22,11 @@ const STREAK_MARKS = 7
 
 const sum = (days: readonly StudyDay[], key: 'seconds' | 'attempts') => days.reduce((total, d) => total + d[key], 0)
 
-/**
- * Right rail of the Progress page: study streak, study goal and "For you next". The numbers come from the progress
- * summary and are zero for a learner who has not studied yet. There is no recommendation source yet, so "For you next"
- * offers the attempt in progress and is hidden when there is none. In the collapsed rail each card is a dock entry (the
- * streak count; a small ring of today's goal) that shows the card in a popover.
- */
-export function ProgressRail({ collapsed = false }: { collapsed?: boolean }) {
-  const { t, formatDate } = useT()
-  const [period, setPeriod] = useState<GoalPeriod>('day')
-  // The learner's goals (or the defaults), the same ones every goal card uses.
-  const { goals } = useStudyGoals()
-  const week = useProgressSummary('week')
-  const month = useProgressSummary('month')
-  const unfinished = useAttemptHistory({ status: 'IN_PROGRESS', counted: 1, per_page: 1 })
-  // Wait for both queries so a learner with a streak does not see a flash of zeros; a failed query shows zeros.
-  if (week.isPending || month.isPending || unfinished.isPending) return null
-
-  const weekDays = week.data?.study.by_day ?? []
-  const monthDays = month.data?.study.by_day ?? []
-  const streak = week.data?.study.streak ?? { current: 0, longest: 0, freezes_available: 0 }
-  // Marks fill from the left, one per day of the current streak (at most one row of 7).
+/** The study streak: current and best counts and one flame per day of the current streak (at most one row of 7). */
+export function StreakCard({ streak }: { streak: Streak }) {
+  const { t } = useT()
   const marks = Array.from({ length: STREAK_MARKS }, (_, i) => i < streak.current)
-  const attempt = unfinished.data?.data[0]
-  const periodDays = { day: weekDays.slice(-1), week: weekDays, month: monthDays }[period]
-  const completed = Math.round(sum(periodDays, 'seconds') / 60)
-  const tests = sum(periodDays, 'attempts')
-  const goal = { day: goals.daily, week: goals.weekly, month: goals.monthly }[period]
-  const percent = goalPercent(completed, goal)
-  const radius = 43
-  const circumference = 2 * Math.PI * radius
-
-  const streakCard = (
+  return (
     <Card as="section" className="pr-card pr-rail-card pr-streak" aria-labelledby="pr-streak-title">
       <div className="pr-streak__head">
         <span className="pr-streak__flame" aria-hidden="true"><Flame size={25} fill="currentColor" /></span>
@@ -75,6 +48,38 @@ export function ProgressRail({ collapsed = false }: { collapsed?: boolean }) {
       </div>
     </Card>
   )
+}
+
+/**
+ * Right rail of the Progress page: study streak, study goal and "For you next". The numbers come from the progress
+ * summary and are zero for a learner who has not studied yet. There is no recommendation source yet, so "For you next"
+ * offers the attempt in progress and is hidden when there is none. In the collapsed rail each card is a dock entry (the
+ * streak count; a small ring of today's goal) that shows the card in a popover.
+ */
+export function ProgressRail({ collapsed = false }: { collapsed?: boolean }) {
+  const { t, formatDate } = useT()
+  const [period, setPeriod] = useState<GoalPeriod>('day')
+  // The learner's goals (or the defaults), the same ones every goal card uses.
+  const { goals } = useStudyGoals()
+  const week = useProgressSummary('week')
+  const month = useProgressSummary('month')
+  const unfinished = useAttemptHistory({ status: 'IN_PROGRESS', counted: 1, per_page: 1 })
+  // Wait for both queries so a learner with a streak does not see a flash of zeros; a failed query shows zeros.
+  if (week.isPending || month.isPending || unfinished.isPending) return null
+
+  const weekDays = week.data?.study.by_day ?? []
+  const monthDays = month.data?.study.by_day ?? []
+  const streak = week.data?.study.streak ?? { current: 0, longest: 0, freezes_available: 0 }
+  const attempt = unfinished.data?.data[0]
+  const periodDays = { day: weekDays.slice(-1), week: weekDays, month: monthDays }[period]
+  const completed = Math.round(sum(periodDays, 'seconds') / 60)
+  const tests = sum(periodDays, 'attempts')
+  const goal = { day: goals.daily, week: goals.weekly, month: goals.monthly }[period]
+  const percent = goalPercent(completed, goal)
+  const radius = 43
+  const circumference = 2 * Math.PI * radius
+
+  const streakCard = <StreakCard streak={streak} />
   const goalCard = (
     <Card as="section" className="pr-card pr-rail-card pr-goal" aria-labelledby="pr-goal-title">
       <div className="pr-rail-card__head">

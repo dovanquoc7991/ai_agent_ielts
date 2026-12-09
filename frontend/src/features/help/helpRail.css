@@ -19,10 +19,6 @@
   gap: var(--space-2);
 }
 
-.dash .dash__rail .card.help-rail__card:not(.card--featured):not(.card--glass) {
-  background: var(--surface);
-}
-
 .help-rail__card-top {
   display: flex;
   align-items: center;

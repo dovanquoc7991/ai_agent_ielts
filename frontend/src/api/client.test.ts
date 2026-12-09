@@ -177,9 +177,11 @@ describe('shouldRetry', () => {
   it('retries transient errors only, at most twice', () => {
     const net = new ApiError({ message: 'n', code: 'network_error', status: 0 })
     const nf = new ApiError({ message: 'n', code: 'not_found', status: 404 })
+    const limited = new ApiError({ message: 'n', code: 'rate_limited', status: 429, retryAfter: 30 })
     const srv = new ApiError({ message: 'n', code: 'server_error', status: 500 })
     expect(shouldRetry(0, net)).toBe(true)
     expect(shouldRetry(0, srv)).toBe(true)
+    expect(shouldRetry(0, limited)).toBe(false)
     expect(shouldRetry(0, nf)).toBe(false)
     expect(shouldRetry(2, net)).toBe(false)
     expect(shouldRetry(0, new Error('x'))).toBe(false)

@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { ArrowRight } from 'lucide-react'
 import { greetingName } from '../../api'
 import { useAuth } from '../auth/authContext'
-import { Badge } from '../../components/ui/Badge'
+import { Button } from '../../components/ui/Button'
+import { ErrorState } from '../../components/ui/ErrorState'
 import { useT } from '../../i18n/i18nContext'
-import { SoonButton } from './DashboardCard'
+import { useAttemptHistory } from '../exam-player/hooks'
 import heroStudent from '../../assets/dashboard/hero-student-640.webp'
 
 /**
@@ -30,6 +32,9 @@ export function GreetingHero() {
   const { user } = useAuth()
   const name = user ? greetingName(user) : ''
   const [today] = useState(() => new Date())
+  const attempts = useAttemptHistory({ status: 'IN_PROGRESS', per_page: 1 })
+  const attempt = attempts.data?.data[0]
+  const loadError = attempts.isError && !attempts.data
 
   return (
     <section className="dh-hero" aria-labelledby="dh-hero-title">
@@ -39,19 +44,44 @@ export function GreetingHero() {
           {formatDate(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         </p>
         <h1 id="dh-hero-title" className="dh-hero__title">
-          {name ? t('dashboardHome.hero.greeting', { name }) : t('dashboardHome.hero.greetingNoName')}
+          {name ? (
+            <>
+              {t('dashboardHome.hero.greetingPrefix')}{' '}
+              <span className="dh-hero__name">{name}</span>
+            </>
+          ) : (
+            t('dashboardHome.hero.greetingNoName')
+          )}
         </h1>
-        <p className="dh-hero__lead">{t('dashboardHome.hero.prompt')}</p>
-        <div className="dh-hero__cta">
-          <SoonButton variant="primary" size="lg" className="dh-hero__btn">
-            {t('dashboardHome.hero.cta')}
-          </SoonButton>
-          {/* Visible hint; the button's description already announces "Coming soon". */}
-          <span aria-hidden="true">
-            <Badge tone="accent" size="md">
-              {t('dashboardHome.comingSoon')}
-            </Badge>
-          </span>
+        <p className="dh-hero__lead">
+          {attempt
+            ? t('dashboardHome.hero.continuePrompt', { name: attempt.exam.title })
+            : t(attempts.isSuccess ? 'dashboardHome.hero.browsePrompt' : 'dashboardHome.hero.prompt')}
+        </p>
+        <div className="dh-hero__cta" aria-busy={attempts.isPending}>
+          {attempts.isPending ? (
+            <span className="visually-hidden" role="status">{t('common.loading')}</span>
+          ) : loadError ? (
+            <ErrorState
+              variant="inline"
+              title={t('dashboardHome.hero.loadError')}
+              message={t('dashboardHome.hero.loadErrorText')}
+              retryLabel={t('dashboardHome.hero.retry')}
+              onRetry={() => {
+                void attempts.refetch()
+              }}
+            />
+          ) : (
+            <Button
+              to={attempt ? `/exam/attempts/${encodeURIComponent(attempt.id)}` : '/dashboard/library'}
+              variant="primary"
+              size="lg"
+              className="dh-hero__btn"
+              rightIcon={<ArrowRight size={20} />}
+            >
+              {t(attempt ? 'dashboardHome.hero.continueCta' : 'dashboardHome.hero.browseCta')}
+            </Button>
+          )}
         </div>
       </div>
       <img

@@ -329,16 +329,13 @@
   min-width: 0;
   padding: var(--space-4);
   border-radius: var(--r-lg);
-  background: var(--surface);
 }
 .lib-rail-card__title {
   margin: 0 0 var(--space-3);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-sm);
 }
 .lib-rail-card__resource {
   margin: 0 0 var(--space-1);
-  font-size: var(--fs-xs);
+  font-size: 0.8125rem;
   font-weight: 700;
   line-height: var(--lh-sm);
 }
@@ -348,7 +345,7 @@
   justify-content: space-between;
   gap: var(--space-2);
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 .lib-rail-card__meta span:last-child {
   flex: none;
@@ -367,27 +364,29 @@
   border-radius: inherit;
   background: linear-gradient(90deg, var(--accent), #b9a2ff);
 }
-/* Compact button: natural width, not stretched across the card. */
-.lib-rail-card__action {
-  --btn-h: 30px;
-  justify-self: start;
-  padding-inline: var(--space-3);
-  border-radius: var(--r-full);
-  box-shadow: none;
-  font-size: var(--fs-xs);
-}
+
 .lib-new-list {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.lib-new-list__item {
+/* Rail tiles, as on the other pages' rail cards (schedule.css `.schedule-rail-tile`). */
+.lib-new-list__item,
+.lib-activity-item {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+}
+.lib-new-list__item .lib-resource-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
 }
 .lib-new-list__copy {
   display: grid;
@@ -401,12 +400,17 @@
   white-space: nowrap;
 }
 .lib-new-list__name {
-  font-size: 11px;
-  font-weight: 650;
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.lib-new-list__name:hover {
+  text-decoration: underline;
 }
 .lib-new-list__meta {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 @media (max-width: 640px) {
@@ -461,22 +465,10 @@
   display: grid;
   gap: var(--space-2);
 }
-.lib-activity-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--border);
-}
-.lib-activity-item:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
 .lib-activity-ring {
   flex: none;
-  width: 46px;
-  height: 46px;
+  width: 40px;
+  height: 40px;
   overflow: visible;
   font-variant-numeric: tabular-nums;
 }
@@ -504,12 +496,12 @@
   display: grid;
   min-width: 0;
   gap: 2px;
-  font-size: 10px;
+  font-size: 11px;
   line-height: var(--lh-xs);
 }
 .lib-activity-item__copy strong {
   color: var(--text);
-  font-size: 11px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .lib-activity-item__copy span {

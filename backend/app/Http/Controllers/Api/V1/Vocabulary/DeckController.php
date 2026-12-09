@@ -20,7 +20,9 @@ class DeckController extends Controller
 
     public function index(VocabularyListRequest $request): AnonymousResourceCollection
     {
-        return DeckResource::collection($this->decks->paginate($request->user(), $request->perPage(20)));
+        return DeckResource::collection(
+            $this->decks->paginate($request->user(), $request->perPage(20), $request->validated('sort', 'position')),
+        );
     }
 
     public function show(Request $request, string $id): JsonResponse

@@ -6,21 +6,11 @@ import { useT } from '../../i18n/i18nContext'
 import { RailDockItem } from '../../layouts/RailDockItem'
 import { BrowseCoursesDialog } from './BrowseCoursesDialog'
 import { RailCard, RailTile } from './RailCard'
-import { startOfCalendarWeek, weekRange } from './scheduleData'
+import { futureItems, lookahead, startOfCalendarWeek, UP_NEXT_LIMIT, weekRange } from './scheduleData'
 import { useScheduleItems } from './useSchedule'
 import './schedule.css'
 
-const UP_NEXT_LIMIT = 3
 const IMPORTANT_LIMIT = 4
-const LOOKAHEAD_DAYS = 30
-
-/** The next 30 days from `now` (rounded to the minute so the query key stays stable). */
-function lookahead(now: number) {
-  const from = new Date(now)
-  from.setSeconds(0, 0)
-  const to = new Date(from.getTime() + LOOKAHEAD_DAYS * 86_400_000)
-  return { from: from.toISOString(), to: to.toISOString() }
-}
 
 type IconType = typeof CalendarClock
 
@@ -54,7 +44,7 @@ function useWhen(now: number) {
 }
 
 /** "Up next": the three nearest future server items of any kind. */
-function UpNextCard({ items, now }: { items: ScheduleItem[]; now: number }) {
+export function UpNextCard({ items, now }: { items: ScheduleItem[]; now: number }) {
   const { t } = useT()
   const when = useWhen(now)
   return (
@@ -135,7 +125,7 @@ export function ScheduleRail({ collapsed = false }: { collapsed?: boolean }) {
   const week = useMemo(() => weekRange(startOfCalendarWeek(new Date(now))), [now])
   const upcoming = useScheduleItems(ahead.from, ahead.to)
   const thisWeek = useScheduleItems(week.from, week.to)
-  const future = (upcoming.data ?? []).filter((item) => new Date(item.starts_at).getTime() >= now).sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+  const future = futureItems(upcoming.data ?? [], now)
   const courses = (thisWeek.data ?? []).filter((item) => item.kind === 'course').sort((a, b) => a.starts_at.localeCompare(b.starts_at))
 
   const upNext = future.slice(0, UP_NEXT_LIMIT)

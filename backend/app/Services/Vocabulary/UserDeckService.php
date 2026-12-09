@@ -31,10 +31,15 @@ class UserDeckService
             ->orWhere('owner_user_id', $user->id));
     }
 
-    public function paginate(User $user, int $perPage): LengthAwarePaginator
+    public function paginate(User $user, int $perPage, string $sort = 'position'): LengthAwarePaginator
     {
-        $page = $this->visible($user)->with('topic')->orderByRaw('owner_user_id is not null')->orderBy('position')->orderBy('title')->orderBy('id')
-            ->paginate($perPage)->withQueryString();
+        $query = $this->visible($user)->with('topic')->orderByRaw('owner_user_id is not null');
+        if ($sort === 'newest') {
+            $query->orderByDesc('created_at')->orderBy('position');
+        } else {
+            $query->orderBy('position');
+        }
+        $page = $query->orderBy('title')->orderBy('id')->paginate($perPage)->withQueryString();
         $this->countWords($page->getCollection());
 
         return $page;

@@ -29,7 +29,7 @@ export function SettingsRail({ collapsed = false }: { collapsed?: boolean }) {
   const goalLabel = t('settings.rail.goalProgress')
 
   const planCard = plan && (
-    <RailCard id="settings-rail-plan" variant="settings" title={t('settings.rail.planTitle')} subtitle={t(planCopyKeys[planKeyOf(plan.tier)].name)}>
+    <RailCard id="settings-rail-plan" variant="plan" title={t('settings.rail.planTitle')} subtitle={t(planCopyKeys[planKeyOf(plan.tier)].name)}>
       <div className="settings-rail__body">
         <p className="settings-rail__muted">
           {t('settings.rail.planPeriod', { date: formatDate(plan.resets_at, { dateStyle: 'medium', timeZone: plan.timezone ?? QUOTA_TIMEZONE }) })}
@@ -44,7 +44,7 @@ export function SettingsRail({ collapsed = false }: { collapsed?: boolean }) {
     </RailCard>
   )
   const goalCard = (
-    <RailCard id="settings-rail-goal" variant="settings" title={t('settings.rail.goalTitle')}>
+    <RailCard id="settings-rail-goal" variant="goal" title={t('settings.rail.goalTitle')}>
       <div className="settings-rail__goal">
         <MiniRing percent={percent} label={goalLabel} />
         <p>{t('settings.rail.goalMinutes', { done: todayMinutes, goal: goals.daily })}</p>
@@ -52,7 +52,7 @@ export function SettingsRail({ collapsed = false }: { collapsed?: boolean }) {
     </RailCard>
   )
   const helpCard = (
-    <RailCard id="settings-rail-help" variant="settings" title={t('settings.rail.helpTitle')}>
+    <RailCard id="settings-rail-help" variant="help" title={t('settings.rail.helpTitle')}>
       <div className="settings-rail__body">
         <p className="settings-rail__muted">{t('settings.rail.helpText')}</p>
         <Button to="/dashboard/help" variant="secondary" size="sm" fullWidth>

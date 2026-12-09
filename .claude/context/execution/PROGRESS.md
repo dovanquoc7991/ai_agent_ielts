@@ -30,6 +30,126 @@ None recorded.
 
 ## Recent Changes
 
+### 2026-12-09 - Progress goal tabs: active tab stands out
+
+- **Problem:** the selected tab was white on a near-white track.
+- **Fix:** the selected tab is a light violet pill (`--accent` 22% mixed into the surface) with `--accent-text`, on a near-white track (`progress.css`). The first try used solid `--accent`; the user asked for a lighter tone. Then made compact: 24px tabs, `--fs-xs` text, 2px track padding.
+- **Verified:**
+  - Browser in light and dark.
+  - Lint passes. The build passes.
+  - Progress tests: 20/20 pass.
+
+### 2026-12-09 - Rail buttons as pills; Library rail cards like the others
+
+- **Buttons:** every text button in a rail card is now a full-width pill: 38px tall, 15px, weight 600, no shadow. The rule lives in `layouts/rail-cards.css`; icon buttons keep their shape. This covers Upgrade on Home and Settings, Explore courses, Go to Help and Continue. The Progress goal tabs are pill segments at 13px.
+- **Library rail:** "New in Library" and "Learning activity" use tiles like the Schedule rail cards:
+  - light tile background, `--r-md` radius;
+  - 40px thumbnail and ring;
+  - 13px/700 names and 11px meta.
+  - The divider lines and the old compact Continue button were removed.
+- **Verified:**
+  - Browser at 1440 px on Home, Schedule, Progress, Settings and Library: the buttons are 38px pills at 15px.
+  - tsc and lint (0 errors) pass. The build passes.
+  - Vitest: 1750 passed and 1 failed. The failure is the existing layouts "More" test.
+
+### 2026-12-09 - Right rail cards: one style on every page, one hue per card type
+
+- **Reverted:** the earlier home-only rail styling (wash plus circle and ring, scoped with `data-rail-page`), as the user asked. The previous frame is back: a white-to-hue 145° wash, as on Up next.
+- **New shared file:** `layouts/rail-cards.css`, imported by `RightRail`, styles every learner page's rail.
+  - The same frame for all cards: 16px padding, 16px radius, hairline border.
+  - The same title for all cards: 16px/600.
+  - A 10% wash whose hue says the card type:
+
+    | Card type | Hue |
+    |---|---|
+    | Happening now | rose |
+    | Up next, New in Library | sky |
+    | Streak | amber |
+    | Goal cards (Home, Progress, Settings, Library activity) | violet |
+    | Plan (Home, Settings) | teal |
+    | Courses, Continue, For you next | green |
+    | Help cards (Settings, Help page), Important days | peach |
+
+  - No rail card is plain white any more. The white rules in `settings.css`, `helpRail.css`, `library.css` and the `pr-rail-card` surface were removed, together with the per-card washes in `schedule.css` and `progress.css`.
+- **Markup:**
+  - `SettingsRail` cards now use the `plan`, `goal` and `help` variants.
+  - `LibraryRail` cards gained the `lib-rail-card--new` and `lib-rail-card--activity` classes.
+- **Verified:**
+  - Browser at 1440 px on Home, Schedule, Library, Progress, Help and Settings: computed hue, padding, radius and title are the same per type.
+  - tsc and lint (0 errors) pass. The build passes.
+  - Vitest: 1749 passed and 2 failed.
+    - The layouts "More" test was already failing.
+    - `social.test` "can be dismissed" failed only in the full run; it passes 36/36 alone.
+
+### 2026-12-09 - Home cards: new background decoration, scale one step up
+
+- **Background decoration:** applies to every home card except the welcome banner, in the last section of `dashboard-home.css`.
+  - Each card keeps its hue (orange, blue, rose, violet, green) as a 150° wash.
+  - It gets a white highlight circle (`::before`) and an 8px open ring a shade darker than the wash (`::after`), both bleeding off the edge.
+  - Position and size differ per card through `--dh-deco-*` and `--dh-ring-*` variables.
+  - In dark mode the card hue is mixed into the surface.
+- **Scale:** one step up from the compact pass.
+  - Spacing: 18px padding, 20px between cards.
+  - Type: 17px titles, 14px row text and buttons, 12px meta.
+  - Controls and tiles:
+    - 34px buttons;
+    - 26px skill bars;
+    - 88px covers;
+    - a 64px donut;
+    - 22px check icons.
+- **Verified:**
+  - tsc and lint (0 errors) pass. The build passes.
+  - Vitest: 1750 passed and 1 failed. The failure is the existing layouts "More" test.
+  - Browser at 1440 px in light and dark. Repeated reloads briefly hit the local API rate limit (429); it cleared after a minute.
+
+### 2026-12-09 - Home cards: one compact size
+
+- **Scope:** every block card on `/dashboard` except the welcome banner: Today, Your skills, Recent results, Library, Vocabulary.
+- **Change:** one compact scale, added as the last section of `dashboard-home.css` with `.dh .dh-card.card` specificity so it overrides the per-card rules.
+  - Spacing: 16px card padding and radius, 16px between cards.
+  - Type: 16px/700 titles; 12px header links and summary; 13px row text and buttons; 11px meta.
+  - Inner rows and tiles: 12px radius, 8–12px padding.
+  - Controls and covers:
+    - 32px buttons;
+    - 24px skill bars;
+    - 76px covers;
+    - a 56px vocabulary donut;
+    - 20px Today check icons.
+- **Result:** cards are 25–30% shorter.
+- **Verified:**
+  - tsc and lint (0 errors) pass. The build passes.
+  - Vitest: 1750 passed and 1 failed. The failure is the same layouts "More" overflow test that already failed before.
+  - Browser checks:
+    - 1440 px in light mode;
+    - 375 px in dark mode, with no horizontal overflow.
+- Nothing committed.
+
+### 2026-12-09 - Home right rail: streak, Up next and plan cards
+
+- **Rail on `/dashboard`:** `features/dashboard/HomeRail.tsx` replaces the lone `TodayGoalRail`. Cards, top to bottom:
+  - Today's goal (real `progress/summary` data, unchanged);
+  - Study streak: `StreakCard`, extracted from `ProgressRail`;
+  - Up next: `UpNextCard` from `ScheduleRail`;
+  - a new plan card, styled after the home preview: warm `--warning-soft` gradient, round corner block, quota bars, Upgrade button below the top tier (`home-rail.css`).
+- **Collapsed rail:** one dock entry per card.
+- **Refactor:** `lookahead`, `futureItems` and `UP_NEXT_LIMIT` moved to `schedule/scheduleData.ts`. They are shared by `ScheduleRail` and `HomeRail`.
+- **Tests:** `features/dashboard/home-rail.test.tsx` (3 tests).
+- **Follow-up (same day):**
+  - The order is now Streak, Up next, Today's goal, Plan.
+  - Today's goal and the plan card now use the `RailCard` frame of Up next: 16px padding, 16px radius, hairline border, a light 145° wash (accent for the goal, warning for the plan, in `schedule.css`) and the same title type.
+  - The goal ring shrank to 112px, the 7-day chart to 48px, and the text to the tile sizes. `today-goal-rail.css` now uses tokens only, so its dark-mode overrides are gone.
+- **Verified:**
+  - tsc and lint (0 errors) pass. The build passes.
+  - Vitest: 1750 passed, 1 failed. The failing test is the existing layouts "More" overflow test on `/dashboard`; it also fails with the original `TodayGoalRail`.
+  - Browser at 1440 px, in light and dark, with the rail expanded and collapsed.
+- Nothing committed.
+
+### 2026-12-09 - Fix: dashboard crashed with "Something went wrong" (TodayGoalRail)
+
+- Cause: `TodayGoalRail` built `${to}T00:00:00Z` from `progress/summary.to`, which is a full local timestamp (`2026-12-09T16:05:00+07:00`), so `toISOString()` threw `RangeError: Invalid Date` and the route error boundary replaced the page (only when the right rail is rendered, i.e. wide viewports). Today's minutes were also looked up by the full timestamp and always showed 0.
+- Fix: today's local date is `to.slice(0, 10)`, used for the 7-day bars and today's minutes. The dashboard test fixture now uses a contract-shaped `to` (it was date-only, which hid the bug; 3 tests fail without the fix).
+- Verified: tsc, lint 0 errors, vitest 1747 passed / 1 failed (pre-existing layouts "More" overflow test, fails with or without this fix), build; browser at 1600 px shows the rail with 7 bars. Nothing committed.
+
 ### 2026-12-08 - Learner Settings page (/dashboard/settings) and settings rail
 
 - Design picked by the user after 5 previews: `--accent-soft` banner with a dark title and no stats; section title and description above each white card; few icons; site accent tokens (no teal); one scrolling page, no tabs; no links to Profile.
