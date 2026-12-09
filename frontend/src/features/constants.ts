@@ -4,9 +4,6 @@ export const FEATURES = {
   purchaseEnabled: true,
 } as const
 
-/** Flip to true once the business has reviewed the legal drafts. */
-export const LEGAL_REVIEWED = false
-
 /** Shown on About only after the business confirms the wording (open question 8). */
 export const SHOW_AFFILIATION_NOTE = false
 

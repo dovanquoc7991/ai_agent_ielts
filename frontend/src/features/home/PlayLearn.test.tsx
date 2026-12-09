@@ -140,7 +140,7 @@ describe('PlayLearn', () => {
     const links = within(section).getAllByRole('link')
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/?auth=register', '/packages'])
     expect(links[0]).toHaveAccessibleName('Create account')
-    expect(links[1]).toHaveAccessibleName('Explore packages')
+    expect(links[1]).toHaveAccessibleName('Explore plans')
     expect(within(section).queryAllByRole('button')).toHaveLength(0)
   })
 
@@ -174,7 +174,7 @@ describe('PlayLearn', () => {
       expect(within(card).getByText(vi[i].skill)).toBeInTheDocument()
     })
     const links = within(section).getAllByRole('link')
-    expect(links.map((a) => a.textContent)).toEqual(['Tạo tài khoản', 'Xem các gói'])
+    expect(links.map((a) => a.textContent)).toEqual(['Tạo tài khoản', 'Xem các Plan'])
   })
 
   it('toggles data-in-view as the panel enters and leaves the viewport, animated by default', async () => {

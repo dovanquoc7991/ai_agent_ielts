@@ -31,22 +31,9 @@
 .authl__main:focus {
   outline: none;
 }
-/* Centred vertically when there is room: auto margins split the free space above the form and below the legal links. */
+/* Keep auth forms vertically centered when there is room. */
 .authl__main > :first-child {
-  margin-top: auto;
-}
-.authl__legal {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-4);
-  margin: var(--space-6) 0 auto;
-  font-size: var(--fs-sm);
-}
-.authl__legal a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--text-muted);
+  margin-block: auto;
 }
 
 /* AuthCard: no chrome on phones, a card from 640px up. */

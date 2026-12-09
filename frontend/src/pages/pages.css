@@ -121,15 +121,29 @@
 }
 
 /* ---------- About ---------- */
+.about__head {
+  display: grid;
+  gap: var(--space-3);
+}
 .about__head h1 {
-  margin: 0 0 var(--space-3);
+  margin: 0;
   overflow-wrap: anywhere;
+}
+.about__tagline {
+  margin: 0;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: 600;
 }
 .about__lead {
   margin: 0;
-  max-width: 60ch;
+  max-width: 68ch;
   color: var(--text-muted);
   font-size: var(--fs-h4);
+}
+.about__intro {
+  max-width: 68ch;
+  color: var(--text-muted);
 }
 .about h2 {
   margin: 0 0 var(--space-3);
@@ -145,33 +159,11 @@
 }
 .about__mission {
   display: grid;
-  gap: var(--space-6);
-  align-items: center;
+  gap: var(--space-3);
 }
 .about__mission p {
-  max-width: 62ch;
+  max-width: 70ch;
   color: var(--text-muted);
-}
-.about__art {
-  display: none;
-  width: 100%;
-  max-width: 320px;
-  justify-self: center;
-  fill: var(--bg-subtle);
-  stroke: var(--border-strong);
-  stroke-width: 2;
-}
-.about__art path:last-child {
-  fill: var(--accent);
-  stroke: none;
-}
-@media (min-width: 768px) {
-  .about__mission {
-    grid-template-columns: 7fr 5fr;
-  }
-  .about__art {
-    display: block;
-  }
 }
 .about__values,
 .about__scope {
@@ -193,42 +185,34 @@
   color: var(--text-muted);
 }
 @media (min-width: 768px) {
-  .about__values {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+  .about__values,
   .about__scope {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.about__list {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.about__list li {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-start;
-}
-.about__icon {
-  flex: none;
-  margin-top: 3px;
-  color: var(--text-muted);
-}
-.about__icon--yes {
-  color: var(--success);
+@media (min-width: 1200px) {
+  .about__values {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .about__scope {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .about__note {
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }
 .about__cta {
+  display: grid;
+  gap: var(--space-3);
   padding: var(--space-6);
   border-radius: var(--r-lg);
   background: var(--bg-subtle);
   border: 1px solid var(--border);
+}
+.about__cta p {
+  max-width: 68ch;
+  color: var(--text-muted);
 }
 .about__cta-actions {
   display: flex;

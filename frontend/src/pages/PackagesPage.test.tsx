@@ -23,13 +23,13 @@ describe('Pricing page', () => {
     expect(screen.queryByRole('group', { name: 'Price currency' })).toBeNull()
   })
 
-  it('shows Free, Plus and Premium with the approved USD monthly prices and the monthly test quotas', async () => {
+  it('shows Basic, Plus and Premium with the approved USD monthly prices and the monthly test quotas', async () => {
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US'])
     mockServer({ 'GET /api/v1/me': guest })
     renderApp('/packages')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Choose the plan that fits your IELTS journey' })).toBeInTheDocument()
-    const free = screen.getByRole('article', { name: 'Free' })
+    const free = screen.getByRole('article', { name: 'Basic' })
     const plus = screen.getByRole('article', { name: 'Plus' })
     const premium = screen.getByRole('article', { name: 'Premium' })
     expect(within(free).getByText('Full tests: 1 per month')).toBeInTheDocument()
@@ -69,7 +69,7 @@ describe('Pricing page', () => {
     expect(within(partRow).getAllByRole('cell').map((c) => c.textContent)).toEqual(['5 per month', '70 per month', 'Unlimited'])
     expect(screen.getByRole('heading', { name: 'Frequently asked questions' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'What is included in each plan?' }))
-    expect(screen.getByText(/Free 1, 3 and 5; Plus 30, 50 and 70; Premium unlimited/)).toBeInTheDocument()
+    expect(screen.getByText(/Basic 1, 3 and 5; Plus 30, 50 and 70; Premium unlimited/)).toBeInTheDocument()
 
     const paidActions = screen.getAllByRole('button', { name: 'Coming soon' })
     expect(paidActions).toHaveLength(2)
@@ -86,7 +86,7 @@ describe('Pricing page', () => {
     renderApp('/packages')
     const plus = await screen.findByRole('article', { name: 'Plus' })
     expect(await within(plus).findByRole('button', { name: 'Current plan' })).toBeDisabled()
-    expect(within(screen.getByRole('article', { name: 'Free' })).queryByText('Current plan')).toBeNull()
+    expect(within(screen.getByRole('article', { name: 'Basic' })).queryByText('Current plan')).toBeNull()
   })
 
   it('sends /pricing (the API upgrade link) to the plans page', async () => {
@@ -102,6 +102,8 @@ describe('Pricing page', () => {
     mockServer({ 'GET /api/v1/me': guest })
     renderApp('/packages')
     expect(await screen.findByRole('heading', { level: 1, name: 'Chọn plan phù hợp cho hành trình IELTS của bạn' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'So sánh các Plan' })).toBeInTheDocument()
+    expect(await screen.findByRole('article', { name: 'Basic' })).toBeInTheDocument()
     // Let the guest session settle before the test ends (no React update after the environment is torn down).
     expect(await screen.findByRole('link', { name: 'Đăng nhập' })).toBeInTheDocument()
     window.localStorage.clear()

@@ -113,7 +113,7 @@ describe('json-ld builders', () => {
 describe('Seo per route', () => {
   it('titles and descriptions are unique across public routes', async () => {
     const seen: { title: string; desc: string | null }[] = []
-    for (const path of ['/', '/packages', '/about', '/contact', '/terms', '/privacy', '/refund-policy', '/packages/api-pack']) {
+    for (const path of ['/', '/packages', '/about', '/contact', '/packages/api-pack']) {
       document.title = ''
       const { unmount } = await visit(path)
       await waitFor(() => expect(meta('description')).not.toBeNull())
@@ -147,8 +147,8 @@ describe('Seo per route', () => {
     expect(head('meta[property="og:image"]')?.getAttribute('content')).toBe('https://cdn.example.com/og.png')
   })
 
-  it.each(['/terms', '/privacy', '/refund-policy', '/no-such-page'])('%s is noindex', async (path) => {
-    await visit(path)
+  it('unknown paths are noindex', async () => {
+    await visit('/no-such-page')
     await waitFor(() => expect(meta('robots')).toBe('noindex,follow'))
   })
 
@@ -200,7 +200,7 @@ describe('Seo per route', () => {
   })
 
   it('tags are removed when navigating away from a page that set them', async () => {
-    const { unmount } = await visit('/terms')
+    const { unmount } = await visit('/no-such-page')
     expect(meta('robots')).toBe('noindex,follow')
     unmount()
     expect(meta('robots')).toBeNull()

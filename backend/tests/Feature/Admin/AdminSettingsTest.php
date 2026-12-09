@@ -29,7 +29,7 @@ class AdminSettingsTest extends AdminTestCase
         $this->assertFalse($data['logo_path']['editable']);
         $this->assertTrue($data['site_name']['editable']);
 
-        $this->getJson(self::URL.'/site_name')->assertOk()->assertJsonPath('data.value', 'IELTS Mock Test Platform');
+        $this->getJson(self::URL.'/site_name')->assertOk()->assertJsonPath('data.value', 'The Test Room Platform');
         $this->getJson(self::URL.'/not_a_key')->assertNotFound();
     }
 
@@ -44,7 +44,7 @@ class AdminSettingsTest extends AdminTestCase
             ->assertJsonPath('data.contact_email', 'help@example.test')->assertJsonPath('data.tax_rate', 8.5)
             ->assertJsonPath('data.email_verification_required_for_checkout', false);
         $log = $this->audit('settings.updated', WebsiteSetting::where('key', 'site_name')->value('id'));
-        $this->assertSame('IELTS Mock Test Platform', $log->before['value']);
+        $this->assertSame('The Test Room Platform', $log->before['value']);
         $this->assertSame('Acme Prep', $log->after['value']);
         $this->assertSame(6, AuditLog::where('action', 'settings.updated')->count());
 
@@ -78,7 +78,7 @@ class AdminSettingsTest extends AdminTestCase
 
         // Atomic: one bad key rejects the whole batch.
         $this->patchJson(self::URL, ['settings' => ['site_name' => 'Changed', 'contact_email' => 'bad']])->assertStatus(422);
-        $this->assertSame('IELTS Mock Test Platform', WebsiteSetting::where('key', 'site_name')->value('value'));
+        $this->assertSame('The Test Room Platform', WebsiteSetting::where('key', 'site_name')->value('value'));
 
         foreach ([['social_x', 'https://x.com/acme'], ['currency', 'EUR'], ['og_image', 'http://cdn.example.test/og.png'], ['tax_rate', null]] as [$key, $value]) {
             $this->patchJson(self::URL, ['settings' => [$key => $value]])->assertOk();

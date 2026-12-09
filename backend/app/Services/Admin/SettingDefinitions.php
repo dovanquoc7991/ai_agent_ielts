@@ -28,7 +28,7 @@ class SettingDefinitions
         $text = fn (int $max) => ['nullable', 'string', 'max:'.$max];
 
         return [
-            'site_name' => ['group' => 'general', 'public' => true, 'default' => 'IELTS Mock Test Platform', 'type' => 'string', 'rules' => ['required', 'string', 'min:1', 'max:120']],
+            'site_name' => ['group' => 'general', 'public' => true, 'default' => 'The Test Room Platform', 'type' => 'string', 'rules' => ['required', 'string', 'min:1', 'max:120']],
             'site_tagline' => ['group' => 'general', 'public' => true, 'default' => '', 'type' => 'string', 'rules' => $text(200)],
             'currency' => ['group' => 'commerce', 'public' => true, 'default' => 'USD', 'type' => 'string', 'rules' => ['required', 'string', 'size:3', Rule::in(self::CURRENCIES)]],
             'tax_rate' => ['group' => 'commerce', 'public' => true, 'default' => null, 'type' => 'number', 'rules' => ['nullable', 'numeric', 'min:0', 'max:100']],

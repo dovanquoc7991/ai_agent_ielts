@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 import { Controller, useForm } from 'react-hook-form'
-import { Link } from 'react-router'
 import { Section } from '../../components/layout/Section'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -311,11 +310,7 @@ function AdviceForm() {
       <Button type="submit" size="lg" fullWidth loading={submitting}>
         {t('home.contact.submit')}
       </Button>
-      <p className="contact-cta__legal">
-        {t('home.contact.legalBefore')}
-        <Link to="/privacy">{t('home.contact.legalLink')}</Link>
-        {t('home.contact.legalAfter')}
-      </p>
+      <p className="contact-cta__legal">{t('home.contact.privacyNotice')}</p>
     </form>
   )
 }

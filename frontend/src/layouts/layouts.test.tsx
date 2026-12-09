@@ -56,8 +56,30 @@ describe('Footer', () => {
     expect(within(footer).queryByRole('link', { name: /Facebook|Instagram|YouTube|TikTok/ })).toBeNull()
     expect(within(footer).getByText(/All rights reserved/)).toHaveTextContent('Test Site')
     for (const name of ['Terms', 'Privacy', 'Refund policy']) {
-      expect(within(footer).getByRole('link', { name })).toBeInTheDocument()
+      expect(within(footer).queryByRole('link', { name })).toBeNull()
     }
+    expect(within(footer).queryByRole('navigation', { name: 'Legal' })).toBeNull()
+  })
+
+  it.each([
+    ['IELTS Speaking', '/dashboard/library'],
+    ['IELTS Listening', '/dashboard/library'],
+    ['Vocabulary', '/dashboard/vocabulary'],
+  ])('a guest clicking Product link %s gets the sign-in dialog for %s', async (label, destination) => {
+    mockApi({
+      '/api/v1/settings/public': { body: full },
+      '/api/v1/me': { status: 401, body: { message: 'Unauthenticated.', code: 'unauthenticated' } },
+    })
+    const user = userEvent.setup()
+    const { router } = renderApp('/about')
+    const footer = await screen.findByRole('contentinfo')
+    const link = await within(footer).findByRole('link', { name: label })
+    expect(link).toHaveAttribute('href', destination)
+
+    await user.click(link)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(router.state.location.search).toBe(`?auth=login&next=${encodeURIComponent(destination)}`)
+    expect(await screen.findByRole('dialog', { name: 'Sign In' })).toBeInTheDocument()
   })
 
   it('hides empty contact fields and tagline; the social icons stay', async () => {
@@ -75,11 +97,11 @@ describe('Footer', () => {
     expect(within(within(footer).getByRole('list', { name: 'Social media' })).getAllByRole('img')).toHaveLength(3)
   })
 
-  it('falls back to the neutral name when settings fail to load', async () => {
+  it('falls back to the brand name when settings fail to load', async () => {
     mockApi({ '/api/v1/settings/public': { status: 500, body: { message: 'x', code: 'server_error' } } })
     renderApp('/about')
     const footer = await screen.findByRole('contentinfo')
-    expect(within(footer).getByText(/IELTS Practice\. All rights reserved/)).toBeInTheDocument()
+    expect(within(footer).getByText(/The Test Room Platform\. All rights reserved/)).toBeInTheDocument()
     expect(within(footer).queryByRole('alert')).toBeNull()
   })
 })
@@ -444,11 +466,11 @@ describe('Dashboard shell: structure', () => {
     const expected: Array<[string, string]> = [
       ['About', '/about'],
       ['Contact', '/contact'],
-      ['Terms', '/terms'],
-      ['Privacy', '/privacy'],
-      ['Refund policy', '/refund-policy'],
     ]
     for (const [name, href] of expected) expect(within(footers[0]).getByRole('link', { name })).toHaveAttribute('href', href)
+    for (const name of ['Terms', 'Privacy', 'Refund policy']) {
+      expect(within(footers[0]).queryByRole('link', { name })).toBeNull()
+    }
     await waitFor(() =>
       expect(within(footers[0]).getByText(/All rights reserved/)).toHaveTextContent(`© ${new Date().getFullYear()} Test Site`),
     )
@@ -596,7 +618,7 @@ describe('Dashboard shell: language switch', () => {
     const rail = screen.getByRole('complementary')
     await user.click(within(rail).getByRole('button', { name: 'EN – Language: English' }))
     await user.click(await screen.findByRole('menuitemradio', { name: 'Tiếng Việt' }))
-    const viNav = await screen.findByRole('navigation', { name: 'Điều hướng bảng điều khiển' })
+    const viNav = await screen.findByRole('navigation', { name: 'Điều hướng Dashboard' })
     expect(within(viNav).getByRole('link', { name: 'Thư viện' })).toHaveAttribute('href', '/dashboard/library')
     expect(within(viNav).queryByRole('link', { name: 'Luyện tập' })).toBeNull()
     expect(within(viNav).queryByText('Học tập')).toBeNull()
@@ -617,6 +639,8 @@ describe('Notifications bell in the right rail', () => {
 })
 
 describe('Dashboard shell: user panel', () => {
+  afterEach(() => window.localStorage.clear())
+
   it('shows the avatar, name and the plan tier from /me/plan in the account card, with this month\'s usage', async () => {
     setViewport(1280)
     customerShell({}, overviewWith(activePack), planReply(makePlan('PLUS', { PART_TEST: { used: 2 }, SKILL_TEST: { used: 1, open: 1 } })))
@@ -636,12 +660,12 @@ describe('Dashboard shell: user panel', () => {
     expect(panel.querySelector('.sidebar-user__card')?.querySelector('.menu')).not.toBeNull()
   })
 
-  it('shows Free with the Plus upgrade when the plan is FREE, and no upgrade for PREMIUM', async () => {
+  it('shows Basic with the Plus upgrade when the plan is FREE, and no upgrade for PREMIUM', async () => {
     setViewport(1280)
     customerShell()
     renderApp('/dashboard')
     await welcome()
-    const text = await within(userPanel()).findByText('Free')
+    const text = await within(userPanel()).findByText('Basic')
     expect(text).toHaveClass('sidebar-user__plan')
     cleanup()
     customerShell({}, overviewWith(null), planReply(makePlan('PREMIUM', { PART_TEST: { used: 4 } })))
@@ -669,7 +693,7 @@ describe('Dashboard shell: user panel', () => {
     const user = userEvent.setup()
     const { router } = renderApp('/dashboard')
     await welcome()
-    await within(userPanel()).findByText('Free')
+    await within(userPanel()).findByText('Basic')
     const upgradeCard = userPanel().querySelector<HTMLElement>('.sidebar-upgrade')!
     expect(within(upgradeCard).getByText('Plus')).toHaveClass('sidebar-upgrade__title')
     expect(within(upgradeCard).getByText('Unlock more ways to practice and progress.')).toBeInTheDocument()
@@ -691,7 +715,7 @@ describe('Dashboard shell: user panel', () => {
     expect(within(upgradeCard).getByText('Premium')).toHaveClass('sidebar-upgrade__title')
   })
 
-  it('customer "Account actions" menu: Profile, Browse packages, Log out (no admin switch)', async () => {
+  it('customer "Account actions" menu: Profile, Billing & subscription, Log out (no admin switch)', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
@@ -701,10 +725,22 @@ describe('Dashboard shell: user panel', () => {
     expect(trigger.textContent).toBe('') // icon only
     const menu = await openAccountActions(user)
     const items = within(menu).getAllByRole('menuitem')
-    expect(items.map((i) => i.textContent)).toEqual(['Profile', 'Browse packages', 'Log out'])
+    expect(items.map((i) => i.textContent)).toEqual(['Profile', 'Billing & subscription', 'Log out'])
     expect(within(menu).getByRole('menuitem', { name: 'Profile' })).not.toHaveAttribute('href')
-    expect(within(menu).getByRole('menuitem', { name: 'Browse packages' })).toHaveAttribute('href', '/packages')
+    expect(within(menu).getByRole('menuitem', { name: 'Billing & subscription' })).toHaveAttribute('href', '/packages')
     expect(within(menu).queryAllByRole('menuitemradio')).toHaveLength(0)
+  })
+
+  it('labels the account menu billing entry in Vietnamese', async () => {
+    window.localStorage.setItem('locale', 'vi')
+    setViewport(1280)
+    customerShell()
+    const user = userEvent.setup()
+    renderApp('/dashboard')
+    const trigger = await screen.findByRole('button', { name: 'Tác vụ tài khoản' })
+    await user.click(trigger)
+    const menu = await screen.findByRole('menu')
+    expect(within(menu).getByRole('menuitem', { name: 'Thanh toán & Đăng ký' })).toHaveAttribute('href', '/packages')
   })
 
   it('an ADMIN on the customer dashboard also gets the Admin area switch', async () => {
@@ -716,25 +752,25 @@ describe('Dashboard shell: user panel', () => {
     const menu = await openAccountActions(user)
     expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
       'Profile',
-      'Browse packages',
+      'Billing & subscription',
       'Admin',
       'Log out',
     ])
     expect(within(menu).getByRole('menuitem', { name: 'Admin' })).toHaveAttribute('href', '/admin')
   })
 
-  it('Browse packages goes straight to the pricing page, which marks the current plan', async () => {
+  it('Billing & subscription goes straight to the pricing page, which marks the current plan', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
     const { router } = renderApp('/dashboard')
     await welcome()
     const menu = await openAccountActions(user)
-    await user.click(within(menu).getByRole('menuitem', { name: 'Browse packages' }))
+    await user.click(within(menu).getByRole('menuitem', { name: 'Billing & subscription' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/packages'))
     expect(await screen.findByRole('heading', { level: 1, name: 'Choose the plan that fits your IELTS journey' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).toBeNull()
-    const free = await screen.findByRole('article', { name: 'Free' })
+    const free = await screen.findByRole('article', { name: 'Basic' })
     expect(await within(free).findByRole('button', { name: 'Current plan' })).toBeDisabled()
     expect(within(free).getByText('Full tests: 1 per month')).toBeInTheDocument()
   })
@@ -882,7 +918,7 @@ describe('Dashboard shell: admin variant', () => {
     expect(within(sideNav()).queryAllByRole('button')).toHaveLength(0) // no coming-soon tabs, no disclosure
   })
 
-  it('admin "Account actions" menu: Profile, Browse packages, Dashboard (customer area), Log out', async () => {
+  it('admin "Account actions" menu: Profile, Billing & subscription, Dashboard (customer area), Log out', async () => {
     setViewport(1280)
     adminShell()
     const user = userEvent.setup()
@@ -891,7 +927,7 @@ describe('Dashboard shell: admin variant', () => {
     const menu = await openAccountActions(user)
     expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
       'Profile',
-      'Browse packages',
+      'Billing & subscription',
       'Dashboard',
       'Log out',
     ])

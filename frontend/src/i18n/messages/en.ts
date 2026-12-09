@@ -87,7 +87,7 @@ const en = {
     dashboardNav: 'Dashboard',
     profile: 'Profile',
     admin: 'Admin',
-    browsePackages: 'Browse packages',
+    browsePackages: 'Billing & subscription',
     login: 'Sign In',
     register: 'Sign Up',
     logout: 'Log out',
@@ -393,9 +393,75 @@ const en = {
       PART_TEST: '{used} used + {open} in progress of {limit} part tests this month',
     },
   },
+  about: {
+    title: 'About Us',
+    tagline: 'Your IELTS Journey Starts Here',
+    intro1:
+      "We believe that everyone deserves the opportunity to achieve their IELTS goals. That's why we created a platform designed to make IELTS preparation more accessible, practical, and effective.",
+    intro2:
+      "Whether you're preparing for your first IELTS test or aiming for a higher band score, we're here to support you with realistic practice tests and valuable learning resources to help you move forward with confidence.",
+    mission: {
+      title: 'Our Mission',
+      paragraph1:
+        'Our mission is to empower IELTS learners with the tools, resources, and confidence they need to achieve their desired band scores.',
+      paragraph2:
+        'We aim to make high-quality IELTS practice accessible to everyone by providing a convenient learning environment where learners can practice, track their progress, identify their weaknesses, and continuously improve.',
+      paragraph3:
+        'We believe that with the right resources and consistent effort, every learner can make meaningful progress toward their goals.',
+    },
+    valuesTitle: 'What We Value',
+    values: {
+      accessibility: {
+        title: '1. Accessibility',
+        text: 'Quality IELTS preparation should be available to everyone. We strive to make learning resources accessible and convenient, regardless of where learners are or what stage of preparation they are at.',
+      },
+      continuousImprovement: {
+        title: '2. Continuous Improvement',
+        text: 'Learning is a journey, not a destination. We encourage learners to practice consistently, learn from their mistakes, and celebrate every step of progress.',
+      },
+      qualityReliability: {
+        title: '3. Quality & Reliability',
+        text: 'We are committed to providing carefully designed practice materials and a reliable testing experience that helps learners prepare with greater confidence.',
+      },
+      learnerCentered: {
+        title: '4. Learner-Centered Experience',
+        text: 'Every learner has different goals, strengths, and challenges. We put learners first by creating an experience that is practical, intuitive, and focused on their needs.',
+      },
+    },
+    provideTitle: 'What We Provide',
+    provides: {
+      practiceTests: {
+        title: 'IELTS Practice Tests',
+        text: 'Access a collection of IELTS practice tests covering Listening, Reading, Writing, and Speaking to help you become familiar with the test format and question types.',
+      },
+      realisticExperience: {
+        title: 'Realistic Test Experience',
+        text: 'Practice in a structured testing environment designed to help you become more comfortable with the IELTS exam format, timing, and requirements.',
+      },
+      progressTracking: {
+        title: 'Progress Tracking',
+        text: 'Monitor your learning journey, review your practice results, and identify areas that need more attention.',
+      },
+      flexibleLearning: {
+        title: 'Flexible Learning',
+        text: 'Practice anytime, anywhere, and at your own pace. Our platform makes it easier to fit IELTS preparation into your daily routine.',
+      },
+      learningResources: {
+        title: 'Resources for Better Preparation',
+        text: 'Explore useful learning materials and practice resources to strengthen your English skills and build confidence before test day.',
+      },
+    },
+    cta: {
+      title: 'Start Practicing. Keep Improving. Achieve Your Goals.',
+      text: 'Your IELTS goal is within reach. Take the first step today and make every practice session count.',
+      getStarted: 'Get Started',
+      contact: 'Contact us',
+    },
+    affiliationNote: '{siteName} is an independent provider and is not affiliated with the owners of the IELTS exam.',
+  },
   pricing: {
     seoTitle: 'IELTS plans and pricing',
-    seoDescription: 'Compare Free, Plus and Premium IELTS learning plans.',
+    seoDescription: 'Compare Basic, Plus and Premium IELTS learning plans.',
     title: 'Choose the plan that fits your IELTS journey',
     lead: 'Start free and choose a plan that fits your goals as you progress.',
     upgradePromptDescription: 'Unlock more ways to practice and progress.',
@@ -414,7 +480,7 @@ const en = {
     paymentNotice: 'Paid plan checkout is not available yet. No payment will be collected from these buttons.',
     plans: {
       free: {
-        name: 'Free',
+        name: 'Basic',
         description: 'A simple place to begin.',
       },
       plus: {
@@ -438,7 +504,7 @@ const en = {
       title: 'Frequently asked questions',
       lead: 'More details about the plans and upcoming subscriptions.',
       featuresQuestion: 'What is included in each plan?',
-      featuresAnswer: 'Every plan includes full tests (Listening and Reading), skill tests and part tests each month: Free 1, 3 and 5; Plus 30, 50 and 70; Premium unlimited. Limits reset on the 1st of each month, Vietnam time.',
+      featuresAnswer: 'Every plan includes full tests (Listening and Reading), skill tests and part tests each month: Basic 1, 3 and 5; Plus 30, 50 and 70; Premium unlimited. Limits reset on the 1st of each month, Vietnam time.',
       billingQuestion: 'How do monthly and yearly plans work?',
       billingAnswer: 'Choose a billing period to see the corresponding price. Recurring billing is not active yet, and the disabled paid-plan buttons will not charge you.',
       availabilityQuestion: 'When can I upgrade to Plus or Premium?',
@@ -451,13 +517,11 @@ const en = {
     contactDetails: 'Contact details',
     product: 'Product',
     company: 'Company',
-    legal: 'Legal',
-    packages: 'IELTS Packages',
+    speaking: 'IELTS Speaking',
+    listening: 'IELTS Listening',
+    vocabulary: 'Vocabulary',
     about: 'About',
     contact: 'Contact',
-    terms: 'Terms',
-    privacy: 'Privacy',
-    refund: 'Refund policy',
     copyright: '© {year} {siteName}. All rights reserved.',
   },
   /** Shared contact card (overview "Get advice today" panel and the Contact page): email and social icons. */
@@ -473,7 +537,7 @@ const en = {
       overline: 'IELTS mock tests and practice',
       fallbackTitle: 'IELTS mock tests and practice',
       fallbackSub: 'Choose a package by number of tests or by time, and practice when it suits you.',
-      explore: 'Explore packages',
+      explore: 'Explore plans',
       learnMore: 'Learn more',
     },
     art: {
@@ -496,7 +560,7 @@ const en = {
       prev: 'Previous slide',
       next: 'Next slide',
       comingSoon: 'Coming soon',
-      explore: 'Explore packages',
+      explore: 'Explore plans',
       createAccount: 'Create account',
       playGames: 'Play word games',
       aiFeedback: {
@@ -619,7 +683,7 @@ const en = {
       },
       cta: {
         register: 'Create account',
-        packages: 'Explore packages',
+        packages: 'Explore plans',
       },
       /** Visible text inside the decorative illustrations (aria-hidden). */
       art: {
@@ -666,7 +730,7 @@ const en = {
       },
       cta: {
         register: 'Create account',
-        packages: 'Explore packages',
+        packages: 'Explore plans',
       },
       /** Visible text inside the decorative illustrations (aria-hidden). */
       art: {
@@ -699,9 +763,7 @@ const en = {
       honeypot: 'Leave this field empty',
       robotCheck: 'Robot check',
       submit: 'Send request',
-      legalBefore: 'By sending this request you agree to our ',
-      legalLink: 'Privacy policy',
-      legalAfter: '.',
+      privacyNotice: 'By sending this request you agree to our Privacy policy.',
       /** Fixed subject so admins can tell where the message came from. */
       subject: 'Advice request (home page)',
       errorSummary: 'Please fix the following',
@@ -806,7 +868,7 @@ const en = {
       },
       plan: {
         question: 'How do I change or cancel my plan?',
-        answer: 'Visit My packages to review your plan and billing details. If you need help with a payment, contact our support team.',
+        answer: 'Visit My plan to review your plan and billing details. If you need help with a payment, contact our support team.',
       },
       signIn: {
         question: 'I can’t sign in. How can I recover my account?',
@@ -825,7 +887,7 @@ const en = {
       progressTitle: 'Review your progress',
       progressDescription: 'See your completed tests and skill trends.',
       packagesTitle: 'Manage your plan',
-      packagesDescription: 'Check your package and payment details.',
+      packagesDescription: 'Check your plan and payment details.',
     },
   },
   schedulePage: {
@@ -1128,7 +1190,7 @@ const en = {
       summary: 'Current band {current}, target band {target}.',
     },
     planCard: {
-      title: '{plan} plan',
+      title: 'Usage & Limits',
     },
     todayGoal: {
       title: "Today's goal",
@@ -1168,7 +1230,7 @@ const en = {
       renew: 'Buy more',
       emptyTitle: "You don't have an active package",
       emptyText: 'Choose a package to start practising.',
-      browse: 'Browse packages',
+      browse: 'Browse plans',
     },
     continueLearning: {
       title: 'Continue learning',
@@ -1219,7 +1281,7 @@ const en = {
       loadErrorText: 'Check your connection and try again.',
     },
     vocabulary: {
-      title: 'Vocabulary · new decks',
+      title: 'Vocabulary',
       due: 'Due today',
       new: 'New',
       learning: 'Learning',
@@ -1241,7 +1303,7 @@ const en = {
       browse: 'View word bank',
     },
     library: {
-      title: 'Library · latest',
+      title: 'Library',
       viewAll: 'View library',
       tests: 'Latest tests',
       courses: 'Upcoming courses',
@@ -1302,8 +1364,6 @@ const en = {
     },
   },
   auth: {
-    legalTerms: 'Terms',
-    legalPrivacy: 'Privacy',
     email: 'Email',
     password: 'Password',
     backToLogin: 'Back to sign in',
@@ -1330,7 +1390,6 @@ const en = {
         'Use at least 10 characters with upper and lower case letters and a number. A longer phrase is stronger.',
       confirm: 'Confirm password',
       terms: 'I agree to the Terms of Service and Privacy Policy',
-      termsDescription: 'Read the Terms of Service and the Privacy Policy before you continue.',
       submit: 'Sign Up',
       haveAccount: 'Already have an account?',
       detailsStep: 'Step 2 of 2. Enter your details to finish signing up.',
@@ -1370,7 +1429,7 @@ const en = {
       verifiedTitle: 'Email verified',
       verifiedBody: 'Thanks. Your email address is confirmed.',
       login: 'Sign In',
-      browse: 'Browse packages',
+      browse: 'Browse plans',
       invalidTitle: 'This link is invalid or has expired',
       invalidBody: 'Request a new verification email to continue.',
       failedTitle: "We couldn't verify your email",
@@ -1431,7 +1490,7 @@ const en = {
     },
     forbidden: {
       seoTitle: 'Access denied',
-      goToDashboard: 'Go to dashboard',
+      goToDashboard: 'Go to Dashboard',
     },
     social: {
       or: 'or',
@@ -2734,7 +2793,7 @@ const en = {
       },
       dailyLimit: {
         title: 'You have played all of today\'s free games',
-        text: 'The free plan includes {limit} games a day. Your games come back tomorrow, and reviewing your words is always available.',
+        text: 'The Basic plan includes {limit} games a day. Your games come back tomorrow, and reviewing your words is always available.',
         pricing: 'See plans',
         review: 'Go to review',
       },
@@ -3157,7 +3216,7 @@ const en = {
       save: 'Save',
     },
     rail: {
-      planTitle: 'Your plan',
+      planTitle: 'Usage & Limits',
       planPeriod: 'This month · resets on {date}',
       goalTitle: "Today's goal",
       goalProgress: "Today's study goal progress",

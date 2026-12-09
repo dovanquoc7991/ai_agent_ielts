@@ -8,22 +8,22 @@ const EN = [
   {
     title: 'Practice for IELTS',
     sub: 'Custom subtitle',
-    buttons: ['Explore packages', 'Learn more'],
+    buttons: ['Explore plans', 'Learn more'],
   },
   {
     title: 'Examiner-style feedback on every essay and answer',
     sub: 'See an estimated band score for each IELTS criterion and clear comments on what to fix next. Planned for a future update.',
-    buttons: ['Explore packages', 'Create account'],
+    buttons: ['Explore plans', 'Create account'],
   },
   {
     title: 'Build the vocabulary that lifts your band score',
     sub: 'Learn topic-based IELTS words with spaced repetition that brings each word back just before you forget it. Planned for a future update.',
-    buttons: ['Explore packages', 'Create account'],
+    buttons: ['Explore plans', 'Create account'],
   },
   {
     title: 'Make practice a daily habit with short games',
     sub: 'Multiple choice, word matching, typing and fill-the-gap rounds with your own words. Earn XP and build a streak.',
-    buttons: ['Play word games', 'Explore packages'],
+    buttons: ['Play word games', 'Explore plans'],
   },
 ]
 
@@ -201,7 +201,7 @@ describe('HeroSlider navigation', () => {
   it('moves focus into the new active slide when an arrow key is pressed on a slide CTA', async () => {
     const user = userEvent.setup()
     const { carousel, slides, activeIndex } = await renderHome()
-    within(slides[0]).getByRole('link', { name: 'Explore packages' }).focus()
+    within(slides[0]).getByRole('link', { name: 'Explore plans' }).focus()
     await user.keyboard('{ArrowRight}')
     expect(activeIndex()).toBe(1)
     expect(slides[1]).toContainElement(document.activeElement as HTMLElement)
@@ -259,7 +259,7 @@ describe('HeroSlider swipe', () => {
 
   it('suppresses the click that ends a swipe, but not a later plain click', async () => {
     const { carousel, slides, activeIndex } = await renderHome()
-    const link = within(slides[0]).getByRole('link', { name: 'Explore packages' })
+    const link = within(slides[0]).getByRole('link', { name: 'Explore plans' })
     drag(link, [200, 100], [100, 100])
     expect(activeIndex()).toBe(1)
     expect(fireEvent.click(link)).toBe(false) // default (navigation) prevented
@@ -490,9 +490,9 @@ describe('HeroSlider localization', () => {
     expect(slides[0].closest('[aria-roledescription="trình chiếu"]')).toBe(carousel)
     expect(within(slides[3]).getByText('Biến việc luyện tập thành thói quen với trò chơi ngắn')).toBeInTheDocument()
     expect(within(slides[3]).queryByText('Sắp ra mắt')).toBeNull()
-    expect(within(slides[3]).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Chơi trò chơi từ vựng', 'Xem các gói'])
+    expect(within(slides[3]).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Chơi trò chơi từ vựng', 'Xem các Plan'])
     expect(within(slides[1]).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual([
-      'Xem các gói',
+      'Xem các Plan',
       'Tạo tài khoản',
     ])
     expect(within(carousel).getByRole('button', { name: 'Trang sau' })).toBeInTheDocument()

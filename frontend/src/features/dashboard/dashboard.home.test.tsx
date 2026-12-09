@@ -367,7 +367,7 @@ describe('Dashboard home: greeting banner', () => {
     customer()
     renderApp('/dashboard')
     const hero = await screen.findByRole('region', { name: 'Chào Ann' })
-    expect(await within(hero).findByText('Khám phá thư viện bài thi IELTS và chọn đề phù hợp để bắt đầu luyện tập.')).toBeInTheDocument()
+    expect(await within(hero).findByText('Khám phá thư viện đề thi IELTS và chọn đề phù hợp để bắt đầu luyện tập.')).toBeInTheDocument()
     expect(within(hero).getByRole('link', { name: 'Khám phá thư viện' })).toHaveAttribute('href', '/dashboard/library')
     expect(document.querySelector('.dh__stack')?.children).toHaveLength(5)
     expect(screen.getByRole('region', { name: 'Hôm nay' })).toBeInTheDocument()

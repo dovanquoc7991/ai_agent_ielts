@@ -91,7 +91,7 @@ describe('PackageDetailPage', () => {
     expect(within(card).getByRole('button', { name: 'Buy now' })).toBeInTheDocument()
     expect(screen.queryByText(/not open yet/i)).toBeNull()
     expect(within(card).getByText(/Access activates once your payment is confirmed/)).toBeInTheDocument()
-    expect(within(card).getByRole('link', { name: 'Refund policy' })).toHaveAttribute('href', '/refund-policy')
+    expect(within(card).queryByRole('link', { name: 'Refund policy' })).toBeNull()
 
     expect(within(card).queryByRole('button', { name: 'Add to cart' })).toBeNull()
     expect(within(card).queryByRole('link', { name: 'Go to cart' })).toBeNull()

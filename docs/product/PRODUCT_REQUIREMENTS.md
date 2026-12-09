@@ -15,11 +15,11 @@ The approved Phase 1 scope (2026-11-28) defined the product as an e-commerce pla
 Source: the former `docs/REQUIREMENTS.md` (approved), verified against code on 2026-11-29. Sprint 6 QA sign-off is still pending.
 
 - **Design system:** Light, Dark and System themes; tokens; shared UI components; responsive from 320px; motion that respects reduced-motion preferences.
-- **Public site:** home, Free/Plus/Premium pricing page (monthly/yearly prices, browser-locale VND/USD display, comparison table and FAQ), legacy package detail, About, Contact, legal draft pages, SEO Tier 1. Paid plan actions are disabled until recurring billing is integrated.
+- **Public site:** home, Basic/Plus/Premium pricing page (monthly/yearly prices, browser-locale VND/USD display, comparison table and FAQ), legacy package detail, About, Contact, SEO Tier 1. Local Terms, Privacy and Refund pages are not shipped. Paid plan actions are disabled until recurring billing is integrated.
 - **Social sign-in:** sign in or sign up with Google or Facebook (ADR-012). A provider-confirmed email links to an existing account (never an admin account); a Facebook account without an email is refused. Users can connect or disconnect providers from their profile.
 - **Contact:** the Contact page and the overview "Get advice today" panel send messages (name, email, optional phone, message) protected by a honeypot, rate limit and Cloudflare Turnstile (ADR-011). Public pages show a floating Zalo chat button linked to the site phone.
 - **Authentication:** register, login, logout, email verification, password reset, session management, roles `CUSTOMER` and `ADMIN`.
-- **Customer dashboard:** overview, My Packages (entitlements), orders, payments, profile.
+- **Customer dashboard:** labelled "Dashboard" in both English and Vietnamese; overview, My Packages (entitlements), orders, payments, profile.
 - **Checkout ("Buy now"):** one package per order. "Buy now" on a package opens checkout for that package (guests sign in first and return to it); there is no cart page, mini cart or guest cart in the web app. Coupons, quantity (for packages that allow more than one), server-side pricing, idempotent checkout and price snapshots are kept. Internally checkout still uses the server cart API: opening checkout for a package empties the cart and adds that package.
 - **Payments:** `manual` (bank transfer) and `test` providers, signed webhooks, idempotent confirmation (ADR-006).
 - **Entitlements:** test credits and time-limited access, plus the `access-feature` gate for future modules (ADR-005).

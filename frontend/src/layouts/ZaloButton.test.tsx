@@ -23,8 +23,9 @@ describe('ZaloButton', () => {
     // the name and the new-tab hint come from visually hidden text (as on the InfoBar), not aria-label
     expect(link).not.toHaveAttribute('aria-label')
     expect(within(link).getByText('Chat on Zalo (opens in new tab)')).toHaveClass('visually-hidden')
-    // the mark is decorative
-    link.querySelectorAll('svg, .zalo__ring').forEach((el) => expect(el).toHaveAttribute('aria-hidden', 'true'))
+    const icon = link.querySelector('.zalo__icon')
+    expect(icon).toHaveAttribute('src', '/brand/zalo-chat-icon.png')
+    expect(icon).toHaveAttribute('alt', '')
   })
 
   it('drops the plus sign and separators of an international number', async () => {

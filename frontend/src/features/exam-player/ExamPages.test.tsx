@@ -133,7 +133,7 @@ describe('exam detail and start', () => {
     })
     open()
     expect(await screen.findByText('Monthly limit reached', undefined, wait)).toBeInTheDocument()
-    expect(await screen.findByText(/monthly limit for part tests on your Free plan \(5 per month\)/, undefined, wait)).toBeInTheDocument()
+    expect(await screen.findByText(/monthly limit for part tests on your Basic plan \(5 per month\)/, undefined, wait)).toBeInTheDocument()
     expect(screen.getByText(/Your tests reset on January 1, 2027/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Upgrade plan' })).toHaveAttribute('href', '/packages')
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()

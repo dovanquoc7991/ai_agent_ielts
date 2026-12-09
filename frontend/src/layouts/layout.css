@@ -456,7 +456,7 @@ button.mmenu__link {
 }
 @media (min-width: 640px) {
   .ftr__grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
   .ftr__brand {
     grid-column: 1 / -1;
@@ -464,7 +464,7 @@ button.mmenu__link {
 }
 @media (min-width: 1024px) {
   .ftr__grid {
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: 2fr 1fr 1fr;
   }
   .ftr__brand {
     grid-column: auto;

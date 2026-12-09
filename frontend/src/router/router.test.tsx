@@ -55,10 +55,10 @@ describe('router', () => {
     expect(screen.getByRole('contentinfo')).toBeInTheDocument()
   })
 
-  it('renders the Free, Plus and Premium pricing plans', async () => {
+  it('renders the Basic, Plus and Premium pricing plans', async () => {
     renderApp('/packages')
     expect(await screen.findByRole('heading', { level: 1, name: 'Choose the plan that fits your IELTS journey' })).toBeInTheDocument()
-    expect(screen.getByRole('article', { name: 'Free' })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Basic' })).toBeInTheDocument()
     expect(screen.getByRole('article', { name: 'Plus' })).toBeInTheDocument()
     expect(screen.getByRole('article', { name: 'Premium' })).toBeInTheDocument()
   })
@@ -88,7 +88,7 @@ describe('router', () => {
   it('renders the 404 page for unknown routes', async () => {
     renderApp('/definitely/not/here')
     expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Browse packages' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browse plans' })).toBeInTheDocument()
   })
 
   it('renders the dashboard shell for a signed-in user', async () => {
@@ -119,7 +119,7 @@ describe('router', () => {
     expect(await screen.findByText('No orders yet')).toBeInTheDocument()
   })
 
-  it('from the dashboard account menu, "Browse packages" goes to the pricing page', async () => {
+  it('from the dashboard account menu, "Billing & subscription" goes to the pricing page', async () => {
     mockApi({
       '/api/v1/settings/public': { body: settings },
       '/api/v1/me': { body: { data: { ...signedInUser, role: 'CUSTOMER' } } },
@@ -133,7 +133,7 @@ describe('router', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
     const drawer = await screen.findByRole('dialog', { name: 'Dashboard navigation' })
     await userEvent.click(within(drawer).getByRole('button', { name: 'Account actions' }))
-    const item = await screen.findByRole('menuitem', { name: 'Browse packages' })
+    const item = await screen.findByRole('menuitem', { name: 'Billing & subscription' })
     expect(screen.queryByRole('menuitem', { name: 'Back to site' })).toBeNull()
     expect(item).toHaveAttribute('href', '/packages')
     await userEvent.click(item)

@@ -23,13 +23,3 @@
   gap: 0 var(--space-3);
   margin: 0;
 }
-.auth-dialog__legal {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-4);
-  margin: 0;
-  font-size: var(--fs-xs);
-}
-.auth-dialog__legal a {
-  color: var(--text-muted);
-}

@@ -54,7 +54,7 @@ Do not silently overwrite accepted decisions. Supersede them with new ADRs.
 | 1 | Neutral working brand name from website settings; no invented testimonials or statistics | Final brand is an open input |
 | 4 | English-only UI with an i18n-ready structure | Superseded by ADR-010 (English + Vietnamese, in-house module) on 2026-11-29 |
 | 16 | SEO Tier 1 only (meta, sitemap, JSON-LD); no prerender/SSR unless requested | |
-| 18 | Legal pages are neutral drafts marked for business review | `LEGAL_REVIEWED=false` in the frontend |
+| 18 | Local legal pages were removed; required registration and checkout consent remains | Business review and publication of applicable disclosures is still required |
 | 19 | Contact info and social links come from settings; empty if unset | |
 
 Unconfirmed Phase 1 assumptions (A3, A4, A7, A10, B1–B15) and pre-launch business inputs are listed in the Open Questions sections of `docs/product/BILLING_AND_SUBSCRIPTIONS.md`, `docs/features/user-management.md` and `docs/product/CONSTRAINTS.md`.

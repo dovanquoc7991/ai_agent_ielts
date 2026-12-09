@@ -74,7 +74,7 @@ Replaces the former dashboard shell (top header, sidebar / icon rail, bottom tab
 - Mini header at the top: language switcher and theme toggle.
 - On the learner Home page, show the "Today's goal" card with a daily-minute progress ring and a seven-day study chart. Use the learner's configured daily goal and study progress; the dashed chart line marks that goal. The collapsed rail exposes the card through a ring dock item and popover.
 - Other pages keep their existing page-specific rail widgets; the Home goal card does not appear on Progress, where the dedicated progress goal widget remains.
-- Mini footer at the bottom in small muted text: About, Contact, Terms, Privacy and Refund policy links, then "© year site name".
+- Mini footer at the bottom in small muted text: About and Contact links, then "© year site name".
 
 **Responsive**
 
@@ -171,7 +171,7 @@ Sign in, sign up and forgot password open as one dialog over the current page; a
 
 - **Login:** email, password (`PasswordField`), "Remember me" checkbox and the "Forgot password?" link button on one row (wrap in Vietnamese), primary "Sign In", then `SocialSignIn` ("or" divider, Google / Facebook), then "No account? Sign Up" switching to Register step 1 (no back arrow: it is a flow switch, not a step back).
 - **Forgot:** reached from Login (back arrow returns to Login). Email + primary "Send reset link"; on success the same step shows the sent confirmation (lucide `MailCheck` icon, email echoed, "Back to sign in" button). Reset itself happens on the reset-password page from the email link.
-- **Register 1:** email (no "(required)" marker, keeps `aria-required`), primary "Sign Up", `SocialSignIn`, "Have an account? Sign In", Terms / Privacy links in `--fs-xs` muted text.
+- **Register 1:** email (no "(required)" marker, keeps `aria-required`), primary "Sign Up", `SocialSignIn`, "Have an account? Sign In".
 - **Register 2:** back arrow to step 1; email shown read-only, name (focused), password + `PasswordStrength`, confirm password, terms `Checkbox`; primary "Create account".
 - Errors: existing `FormFeedback` / `FormErrorSummary`, inline field errors, throttle messages and `SocialErrorAlert` as on the former pages.
 
@@ -212,10 +212,14 @@ Sign in, sign up and forgot password open as one dialog over the current page; a
 
 - Resolved (2026-12-01): `Modal` has `onBack`/`backLabel`, a translated close label and `showClose={false}` for onboarding; an interrupted survey reopens on the next visit (answers are saved only on Finish); Google/Facebook sign-ups also do onboarding (name prefilled); `Avatar` has a 64px size.
 
+## About page
+
+- **About page** (`frontend/src/pages/AboutPage.tsx`): localized English and Vietnamese content for the mission, four values, five learner resources and call to action; no decorative illustration.
+
 ## Contact panel and Zalo button
 
 - **Contact panel** (`frontend/src/features/home/ContactCta.tsx`): the last overview section, "Get advice today" / "Liên hệ tư vấn ngay hôm nay", on the normal alternating background (subtle, after the default FAQ). The title block sits at the top like other panels but left-aligned (split title with `.section__hl`, plain muted subtitle without accent lines). Below it the form card and, to its right from 1024px (after it on smaller screens), a "Contact us" card (`features/contact/ContactInfo.tsx`, shared with the contact page: contact email and social icons, no phone). The form card holds: name, email, "Phone number (optional)" with at least 8 digits and no hint text, message, Cloudflare Turnstile robot check; compact widget when narrower than 300px), posting to `POST /api/v1/contact` with a fixed subject so admins can tell the source. See ADR-011.
-- **Zalo button** (`frontend/src/layouts/ZaloButton.tsx`): a fixed 56px button at the bottom right of every public page, `--zalo` blue, linking to `https://zalo.me/<digits of the site phone>`. It is hidden when no phone is set in Admin → Settings, wobbles with a pulse ring every few seconds (paused on hover and focus, none under reduced motion), sits below the header, menus, dialogs and toasts, hides while the mobile menu is open and moves above the package sticky buy bar on phones. Its accessible name includes "(opens in new tab)".
+- **Zalo button** (`frontend/src/layouts/ZaloButton.tsx`): a fixed 56px image button using `frontend/public/brand/zalo-chat-icon.png` with a transparent background at the bottom right of every public page, linking to `https://zalo.me/<digits of the site phone>`. It is hidden when no phone is set in Admin → Settings, shakes periodically unless reduced motion is enabled, stops shaking on hover or focus, sits below the header, menus, dialogs and toasts, hides while the mobile menu is open and moves above the package sticky buy bar on phones. Its accessible name includes "(opens in new tab)".
 - **Site phone:** never displayed on pages (footer, contact page and contact panel show no phone; user decision 2026-11-30). It is used only to build the Zalo button link.
 - **Footer first column** (`frontend/src/layouts/Footer.tsx`): the header logo (`Brand`, links to `/`), the optional tagline, the contact email (`mailto:` with a mail icon), the address if set, then Facebook, TikTok and YouTube icons (shared `components/ui/SocialIcons.tsx`, also used by the contact card). The icons are not links yet (`<span role="img">`, not focusable); wire them to the `social_*` settings when URLs exist. The bottom row holds only the copyright line.
 - **Auth pages** (`frontend/src/layouts/AuthLayout.tsx`): only reset password and verify email remain pages. Sign in, sign up and forgot password are now steps of the auth dialog (see "Auth dialog and onboarding wizard"); their former page layout (520px card, two-step sign up) is superseded by that section. The remaining pages keep a transparent full-width header (no background, no divider) with the logo on the left and the language and theme buttons on the right, then the form card centred (520px), with the Terms and Privacy links below. No decorative side panel.

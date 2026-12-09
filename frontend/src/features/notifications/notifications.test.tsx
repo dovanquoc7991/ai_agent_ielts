@@ -92,10 +92,10 @@ describe('notification messages per kind and trigger', () => {
         ['Lịch học đã kết thúc', 'Đề A đã kết thúc'],
       ],
       exam: [
-        ['Bài thi sắp mở', 'Đề A mở sau 30 phút'],
-        ['Bài thi sắp mở', 'Đề A mở sau 15 phút'],
-        ['Bài thi đã mở', 'Đề A đã mở, bạn có thể làm bài ngay'],
-        ['Bài thi đã đóng', 'Đề A đã đóng'],
+        ['Đề thi sắp mở', 'Đề A mở sau 30 phút'],
+        ['Đề thi sắp mở', 'Đề A mở sau 15 phút'],
+        ['Đề thi đã mở', 'Đề A đã mở, bạn có thể làm bài ngay'],
+        ['Đề thi đã đóng', 'Đề A đã đóng'],
       ],
       course: [
         ['Buổi học sắp bắt đầu', 'Đề A bắt đầu sau 30 phút'],

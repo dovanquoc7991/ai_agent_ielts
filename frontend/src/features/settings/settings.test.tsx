@@ -433,8 +433,8 @@ describe('Settings rail', { timeout: 15_000 }, () => {
     const api = server()
     renderApp('/dashboard/settings')
     await page()
-    const plan = await within(await findRail()).findByRole('region', { name: 'Your plan' }, wait)
-    expect(within(plan).getByText('Free')).toBeInTheDocument()
+    const plan = await within(await findRail()).findByRole('region', { name: 'Usage & Limits' }, wait)
+    expect(within(plan).getByText('Basic')).toBeInTheDocument()
     expect(plan.querySelectorAll('.settings-rail__quota li')).toHaveLength(3)
     expect(plan.querySelectorAll('.quota-usage__bar')).toHaveLength(3)
     expect(within(plan).getByRole('link', { name: 'Upgrade' })).toHaveAttribute('href', '/packages')
@@ -453,11 +453,19 @@ describe('Settings rail', { timeout: 15_000 }, () => {
     await waitFor(() => expect(api.count('PATCH', '/api/v1/me')).toBe(1))
   })
 
+  it('labels the Vietnamese plan status card Usage & Limits', async () => {
+    window.localStorage.setItem('locale', 'vi')
+    server()
+    renderApp('/dashboard/settings')
+    await screen.findByRole('heading', { level: 1, name: 'Cài đặt' }, wait)
+    expect(await within(await findRail()).findByRole('region', { name: 'Mức sử dụng & Giới hạn' }, wait)).toBeInTheDocument()
+  })
+
   it('hides Upgrade on the top plan', async () => {
     server({ 'GET /api/v1/me/plan': planReply(makePlan('PREMIUM')) })
     renderApp('/dashboard/settings')
     await page()
-    const plan = await within(await findRail()).findByRole('region', { name: 'Your plan' }, wait)
+    const plan = await within(await findRail()).findByRole('region', { name: 'Usage & Limits' }, wait)
     expect(within(plan).getByText('Premium')).toBeInTheDocument()
     expect(within(plan).queryByRole('link', { name: 'Upgrade' })).toBeNull()
     expect(plan.querySelectorAll('.quota-usage__bar')).toHaveLength(0)
@@ -469,7 +477,7 @@ describe('Settings rail', { timeout: 15_000 }, () => {
     renderApp('/dashboard/settings')
     await page()
     // FREE with one full test used: 0 + 3 + 5 tests left.
-    expect(await within(await findRail()).findByRole('button', { name: 'Your plan (8)' }, wait)).toBeInTheDocument()
+    expect(await within(await findRail()).findByRole('button', { name: 'Usage & Limits (8)' }, wait)).toBeInTheDocument()
     expect(within(rail()).getByRole('button', { name: "Today's goal" })).toBeInTheDocument()
     expect(within(rail()).getByRole('progressbar', { name: "Today's study goal progress" })).toHaveAttribute('aria-valuenow', '25')
     expect(within(rail()).getByRole('button', { name: 'Need help?' })).toBeInTheDocument()

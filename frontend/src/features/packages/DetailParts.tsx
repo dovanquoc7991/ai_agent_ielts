@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Info } from 'lucide-react'
-import { Link } from 'react-router'
 import type { ApiPackage } from '../../api'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -66,9 +65,7 @@ export function PurchasePanel({ pkg, variant, purchaseEnabled }: PurchasePanelPr
       {variant === 'card' && (
         <p className="purchase__note">
           <Info size={16} aria-hidden="true" />
-          <span>
-            Access activates once your payment is confirmed. <Link to="/refund-policy">Refund policy</Link>
-          </span>
+          <span>Access activates once your payment is confirmed.</span>
         </p>
       )}
       {variant === 'card' && (pkg.max_quantity_per_order ?? 1) > 1 && pkg.type === 'TEST_QUANTITY' && (

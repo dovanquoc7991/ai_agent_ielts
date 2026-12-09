@@ -163,7 +163,7 @@ Security headers and CSP (guidance, set at the proxy or frontend host; not imple
 - CSP: `default-src 'self'`; `script-src 'self'`; `style-src 'self'`; `img-src 'self' data:` plus the logo origin; `connect-src 'self'` plus the API origin if different; `font-src 'self'` (fonts are self-hosted). The theme script in `index.html` is inline: either allow its hash or move it to a file before enforcing CSP. Test in report-only mode first.
 - Cloudflare Turnstile (ADR-011): the contact forms load the widget script and render it in an iframe, so add `https://challenges.cloudflare.com` to both `script-src` and `frame-src`. Cloudflare's CSP guidance needs no `connect-src` entry for the widget itself (the server-side `siteverify` call is made by the backend, not the browser). If `frame-src` is not set, `child-src`/`default-src` apply instead and must allow that origin.
 
-Before go-live also run `composer audit` and `npm audit`, and confirm the legal pages have been reviewed by the business (see section 6).
+Before go-live also run `composer audit` and `npm audit`, and confirm the required terms, privacy and refund disclosures have been reviewed by the business and are available through the selected publication channel. Local policy pages are not shipped.
 
 ## 3. Manual payment operations (bank transfer)
 
@@ -221,7 +221,7 @@ Test payment provider: shows a "test" label, takes no money and is not available
 
 ## 6. Other notes
 
-- Legal pages (Terms, Privacy, Refund) are neutral drafts marked "to be reviewed by the business" and set `noindex` until the `LEGAL_REVIEWED` flag in `frontend/src/features/constants.ts` is changed by a developer after review.
+- Local Terms, Privacy and Refund pages are not shipped. Registration and checkout still require consent, and checkout continues to submit `accept_terms: true`.
 - The site name, logo, contact details, social links, hero text, FAQ and SEO fields come from Admin settings; empty values are hidden, never invented.
 - Favicon is still the Vite default until the brand is final.
 

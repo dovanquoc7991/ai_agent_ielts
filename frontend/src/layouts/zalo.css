@@ -11,10 +11,9 @@
   place-items: center;
   width: var(--zalo-size);
   height: var(--zalo-size);
-  border-radius: var(--r-full);
-  background: var(--zalo);
-  color: var(--on-zalo);
-  box-shadow: var(--shadow-lg);
+  border-radius: 18px;
+  text-decoration: none;
+  transition: transform 160ms ease;
 }
 @media (min-width: 768px) {
   .zalo {
@@ -22,30 +21,20 @@
   }
 }
 .zalo:focus-visible {
+  outline: 3px solid var(--zalo);
   outline-offset: 3px;
 }
+.zalo:hover {
+  transform: scale(1.06);
+}
+.zalo:active {
+  transform: scale(0.96);
+}
 .zalo__icon {
-  position: relative;
-  width: 36px;
-  height: 36px;
-  transform-origin: 50% 60%;
-}
-.zalo__bubble {
-  fill: var(--on-zalo);
-}
-.zalo__word {
-  fill: var(--zalo);
-  font-family: var(--font-heading);
-  font-size: 8.5px;
-  font-weight: 800;
-}
-.zalo__ring {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 2px solid var(--zalo);
-  opacity: 0;
-  pointer-events: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 /* The last footer row stays clear of the button when the page is scrolled to the end. */
@@ -63,58 +52,42 @@ body:has(.mmenu:not([hidden])) .zalo {
   display: none;
 }
 
-/* Wobble and an expanding ring every 4s; stopped on hover and focus, none under reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .zalo {
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .zalo__icon {
-    animation: zalo-wobble 4s var(--ease-inout) infinite;
-  }
-  .zalo__ring {
-    animation: zalo-ring 4s var(--ease-out) infinite;
+    animation: zalo-wobble 4s ease-in-out infinite;
+    transform-origin: 50% 70%;
   }
   .zalo:hover .zalo__icon,
-  .zalo:hover .zalo__ring,
-  .zalo:focus-visible .zalo__icon,
-  .zalo:focus-visible .zalo__ring {
+  .zalo:focus-visible .zalo__icon {
     animation: none;
   }
 }
+
 @keyframes zalo-wobble {
   0%,
-  70%,
+  86%,
   100% {
     rotate: 0deg;
   }
-  74% {
-    rotate: -14deg;
-  }
-  78% {
-    rotate: 14deg;
-  }
-  82% {
-    rotate: -10deg;
-  }
-  86% {
-    rotate: 8deg;
+  88% {
+    rotate: -8deg;
   }
   90% {
-    rotate: -4deg;
+    rotate: 8deg;
+  }
+  92% {
+    rotate: -5deg;
   }
   94% {
+    rotate: 3deg;
+  }
+  96% {
     rotate: 0deg;
-  }
-}
-@keyframes zalo-ring {
-  0%,
-  70% {
-    opacity: 0;
-    transform: scale(1);
-  }
-  72% {
-    opacity: 0.6;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.7);
   }
 }

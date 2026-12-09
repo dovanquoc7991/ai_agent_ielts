@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link } from 'react-router'
 import { Button } from '../../../components/ui/Button'
 import { FormErrorSummary } from '../../../components/ui/FormErrorSummary'
 import { PasswordStrength } from '../../../components/ui/PasswordStrength'
@@ -144,16 +143,6 @@ export function RegisterForm({ next, step, onStepChange, socialAlertRef, onLogin
             {t('auth.register.login')}
           </Button>
         </p>
-        <p className="auth-dialog__legal">
-          <Link to="/terms" target="_blank" rel="noopener">
-            {t('auth.legalTerms')}
-            <span className="visually-hidden"> {t('common.opensInNewTab')}</span>
-          </Link>
-          <Link to="/privacy" target="_blank" rel="noopener">
-            {t('auth.legalPrivacy')}
-            <span className="visually-hidden"> {t('common.opensInNewTab')}</span>
-          </Link>
-        </p>
       </>
     )
   }
@@ -217,7 +206,6 @@ export function RegisterForm({ next, step, onStepChange, socialAlertRef, onLogin
         <Checkbox
           id={FIELD_IDS.terms}
           label={t('auth.register.terms')}
-          description={t('auth.register.termsDescription')}
           error={errors.terms?.message}
           {...form.register('terms')}
         />

@@ -173,7 +173,7 @@ export function OrderView({ orderId, variant }: OrderViewProps) {
             </Button>
           ) : (
             <Button variant="secondary" to="/dashboard">
-              Go to dashboard
+              Go to Dashboard
             </Button>
           )}
         </>
@@ -296,8 +296,8 @@ export function OrderView({ orderId, variant }: OrderViewProps) {
           {actions}
           {content.key === 'paid' && (
             <p className="muted">
-              Need a refund? Contact support. Refunds are handled by our team. See the{' '}
-              <Link to="/refund-policy">Refund policy</Link> or <Link to="/contact">contact us</Link>.
+              Need a refund? Refunds are handled by our team. Please{' '}
+              <Link to="/contact">contact us</Link>.
             </p>
           )}
         </div>
