@@ -5,6 +5,7 @@ import { deleteMyWord, USER_WORD_SOURCES, USER_WORD_STATES, type UserWord } from
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { Emoji } from '../../components/ui/Emoji'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { ConfirmDialog } from '../../components/ui/Modal'
 import { Skeleton } from '../../components/ui/Skeleton'
@@ -18,8 +19,8 @@ import { CustomWordModal } from './CustomWordModal'
 import { DeckFormModal } from './DeckFormModal'
 import { useMyWords, useVocabDecks, useVocabMutation } from './hooks'
 import { SettingsModal } from './SettingsModal'
-import { MY_WORDS_PER_PAGE, SOURCE_KEY, STATE_KEY } from './vocabLogic'
-import { Pager, VocabularyNav } from './VocabularyShared'
+import { DECK_EMOJI, DECK_HUES, MY_WORDS_PER_PAGE, SOURCE_KEY, STATE_KEY } from './vocabLogic'
+import { Pager, VocabHero, VocabularyNav } from './VocabularyShared'
 import './vocabulary.css'
 
 function WordRow({ word, highlighted, onEdit, onRemove }: { word: UserWord; highlighted: boolean; onEdit: (w: UserWord) => void; onRemove: (w: UserWord) => void }) {
@@ -29,7 +30,12 @@ function WordRow({ word, highlighted, onEdit, onRemove }: { word: UserWord; high
     if (highlighted) ref.current?.scrollIntoView?.({ block: 'center' })
   }, [highlighted])
   return (
-    <Card as="li" ref={ref} className={highlighted ? 'vocab-card vocab-card--highlight' : 'vocab-card'}>
+    <Card
+      as="li"
+      ref={ref}
+      className={highlighted ? 'vocab-card vocab-card--highlight' : 'vocab-card'}
+      data-state={word.leech ? 'LEECH' : word.suspended ? 'SUSPENDED' : word.state}
+    >
       <div className="vocab-card__head">
         <h3 className="vocab-card__word">
           {word.word ? <Link to={`/dashboard/vocabulary/words/${word.word.id}`}>{word.term}</Link> : word.term}
@@ -131,12 +137,16 @@ function WordsView() {
           ) : rows.length === 0 ? (
             filtering ? (
               <EmptyState
+                className="vocab-empty"
+                icon={<Emoji name="books" size={48} />}
                 title={t('vocabulary.myWords.emptyFiltered.title')}
                 description={t('vocabulary.myWords.emptyFiltered.text')}
                 action={<Button onClick={() => set({ q: null, source: null, state: null, highlight: null })}>{t('common.clearFilters')}</Button>}
               />
             ) : (
               <EmptyState
+                className="vocab-empty"
+                icon={<Emoji name="sparkles" size={48} />}
                 title={t('vocabulary.myWords.empty.title')}
                 description={t('vocabulary.myWords.empty.text')}
                 action={
@@ -208,11 +218,14 @@ function DecksView() {
       ) : decks.isError ? (
         <QueryError error={decks.error} onRetry={() => void decks.refetch()} retrying={decks.isFetching} />
       ) : mine.length === 0 ? (
-        <EmptyState title={t('vocabulary.decks.emptyMine.title')} description={t('vocabulary.decks.emptyMine.text')} action={<Button onClick={() => setCreating(true)}>{t('vocabulary.decks.new')}</Button>} />
+        <EmptyState className="vocab-empty" icon={<Emoji name="open-book" size={48} />} title={t('vocabulary.decks.emptyMine.title')} description={t('vocabulary.decks.emptyMine.text')} action={<Button onClick={() => setCreating(true)}>{t('vocabulary.decks.new')}</Button>} />
       ) : (
         <ul className="vocab-list" aria-label={t('vocabulary.decks.mine')}>
-          {mine.map((d) => (
-            <Card as="li" key={d.id} className="vocab-card">
+          {mine.map((d, i) => (
+            <Card as="li" key={d.id} className="vocab-card vocab-deck" data-hue={DECK_HUES[i % DECK_HUES.length]}>
+              <span className="vocab-deck__art" aria-hidden="true">
+                <Emoji name={DECK_EMOJI[i % DECK_EMOJI.length]} size={36} />
+              </span>
               <h3 className="vocab-card__word">
                 <Link to={`/dashboard/vocabulary/decks/${d.id}`}>{d.title}</Link>
               </h3>
@@ -236,10 +249,7 @@ export default function MyWordsPage() {
   return (
     <div className="vocab-page">
       <Seo title={t('vocabulary.myWords.title')} noindex canonicalPath={false} />
-      <header className="vocab-head">
-        <h1 tabIndex={-1}>{t('vocabulary.myWords.title')}</h1>
-        <p className="vocab-lead">{t('vocabulary.myWords.description')}</p>
-      </header>
+      <VocabHero title={t('vocabulary.myWords.title')} lead={t('vocabulary.myWords.description')} emoji="graduation-cap" hue="teal" />
       <VocabularyNav />
       <Tabs
         idPrefix="vocab-mine"

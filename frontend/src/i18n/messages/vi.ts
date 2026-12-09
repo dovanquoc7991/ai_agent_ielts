@@ -2696,6 +2696,7 @@ const vi: DeepPartial<Messages> = {
       freezes: 'Lượt bảo vệ chuỗi: {count}',
       freezesHelp: 'Lượt bảo vệ chuỗi giúp chuỗi của bạn tiếp tục nếu bạn bỏ lỡ một ngày. Bạn nhận một lượt sau mỗi 7 ngày liên tiếp và giữ tối đa 2 lượt. Không bán các lượt này.',
       reviewToday: 'XP hôm nay: {xp} (cấp {level})',
+      levelUp: 'Bạn đã lên cấp {level}! Làm tốt lắm.',
     },
     review: {
       title: 'Ôn tập hằng ngày',

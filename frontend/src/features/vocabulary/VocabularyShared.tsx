@@ -1,29 +1,73 @@
-import type { ReactNode } from 'react'
-import { Check, Plus } from 'lucide-react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { BookOpen, Check, Gamepad2, Layers, Plus, Repeat2, TrendingUp, type LucideIcon } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
 import type { WordItem } from '../../api'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { Emoji } from '../../components/ui/Emoji'
+import type { EmojiName } from '../../components/ui/emojiAssets'
 import { useT } from '../../i18n/i18nContext'
 import { useDueToday, useVocabSettings } from './hooks'
-import { ipaText, meaningLines } from './vocabLogic'
+import { ipaText, meaningLines, type VocabHue } from './vocabLogic'
 import './vocabulary.css'
 
-/** The two learner sections, shown above both pages. */
+/** Page title strip of the vocabulary pages: the h1 (first focus target) and a lead, with a decorative emoji. */
+export function VocabHero({
+  title,
+  lead,
+  emoji,
+  hue = 'violet',
+}: {
+  title: string
+  lead?: string
+  emoji: EmojiName
+  hue?: VocabHue
+}) {
+  return (
+    <header className="vocab-hero" data-hue={hue}>
+      <div className="vocab-hero__text">
+        <h1 tabIndex={-1}>{title}</h1>
+        {lead && <p className="vocab-lead">{lead}</p>}
+      </div>
+      <span className="vocab-hero__art" aria-hidden="true">
+        <Emoji name={emoji} size={48} />
+      </span>
+    </header>
+  )
+}
+
+function NavItem({ to, end, icon: Icon, children }: { to: string; end?: boolean; icon: LucideIcon; children: ReactNode }) {
+  return (
+    <NavLink to={to} end={end} className="vocab-nav__link">
+      <Icon size={18} aria-hidden="true" />
+      <span>{children}</span>
+    </NavLink>
+  )
+}
+
+/** The learner sections, shown above every page: a horizontally scrollable pill row (never wraps on phones). */
 export function VocabularyNav() {
   const { t, formatNumber } = useT()
   const due = useDueToday()
+  const ref = useRef<HTMLElement>(null)
+  // Bring the current section into view inside the row (only the row scrolls, never the page).
+  useEffect(() => {
+    const row = ref.current
+    const current = row?.querySelector<HTMLElement>('.active')
+    if (row && current) row.scrollLeft = Math.max(0, current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2)
+  }, [])
   return (
-    <nav aria-label={t('vocabulary.nav.label')} className="vocab-nav">
-      <NavLink to="/dashboard/vocabulary" end className="vocab-nav__link">
+    <nav ref={ref} aria-label={t('vocabulary.nav.label')} className="vocab-nav">
+      <NavItem to="/dashboard/vocabulary" end icon={BookOpen}>
         {t('vocabulary.nav.wordBank')}
-      </NavLink>
-      <NavLink to="/dashboard/vocabulary/my-words" className="vocab-nav__link">
+      </NavItem>
+      <NavItem to="/dashboard/vocabulary/my-words" icon={Layers}>
         {t('vocabulary.nav.myWords')}
-      </NavLink>
+      </NavItem>
       <NavLink to="/dashboard/vocabulary/review" className="vocab-nav__link">
-        {t('vocabulary.nav.review')}
+        <Repeat2 size={18} aria-hidden="true" />
+        <span>{t('vocabulary.nav.review')}</span>
         {due !== null && due > 0 && (
           <Badge tone="warning" className="vocab-nav__badge">
             <span aria-hidden="true">{formatNumber(due)}</span>
@@ -31,12 +75,12 @@ export function VocabularyNav() {
           </Badge>
         )}
       </NavLink>
-      <NavLink to="/dashboard/vocabulary/games" className="vocab-nav__link">
+      <NavItem to="/dashboard/vocabulary/games" icon={Gamepad2}>
         {t('vocabulary.nav.games')}
-      </NavLink>
-      <NavLink to="/dashboard/vocabulary/progress" className="vocab-nav__link">
+      </NavItem>
+      <NavItem to="/dashboard/vocabulary/progress" icon={TrendingUp}>
         {t('vocabulary.nav.progress')}
-      </NavLink>
+      </NavItem>
     </nav>
   )
 }
@@ -65,6 +109,7 @@ export function SaveButton({ word, pending, onToggle }: { word: WordItem; pendin
       variant={word.saved ? 'secondary' : 'primary'}
       size="sm"
       loading={pending}
+      className="vocab-save"
       leftIcon={word.saved ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
       onClick={() => onToggle(word)}
     >
@@ -108,7 +153,7 @@ export function WordCard({
   const lines = meaningLines(word, { showVi: settings.show_vi, locale })
   const ipa = ipaText(word, settings.accent)
   return (
-    <Card as="li" className="vocab-card">
+    <Card as="li" className="vocab-card" data-cefr={word.cefr ?? undefined}>
       <div className="vocab-card__head">
         <h3 className="vocab-card__word">
           <Link to={`/dashboard/vocabulary/words/${word.id}`}>{word.headword}</Link>

@@ -73,6 +73,19 @@ afterEach(() => {
 const word = (n: string) => screen.findByRole('heading', { level: 2, name: `word${n}` }, wait)
 
 describe('Daily review', () => {
+  it('flips when the front of the card is tapped, and keeps the rating buttons as the way to rate', async () => {
+    reviewServer([card('1')])
+    const user = userEvent.setup()
+    renderApp('/dashboard/vocabulary/review')
+    await word('1')
+    await user.click(screen.getByRole('group', { name: 'Card front' }))
+    expect(screen.getByText('definition 1')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Card back' })).toBeInTheDocument()
+    // Tapping the back does nothing more; rating needs a button (or a swipe, which only adds to the buttons).
+    await user.click(screen.getByRole('group', { name: 'Card back' }))
+    expect(screen.getByRole('group', { name: 'How well did you know it?' })).toBeInTheDocument()
+  })
+
   it('shows the front, flips with the button, rates with a click and posts the event', async () => {
     const server = reviewServer([card('1'), card('2')])
     const user = userEvent.setup()

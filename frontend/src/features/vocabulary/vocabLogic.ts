@@ -1,7 +1,20 @@
 import { isApiError, type ReviewCard, type UserWordSource, type UserWordState, type VocabAccent, type VocabWordParams, type WordItem } from '../../api'
+import type { EmojiName } from '../../components/ui/emojiAssets'
+import type { GameType } from '../../api'
 import type { Locale, MessageKey } from '../../i18n/types'
 
 /** Plain TypeScript for the learner vocabulary screens: no DOM and no React, so it can be reused on mobile. */
+
+/** Decorative looks (the text always carries the meaning): hue family and emoji per game, and per deck by index. */
+export type VocabHue = 'violet' | 'teal' | 'amber' | 'rose' | 'sky'
+export const GAME_THEME: Record<GameType, { hue: VocabHue; emoji: EmojiName }> = {
+  MULTIPLE_CHOICE: { hue: 'violet', emoji: 'bullseye' },
+  TYPE_WORD: { hue: 'teal', emoji: 'writing-hand' },
+  MATCH_PAIRS: { hue: 'amber', emoji: 'gem-stone' },
+  CLOZE: { hue: 'rose', emoji: 'light-bulb' },
+}
+export const DECK_HUES: readonly VocabHue[] = ['violet', 'teal', 'amber', 'rose', 'sky']
+export const DECK_EMOJI: readonly EmojiName[] = ['books', 'brain', 'light-bulb', 'open-book', 'gem-stone']
 
 export const WORDS_PER_PAGE = 20
 export const MY_WORDS_PER_PAGE = 20

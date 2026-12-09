@@ -76,8 +76,8 @@ export function ChoiceRenderer({ round, result, canAnswer, onAnswer }: RendererP
                 <span className="game-option__text">{text}</span>
                 {isAnswer && <Check size={18} aria-hidden="true" />}
                 {isWrongPick && <X size={18} aria-hidden="true" />}
-                {isAnswer && <span className="visually-hidden">{t('vocabulary.games.play.correctAnswer')}</span>}
-                {isWrongPick && <span className="visually-hidden">{t('vocabulary.games.play.yourAnswer')}</span>}
+                {isAnswer && <span className="game-option__tag">{t('vocabulary.games.play.correctAnswer')}</span>}
+                {isWrongPick && <span className="game-option__tag">{t('vocabulary.games.play.yourAnswer')}</span>}
               </button>
             </li>
           )
@@ -99,7 +99,12 @@ export function TypeRenderer({ round, result, canAnswer, onAnswer, difficulty }:
     if (canAnswer && text) onAnswer(text)
   }
   return (
-    <form className="game-round" onSubmit={submit} noValidate>
+    <form
+      className="game-round game-round--type"
+      onSubmit={submit}
+      noValidate
+      data-state={result ? (result.correct ? 'correct' : 'wrong') : undefined}
+    >
       <p className="game-round__direction">{t('vocabulary.games.play.typePrompt')}</p>
       <p className="game-round__prompt">
         {round.prompt}
@@ -121,8 +126,8 @@ export function TypeRenderer({ round, result, canAnswer, onAnswer, difficulty }:
         maxLength={120}
       />
       {!result && (
-        <div className="vocab-card__actions">
-          <Button type="submit" disabled={!canAnswer || value.trim() === ''}>
+        <div className="vocab-card__actions vocab-dock">
+          <Button type="submit" size="lg" variant="accent" disabled={!canAnswer || value.trim() === ''}>
             {t('vocabulary.games.play.typeCheck')}
           </Button>
         </div>
@@ -162,13 +167,17 @@ export function MatchRenderer({ round, result, canAnswer, onAnswer }: RendererPr
                     aria-pressed={sel.left === i}
                     data-selected={sel.left === i ? 'true' : undefined}
                     data-paired={right !== null ? 'true' : undefined}
+                    data-pair={right !== null ? i : undefined}
+                    data-state={correctPairs && right !== null ? (right === correctPairs[i] ? 'correct' : 'wrong') : undefined}
                     disabled={locked}
                     onClick={() => setSel((m) => pickLeft(m, i))}
                   >
                     <span className="game-tile__tag" aria-hidden="true">
                       {TILE_NAMES[i]}
                     </span>
-                    <span className="game-tile__text">{term}</span>
+                    <span className="game-tile__text" title={term}>
+                      {term}
+                    </span>
                     <span className="visually-hidden">
                       {TILE_NAMES[i]}
                       {sel.left === i ? `, ${t('vocabulary.games.play.selected')}` : ''}
@@ -193,11 +202,14 @@ export function MatchRenderer({ round, result, canAnswer, onAnswer }: RendererPr
                     type="button"
                     className="game-tile"
                     data-paired={owner !== -1 ? 'true' : undefined}
+                    data-pair={owner !== -1 ? owner : undefined}
                     disabled={locked}
                     onClick={() => setSel((m) => pickRight(m, j))}
                   >
                     <span className="game-tile__tag">{j + 1}</span>
-                    <span className="game-tile__text">{meaning}</span>
+                    <span className="game-tile__text" title={meaning}>
+                      {meaning}
+                    </span>
                     {owner !== -1 && (
                       <span className="game-tile__pair">
                         <span aria-hidden="true">{TILE_NAMES[owner]}</span>
@@ -215,11 +227,11 @@ export function MatchRenderer({ round, result, canAnswer, onAnswer }: RendererPr
         {t('vocabulary.games.play.paired', { n: done, total: size })}
       </p>
       {!result && (
-        <div className="vocab-card__actions">
-          <Button disabled={locked || !matchComplete(sel)} onClick={() => matchComplete(sel) && onAnswer(sel.pairs)}>
+        <div className="vocab-card__actions vocab-dock">
+          <Button size="lg" variant="accent" disabled={locked || !matchComplete(sel)} onClick={() => matchComplete(sel) && onAnswer(sel.pairs)}>
             {t('vocabulary.games.play.check')}
           </Button>
-          <Button variant="secondary" disabled={locked || done === 0} onClick={() => setSel(startMatch(size))}>
+          <Button size="lg" variant="secondary" disabled={locked || done === 0} onClick={() => setSel(startMatch(size))}>
             {t('vocabulary.games.play.clear')}
           </Button>
         </div>

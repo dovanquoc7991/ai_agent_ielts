@@ -6,14 +6,16 @@ import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { Emoji } from '../../components/ui/Emoji'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { RadioGroup, Select } from '../../components/ui/fields'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { useT } from '../../i18n/i18nContext'
 import { QueryError } from '../../pages/QueryError'
 import { Seo } from '../../seo'
 import { useGameHistory, useGamification, useVocabDecks, useVocabTopics } from './hooks'
-import { gameFailure, GAME_ROUND_CHOICES, type GameFailure } from './vocabLogic'
-import { Pager, VocabularyNav } from './VocabularyShared'
+import { gameFailure, GAME_ROUND_CHOICES, GAME_THEME, type GameFailure } from './vocabLogic'
+import { Pager, VocabHero, VocabularyNav } from './VocabularyShared'
 import { XpStreakCard } from './XpStreakCard'
 import './vocabulary.css'
 
@@ -25,10 +27,7 @@ export default function GamesPage() {
   return (
     <div className="vocab-page">
       <Seo title={t('vocabulary.games.title')} noindex canonicalPath={false} />
-      <header className="vocab-head">
-        <h1 tabIndex={-1}>{t('vocabulary.games.title')}</h1>
-        <p className="vocab-lead">{t('vocabulary.games.description')}</p>
-      </header>
+      <VocabHero title={t('vocabulary.games.title')} lead={t('vocabulary.games.description')} emoji="bullseye" hue="rose" />
       <VocabularyNav />
       <XpStreakCard />
       <StartGame />
@@ -141,7 +140,12 @@ function StartGame() {
           value={game}
           hint={t(`vocabulary.games.type.${game}.text`)}
           onChange={(v) => setGame(v as GameType)}
-          options={GAME_TYPES.map((g) => ({ value: g, label: t(`vocabulary.games.type.${g}.name`) }))}
+          className="vocab-games-picker"
+          options={GAME_TYPES.map((g) => ({
+            value: g,
+            label: t(`vocabulary.games.type.${g}.name`),
+            icon: <Emoji name={GAME_THEME[g].emoji} size={40} />,
+          }))}
         />
         <RadioGroup
           legend={t('vocabulary.games.setup.sourceLegend')}
@@ -183,8 +187,8 @@ function StartGame() {
             options={[...counts].sort((a, b) => a - b).map((n) => ({ value: String(n), label: String(n) }))}
           />
         </div>
-        <div className="vocab-card__actions">
-          <Button type="submit" loading={start.isPending} disabled={out}>
+        <div className="vocab-card__actions vocab-dock vocab-dock--flat">
+          <Button type="submit" variant="accent" size="lg" className="vocab-cta" loading={start.isPending} disabled={out}>
             {start.isPending ? t('vocabulary.games.setup.starting') : t('vocabulary.games.setup.start')}
           </Button>
           <span className="vocab-card__note">{t('vocabulary.games.quota.reviewNote')}</span>
@@ -210,13 +214,22 @@ function History() {
       ) : query.isError ? (
         <QueryError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
       ) : rows.length === 0 ? (
-        <p>{t('vocabulary.games.history.empty')}</p>
+        <EmptyState
+          className="vocab-empty"
+          size="sm"
+          headingLevel={3}
+          icon={<Emoji name="trophy" size={48} />}
+          title={t('vocabulary.games.history.empty')}
+        />
       ) : (
         <>
           <ul className="vocab-list vocab-list--rows" aria-label={t('vocabulary.games.history.title')}>
             {rows.map((g) => (
-              <Card as="li" key={g.id} className="vocab-card">
+              <Card as="li" key={g.id} className="vocab-card vocab-history" data-hue={GAME_THEME[g.game].hue}>
                 <div className="vocab-card__head">
+                  <span className="vocab-history__art" aria-hidden="true">
+                    <Emoji name={GAME_THEME[g.game].emoji} size={28} />
+                  </span>
                   <h3 className="vocab-card__word">
                     {t('vocabulary.games.history.item', {
                       game: t(`vocabulary.games.type.${g.game}.name`),

@@ -2,6 +2,7 @@ import { CEFR_LEVELS } from '../../api'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { Emoji } from '../../components/ui/Emoji'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { Tabs, TabPanel } from '../../components/ui/Tabs'
@@ -11,8 +12,8 @@ import { QueryError } from '../../pages/QueryError'
 import { Link } from 'react-router'
 import { Seo } from '../../seo'
 import { useSaveToggle, useVocabDecks, useVocabTopics, useVocabWords } from './hooks'
-import { POS_OPTIONS, wordBankParams } from './vocabLogic'
-import { Pager, VocabularyNav, WordCard } from './VocabularyShared'
+import { DECK_EMOJI, DECK_HUES, POS_OPTIONS, wordBankParams } from './vocabLogic'
+import { Pager, VocabHero, VocabularyNav, WordCard } from './VocabularyShared'
 import './vocabulary.css'
 
 type View = 'words' | 'decks'
@@ -65,12 +66,14 @@ function WordsView() {
       ) : rows.length === 0 ? (
         filtering ? (
           <EmptyState
+            className="vocab-empty"
+            icon={<Emoji name="books" size={48} />}
             title={t('vocabulary.bank.empty.title')}
             description={t('vocabulary.bank.empty.text')}
             action={<Button onClick={() => set({ q: null, topic: null, cefr: null, pos: null })}>{t('common.clearFilters')}</Button>}
           />
         ) : (
-          <EmptyState title={t('vocabulary.bank.emptyAll.title')} description={t('vocabulary.bank.emptyAll.text')} />
+          <EmptyState className="vocab-empty" icon={<Emoji name="books" size={48} />} title={t('vocabulary.bank.emptyAll.title')} description={t('vocabulary.bank.emptyAll.text')} />
         )
       ) : (
         <>
@@ -92,11 +95,14 @@ function DecksView() {
   const system = (decks.data?.data ?? []).filter((d) => d.kind === 'SYSTEM')
   if (decks.isPending) return <ListSkeleton />
   if (decks.isError) return <QueryError error={decks.error} onRetry={() => void decks.refetch()} retrying={decks.isFetching} />
-  if (system.length === 0) return <EmptyState title={t('vocabulary.bank.decks.empty.title')} description={t('vocabulary.bank.decks.empty.text')} />
+  if (system.length === 0) return <EmptyState className="vocab-empty" icon={<Emoji name="graduation-cap" size={48} />} title={t('vocabulary.bank.decks.empty.title')} description={t('vocabulary.bank.decks.empty.text')} />
   return (
     <ul className="vocab-list" aria-label={t('vocabulary.bank.decks.listLabel')}>
-      {system.map((d) => (
-        <Card as="li" key={d.id} className="vocab-card">
+      {system.map((d, i) => (
+        <Card as="li" key={d.id} className="vocab-card vocab-deck" data-hue={DECK_HUES[i % DECK_HUES.length]}>
+          <span className="vocab-deck__art" aria-hidden="true">
+            <Emoji name={DECK_EMOJI[i % DECK_EMOJI.length]} size={36} />
+          </span>
           <h3 className="vocab-card__word">
             <Link to={`/dashboard/vocabulary/decks/${d.id}`}>{d.title}</Link>
           </h3>
@@ -118,10 +124,7 @@ export default function WordBankPage() {
   return (
     <div className="vocab-page">
       <Seo title={t('vocabulary.bank.title')} noindex canonicalPath={false} />
-      <header className="vocab-head">
-        <h1 tabIndex={-1}>{t('vocabulary.bank.title')}</h1>
-        <p className="vocab-lead">{t('vocabulary.bank.description')}</p>
-      </header>
+      <VocabHero title={t('vocabulary.bank.title')} lead={t('vocabulary.bank.description')} emoji="books" hue="violet" />
       <VocabularyNav />
       <Tabs
         idPrefix="vocab-bank"

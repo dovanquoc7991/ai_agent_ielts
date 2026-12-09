@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Volume2 } from 'lucide-react'
+import { Check, Minus, RotateCcw, Star, Volume2, Zap } from 'lucide-react'
 import {
   patchMyWordFlags,
   postReviews,
@@ -17,6 +17,7 @@ import {
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { Emoji } from '../../components/ui/Emoji'
 import { TextField } from '../../components/ui/fields'
 import { useToast } from '../../components/ui'
 import { useT } from '../../i18n/i18nContext'
@@ -42,11 +43,16 @@ import {
 } from './sessionMachine'
 import { cardContent, localDate } from './vocabLogic'
 import { useSpeech } from './useSpeech'
+import { useSwipe } from './useSwipe'
+import { Confetti, CountUp } from './VocabEffects'
+import { shouldCelebrateReview } from './effectsLogic'
 import './vocabulary.css'
 
 export type AnswerStyle = 'flip' | 'type'
 
 const SHORTCUT_KEYS: Record<string, ReviewRating> = { '1': 'AGAIN', '2': 'HARD', '3': 'GOOD', '4': 'EASY' }
+
+const RATING_ICON = { AGAIN: RotateCcw, HARD: Minus, GOOD: Check, EASY: Zap } as const
 
 const clock: SessionClock = { now: () => Date.now(), newId: () => newUlid(Date.now(), secureRandom) }
 
@@ -163,6 +169,8 @@ export function ReviewSession({
     [state, outbox, flush, daysText, t],
   )
 
+  const swipe = useSwipe(rateWith, state.flipped && !isDone(state))
+
   const doFlip = useCallback(() => {
     setState((s) => flip(s))
     setAnnounce(t('vocabulary.review.announce.flipped'))
@@ -263,16 +271,26 @@ export function ReviewSession({
     const xp = gamification.data
     const due = nextDue(results)
     const goalMet = counts.goal > 0 && counts.new_today >= counts.goal
+    const celebrate = shouldCelebrateReview({ reviewed: sum.reviewed, accuracy: sum.accuracy, goalMet })
+    const rated = REVIEW_RATINGS.reduce((n, r) => n + sum.ratings[r], 0)
     return (
-      <Card as="section" padding="lg" className="vocab-review__summary" aria-labelledby="vocab-sum-h">
-        <h2 id="vocab-sum-h" tabIndex={-1} ref={(el) => el?.focus()}>
-          {t('vocabulary.review.summary.title')}
-        </h2>
+      <Card as="section" padding="lg" className="vocab-review__summary" aria-labelledby="vocab-sum-h" data-hue={celebrate ? 'amber' : 'violet'}>
+        {celebrate && <Confetti />}
+        <div className="vocab-summary__hero">
+          <span className="vocab-summary__art" aria-hidden="true">
+            <Emoji name={celebrate ? 'trophy' : 'sparkles'} size={64} />
+          </span>
+          <h2 id="vocab-sum-h" tabIndex={-1} ref={(el) => el?.focus()}>
+            {t('vocabulary.review.summary.title')}
+          </h2>
+        </div>
         {sum.reviewed === 0 && <p>{t('vocabulary.review.summary.none')}</p>}
-        <dl className="vocab-report__summary">
+        <dl className="vocab-report__summary vocab-tiles">
           <div>
             <dt>{t('vocabulary.review.summary.reviewed')}</dt>
-            <dd>{formatNumber(sum.reviewed)}</dd>
+            <dd>
+              <CountUp value={sum.reviewed} text={formatNumber} />
+            </dd>
           </div>
           <div>
             <dt>{t('vocabulary.review.summary.accuracy')}</dt>
@@ -283,24 +301,37 @@ export function ReviewSession({
             <dd>{due ? formatDate(localDate(due)) : waiting > 0 || syncing ? t('vocabulary.review.summary.nextDuePending') : t('vocabulary.progress.none')}</dd>
           </div>
         </dl>
+        {rated > 0 && (
+          <div className="vocab-summary__bar" aria-hidden="true">
+            {REVIEW_RATINGS.map((r) => (
+              <span key={r} className={`vocab-summary__seg vocab-summary__seg--${r}`} style={{ flexGrow: sum.ratings[r] }} />
+            ))}
+          </div>
+        )}
         <ul className="vocab-review__tally" aria-label={t('vocabulary.review.summary.breakdown')}>
           {REVIEW_RATINGS.map((r) => (
-            <li key={r}>
+            <li key={r} className={`vocab-review__tally-item vocab-review__tally-item--${r}`}>
               {t(`vocabulary.review.rating.${r}`)}: {formatNumber(sum.ratings[r])}
             </li>
           ))}
         </ul>
-        {goalMet && <p role="status">{t('vocabulary.review.summary.goalMet')}</p>}
-        {xp && <p className="vocab-card__note">{t('vocabulary.xp.reviewToday', { xp: formatNumber(xp.today.xp), level: formatNumber(xp.level) })}</p>}
+        {goalMet && (
+          <p role="status" className="vocab-summary__goal">
+            {t('vocabulary.review.summary.goalMet')}
+          </p>
+        )}
+        {xp && <p className="vocab-card__note vocab-summary__xp">{t('vocabulary.xp.reviewToday', { xp: formatNumber(xp.today.xp), level: formatNumber(xp.level) })}</p>}
         <SyncNotice waiting={waiting} failed={syncFailed} syncing={syncing} onRetry={() => void flush()} />
-        <div className="vocab-card__actions">
+        <div className="vocab-card__actions vocab-summary__actions">
           {meta.has_more && (
-            <Button onClick={onMore}>{t('vocabulary.review.summary.more')}</Button>
+            <Button size="lg" variant="accent" onClick={onMore}>
+              {t('vocabulary.review.summary.more')}
+            </Button>
           )}
-          <Button variant={meta.has_more ? 'secondary' : 'primary'} to="/dashboard/vocabulary/my-words">
+          <Button size="lg" variant={meta.has_more ? 'secondary' : 'accent'} to="/dashboard/vocabulary/my-words">
             {t('vocabulary.review.summary.myWords')}
           </Button>
-          <Button variant="secondary" to="/dashboard/vocabulary/progress">
+          <Button size="lg" variant="secondary" to="/dashboard/vocabulary/progress">
             {t('vocabulary.review.summary.progress')}
           </Button>
         </div>
@@ -314,6 +345,8 @@ export function ReviewSession({
   const pos = position(state)
   const suggested = state.typed ? suggestedRating(state.typed.result) : null
   const typing = style === 'type'
+  const tone = card.leech || item.retry > 0 ? 'amber' : card.is_new ? 'sky' : 'violet'
+  const cardsLeft = Math.max(0, pos.of - pos.n)
 
   return (
     <div className="vocab-review">
@@ -327,7 +360,7 @@ export function ReviewSession({
         <p className="vocab-counts" aria-live="polite">
           {t('vocabulary.review.progress', { n: pos.n, m: pos.of })}
         </p>
-        <div className="vocab-card__actions" role="group" aria-label={t('vocabulary.review.style.label')}>
+        <div className="vocab-card__actions vocab-review__style" role="group" aria-label={t('vocabulary.review.style.label')}>
           {(['flip', 'type'] as const).map((s) => (
             <Button
               key={s}
@@ -343,142 +376,174 @@ export function ReviewSession({
         </div>
       </div>
 
-      <Card className="vocab-review__card" padding="lg">
-        <div className="vocab-card__head">
-          {card.is_new && <Badge tone="info">{t('vocabulary.review.newBadge')}</Badge>}
-          {card.leech && <Badge tone="warning">{t('vocabulary.review.leech.badge')}</Badge>}
-          {item.retry > 0 && <Badge tone="neutral">{t('vocabulary.review.practiceAgain')}</Badge>}
-        </div>
+      <div className="vocab-stage" data-stack={Math.min(2, cardsLeft)}>
+        <Card className="vocab-review__card" padding="md" data-hue={tone} data-flipped={state.flipped ? 'true' : undefined}>
+          <div className="vocab-card__head vocab-review__badges">
+            {card.is_new && <Badge tone="info">{t('vocabulary.review.newBadge')}</Badge>}
+            {card.leech && <Badge tone="warning">{t('vocabulary.review.leech.badge')}</Badge>}
+            {item.retry > 0 && <Badge tone="neutral">{t('vocabulary.review.practiceAgain')}</Badge>}
+          </div>
 
-        <div
-          ref={cardRef}
-          tabIndex={-1}
-          className={state.flipped ? 'vocab-review__face vocab-review__face--back' : 'vocab-review__face'}
-          aria-label={t(state.flipped ? 'vocabulary.review.backLabel' : 'vocabulary.review.frontLabel')}
-          role="group"
-        >
-          {typing && !state.flipped ? (
-            <form onSubmit={onCheck} className="vocab-form">
-              <p className="vocab-review__prompt">{t('vocabulary.review.typePrompt')}</p>
-              <MeaningLines content={content} fallbackKey="vocabulary.review.noMeaning" />
-              <TextField
-                ref={inputRef}
-                label={t('vocabulary.review.typeLabel')}
-                value={typedInput}
-                onChange={(e) => setTypedInput(e.target.value)}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                lang="en"
-              />
-              <div className="vocab-card__actions">
-                <Button type="submit">{t('vocabulary.review.typeCheck')}</Button>
-                <Button type="button" variant="ghost" onClick={() => check('')}>
-                  {t('vocabulary.review.typeGiveUp')}
-                </Button>
-              </div>
-            </form>
-          ) : (
-            <>
-              <div className="vocab-card__head">
-                <h2 className="vocab-review__term" lang="en">
-                  {card.term}
-                </h2>
-                {card.pos && <Badge tone="accent">{card.pos}</Badge>}
-                {ipa && (
-                  <span className="vocab-card__ipa" aria-label={t('vocabulary.word.ipa')}>
-                    {ipa}
-                  </span>
-                )}
-                {speech.supported && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    iconOnly
-                    aria-label={t('vocabulary.review.pronounce', { word: card.term })}
-                    onClick={() => speech.speak(card.term)}
-                  >
-                    <Volume2 size={18} aria-hidden="true" />
+          {/* Tap anywhere on the front to flip: a pointer shortcut only (Space and the Show answer button are the keyboard path). */}
+          <div
+            key={cardKey}
+            ref={cardRef}
+            tabIndex={-1}
+            className={state.flipped ? 'vocab-review__face vocab-review__face--back' : 'vocab-review__face'}
+            data-tappable={!state.flipped && !typing ? 'true' : undefined}
+            aria-label={t(state.flipped ? 'vocabulary.review.backLabel' : 'vocabulary.review.frontLabel')}
+            role="group"
+            onClick={(e) => {
+              if (state.flipped || typing || (e.target instanceof Element && e.target.closest('button, a, input'))) return
+              doFlip()
+            }}
+            {...swipe}
+          >
+            {typing && !state.flipped ? (
+              <form onSubmit={onCheck} className="vocab-form vocab-review__typeform">
+                <p className="vocab-review__prompt">{t('vocabulary.review.typePrompt')}</p>
+                <MeaningLines content={content} fallbackKey="vocabulary.review.noMeaning" />
+                <TextField
+                  ref={inputRef}
+                  label={t('vocabulary.review.typeLabel')}
+                  value={typedInput}
+                  onChange={(e) => setTypedInput(e.target.value)}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  lang="en"
+                />
+                <div className="vocab-card__actions vocab-dock">
+                  <Button type="submit" size="lg" variant="accent">
+                    {t('vocabulary.review.typeCheck')}
                   </Button>
-                )}
-              </div>
-              {!speech.supported && <p className="vocab-card__note">{t('vocabulary.review.speechUnavailable')}</p>}
-              {speech.state === 'error' && speech.supported && (
-                <p className="vocab-card__note" role="status">
-                  {t('vocabulary.review.speechFailed')}
-                </p>
-              )}
-              {state.typed && (
-                <p className="vocab-review__typed">
-                  <strong>{t(`vocabulary.review.typed.${state.typed.result}`, { term: card.term })}</strong>{' '}
-                  {state.typed.input.trim() && t('vocabulary.review.typed.yours', { input: state.typed.input })}
-                </p>
-              )}
-              {state.flipped && (
-                <div className="vocab-review__answer">
-                  <MeaningLines content={content} fallbackKey={card.word_available ? 'vocabulary.review.noMeaning' : 'vocabulary.review.unavailable'} />
-                  {content.example && (
-                    <p className="vocab-card__note">
-                      <strong>{t('vocabulary.myWords.row.example')}: </strong>
-                      <span lang="en">{content.example.en}</span>
-                      {content.example.vi && (
-                        <>
-                          <br />
-                          <span lang="vi">{content.example.vi}</span>
-                        </>
-                      )}
-                    </p>
+                  <Button type="button" size="lg" variant="ghost" onClick={() => check('')}>
+                    {t('vocabulary.review.typeGiveUp')}
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div className="vocab-card__head vocab-review__headrow">
+                  <h2 className="vocab-review__term" lang="en">
+                    {card.term}
+                  </h2>
+                  {card.pos && <Badge tone="accent">{card.pos}</Badge>}
+                  {ipa && (
+                    <span className="vocab-card__ipa" aria-label={t('vocabulary.word.ipa')}>
+                      {ipa}
+                    </span>
                   )}
-                  {content.note && (
-                    <p className="vocab-card__note">
-                      <strong>{t('vocabulary.myWords.row.note')}: </strong>
-                      {content.note}
-                    </p>
+                  {speech.supported && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      className="vocab-speak"
+                      aria-label={t('vocabulary.review.pronounce', { word: card.term })}
+                      onClick={() => speech.speak(card.term)}
+                    >
+                      <Volume2 size={20} aria-hidden="true" />
+                    </Button>
                   )}
                 </div>
-              )}
-            </>
-          )}
-        </div>
-
-        {!state.flipped && !typing && (
-          <Button size="lg" aria-keyshortcuts="Space" onClick={doFlip}>
-            {t('vocabulary.review.showAnswer')}
-          </Button>
-        )}
-
-        {state.flipped && (
-          <div role="group" aria-label={t('vocabulary.review.ratingGroup')} className="vocab-review__ratings">
-            {REVIEW_RATINGS.map((r, i) => (
-              <Button
-                key={r}
-                variant={suggested === r ? 'primary' : 'secondary'}
-                aria-keyshortcuts={String(i + 1)}
-                onClick={() => rateWith(r)}
-                className="vocab-review__rate"
-              >
-                <span>{t(`vocabulary.review.rating.${r}`)}</span>
-                <span className="vocab-review__when">{daysText(previewDays(card.box, r))}</span>
-                {suggested === r && <span className="vocab-review__suggested">{t('vocabulary.review.suggested')}</span>}
-              </Button>
-            ))}
+                {!speech.supported && <p className="vocab-card__note">{t('vocabulary.review.speechUnavailable')}</p>}
+                {speech.state === 'error' && speech.supported && (
+                  <p className="vocab-card__note" role="status">
+                    {t('vocabulary.review.speechFailed')}
+                  </p>
+                )}
+                {state.typed && (
+                  <p className="vocab-review__typed" data-result={state.typed.result}>
+                    <strong>{t(`vocabulary.review.typed.${state.typed.result}`, { term: card.term })}</strong>{' '}
+                    {state.typed.input.trim() && t('vocabulary.review.typed.yours', { input: state.typed.input })}
+                  </p>
+                )}
+                {state.flipped && (
+                  <div className="vocab-review__answer">
+                    <MeaningLines content={content} fallbackKey={card.word_available ? 'vocabulary.review.noMeaning' : 'vocabulary.review.unavailable'} />
+                    {content.example && (
+                      <p className="vocab-card__note vocab-review__quote">
+                        <strong>{t('vocabulary.myWords.row.example')}: </strong>
+                        <span lang="en">{content.example.en}</span>
+                        {content.example.vi && (
+                          <>
+                            <br />
+                            <span lang="vi">{content.example.vi}</span>
+                          </>
+                        )}
+                      </p>
+                    )}
+                    {content.note && (
+                      <p className="vocab-card__note">
+                        <strong>{t('vocabulary.myWords.row.note')}: </strong>
+                        {content.note}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
           </div>
-        )}
 
-        {card.leech && (
-          <div className="vocab-review__leech">
-            <p>{t('vocabulary.review.leech.text')}</p>
-            <div className="vocab-card__actions">
-              <Button variant="secondary" size="sm" loading={flagMutation.isPending} onClick={suspend}>
-                {t('vocabulary.review.leech.suspend')}
-              </Button>
-              <Button variant="ghost" size="sm" loading={flagMutation.isPending} onClick={clearLeech}>
-                {t('vocabulary.review.leech.clear')}
+          {!state.flipped && !typing && (
+            <div className="vocab-dock">
+              <Button size="lg" variant="accent" fullWidth className="vocab-cta" aria-keyshortcuts="Space" onClick={doFlip}>
+                {t('vocabulary.review.showAnswer')}
+                <kbd className="vocab-keycap" aria-hidden="true">
+                  Space
+                </kbd>
               </Button>
             </div>
-          </div>
-        )}
-      </Card>
+          )}
+
+          {state.flipped && (
+            <div className="vocab-dock">
+              <div role="group" aria-label={t('vocabulary.review.ratingGroup')} className="vocab-review__ratings">
+                {REVIEW_RATINGS.map((r, i) => {
+                  const Icon = RATING_ICON[r]
+                  return (
+                    <Button
+                      key={r}
+                      variant={suggested === r ? 'primary' : 'secondary'}
+                      aria-keyshortcuts={String(i + 1)}
+                      onClick={() => rateWith(r)}
+                      className={`vocab-review__rate vocab-rate vocab-rate--${r}`}
+                      data-suggested={suggested === r ? 'true' : undefined}
+                    >
+                      <Icon className="vocab-rate__icon" size={22} aria-hidden="true" />
+                      <span className="vocab-rate__label">{t(`vocabulary.review.rating.${r}`)}</span>
+                      <span className="vocab-review__when">{daysText(previewDays(card.box, r))}</span>
+                      {suggested === r && (
+                        <span className="vocab-review__suggested">
+                          <Star size={12} aria-hidden="true" /> {t('vocabulary.review.suggested')}
+                        </span>
+                      )}
+                      <kbd className="vocab-keycap vocab-rate__key" aria-hidden="true">
+                        {i + 1}
+                      </kbd>
+                    </Button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {card.leech && (
+            <div className="vocab-review__leech">
+              <p>{t('vocabulary.review.leech.text')}</p>
+              <div className="vocab-card__actions">
+                <Button variant="secondary" size="sm" loading={flagMutation.isPending} onClick={suspend}>
+                  {t('vocabulary.review.leech.suspend')}
+                </Button>
+                <Button variant="ghost" size="sm" loading={flagMutation.isPending} onClick={clearLeech}>
+                  {t('vocabulary.review.leech.clear')}
+                </Button>
+              </div>
+            </div>
+          )}
+        </Card>
+      </div>
 
       <p className="visually-hidden" role="status" aria-live="polite">
         {announce}

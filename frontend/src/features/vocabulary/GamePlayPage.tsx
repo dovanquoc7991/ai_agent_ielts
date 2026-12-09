@@ -32,8 +32,10 @@ import {
 } from './gameMachine'
 import { ChoiceRenderer, MatchRenderer, TypeRenderer } from './GameRounds'
 import { useGameSession } from './hooks'
-import { gameFailure } from './vocabLogic'
-import { VocabularyNav } from './VocabularyShared'
+import { gameFailure, GAME_THEME } from './vocabLogic'
+import { shouldCelebrateGame } from './effectsLogic'
+import { VocabHero, VocabularyNav } from './VocabularyShared'
+import { Confetti, CountUp } from './VocabEffects'
 import './vocabulary.css'
 
 /** `/dashboard/vocabulary/games/:id`: plays, resumes and shows the results of one game session. */
@@ -46,9 +48,7 @@ export default function GamePlayPage() {
   return (
     <div className="vocab-page">
       <Seo title={title} noindex canonicalPath={false} />
-      <header className="vocab-head">
-        <h1 tabIndex={-1}>{title}</h1>
-      </header>
+      <VocabHero title={title} emoji={session ? GAME_THEME[session.game].emoji : 'bullseye'} hue={session ? GAME_THEME[session.game].hue : 'rose'} />
       <VocabularyNav />
       {query.isPending ? (
         <div aria-hidden="true">
@@ -170,7 +170,7 @@ function GameRunner({ session }: { session: GameSession }) {
 
   return (
     <div className="vocab-review">
-      <div className="vocab-review__bar">
+      <div className="vocab-review__bar vocab-review__bar--game">
         <progress
           className="vocab-review__progress"
           value={answeredNow}
@@ -179,8 +179,8 @@ function GameRunner({ session }: { session: GameSession }) {
         />
         <p className="vocab-counts">{t('vocabulary.games.play.round', { n: state.index + 1, total: state.rounds.length })}</p>
       </div>
-      <Card className="vocab-review__card" padding="lg">
-        <div ref={roundEl} key={round.position}>
+      <Card className="vocab-review__card vocab-game__card" padding="md" data-hue={GAME_THEME[session.game].hue}>
+        <div ref={roundEl} key={round.position} className="vocab-game__round">
           {round.kind === 'CHOICE' && <ChoiceRenderer round={round} result={result} canAnswer={answerable} onAnswer={onAnswer} />}
           {round.kind === 'TYPE' && <TypeRenderer round={round} result={result} canAnswer={answerable} onAnswer={onAnswer} difficulty={session.difficulty} />}
           {round.kind === 'MATCH' && <MatchRenderer round={round} result={result} canAnswer={answerable} onAnswer={onAnswer} />}
@@ -204,13 +204,13 @@ function GameRunner({ session }: { session: GameSession }) {
           </Alert>
         )}
         {result && (
-          <div className="vocab-card__actions">
+          <div className="vocab-card__actions vocab-dock">
             {last || allAnswered(state) ? (
-              <Button ref={nextBtn} loading={state.finish === 'sending'} onClick={() => void doFinish()}>
+              <Button ref={nextBtn} size="lg" variant="accent" loading={state.finish === 'sending'} onClick={() => void doFinish()}>
                 {t('vocabulary.games.play.finish')}
               </Button>
             ) : (
-              <Button ref={nextBtn} onClick={() => update((s) => nextRound(s, Date.now()))}>
+              <Button ref={nextBtn} size="lg" variant="accent" onClick={() => update((s) => nextRound(s, Date.now()))}>
                 {t('vocabulary.games.play.next')}
               </Button>
             )}
@@ -247,6 +247,7 @@ function GameResults({ summary, headingRef }: { summary: GameSummary; headingRef
   const navigate = useNavigate()
   const [again, setAgain] = useState<'idle' | 'sending' | 'failed'>('idle')
   const { xp } = summary
+  const celebrate = shouldCelebrateGame({ correct: summary.correct_count, total: summary.round_count })
   const playAgain = async () => {
     setAgain('sending')
     try {
@@ -263,14 +264,36 @@ function GameResults({ summary, headingRef }: { summary: GameSummary; headingRef
     }
   }
   return (
-    <Card as="section" padding="lg" className="vocab-review__summary" aria-labelledby="game-results-h">
-      <h2 id="game-results-h" tabIndex={-1} ref={headingRef}>
-        {t('vocabulary.games.results.title')}
-      </h2>
-      <dl className="vocab-report__summary">
+    <Card as="section" padding="lg" className="vocab-review__summary" aria-labelledby="game-results-h" data-hue={celebrate ? 'amber' : GAME_THEME[summary.game].hue}>
+      {celebrate && <Confetti />}
+      <div className="vocab-summary__hero">
+        <span className="vocab-ring" aria-hidden="true">
+          <svg viewBox="0 0 120 120" width="112" height="112">
+            <circle className="vocab-ring__track" cx="60" cy="60" r="52" pathLength="100" />
+            <circle
+              className="vocab-ring__fill"
+              cx="60"
+              cy="60"
+              r="52"
+              pathLength="100"
+              strokeDasharray="100"
+              strokeDashoffset={100 - Math.round(Math.max(0, Math.min(1, summary.accuracy)) * 100)}
+            />
+          </svg>
+          <span className="vocab-ring__label">
+            {formatNumber(summary.correct_count)}/{formatNumber(summary.round_count)}
+          </span>
+        </span>
+        <h2 id="game-results-h" tabIndex={-1} ref={headingRef}>
+          {t('vocabulary.games.results.title')}
+        </h2>
+      </div>
+      <dl className="vocab-report__summary vocab-tiles">
         <div>
           <dt>{t('vocabulary.games.results.score')}</dt>
-          <dd>{formatNumber(summary.score)}</dd>
+          <dd>
+            <CountUp value={summary.score} text={formatNumber} />
+          </dd>
         </div>
         <div>
           <dt>{t('vocabulary.games.results.correct')}</dt>
@@ -310,14 +333,14 @@ function GameResults({ summary, headingRef }: { summary: GameSummary; headingRef
         )}
       </section>
       {again === 'failed' && <Alert tone="error">{t('vocabulary.games.results.againFailed')}</Alert>}
-      <div className="vocab-card__actions">
-        <Button loading={again === 'sending'} onClick={() => void playAgain()}>
+      <div className="vocab-card__actions vocab-summary__actions">
+        <Button size="lg" variant="accent" loading={again === 'sending'} onClick={() => void playAgain()}>
           {t('vocabulary.games.results.playAgain')}
         </Button>
-        <Button variant="secondary" to="/dashboard/vocabulary/review">
+        <Button size="lg" variant="secondary" to="/dashboard/vocabulary/review">
           {t('vocabulary.games.results.review')}
         </Button>
-        <Button variant="secondary" to="/dashboard/vocabulary/games">
+        <Button size="lg" variant="secondary" to="/dashboard/vocabulary/games">
           {t('vocabulary.games.results.back')}
         </Button>
       </div>

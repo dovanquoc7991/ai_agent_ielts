@@ -1,7 +1,9 @@
+import { Flame } from 'lucide-react'
 import { USER_WORD_STATES } from '../../api'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { Emoji } from '../../components/ui/Emoji'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { useT } from '../../i18n/i18nContext'
@@ -9,7 +11,8 @@ import { QueryError } from '../../pages/QueryError'
 import { Seo } from '../../seo'
 import { useVocabProgress } from './hooks'
 import { STATE_KEY, localDate } from './vocabLogic'
-import { VocabularyNav } from './VocabularyShared'
+import { CountUp } from './VocabEffects'
+import { VocabHero, VocabularyNav } from './VocabularyShared'
 import './vocabulary.css'
 
 /** Decorative bar: the number in the same row carries the value. */
@@ -33,19 +36,20 @@ export default function VocabProgressPage() {
   return (
     <div className="vocab-page">
       <Seo title={t('vocabulary.progress.title')} noindex canonicalPath={false} />
-      <header className="vocab-head">
-        <h1 tabIndex={-1}>{t('vocabulary.progress.title')}</h1>
-        <p className="vocab-lead">{t('vocabulary.progress.description')}</p>
-      </header>
+      <VocabHero title={t('vocabulary.progress.title')} lead={t('vocabulary.progress.description')} emoji="bar-chart" hue="sky" />
       <VocabularyNav />
       {query.isPending ? (
-        <div aria-hidden="true">
-          <Skeleton variant="card" height={220} />
+        <div className="vocab-stats" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} variant="card" height={120} />
+          ))}
         </div>
       ) : query.isError || !p ? (
         <QueryError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
       ) : p.words.total === 0 ? (
         <EmptyState
+          className="vocab-empty"
+          icon={<Emoji name="bar-chart" size={48} />}
           title={t('vocabulary.progress.empty.title')}
           description={t('vocabulary.progress.empty.text')}
           action={<Button to="/dashboard/vocabulary">{t('vocabulary.review.empty.browse')}</Button>}
@@ -53,17 +57,23 @@ export default function VocabProgressPage() {
       ) : (
         <>
           <section className="vocab-stats" aria-label={t('vocabulary.progress.summary')}>
-            <Card padding="md">
-              <p className="vocab-stats__label">{t('vocabulary.progress.dueToday')}</p>
-              <p className="vocab-stats__value">{formatNumber(p.due_today)}</p>
+            <Card padding="md" className="vocab-stat" data-hue="amber">
+              <p className="vocab-stats__label">
+                <Emoji name="stopwatch" size={22} /> {t('vocabulary.progress.dueToday')}
+              </p>
+              <p className="vocab-stats__value">
+                <CountUp value={p.due_today} text={formatNumber} />
+              </p>
               {p.due_today > 0 && (
                 <Button size="sm" to="/dashboard/vocabulary/review">
                   {t('vocabulary.progress.reviewNow')}
                 </Button>
               )}
             </Card>
-            <Card padding="md">
-              <p className="vocab-stats__label">{t('vocabulary.progress.goal')}</p>
+            <Card padding="md" className="vocab-stat" data-hue="teal">
+              <p className="vocab-stats__label">
+                <Emoji name="bullseye" size={22} /> {t('vocabulary.progress.goal')}
+              </p>
               <p className="vocab-stats__value">
                 {t('vocabulary.progress.goalValue', { done: formatNumber(p.goal.new_today), goal: formatNumber(p.goal.daily_new_cards) })}
               </p>
@@ -71,15 +81,19 @@ export default function VocabProgressPage() {
                 {t(p.goal.met_today ? 'vocabulary.progress.goalMet' : 'vocabulary.progress.goalNotMet')}
               </Badge>
             </Card>
-            <Card padding="md">
-              <p className="vocab-stats__label">{t('vocabulary.progress.streak')}</p>
+            <Card padding="md" className="vocab-stat" data-hue="rose">
+              <p className="vocab-stats__label">
+                <Flame size={20} aria-hidden="true" /> {t('vocabulary.progress.streak')}
+              </p>
               <p className="vocab-stats__value">{t('vocabulary.progress.days', { count: formatNumber(p.streak.current) })}</p>
               <p className="vocab-card__note">{t('vocabulary.progress.longest', { count: formatNumber(p.streak.longest) })}</p>
               <p className="vocab-card__note">{t('vocabulary.xp.freezes', { count: formatNumber(p.streak.freezes_available) })}</p>
               <p className="vocab-card__note">{t('vocabulary.xp.freezesHelp')}</p>
             </Card>
-            <Card padding="md">
-              <p className="vocab-stats__label">{t('vocabulary.xp.title')}</p>
+            <Card padding="md" className="vocab-stat" data-hue="violet">
+              <p className="vocab-stats__label">
+                <Emoji name="sparkles" size={22} /> {t('vocabulary.xp.title')}
+              </p>
               <p className="vocab-stats__value">{t('vocabulary.xp.level', { level: formatNumber(p.xp.level) })}</p>
               <p className="vocab-card__note">{t('vocabulary.xp.total', { xp: formatNumber(p.xp.xp_total) })}</p>
               <p className="vocab-card__note">
@@ -87,8 +101,10 @@ export default function VocabProgressPage() {
               </p>
               <p className="vocab-card__note">{t('vocabulary.xp.today', { xp: formatNumber(p.xp.today) })}</p>
             </Card>
-            <Card padding="md">
-              <p className="vocab-stats__label">{t('vocabulary.progress.accuracy')}</p>
+            <Card padding="md" className="vocab-stat" data-hue="sky">
+              <p className="vocab-stats__label">
+                <Emoji name="light-bulb" size={22} /> {t('vocabulary.progress.accuracy')}
+              </p>
               <p className="vocab-stats__value">{pct(p.accuracy_14d)}</p>
               <p className="vocab-card__note">{t('vocabulary.progress.accuracyHint')}</p>
             </Card>

@@ -126,6 +126,24 @@ describe.each([
   })
 })
 
+// Vocabulary hue families (scoped tokens in features/vocabulary/vocabulary.css): each hue is text/icon colour on its own tint.
+const vocabCss = readFileSync(join(process.cwd(), 'src/features/vocabulary/vocabulary.css'), 'utf8').replaceAll('\r\n', '\n')
+const rose = [...vocabCss.matchAll(/--hue-rose:\s*(#[0-9a-f]{6})/gi)].map((m) => m[1].toLowerCase())
+
+describe.each([
+  ['light', theme(lightRaw), rose[0], 0.09],
+  ['dark', theme(darkRaw), rose[1], 0.15],
+] as const)('vocabulary hues (%s)', (_name, t, roseHex, tint) => {
+  const hues: Record<string, string> = { violet: t['accent-text'], teal: t['step-b-fg'], amber: t['warning'], rose: roseHex, sky: t['info'] }
+  it.each(Object.entries(hues))('%s is readable on its tint, and body text on the hero gradient peak', (_hue, fg) => {
+    expect(fg).toBeTruthy()
+    expect(ratio(fg, mix(fg, t['surface'], tint))).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(fg, mix(fg, t['surface'], 0.14))).toBeGreaterThanOrEqual(4.5) // answer key caps use a 14% tint
+    expect(ratio(t['text'], mix(fg, t['surface'], 0.16))).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(t['text-muted'], mix(fg, t['surface'], tint))).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
 describe('gradient', () => {
   it('white text passes on the aurora stops used for text', () => {
     expect(ratio('#ffffff', '#3a32c8')).toBeGreaterThanOrEqual(4.5)

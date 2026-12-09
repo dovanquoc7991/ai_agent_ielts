@@ -3,6 +3,7 @@ import { useMatch } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '../../api'
 import { Button } from '../../components/ui/Button'
+import { Emoji } from '../../components/ui/Emoji'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { useT } from '../../i18n/i18nContext'
@@ -11,7 +12,7 @@ import { Seo } from '../../seo'
 import { loadReviewCards, useVocabSettings, type ReviewMode } from './hooks'
 import { ReviewOutbox } from './reviewOutbox'
 import { ReviewSession } from './ReviewSession'
-import { VocabularyNav } from './VocabularyShared'
+import { VocabHero, VocabularyNav } from './VocabularyShared'
 import './vocabulary.css'
 
 function storage() {
@@ -50,8 +51,8 @@ export default function ReviewPage() {
   let body
   if (query.isPending) {
     body = (
-      <div aria-hidden="true">
-        <Skeleton variant="card" height={260} />
+      <div className="vocab-stage" data-stack="2" aria-hidden="true">
+        <Skeleton variant="card" height={320} />
       </div>
     )
   } else if (query.isError) {
@@ -72,6 +73,8 @@ export default function ReviewPage() {
     const otherCount = mode === 'review' ? counts.new_available : counts.due
     body = (
       <EmptyState
+        className="vocab-empty"
+        icon={<Emoji name={goalMet ? 'trophy' : mode === 'learn' ? 'sparkles' : 'check-mark-button'} size={48} />}
         title={t(titleKey)}
         description={t(textKey)}
         action={
@@ -98,10 +101,12 @@ export default function ReviewPage() {
   return (
     <div className="vocab-page">
       <Seo title={title} noindex canonicalPath={false} />
-      <header className="vocab-head">
-        <h1 tabIndex={-1}>{title}</h1>
-        <p className="vocab-lead">{t(mode === 'learn' ? 'vocabulary.review.learnLead' : 'vocabulary.review.lead')}</p>
-      </header>
+      <VocabHero
+        title={title}
+        lead={t(mode === 'learn' ? 'vocabulary.review.learnLead' : 'vocabulary.review.lead')}
+        emoji={mode === 'learn' ? 'light-bulb' : 'brain'}
+        hue={mode === 'learn' ? 'sky' : 'teal'}
+      />
       <VocabularyNav />
       {body}
     </div>

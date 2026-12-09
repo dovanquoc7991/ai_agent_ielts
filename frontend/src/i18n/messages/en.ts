@@ -2770,6 +2770,7 @@ const en = {
       freezes: 'Streak freezes: {count}',
       freezesHelp: 'A streak freeze keeps your streak going if you miss one day. You earn one every 7 days in a row and can hold up to 2. They are never for sale.',
       reviewToday: 'XP today: {xp} (level {level})',
+      levelUp: 'Level {level} reached! Great work.',
     },
     review: {
       title: 'Daily review',
