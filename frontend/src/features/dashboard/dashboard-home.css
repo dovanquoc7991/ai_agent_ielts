@@ -1484,14 +1484,20 @@
   --dh-deco-ring: #d0eadb;
 }
 
-/* Dark: the card hue mixed into the surface */
+/* Use the default dark surface for the five dashboard home cards. */
 [data-theme='dark'] .dh .dh-card.card.dh-today { --dh-hue: #e65631; }
 [data-theme='dark'] .dh .dh-card.card.dh-card--skills { --dh-hue: #3888d8; }
 [data-theme='dark'] .dh .dh-card.card.dh-card--results { --dh-hue: #d4537e; }
 [data-theme='dark'] .dh .dh-card.card.dh-card--library { --dh-hue: var(--accent); }
 [data-theme='dark'] .dh .dh-card.card.dh-card--vocab { --dh-hue: var(--success); }
+[data-theme='dark'] .dh .dh-card.card.dh-today,
+[data-theme='dark'] .dh .dh-card.card.dh-card--skills,
+[data-theme='dark'] .dh .dh-card.card.dh-card--results,
+[data-theme='dark'] .dh .dh-card.card.dh-card--library,
+[data-theme='dark'] .dh .dh-card.card.dh-card--vocab {
+  background: var(--surface);
+}
 [data-theme='dark'] .dh .dh-card.card {
-  background: linear-gradient(150deg, color-mix(in srgb, var(--dh-hue, var(--accent)) 14%, var(--surface)), var(--surface));
   --dh-deco-fill: color-mix(in srgb, var(--dh-hue, var(--accent)) 12%, transparent);
   --dh-deco-ring: color-mix(in srgb, var(--dh-hue, var(--accent)) 18%, transparent);
 }
