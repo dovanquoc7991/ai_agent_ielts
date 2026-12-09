@@ -117,6 +117,8 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
   - Breakpoint outliers (768/1023px).
   - `robots.txt` does not disallow `/admin`, `/cart` or `/checkout`.
   - Lint warnings.
+  - `layouts.test.tsx` "re-measures when the nav box grows: everything fits again and More disappears" fails (4 of 7 nav items visible) on the uncommitted dashboard work, independent of the 2026-12-09 TodayGoalRail fix.
+  - Dashboard home sends about 16 API requests per load; in dev, React StrictMode mounts twice and TanStack Query aborts and re-sends every request that takes a `signal`, so about 30. The `api` limiter is 60/min per user, so two or three reloads within a minute give 429 on several cards ("Couldn't load ..."); it clears after the minute. Observed 2026-12-09; no change made (raising the limit or reducing dashboard requests needs a decision).
 
 ### ISSUE-011 - Backend hygiene
 
@@ -212,6 +214,7 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
 
 ## Resolved Issues
 
+- 2026-12-09: Dashboard home crashed with "Something went wrong" (`RangeError: Invalid Date` in `TodayGoalRail`, which parsed the full `progress/summary.to` timestamp as a date). Fixed; covered by `dashboard.home.test.tsx`.
 - ISSUE-006, ISSUE-008 (see above).
 - 2026-11-29 frontend review fixes:
   - The uploaded logo now shows on the site (`logo_url`).

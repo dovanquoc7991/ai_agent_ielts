@@ -72,7 +72,8 @@ Replaces the former dashboard shell (top header, sidebar / icon rail, bottom tab
 **Right rail** (`<aside>`)
 
 - Mini header at the top: language switcher and theme toggle.
-- Body slot for per-tab content. It is not designed yet and stays empty for now.
+- On the learner Home page, show the "Today's goal" card with a daily-minute progress ring and a seven-day study chart. Use the learner's configured daily goal and study progress; the dashed chart line marks that goal. The collapsed rail exposes the card through a ring dock item and popover.
+- Other pages keep their existing page-specific rail widgets; the Home goal card does not appear on Progress, where the dedicated progress goal widget remains.
 - Mini footer at the bottom in small muted text: About, Contact, Terms, Privacy and Refund policy links, then "© year site name".
 
 **Responsive**
@@ -104,7 +105,7 @@ The `/dashboard` content column inside the signed-in shell. A casual, friendly f
 
 **Cards and shared rules**
 
-- Every block is an existing Card: `--surface`, `--border`, `--r-lg` (hero `--r-xl`), `--shadow-sm`, padding `--space-5`/`--space-6`, gaps `--space-6` between blocks. Block title: header emoji + `h2` at `--fs-h4`.
+- Every block is an existing Card. Default cards use `--surface` (white in light mode), `--border`, `--r-lg` (hero `--r-xl`) and `--shadow-sm`; feature-specific cards may override the fill, such as Today. Padding is `--space-5`/`--space-6`, with `--space-6` between blocks. Block title: header emoji + `h2` at `--fs-h4`.
 - Blocks still on sample data carry a small neutral tag "Sample data" / "Dữ liệu mẫu" (`--neutral-soft` background, `--text-muted`, `--fs-xs`, `--r-full`) next to the title.
 - Coming soon blocks use the existing Coming soon badge and do not navigate.
 - Band deltas show sign and arrow as text (for example "+0.5 ↑"), coloured `--success` / `--error`; never colour alone.
@@ -112,20 +113,19 @@ The `/dashboard` content column inside the signed-in shell. A casual, friendly f
 
 **Blocks (top to bottom)**
 
-1. **Greeting hero:** date (`--text-muted`, `--fs-sm`), "Chào {firstName}" / "Hi {firstName}" (`--fs-h2`), the prompt "Hôm nay bạn muốn luyện kỹ năng nào?" / "Which skill shall we practise today?" (`--text-muted`, no sample tag), primary CTA "Continue learning". Illustration on the right: the product owner's student illustration (`frontend/src/assets/dashboard/hero-student-640.webp`, decorative `<img alt="">`), anchored to the bottom edge. Background echoes its palette: a `--info-soft` → `--surface` → `--accent-soft` wash, a `--surface` halo behind the illustration, a purple (`--accent`) chat-bubble shape, a dashed `--info` flight path and yellow circles (`--dh-sun` #f6b928, illustration-only colour). Dark mode uses the same tokens; yellow shapes are stronger there. Below ~560px the illustration and the busy shapes (bubble, path) hide.
-- **Buttons (dashboard home only):** flat 2D pills scoped to `.dh`: `--r-full`, weight 700, no shadow or hover lift. Primary is a slightly lighter fill (`--primary` mixed 80% with white, ~6:1 with white text), darkening to `--primary` on hover; accent likewise (85%); secondary on `--surface` with a `--border` outline and `--primary` text. Other pages keep the shared Button.
-2. **Row: Goal | Package.**
+1. **Greeting hero:** date (`--text-muted`, `--fs-sm`) and "Chào {firstName}" / "Hi {firstName}" (`--fs-h2`); the user's name uses `--accent-text`. When an unfinished test exists, ask whether to continue it and link the primary arrow CTA directly to that attempt; otherwise introduce the test library and link there. Course progress is not currently available to this card. The hero no longer shows a "Coming soon" badge. Illustration on the right: the product owner's student illustration (`frontend/src/assets/dashboard/hero-student-640.webp`, decorative `<img alt="">`), anchored to the bottom edge. Background echoes its palette: a `--info-soft` → `--surface` → `--accent-soft` wash, a `--surface` halo behind the illustration, a purple (`--accent`) chat-bubble shape, a dashed `--info` flight path and yellow circles (`--dh-sun` #f6b928, illustration-only colour). Dark mode uses the same tokens; yellow shapes are stronger there. Below ~560px the illustration and the busy shapes (bubble, path) hide.
+2. **Today card:** in light mode, the card uses a pale warm-peach fill with a subtle light shape in the upper-right, dark warm title, and white rounded task rows. The top-right completion count is muted, unboxed text. Completed task labels fade without a strike-through; incomplete check indicators are softer than completed ones. The card displays live tasks only: daily study-time goal, due vocabulary review, upcoming personal study sessions and scheduled tests/courses in priority order, up to three tasks total; system events are excluded. New-vocabulary learning fills remaining slots. A schedule item counts as complete after its end time. Rows use a check indicator, task name, and a progress value or action link.
+3. **Row: Goal | Package.**
    - Goal 🎯: radial gauge of current band against the target band, plus exam countdown (days).
    - Package 💎 (real data from `/account/overview`): donut of tests remaining / total, or a full "Unlimited" ring; expiry date; "View packages" / "Renew". Empty state: short text + "Browse packages".
-3. **Continue learning:** rows of skill emoji (20px), test name, progress bar (track `--neutral-soft`, fill `--primary`), "Continue" button.
-4. **Skills:** radar chart L / R / W / S, plus four compact rows (emoji, band, delta).
-5. **Row: Today's plan | Vocabulary.**
-   - Today's plan ✅: progress ring + checklist.
-   - Vocabulary 🧠: donut of due / learning / mastered + "Review now".
-6. **Band progress:** line chart of overall band over 3 months with a selectable skill (segmented control or select from existing form controls).
-7. **Recent results:** list rows of emoji, date, band chip (`--accent-soft` / `--accent-text`); AI scores carry the estimate marker.
-8. **Row: AI feedback ✨ | Recommended 💡** (Recommended is Coming soon, non-navigating).
-9. **Courses in progress 🎓:** Coming soon.
+4. **Continue learning:** rows of skill emoji (20px), test name, progress bar (track `--neutral-soft`, fill `--primary`), "Continue" button.
+5. **Skills:** shares a two-column row with Recent results on wide content and stacks above it on narrow content. The light card uses a pale blue fill with a subtle light shape and four horizontal average-band meters. Each meter shows the real all-time average on a 0–9 scale; missing averages display localized "No data" / "Chưa có". There is no goal marker or target feature. The card has no title icon and links to Progress. Dark mode uses the shared card surface and raised meter tracks; loading and errors use the shared states.
+6. **Recent results:** shares the Skills row and uses a soft pink card (`#FBE9EF`) with a subtle light shape, three white rounded result rows, clear test titles and relative dates, and a band pill. The header's "See all" action links to `/dashboard/progress`. The card uses the three most recent submitted or expired attempts from the shared progress summary; missing bands display a dash. Loading, error/retry, and empty states are localized. Practice bands retain the estimate disclaimer.
+7. **Library:** a soft lavender card titled "Library · latest", with up to three newest tests from the student exam catalog. Each tile reuses the Library gradient cover treatment and watermark, uses the test thumbnail when available, and shows the live title, server-provided "New" status, test mode and duration. Up to two courses with the nearest future session appear as compact side-by-side tiles. "View library" opens `/dashboard/library`; tests and courses load and retry independently.
+8. **Vocabulary:** a soft mint card titled "Vocabulary · new decks", with the three newest system decks. Each tile uses a topic-based icon with the same gradient cover treatment and watermark as Library, and shows the live title, CEFR level and word count. The card requests `sort=newest` so pagination cannot hide newer system decks; the API's default deck order remains unchanged. A single white summary row shows total words and mastered/learning/new counts; learning combines the API's LEARNING and REVIEWING states. With no saved words, the same summary remains visible with zero counts. The review action shows the due-today count and switches to learning new words when nothing is due. "View word bank" opens `/dashboard/vocabulary`; deck and account data load independently with localized loading, error/retry and empty states.
+9. **Band progress:** line chart of overall band over 3 months with a selectable skill (segmented control or select from existing form controls).
+10. **Row: AI feedback ✨ | Recommended 💡** (Recommended is Coming soon, non-navigating).
+11. **Courses in progress 🎓:** Coming soon.
 
 **Charts (Recharts)**
 
@@ -142,7 +142,7 @@ The `/dashboard` content column inside the signed-in shell. A casual, friendly f
 
 **States and i18n**
 
-- Loading: skeletons per card (existing shimmer, `--shimmer`). Error on the Package card: inline message + retry; other blocks are sample data.
+- Loading: skeletons per card (existing shimmer, `--shimmer`). Error on the Package and Today cards: inline message + retry; other blocks may use sample data.
 - Test every title, chip and CTA in Vietnamese (longer, for example "Tiếp tục học", "Ôn tập ngay"); titles wrap, buttons do not truncate.
 
 ## Auth dialog and onboarding wizard

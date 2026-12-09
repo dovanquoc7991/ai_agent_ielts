@@ -130,14 +130,14 @@ describe('Dashboard vocabulary block (real data)', () => {
   it('shows the counts from /account/overview and a Review now link with the due number', async () => {
     mockServer({ 'GET /api/v1/account/overview': overviewWith(stats) })
     renderBlock()
-    const region = await screen.findByRole('region', { name: 'Vocabulary' }, wait)
-    await waitFor(() => expect(within(region).getByRole('link', { name: 'Review now (5)' })).toHaveAttribute('href', '/dashboard/vocabulary/review'))
+    const region = await screen.findByRole('region', { name: 'Vocabulary · new decks' }, wait)
+    await waitFor(() => expect(within(region).getByRole('link', { name: 'Review 5 cards' })).toHaveAttribute('href', '/dashboard/vocabulary/review'))
     expect(within(region).queryByText('Sample data')).toBeNull()
-    expect(within(region).getByText('Reviewing').nextElementSibling).toHaveTextContent('2')
-    expect(within(region).getByText('Mastered').nextElementSibling).toHaveTextContent('1')
+    expect(within(region).getByText('Learning 6')).toBeInTheDocument()
+    expect(within(region).getByText('Mastered 1')).toBeInTheDocument()
   })
 
-  it('offers new words when nothing is due, an empty state without words and an error with retry', async () => {
+  it('offers new words when nothing is due, shows zero progress without words and exposes errors with retry', async () => {
     mockServer({ 'GET /api/v1/account/overview': overviewWith({ ...stats, due_today: 0 }) })
     const first = renderBlock()
     expect(await screen.findByRole('link', { name: 'Learn new words' }, wait)).toHaveAttribute('href', '/dashboard/vocabulary/learn')
@@ -145,7 +145,12 @@ describe('Dashboard vocabulary block (real data)', () => {
 
     mockServer({ 'GET /api/v1/account/overview': overviewWith({ due_today: 0, new: 0, learning: 0, reviewing: 0, mastered: 0, total: 0 }) })
     const second = renderBlock()
-    expect(await screen.findByRole('heading', { name: 'No words yet' }, wait)).toBeInTheDocument()
+    const region = await screen.findByRole('region', { name: 'Vocabulary · new decks' }, wait)
+    expect(await within(region).findByText('Your words: 0', undefined, wait)).toBeInTheDocument()
+    expect(within(region).getByText('Mastered 0')).toBeInTheDocument()
+    expect(within(region).getByText('Learning 0')).toBeInTheDocument()
+    expect(within(region).getByText('New 0')).toBeInTheDocument()
+    expect(within(region).queryByRole('heading', { name: 'No words yet' })).toBeNull()
     second.unmount()
 
     mockServer({ 'GET /api/v1/account/overview': { status: 500, body: { message: 'boom', code: 'server_error' } } })

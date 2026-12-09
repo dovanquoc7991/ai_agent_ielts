@@ -1,0 +1,70 @@
+/*
+ * Right rail cards on every learner page: one frame and one title size, and a light diagonal wash whose hue says the
+ * card type. The same type has the same hue wherever it appears (Streak on Home and Progress, Up next on Home and
+ * Schedule, the goal cards on Home, Progress, Library and Settings, the plan on Home and Settings...).
+ *
+ *   Happening now    rose      Up next / New tests   sky
+ *   Streak           amber     Goal / activity       violet (accent)
+ *   Plan             teal      Courses / Continue    green
+ *   Help             peach     Important days        peach
+ */
+.dash .dash__rail {
+  --rail-rose: #d4537e;
+  --rail-sky: var(--info);
+  --rail-amber: #e0a526;
+  --rail-violet: var(--accent);
+  --rail-teal: #14a08a;
+  --rail-green: var(--success);
+  --rail-peach: #e8793b;
+}
+
+.dash .dash__rail .card.card:not(.card--featured):not(.card--glass) {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--rail-hue, var(--rail-violet)) 10%, var(--surface)));
+}
+
+/* Hue per card type */
+.dash .dash__rail .card.schedule-rail-card--ongoing {
+  --rail-hue: var(--rail-rose);
+}
+.dash .dash__rail .card:is(.schedule-rail-card--upnext, .lib-rail-card--new) {
+  --rail-hue: var(--rail-sky);
+}
+.dash .dash__rail .card.pr-streak {
+  --rail-hue: var(--rail-amber);
+}
+.dash .dash__rail .card:is(.schedule-rail-card--goal, .pr-goal, .lib-rail-card--activity) {
+  --rail-hue: var(--rail-violet);
+}
+.dash .dash__rail .card.schedule-rail-card--plan {
+  --rail-hue: var(--rail-teal);
+}
+.dash .dash__rail .card:is(.schedule-rail-card--courses, .lib-rail-card--continue, .pr-recommendation) {
+  --rail-hue: var(--rail-green);
+}
+.dash .dash__rail .card:is(.schedule-rail-card--help, .help-rail__card, .schedule-rail-card--system) {
+  --rail-hue: var(--rail-peach);
+}
+
+/* One title size for every rail card */
+.dash .dash__rail .card :is(h2, .help-rail__card h3) {
+  margin-top: 0;
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+/* Buttons: one pill shape and size in every rail card, full width at the card's foot. Icon buttons keep theirs. */
+.dash .dash__rail .card .btn:not(.btn--icon):not(.btn--link) {
+  --btn-h: 38px;
+  width: 100%;
+  justify-self: stretch;
+  padding-inline: var(--space-4);
+  border-radius: var(--r-full);
+  box-shadow: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}

@@ -11,6 +11,7 @@ import bullseye from '../../assets/fluent-emoji/bullseye.svg?no-inline'
 import catFace from '../../assets/fluent-emoji/cat-face.svg?no-inline'
 import checkMarkButton from '../../assets/fluent-emoji/check-mark-button.svg?no-inline'
 import dogFace from '../../assets/fluent-emoji/dog-face.svg?no-inline'
+import fire from '../../assets/fluent-emoji/fire.svg?no-inline'
 import fox from '../../assets/fluent-emoji/fox.svg?no-inline'
 import frog from '../../assets/fluent-emoji/frog.svg?no-inline'
 import gemStone from '../../assets/fluent-emoji/gem-stone.svg?no-inline'
@@ -42,6 +43,7 @@ export const EMOJI = {
   'cat-face': catFace,
   'check-mark-button': checkMarkButton,
   'dog-face': dogFace,
+  fire,
   fox,
   frog,
   'gem-stone': gemStone,

@@ -1,9 +1,7 @@
 import { useId, useState } from 'react'
 import { cx } from '../../components/ui/cx'
-import { Emoji } from '../../components/ui/Emoji'
 import { useT } from '../../i18n/i18nContext'
 import { RadialGauge } from './charts/RadialGauge'
-import { SkillRadar } from './charts/SkillRadar'
 import { TrendLine, type TrendSeries } from './charts/TrendLine'
 import { DashboardCard } from './DashboardCard'
 import { bandText, daysFromNow } from './format'
@@ -11,9 +9,7 @@ import {
   BAND_HISTORY,
   GOAL,
   LATEST_BANDS,
-  MONTH_AGO_BANDS,
   SERIES_TOKEN,
-  SKILL_EMOJI,
   SKILLS,
   type Skill,
 } from './sampleData'
@@ -54,53 +50,6 @@ export function GoalBlock() {
             {t('dashboardHome.goal.examDate', { date: formatDate(daysFromNow(days), { dateStyle: 'long' }) })}
           </p>
         </div>
-      </div>
-    </DashboardCard>
-  )
-}
-
-function Delta({ value }: { value: number }) {
-  const { t } = useT()
-  const delta = bandText(Math.abs(value))
-  const [visible, sr, tone] =
-    value > 0
-      ? [t('dashboardHome.skills.up', { delta }), t('dashboardHome.skills.upSr', { delta }), 'up']
-      : value < 0
-        ? [t('dashboardHome.skills.down', { delta }), t('dashboardHome.skills.downSr', { delta }), 'down']
-        : [t('dashboardHome.skills.same'), t('dashboardHome.skills.sameSr'), 'same']
-  return (
-    <span className={cx('dh-delta', `dh-delta--${tone}`)}>
-      <span aria-hidden="true">{visible}</span>
-      <span className="visually-hidden">{sr}</span>
-    </span>
-  )
-}
-
-export function SkillsBlock() {
-  const { t, locale } = useT()
-  const skillName = (s: Skill) => t(`dashboardHome.skill.${s}`)
-  const list = new Intl.ListFormat(locale, { type: 'unit' }).format(
-    SKILLS.map((s) => t('dashboardHome.skills.summaryItem', { skill: skillName(s), band: bandText(LATEST_BANDS[s]) })),
-  )
-
-  return (
-    <DashboardCard id="skills" emoji="trophy" title={t('dashboardHome.skills.title')} status="sample">
-      <div className="dh-skills">
-        <SkillRadar
-          data={SKILLS.map((s) => ({ label: skillName(s), band: LATEST_BANDS[s] }))}
-          max={MAX_BAND}
-          summary={t('dashboardHome.skills.summary', { list })}
-        />
-        <ul className="dh-list dh-skills__rows">
-          {SKILLS.map((s) => (
-            <li key={s} className="dh-row">
-              <Emoji name={SKILL_EMOJI[s]} size={20} />
-              <span className="dh-row__name">{skillName(s)}</span>
-              <span className="dh-band">{t('dashboardHome.band', { band: bandText(LATEST_BANDS[s]) })}</span>
-              <Delta value={LATEST_BANDS[s] - MONTH_AGO_BANDS[s]} />
-            </li>
-          ))}
-        </ul>
       </div>
     </DashboardCard>
   )

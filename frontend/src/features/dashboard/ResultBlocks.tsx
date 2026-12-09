@@ -1,9 +1,16 @@
+import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { Link } from 'react-router'
+import { ErrorState } from '../../components/ui/ErrorState'
 import { Emoji } from '../../components/ui/Emoji'
+import { relativeText } from '../../components/ui/RelativeTime'
+import { Skeleton } from '../../components/ui/Skeleton'
 import { useT } from '../../i18n/i18nContext'
+import { useProgressSummary } from '../progress/useProgressSummary'
 import { DashboardCard, SoonButton } from './DashboardCard'
-import { bandText, daysFromNow } from './format'
+import { bandText } from './format'
 import { ProgressBar } from './StudyBlocks'
-import { AI_FEEDBACK, COURSES, RECENT_RESULTS, RECOMMENDED, SKILL_EMOJI } from './sampleData'
+import { AI_FEEDBACK, COURSES, RECOMMENDED, SKILL_EMOJI } from './sampleData'
 
 /** Band chip; AI-scored bands get a visible "*" (explained by the footnote) and spoken text. */
 function BandChip({ band, ai }: { band: number; ai: boolean }) {
@@ -22,25 +29,93 @@ function BandChip({ band, ai }: { band: number; ai: boolean }) {
 }
 
 export function RecentResultsBlock() {
-  const { t, formatDate } = useT()
-  return (
-    <DashboardCard id="results" emoji="scroll" title={t('dashboardHome.results.title')} status="sample">
-      <ul className="dh-list">
-        {RECENT_RESULTS.map((r) => (
-          <li key={r.id} className="dh-row dh-row--result">
-            <Emoji name={SKILL_EMOJI[r.skill]} size={20} />
+  const { t, locale } = useT()
+  const [now] = useState(() => Date.now())
+  const query = useProgressSummary('all')
+  const results =
+    query.data?.history
+      .filter((result) => result.status === 'SUBMITTED' || result.status === 'EXPIRED')
+      .sort(
+        (a, b) =>
+          new Date(b.submitted_at ?? b.started_at).getTime() - new Date(a.submitted_at ?? a.started_at).getTime(),
+      )
+      .slice(0, 3) ?? []
+
+  let content
+  if (query.isPending) {
+    content = (
+      <ul className="dh-list" aria-busy="true">
+        {Array.from({ length: 3 }, (_, index) => (
+          <li key={index} className="dh-row dh-row--result">
             <div className="dh-row__main">
-              <p className="dh-row__name">{t(r.nameKey)}</p>
-              <p className="dh-row__meta">
-                {t(`dashboardHome.skill.${r.skill}`)} ·{' '}
-                {formatDate(daysFromNow(-r.daysAgo), { day: 'numeric', month: 'short', year: 'numeric' })}
-              </p>
+              <Skeleton variant="text" width="56%" />
+              <Skeleton variant="text" width="36%" />
             </div>
-            <BandChip band={r.band} ai={r.ai} />
+            <Skeleton variant="rect" width={68} height={44} />
           </li>
         ))}
       </ul>
-      <p className="dh-footnote">{t('dashboardHome.aiFootnote')}</p>
+    )
+  } else if (query.isError || !query.data) {
+    content = (
+      <ErrorState
+        variant="inline"
+        title={t('dashboardHome.results.loadError')}
+        message={t('dashboardHome.results.loadErrorText')}
+        retryLabel={t('common.tryAgain')}
+        onRetry={() => void query.refetch()}
+        retrying={query.isFetching}
+      />
+    )
+  } else if (results.length === 0) {
+    content = <p className="dh-results-empty">{t('dashboardHome.results.empty')}</p>
+  } else {
+    content = (
+      <>
+        <ul className="dh-list">
+          {results.map((result) => {
+            const date = result.submitted_at ?? result.started_at
+            const band = result.band === null ? null : bandText(result.band)
+            return (
+              <li key={result.attempt_id} className="dh-row dh-row--result">
+                <div className="dh-row__main">
+                  <p className="dh-row__name">{result.exam.title}</p>
+                  <p className="dh-row__meta">
+                    <time dateTime={date}>{relativeText(date, now, locale)}</time>
+                  </p>
+                </div>
+                <span
+                  className="dh-band"
+                  aria-label={
+                    band === null
+                      ? t('dashboardHome.results.noBand')
+                      : t('dashboardHome.band', { band })
+                  }
+                >
+                  {band ?? '—'}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="dh-footnote">{t('progressPage.estimate')}</p>
+      </>
+    )
+  }
+
+  return (
+    <DashboardCard
+      id="results"
+      title={t('dashboardHome.results.title')}
+      action={
+        <Link to="/dashboard/progress" className="dh-card__action-link">
+          {t('dashboardHome.results.viewAll')}
+          <ChevronRight size={16} aria-hidden="true" />
+        </Link>
+      }
+      className="dh-card--results"
+    >
+      {content}
     </DashboardCard>
   )
 }

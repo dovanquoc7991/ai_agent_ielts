@@ -414,7 +414,6 @@
   display: grid;
   gap: 12px;
   padding: 16px;
-  background-color: var(--surface);
 }
 
 .pr-streak__head {
@@ -431,14 +430,6 @@
   flex: none;
   place-items: center;
   border-radius: 10px;
-}
-
-.pr-streak {
-  background-image: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--warning-soft) 64%, var(--surface)),
-    var(--surface) 78%
-  ) !important;
 }
 
 .pr-streak__flame {
@@ -640,28 +631,28 @@
 .pr-goal__tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 3px;
-  padding: 3px;
-  border-radius: var(--r-sm);
-  background: var(--bg-subtle);
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
 }
 
+/* Pill segments, like the other rail buttons (layouts/rail-cards.css). */
 .pr-goal__tabs button {
-  min-height: 29px;
-  padding: 4px 5px;
+  min-height: 24px;
+  padding: 2px 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-full);
   background: transparent;
   color: var(--text-muted);
   font: inherit;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   cursor: pointer;
 }
 
 .pr-goal__tabs button[aria-pressed='true'] {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-sm);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  color: var(--accent-text);
   font-weight: 700;
 }
 

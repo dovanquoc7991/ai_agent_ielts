@@ -23,6 +23,7 @@ import {
   type MyWordParams,
   type ReviewCard,
   type ReviewQueue,
+  type VocabDeckParams,
   type VocabSettings,
   type WordItem,
   type VocabWordParams,
@@ -52,8 +53,11 @@ export function useMyWords(params: MyWordParams) {
   })
 }
 
-export function useVocabDecks() {
-  return useQuery({ queryKey: queryKeys.vocab.decks, queryFn: ({ signal }) => listVocabDecks(signal) })
+export function useVocabDecks(params: VocabDeckParams = {}) {
+  return useQuery({
+    queryKey: queryKeys.vocab.decks(params),
+    queryFn: ({ signal }) => listVocabDecks(params, signal),
+  })
 }
 
 export function useVocabDeck(id: string) {

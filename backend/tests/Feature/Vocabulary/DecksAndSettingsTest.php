@@ -35,6 +35,41 @@ class DecksAndSettingsTest extends VocabularyTestCase
         $res->assertJsonPath('data.0.kind', 'SYSTEM')->assertJsonPath('data.0.word_count', 1)->assertJsonPath('data.1.kind', 'PERSONAL');
     }
 
+    public function test_newest_sort_orders_decks_by_creation_date_without_changing_the_default_order(): void
+    {
+        VocabDeck::factory()->create([
+            'title' => 'Older system deck',
+            'status' => 'PUBLISHED',
+            'position' => 1,
+            'created_at' => now()->subDays(3),
+        ]);
+        VocabDeck::factory()->create([
+            'title' => 'Newer system deck',
+            'status' => 'PUBLISHED',
+            'position' => 2,
+            'created_at' => now()->subDay(),
+        ]);
+        VocabDeck::factory()->ownedBy($this->learner)->create([
+            'title' => 'Personal deck',
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($this->learner);
+        $default = $this->getJson(self::URL)->assertOk();
+        $this->assertSame(
+            ['Older system deck', 'Newer system deck', 'Personal deck'],
+            array_column($default->json('data'), 'title'),
+        );
+
+        $newest = $this->getJson(self::URL.'?sort=newest')->assertOk();
+        $this->assertSame(
+            ['Newer system deck', 'Older system deck', 'Personal deck'],
+            array_column($newest->json('data'), 'title'),
+        );
+
+        $this->getJson(self::URL.'?sort=oldest')->assertUnprocessable()->assertJsonValidationErrors('sort');
+    }
+
     public function test_deck_detail_visibility_and_words(): void
     {
         $sys = VocabDeck::factory()->create(['status' => 'PUBLISHED']);

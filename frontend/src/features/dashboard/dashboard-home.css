@@ -5,6 +5,8 @@
  */
 .dh {
   container: dh / inline-size;
+  --dh-welcome-bg: linear-gradient(110deg, var(--dash-card-bg) 0%, var(--surface) 55%, var(--accent-soft) 100%);
+  --dh-welcome-surface: var(--dash-card-bg);
 }
 .dh__stack {
   display: grid;
@@ -27,6 +29,225 @@
   align-content: start;
   gap: var(--space-4);
 }
+.dh .dh-today.card {
+  --dh-today-title: #653716;
+  --dh-today-text: #271a3c;
+  --dh-today-muted: #716987;
+  --dh-today-accent: #e65631;
+  --dh-today-accent-hover: #ce4727;
+  --dh-today-check-pending: #b7b5ac;
+  --dh-today-on-accent: #fff;
+  --dh-today-row-bg: #fff;
+  --dh-today-row-border: #f0dfd3;
+  --dh-today-row-hover: #fff9f4;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--dh-today-text);
+  border: none;
+  border-radius: var(--r-xl);
+  padding: var(--space-5);
+  gap: var(--space-3);
+}
+.dh .dh-today.card::before {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: 22%;
+  height: 52%;
+  border-end-start-radius: 100%;
+  content: '';
+  pointer-events: none;
+}
+[data-theme='dark'] .dh .dh-today.card {
+  --dh-today-title: var(--text);
+  --dh-today-text: var(--text);
+  --dh-today-muted: var(--text-muted);
+  --dh-today-accent: var(--accent);
+  --dh-today-accent-hover: var(--accent-hover);
+  --dh-today-check-pending: var(--text-faint);
+  --dh-today-on-accent: var(--on-accent);
+  --dh-today-row-bg: var(--surface-raised);
+  --dh-today-row-border: var(--border);
+  --dh-today-row-hover: color-mix(in srgb, var(--accent) 12%, var(--surface-raised));
+}
+:root:not([data-theme='dark']) .dh .dh-today.card::before {
+  background: #fff9f3;
+}
+[data-theme='dark'] .dh .dh-today.card::before {
+  background: color-mix(in srgb, var(--surface) 30%, transparent);
+}
+:root:not([data-theme='dark']) .dh .dh-card.card {
+  background: var(--dh-welcome-surface);
+}
+:root:not([data-theme='dark']) .dh .dh-today.card {
+  background: #fff1e6;
+}
+.dh .dh-card--results.card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: var(--space-5);
+  border: none;
+  border-radius: var(--r-xl);
+  gap: var(--space-4);
+}
+.dh .dh-card--results.card::before {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: 44%;
+  height: 45%;
+  border-end-start-radius: 100%;
+  content: '';
+  pointer-events: none;
+}
+:root:not([data-theme='dark']) .dh .dh-card--results.card {
+  background: #fbe9ef;
+}
+:root:not([data-theme='dark']) .dh .dh-card--results.card::before {
+  background: #fdf6f8;
+}
+.dh .dh-card--results .dh-card__head,
+.dh .dh-card--results .dh-list {
+  position: relative;
+  z-index: 1;
+}
+.dh .dh-card--results .dh-card__title {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+.dh .dh-card--results .dh-card__action-link {
+  font-size: var(--fs-body);
+}
+.dh .dh-card--results .dh-list {
+  gap: var(--space-3);
+}
+.dh .dh-card--results .dh-row--result {
+  padding: var(--space-4);
+  border: none;
+  border-radius: var(--r-xl);
+  background: var(--surface-raised);
+}
+.dh .dh-card--results .dh-row--result:not(:last-child) {
+  padding-bottom: var(--space-4);
+  border-bottom: none;
+}
+.dh .dh-card--results .dh-row__name {
+  color: var(--text);
+  font-size: var(--fs-body);
+}
+.dh .dh-card--results .dh-row__meta {
+  font-size: var(--fs-body);
+}
+.dh .dh-card--results .dh-band {
+  min-width: 68px;
+  min-height: 44px;
+  justify-content: center;
+  font-size: var(--fs-body);
+  font-weight: 500;
+}
+.dh-results-empty {
+  position: relative;
+  z-index: 1;
+  color: var(--text-muted);
+}
+:root:not([data-theme='dark']) .dh .dh-card--results .dh-card__title {
+  color: #7d2342;
+}
+:root:not([data-theme='dark']) .dh .dh-card--results .dh-card__action-link {
+  color: #a5365a;
+}
+:root:not([data-theme='dark']) .dh .dh-card--results .dh-row--result {
+  background: #fff;
+}
+:root:not([data-theme='dark']) .dh .dh-card--results .dh-band {
+  background: #f8ebf0;
+  color: #782440;
+}
+:root:not([data-theme='dark']) .dh .dh-card--skills.card .dh-card__title {
+  color: #164b7f;
+}
+.dh-today__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.dh-today__title {
+  margin: 0;
+  color: var(--dh-today-title);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+.dh-today__summary {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin: 0;
+  color: var(--dh-today-muted);
+  font-size: var(--fs-body);
+  font-weight: 400;
+  text-transform: lowercase;
+}
+.dh-today__header,
+.dh-today__list {
+  position: relative;
+  z-index: 1;
+}
+.dh-today__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dh-today__task {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: none;
+  border-radius: var(--r-xl);
+  background: var(--dh-today-row-bg);
+}
+.dh-today__check {
+  display: inline-flex;
+  color: var(--dh-today-accent);
+}
+.dh-today__task:not(.is-done) .dh-today__check {
+  color: var(--dh-today-check-pending);
+}
+.dh-today__task.is-done .dh-today__check {
+  color: var(--dh-today-accent);
+}
+.dh-today__label {
+  min-width: 0;
+  color: var(--dh-today-text);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.dh-today__task.is-done .dh-today__label,
+.dh-today__task.is-done .dh-today__value {
+  color: var(--dh-today-muted);
+  opacity: 0.62;
+}
+.dh-today__trailing {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.dh-today__value {
+  color: var(--dh-today-muted);
+  font-size: var(--fs-body);
+  white-space: nowrap;
+}
 .dh-card__head {
   display: flex;
   flex-wrap: wrap;
@@ -40,6 +261,73 @@
   margin: 0;
   font-size: var(--fs-h4);
   line-height: var(--lh-h4);
+}
+.dh-card__action {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: auto;
+}
+.dh-card__action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--primary);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.dh-card__action-link:hover {
+  text-decoration: underline;
+}
+.dh-card__action-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: var(--r-xs);
+}
+.dh .dh-card--skills.card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: none;
+  border-radius: var(--r-xl);
+}
+.dh .dh-card--skills.card::before {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: 44%;
+  height: 45%;
+  border-end-start-radius: 100%;
+  content: '';
+  pointer-events: none;
+}
+:root:not([data-theme='dark']) .dh .dh-card--skills.card {
+  background: #eaf0ff;
+}
+:root:not([data-theme='dark']) .dh .dh-card--skills.card::before {
+  background: #f5f7ff;
+}
+[data-theme='dark'] .dh .dh-card--skills.card::before {
+  background: color-mix(in srgb, var(--surface) 30%, transparent);
+}
+.dh .dh-card--skills .dh-card__head,
+.dh .dh-card--skills .dh-skills-average {
+  position: relative;
+  z-index: 1;
+}
+.dh .dh-card--skills .dh-card__title {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+.dh .dh-card--skills .dh-card__action-link {
+  font-size: var(--fs-body);
+}
+:root:not([data-theme='dark']) .dh .dh-card--skills .dh-card__action-link {
+  color: #2166ac;
 }
 
 /* ---------- Shared text ---------- */
@@ -69,6 +357,19 @@
   font-size: var(--fs-xs);
   line-height: var(--lh-xs);
 }
+@container dh (max-width: 540px) {
+  .dh-today__header {
+    align-items: center;
+  }
+  .dh-today__task {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .dh-today__trailing {
+    grid-column: 2;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
 .dh-actions {
   display: flex;
   flex-wrap: wrap;
@@ -91,6 +392,19 @@
 .dh .btn--accent {
   background: color-mix(in srgb, var(--accent) 85%, #fff);
 }
+.dh .dh-today .btn--accent {
+  background: var(--dh-today-accent);
+  color: var(--dh-today-on-accent);
+}
+.dh .dh-today .btn--sm {
+  --btn-h: 40px;
+  padding-inline: var(--space-3);
+}
+.dh .dh-today .btn--secondary {
+  background: var(--dh-today-row-bg);
+  border-color: var(--dh-today-row-border);
+  color: var(--dh-today-title);
+}
 .dh .btn--secondary {
   background: var(--surface);
   border-color: var(--border);
@@ -106,6 +420,12 @@
   }
   .dh .btn--accent:not(:disabled):not([aria-disabled='true']):hover {
     background: var(--accent);
+  }
+  .dh .dh-today .btn--accent:not(:disabled):not([aria-disabled='true']):hover {
+    background: var(--dh-today-accent-hover);
+  }
+  .dh .dh-today .btn--secondary:not(:disabled):not([aria-disabled='true']):hover {
+    background: var(--dh-today-row-hover);
   }
   .dh .btn--secondary:not(:disabled):not([aria-disabled='true']):hover {
     background: var(--bg-subtle);
@@ -126,7 +446,7 @@
   border: 1px solid var(--border);
   border-radius: var(--r-xl);
   /* Soft violet wash matching the signed-in shell and the illustration's chat bubbles. */
-  background: linear-gradient(110deg, var(--dash-card-bg) 0%, var(--surface) 55%, var(--accent-soft) 100%);
+  background: var(--dh-welcome-bg);
   box-shadow: var(--shadow-sm);
 }
 .dh-hero__shapes {
@@ -143,7 +463,7 @@
 }
 .dh-shape--sun {
   fill: var(--dh-sun);
-  opacity: 0.3;
+  opacity: 0.45;
 }
 /* On the navy surface a faint yellow turns olive: show it stronger. */
 [data-theme='dark'] .dh-shape--sun {
@@ -181,6 +501,9 @@
   line-height: var(--lh-h2);
   overflow-wrap: anywhere;
 }
+.dh-hero__name {
+  color: var(--accent-text);
+}
 .dh-hero__lead {
   color: var(--text-muted);
   font-size: var(--fs-body);
@@ -194,12 +517,6 @@
 }
 .dh-hero__btn {
   width: 100%;
-}
-/* Not available yet, but shown at full strength (not the faded shared disabled style): the badge and
-   the hidden description say it is coming soon (same pattern as the home page Latest tests CTA). */
-.dh-hero__btn.btn[aria-disabled='true'] {
-  opacity: 1;
-  cursor: default;
 }
 /* Anchored to the bottom edge; negative block margins let it reach into the padding (the banner grows to fit). */
 .dh-hero__art {
@@ -436,32 +753,69 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.dh-delta {
-  flex: none;
-  min-width: 4.5em;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  text-align: end;
-  white-space: nowrap;
-}
-.dh-delta--up {
-  color: var(--success);
-}
-.dh-delta--down {
-  color: var(--error);
-}
-.dh-delta--same {
-  color: var(--text-muted);
-}
-.dh-skills {
+.dh-skills-average {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: center;
   gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-@container dh (min-width: 640px) {
-  .dh-skills {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.dh-skill-average {
+  display: grid;
+  grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.dh-skill-average__label {
+  display: block;
+  min-width: 0;
+  color: #164b7f;
+  font-size: var(--fs-body);
+  font-weight: 400;
+}
+.dh-skill-average__track {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 32px;
+  overflow: hidden;
+  border-radius: var(--r-full);
+  background: #fff;
+}
+.dh-skill-average__fill {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 44px;
+  max-width: 100%;
+  height: 100%;
+  padding-inline: var(--space-2);
+  border-radius: inherit;
+  background: #3888d8;
+  color: #fff;
+}
+.dh-skill-average__value {
+  color: inherit;
+  font-family: var(--font-heading);
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-body);
+}
+.dh-skill-average__track--empty {
+  padding-inline: var(--space-3);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+[data-theme='dark'] .dh-skill-average__label {
+  color: var(--text);
+}
+[data-theme='dark'] .dh-skill-average__track {
+  background: var(--surface-raised);
+}
+@container dh (max-width: 420px) {
+  .dh-skill-average {
+    grid-template-columns: minmax(4.5rem, 5.5rem) minmax(0, 1fr);
   }
 }
 
@@ -497,25 +851,6 @@
   height: 100%;
   border-radius: inherit;
   background: var(--primary);
-}
-
-/* Today's plan checklist */
-.dh-check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--fs-sm);
-}
-.dh-check__icon {
-  flex: none;
-  color: var(--text-faint);
-}
-.dh-check.is-done .dh-check__icon {
-  color: var(--success);
-}
-.dh-check.is-done .dh-check__label {
-  color: var(--text-muted);
-  text-decoration: line-through;
 }
 
 /* Vocabulary key */
@@ -571,4 +906,592 @@
 }
 .dh-feedback__point dd {
   margin: 0;
+}
+
+/* ---------- Library and vocabulary ---------- */
+.dh .dh-card--library.card,
+.dh .dh-card--vocab.card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: none;
+  border-radius: var(--r-xl);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.dh .dh-card--library.card::before,
+.dh .dh-card--vocab.card::before {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: 42%;
+  height: 36%;
+  border-end-start-radius: 100%;
+  content: '';
+  pointer-events: none;
+}
+:root:not([data-theme='dark']) .dh .dh-card--library.card {
+  background: #f0ebfb;
+}
+:root:not([data-theme='dark']) .dh .dh-card--library.card::before {
+  background: #f8f5fd;
+}
+:root:not([data-theme='dark']) .dh .dh-card--vocab.card {
+  background: #e8f4ed;
+  --primary: #168259;
+  --primary-hover: #116b49;
+  --on-primary: #fff;
+}
+:root:not([data-theme='dark']) .dh .dh-card--vocab.card::before {
+  background: #f3f9f5;
+}
+[data-theme='dark'] .dh .dh-card--library.card {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+[data-theme='dark'] .dh .dh-card--library.card::before,
+[data-theme='dark'] .dh .dh-card--vocab.card::before {
+  background: color-mix(in srgb, var(--surface) 30%, transparent);
+}
+[data-theme='dark'] .dh .dh-card--vocab.card {
+  background: color-mix(in srgb, var(--success) 10%, var(--surface));
+}
+.dh .dh-card--library .dh-card__head,
+.dh .dh-card--vocab .dh-card__head,
+.dh-library,
+.dh-vocab {
+  position: relative;
+  z-index: 1;
+}
+.dh .dh-card--library .dh-card__title {
+  color: #382866;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+.dh .dh-card--vocab .dh-card__title {
+  color: #245c47;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+:root:not([data-theme='dark']) .dh .dh-card--library .dh-card__action-link {
+  color: #6846b5;
+}
+:root:not([data-theme='dark']) .dh .dh-card--vocab .dh-card__action-link {
+  color: #168259;
+}
+[data-theme='dark'] .dh .dh-card--library .dh-card__title,
+[data-theme='dark'] .dh .dh-card--vocab .dh-card__title {
+  color: var(--text);
+}
+.dh-library,
+.dh-vocab {
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.dh-library__grid,
+.dh-vocab__decks,
+.dh-library__course-list {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dh-library__exam {
+  overflow: hidden;
+  min-width: 0;
+  border-radius: var(--r-lg);
+  background: var(--surface-raised);
+}
+.dh-library__cover-wrap {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+.dh-library__cover.lib-resource-thumb {
+  width: 100%;
+  height: 108px;
+  min-height: 108px;
+  border-radius: 0;
+}
+.dh-library__cover .lib-resource-thumb__art {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.dh-library__cover .lib-resource-thumb__art svg {
+  width: 40px;
+  height: 40px;
+}
+.dh-library__exam-link {
+  display: grid;
+  height: 100%;
+  color: var(--text);
+  text-decoration: none;
+}
+.dh-library__exam-link:hover .dh-library__exam-title {
+  text-decoration: underline;
+}
+.dh-library__exam-link:focus-visible,
+.dh-vocab__deck-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: var(--r-lg);
+}
+.dh-library__new {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  padding: 2px var(--space-2);
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, 0.94);
+  color: #6747ad;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+}
+.dh-library__exam-copy {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.dh-library__exam-title,
+.dh-library__course-title,
+.dh-vocab__deck-title {
+  min-width: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+.dh-library__meta {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+.dh-library__course-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.dh-library__course {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 74px;
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+  background: var(--surface-raised);
+}
+.dh-library__course-icon {
+  display: grid;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: var(--r-lg);
+  background: #fbf0df;
+  color: #bb842c;
+}
+.dh-library__course[data-index='1'] .dh-library__course-icon {
+  background: #e3f2eb;
+  color: #34866b;
+}
+.dh-library__course-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+  padding-block: 2px;
+}
+.dh-library__skeleton {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  border-radius: var(--r-lg);
+  background: var(--surface-raised);
+}
+.dh-library__course-skeleton {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.dh-vocab__deck {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--surface-raised);
+}
+.dh-vocab__deck-link {
+  display: grid;
+  height: 100%;
+  color: var(--text);
+  text-decoration: none;
+}
+.dh-vocab__deck-link:hover .dh-vocab__deck-title {
+  text-decoration: underline;
+}
+.dh-vocab__cover {
+  display: grid;
+  height: 108px;
+  min-height: 108px;
+  place-items: center;
+  color: #fff;
+}
+.dh-vocab__cover svg {
+  width: 34px;
+  height: 34px;
+}
+.dh-vocab__deck-copy {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.dh-vocab__deck-meta {
+  display: flex;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+.dh-vocab__deck-skeleton {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-bottom: var(--space-2);
+  border-radius: var(--r-lg);
+  background: var(--surface-raised);
+}
+.dh-vocab__summary,
+.dh-vocab__summary-skeleton {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+  background: var(--surface-raised);
+}
+.dh-vocab__total {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.dh-vocab__stats {
+  display: flex;
+  flex-wrap: wrap;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dh-vocab__stat {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+}
+.dh-vocab__stat + .dh-vocab__stat::before {
+  padding-inline: var(--space-2);
+  content: '·';
+}
+.dh-vocab__button {
+  justify-self: end;
+  white-space: nowrap;
+}
+.dh-vocab__summary-skeleton > div {
+  display: grid;
+  gap: var(--space-1);
+}
+.dh-vocab__donut-skeleton {
+  border-radius: 50%;
+}
+@container dh (min-width: 480px) {
+  .dh-library__grid,
+  .dh-vocab__decks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container dh (min-width: 720px) {
+  .dh-library__grid,
+  .dh-vocab__decks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container dh (max-width: 520px) {
+  .dh-vocab__summary,
+  .dh-vocab__summary-skeleton {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .dh-vocab__button,
+  .dh-vocab__summary-skeleton > :last-child {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* ---------- Home card scale (every home card but the welcome banner) ----------
+ * One size for all block cards, a step above the rail cards: 18px padding, 16px radius, 17px titles, 14px row
+ * text, 12px meta. Placed last, with `.dh .dh-card.card` specificity, so it wins over the per-card rules above. */
+.dh__stack,
+.dh__row {
+  gap: var(--space-5);
+}
+.dh .dh-card.card {
+  gap: var(--space-3);
+  padding: 18px;
+  border-radius: var(--r-lg);
+}
+.dh .dh-card.card .dh-card__title,
+.dh .dh-card.card .dh-today__title {
+  font-size: var(--fs-h4);
+  line-height: 1.3;
+  font-weight: 700;
+}
+.dh .dh-card.card .dh-card__action-link,
+.dh .dh-card.card .dh-today__summary {
+  font-size: 0.8125rem;
+}
+
+/* Row text and meta */
+.dh .dh-card.card .dh-today__label,
+.dh .dh-card.card .dh-row__name,
+.dh .dh-card.card .dh-skill-average__label,
+.dh .dh-card.card .dh-library__exam-title,
+.dh .dh-card.card .dh-library__course-title,
+.dh .dh-card.card .dh-vocab__deck-title,
+.dh .dh-card.card .dh-vocab__total,
+.dh .dh-card.card .dh-results-empty,
+.dh .dh-card.card .dh-muted,
+.dh .dh-card.card .btn {
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+.dh .dh-card.card .dh-today__value,
+.dh .dh-card.card .dh-row__meta,
+.dh .dh-card.card .dh-library__meta,
+.dh .dh-card.card .dh-vocab__deck-meta,
+.dh .dh-card.card .dh-vocab__stat,
+.dh .dh-card.card .dh-library__new,
+.dh .dh-card.card .dh-donut__label {
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+.dh .dh-card.card .dh-donut__value {
+  font-size: var(--fs-sm);
+}
+
+/* Inner rows and tiles */
+.dh .dh-card.card .dh-today__list,
+.dh .dh-card.card .dh-list,
+.dh .dh-card.card .dh-skills-average {
+  gap: 10px;
+}
+.dh .dh-card.card .dh-today__task {
+  min-height: 46px;
+  padding: 10px var(--space-3);
+  border-radius: var(--r-md);
+}
+.dh .dh-card.card .dh-row--result,
+.dh .dh-card.card .dh-row--result:not(:last-child) {
+  padding: 10px var(--space-3);
+  border-radius: var(--r-md);
+}
+.dh .dh-card.card .dh-band {
+  min-width: 44px;
+  min-height: 26px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.dh .dh-card.card .dh-skill-average__track {
+  height: 26px;
+}
+.dh .dh-card.card .dh-skill-average__fill {
+  min-width: 38px;
+}
+.dh .dh-card.card .dh-skill-average__value,
+.dh .dh-card.card .dh-skill-average__track--empty {
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+
+/* Library and vocabulary tiles */
+.dh .dh-card.card .dh-library,
+.dh .dh-card.card .dh-vocab {
+  gap: var(--space-3);
+}
+.dh .dh-card.card .dh-library__grid,
+.dh .dh-card.card .dh-vocab__decks,
+.dh .dh-card.card .dh-library__course-list {
+  gap: 10px;
+}
+.dh .dh-card.card .dh-library__exam,
+.dh .dh-card.card .dh-vocab__deck,
+.dh .dh-card.card .dh-library__course,
+.dh .dh-card.card .dh-vocab__summary {
+  border-radius: var(--r-md);
+}
+.dh .dh-card.card .dh-library__cover.lib-resource-thumb,
+.dh .dh-card.card .dh-vocab__cover {
+  height: 88px;
+  min-height: 88px;
+}
+.dh .dh-card.card .dh-library__cover .lib-resource-thumb__art svg,
+.dh .dh-card.card .dh-vocab__cover svg {
+  width: 32px;
+  height: 32px;
+}
+.dh .dh-card.card .dh-library__exam-copy,
+.dh .dh-card.card .dh-vocab__deck-copy {
+  gap: 2px;
+  padding: 10px var(--space-3);
+}
+.dh .dh-card.card .dh-library__course {
+  min-height: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+}
+.dh .dh-card.card .dh-library__course-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+}
+.dh .dh-card.card .dh-vocab__summary {
+  gap: var(--space-3);
+  padding: 10px var(--space-3);
+}
+/* Buttons inside the cards: one compact size (the banner keeps its large CTA). */
+.dh .dh-card.card .btn:not(.btn--link) {
+  --btn-h: 34px;
+  padding-inline: var(--space-3);
+}
+
+/* ---------- Card backgrounds ----------
+ * Each card keeps its hue: a soft diagonal wash, a large filled circle (::before) and an open ring (::after) that
+ * bleed off the edge. Positions differ per card so the column does not repeat one pattern. Content sits above
+ * (isolation + z-index -1). Light values are tuned pastels; dark mixes the card hue into the surface. */
+.dh .dh-card.card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: none;
+  --dh-deco-size: 150px;
+  --dh-ring-size: 84px;
+}
+.dh .dh-card.card::before,
+.dh .dh-card.card::after {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+.dh .dh-card.card::before {
+  inset: var(--dh-deco-top, -64px) var(--dh-deco-right, -48px) auto auto;
+  width: var(--dh-deco-size);
+  height: var(--dh-deco-size);
+  background: var(--dh-deco-fill);
+}
+.dh .dh-card.card::after {
+  inset: auto var(--dh-ring-right, 24%) var(--dh-ring-bottom, -44px) auto;
+  width: var(--dh-ring-size);
+  height: var(--dh-ring-size);
+  border: 8px solid var(--dh-deco-ring);
+}
+.dh .dh-card.card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Per-card placement */
+.dh .dh-card.card.dh-today {
+  --dh-deco-size: 120px;
+  --dh-deco-top: -58px;
+  --dh-deco-right: 14%;
+  --dh-ring-size: 64px;
+  --dh-ring-right: -22px;
+  --dh-ring-bottom: -26px;
+}
+.dh .dh-card.card.dh-card--skills {
+  --dh-deco-top: auto;
+  --dh-deco-right: -56px;
+  --dh-ring-right: 40%;
+  --dh-ring-bottom: -62px;
+}
+.dh .dh-card.card.dh-card--skills::before {
+  inset-block: auto -70px;
+}
+.dh .dh-card.card.dh-card--results {
+  --dh-deco-top: -52px;
+  --dh-deco-right: -40px;
+  --dh-ring-right: 18%;
+  --dh-ring-bottom: -40px;
+}
+.dh .dh-card.card.dh-card--library {
+  --dh-deco-size: 190px;
+  --dh-deco-top: -96px;
+  --dh-deco-right: 8%;
+  --dh-ring-size: 96px;
+  --dh-ring-right: -30px;
+  --dh-ring-bottom: 30%;
+}
+.dh .dh-card.card.dh-card--vocab {
+  --dh-deco-size: 170px;
+  --dh-deco-top: auto;
+  --dh-deco-right: -60px;
+  --dh-ring-right: 30%;
+  --dh-ring-bottom: auto;
+}
+.dh .dh-card.card.dh-card--vocab::before {
+  inset-block: auto -80px;
+}
+.dh .dh-card.card.dh-card--vocab::after {
+  inset-block: -40px auto;
+}
+
+/* Light colours: a wash per hue, a white highlight circle and a ring a step darker than the wash */
+:root:not([data-theme='dark']) .dh .dh-card.card {
+  --dh-deco-fill: rgba(255, 255, 255, 0.6);
+}
+:root:not([data-theme='dark']) .dh .dh-card.card.dh-today {
+  background: linear-gradient(150deg, #ffeedf, #fff8f2);
+  --dh-deco-ring: #fde1cc;
+}
+:root:not([data-theme='dark']) .dh .dh-card.card.dh-card--skills {
+  background: linear-gradient(150deg, #e6eeff, #f5f8ff);
+  --dh-deco-ring: #d8e4fd;
+}
+:root:not([data-theme='dark']) .dh .dh-card.card.dh-card--results {
+  background: linear-gradient(150deg, #fae6ed, #fdf5f8);
+  --dh-deco-ring: #f5d9e3;
+}
+:root:not([data-theme='dark']) .dh .dh-card.card.dh-card--library {
+  background: linear-gradient(150deg, #eee8fc, #f8f5fe);
+  --dh-deco-ring: #e4daf9;
+}
+:root:not([data-theme='dark']) .dh .dh-card.card.dh-card--vocab {
+  background: linear-gradient(150deg, #e3f3ea, #f3faf6);
+  --dh-deco-ring: #d0eadb;
+}
+
+/* Dark: the card hue mixed into the surface */
+[data-theme='dark'] .dh .dh-card.card.dh-today { --dh-hue: #e65631; }
+[data-theme='dark'] .dh .dh-card.card.dh-card--skills { --dh-hue: #3888d8; }
+[data-theme='dark'] .dh .dh-card.card.dh-card--results { --dh-hue: #d4537e; }
+[data-theme='dark'] .dh .dh-card.card.dh-card--library { --dh-hue: var(--accent); }
+[data-theme='dark'] .dh .dh-card.card.dh-card--vocab { --dh-hue: var(--success); }
+[data-theme='dark'] .dh .dh-card.card {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--dh-hue, var(--accent)) 14%, var(--surface)), var(--surface));
+  --dh-deco-fill: color-mix(in srgb, var(--dh-hue, var(--accent)) 12%, transparent);
+  --dh-deco-ring: color-mix(in srgb, var(--dh-hue, var(--accent)) 18%, transparent);
 }

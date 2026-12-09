@@ -10,22 +10,23 @@ import { useT } from '../../i18n/i18nContext'
 export interface DashboardCardProps {
   /** Unique on the page; builds the heading id. */
   id: string
-  emoji: EmojiName
+  emoji?: EmojiName
   title: string
   /** "sample": the block shows sample data; "soon": the feature is not available yet. */
   status?: 'sample' | 'soon'
+  action?: ReactNode
   className?: string
   children: ReactNode
 }
 
-/** A dashboard home block: a Card section with an emoji + h2 header and an optional status tag. */
-export function DashboardCard({ id, emoji, title, status, className, children }: DashboardCardProps) {
+/** A dashboard home block: a Card section with an emoji + h2 header and optional status or action. */
+export function DashboardCard({ id, emoji, title, status, action, className, children }: DashboardCardProps) {
   const { t } = useT()
   const headingId = `dh-${id}-title`
   return (
     <Card as="section" padding="lg" className={cx('dh-card', className)} aria-labelledby={headingId}>
       <div className="dh-card__head">
-        <Emoji name={emoji} size={28} className="dh-card__emoji" />
+        {emoji && <Emoji name={emoji} size={28} className="dh-card__emoji" />}
         <h2 id={headingId} className="dh-card__title">
           {title}
         </h2>
@@ -35,6 +36,7 @@ export function DashboardCard({ id, emoji, title, status, className, children }:
             {t('dashboardHome.comingSoon')}
           </Badge>
         )}
+        {action && <div className="dh-card__action">{action}</div>}
       </div>
       {children}
     </Card>

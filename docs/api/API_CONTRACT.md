@@ -1028,7 +1028,7 @@ Deck: `{ id, title, description, kind: "SYSTEM"|"PERSONAL", topic (slug|null), l
 
 | Method + path | Notes |
 |---|---|
-| `GET /vocabulary/decks` | PUBLISHED system decks, then the learner's own decks. Paginated (`per_page` max 50, default 20). `word_count` counts visible (PUBLISHED bank, non-removed own) words. |
+| `GET /vocabulary/decks` | PUBLISHED system decks, then the learner's own decks. Paginated (`per_page` max 50, default 20). Optional `sort=newest` orders by `created_at` descending within each group; without it the existing `position`, title, id order is preserved. `word_count` counts visible (PUBLISHED bank, non-removed own) words. |
 | `GET /vocabulary/decks/{id}` | Deck plus `words: [ { position, word: WordItem|null, user_word: UserWord|null } ]` (exactly one is set). 404 for another user's deck and for non-published system decks. |
 | `POST /vocabulary/decks` | `{ title (1..120), description? (500) }`, 201. Personal decks are always PUBLISHED. At most 100 decks per learner (422 `limit_reached` on `title`). |
 | `PATCH /vocabulary/decks/{id}`, `DELETE /vocabulary/decks/{id}` | Own decks only (system decks and other users' decks are 404). DELETE is a soft delete, 204. |

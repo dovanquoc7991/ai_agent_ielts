@@ -54,7 +54,7 @@ function ContinueCard({ attempt }: { attempt: AttemptSummary }) {
 function NewResourcesCard({ fresh }: { fresh: StudentExam[] }) {
   const { t } = useT()
   return (
-    <Card as="section" padding="md" className="lib-rail-card" aria-labelledby="lib-new-title">
+    <Card as="section" padding="md" className="lib-rail-card lib-rail-card--new" aria-labelledby="lib-new-title">
       <h2 id="lib-new-title" className="lib-rail-card__title">
         {t('library.newResources.title')}
       </h2>
@@ -135,7 +135,7 @@ function ActivityCard({ weekDays, monthDays }: { weekDays: StudyDay[]; monthDays
   const byPeriod = [totals(weekDays.slice(-1)), totals(weekDays), totals(monthDays)]
   const { goals } = useStudyGoals()
   return (
-    <Card as="section" padding="md" className="lib-rail-card" aria-labelledby="lib-activity-title">
+    <Card as="section" padding="md" className="lib-rail-card lib-rail-card--activity" aria-labelledby="lib-activity-title">
       <div className="lib-rail-card__heading">
         <h2 id="lib-activity-title" className="lib-rail-card__title">
           {t('library.activity.title')}

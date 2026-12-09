@@ -3,11 +3,11 @@ import { isApiError } from './errors'
 
 const MAX_RETRIES = 2
 
-/** Retry only transient failures (network, timeout, 429, 5xx), never other 4xx. */
+/** Retry transient network/server failures, but do not amplify rate-limited requests. */
 export function shouldRetry(failureCount: number, error: unknown): boolean {
   if (failureCount >= MAX_RETRIES) return false
   if (!isApiError(error)) return false
-  return error.status === 0 || error.status === 429 || error.status >= 500
+  return error.status === 0 || error.status >= 500
 }
 
 export function createQueryClient(): QueryClient {

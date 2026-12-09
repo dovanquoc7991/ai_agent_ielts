@@ -3,6 +3,22 @@ import type { ScheduleItem, ScheduleKind, StudySessionBody, StudySessionItem } f
 /** study = the learner's own sessions (stored per account on the server); exam, course and event are the schedule. */
 export type CalendarKind = 'study' | ScheduleKind
 
+/** "Up next" shows the nearest three future items within the next 30 days. */
+export const UP_NEXT_LIMIT = 3
+const LOOKAHEAD_DAYS = 30
+
+/** The next 30 days from `now` (rounded to the minute so the query key stays stable). */
+export function lookahead(now: number) {
+  const from = new Date(now)
+  from.setSeconds(0, 0)
+  const to = new Date(from.getTime() + LOOKAHEAD_DAYS * 86_400_000)
+  return { from: from.toISOString(), to: to.toISOString() }
+}
+
+/** Items that start at or after `now`, nearest first. */
+export const futureItems = (items: readonly ScheduleItem[], now: number) =>
+  items.filter((item) => new Date(item.starts_at).getTime() >= now).sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+
 /** A personal study session placed on the calendar, in the browser time zone. */
 export interface StudySession {
   id: string

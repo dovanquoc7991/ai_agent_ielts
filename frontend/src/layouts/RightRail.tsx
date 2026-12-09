@@ -10,8 +10,10 @@ import { ProgressRail } from '../features/progress/ProgressRail'
 import { HelpRail } from '../features/help/HelpRail'
 import { SettingsRail } from '../features/settings/SettingsRail'
 import { OngoingCard } from '../features/schedule/OngoingCard'
+import { HomeRail } from '../features/dashboard/HomeRail'
 import { useDashboard } from './dashboardContext'
 import { MiniFooter } from './MiniFooter'
+import './rail-cards.css'
 
 interface RightRailProps {
   /** Slim bar: the toggle and the icon controls (stacked), then one dock entry per widget card; no mini footer. */
@@ -28,6 +30,7 @@ export function RightRail({ collapsed, onToggle }: RightRailProps) {
   const { variant } = useDashboard()
   const { pathname } = useLocation()
   const pagePath = pathname.replace(/\/+$/, '')
+  const isHomePage = variant === 'customer' && pagePath === '/dashboard'
   const isSchedulePage = pagePath === '/dashboard/schedule'
   // The exam summary and result pages share the Library rail (continue, new tests, activity).
   const isLibraryPage =
@@ -56,6 +59,7 @@ export function RightRail({ collapsed, onToggle }: RightRailProps) {
       {collapsed ? (
         <div className="dash__rail-dock">
           {variant === 'customer' && <OngoingCard collapsed />}
+          {isHomePage && <HomeRail collapsed />}
           {isSchedulePage && <ScheduleRail collapsed />}
           {isLibraryPage && <LibraryRail collapsed />}
           {isProgressPage && <ProgressRail collapsed />}
@@ -65,6 +69,7 @@ export function RightRail({ collapsed, onToggle }: RightRailProps) {
         <>
           <div className="dash__rail-body">
             {variant === 'customer' && <OngoingCard />}
+            {isHomePage && <HomeRail />}
             {isSchedulePage && <ScheduleRail />}
             {isLibraryPage && <LibraryRail />}
             {isProgressPage && <ProgressRail />}

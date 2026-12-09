@@ -405,11 +405,6 @@
   outline: none;
 }
 
-/* Dashboard cards use a stronger tint; featured and glass cards keep their own surface treatment. */
-.dash .card:not(.card--featured):not(.card--glass) {
-  background: var(--dash-card-bg);
-}
-
 /* ---------- Right rail ---------- */
 .dash__rail {
   position: sticky;

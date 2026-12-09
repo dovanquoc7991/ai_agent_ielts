@@ -65,21 +65,6 @@ export const CONTINUE_LEARNING: readonly (ActivityRow & { percent: number })[] =
   { id: 'writing-t2', skill: 'writing', nameKey: 'dashboardHome.sample.writingTask', percent: 10 },
 ]
 
-export const TODAY_PLAN: readonly { id: string; labelKey: MessageKey; done: boolean }[] = [
-  { id: 'vocab', labelKey: 'dashboardHome.plan.tasks.vocab', done: true },
-  { id: 'listening', labelKey: 'dashboardHome.plan.tasks.listening', done: true },
-  { id: 'reading', labelKey: 'dashboardHome.plan.tasks.reading', done: false },
-  { id: 'speaking', labelKey: 'dashboardHome.plan.tasks.speaking', done: false },
-]
-
-/** `ai`: scored by AI (an estimate, marked with "*"). */
-export const RECENT_RESULTS: readonly (ActivityRow & { daysAgo: number; band: number; ai: boolean })[] = [
-  { id: 'r1', skill: 'reading', nameKey: 'dashboardHome.sample.readingTest', daysAgo: 1, band: 7.0, ai: false },
-  { id: 'r2', skill: 'writing', nameKey: 'dashboardHome.sample.writingTask', daysAgo: 2, band: 5.5, ai: true },
-  { id: 'r3', skill: 'listening', nameKey: 'dashboardHome.sample.listeningTest', daysAgo: 4, band: 6.5, ai: false },
-  { id: 'r4', skill: 'speaking', nameKey: 'dashboardHome.sample.speakingTest', daysAgo: 6, band: 6.0, ai: true },
-]
-
 export const AI_FEEDBACK = { skill: 'writing' as Skill, band: 5.5 }
 
 export const RECOMMENDED: readonly { id: string; emoji: EmojiName; nameKey: MessageKey }[] = [

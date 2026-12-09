@@ -225,10 +225,6 @@
 }
 
 /* ---------- Right rail ---------- */
-/* Plain surface cards here; the other pages' rail cards keep the dashboard tint. */
-.dash .dash__rail .card.schedule-rail-card--settings:not(.card--featured):not(.card--glass) {
-  background: var(--surface);
-}
 .settings-rail {
   display: grid;
   gap: var(--space-3);

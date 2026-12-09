@@ -168,8 +168,14 @@ export interface VocabDeckDetail extends VocabDeck {
   words: DeckEntry[]
 }
 
-export const listVocabDecks = (signal?: AbortSignal) =>
-  api.get<Paginated<VocabDeck>>(`${V}/decks`, { query: { per_page: 50 }, signal })
+export interface VocabDeckParams extends QueryParams {
+  page?: number
+  per_page?: number
+  sort?: 'newest'
+}
+
+export const listVocabDecks = (params: VocabDeckParams = {}, signal?: AbortSignal) =>
+  api.get<Paginated<VocabDeck>>(`${V}/decks`, { query: { per_page: 50, ...params }, signal })
 export const getVocabDeck = (id: string, signal?: AbortSignal) =>
   api.get<{ data: VocabDeckDetail }>(`${V}/decks/${seg(id)}`, { signal }).then((r) => r.data)
 export const createVocabDeck = (body: { title: string; description?: string }) =>

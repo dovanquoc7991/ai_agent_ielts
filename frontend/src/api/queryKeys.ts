@@ -1,4 +1,4 @@
-import type { MyWordParams, VocabWordParams } from './vocabulary'
+import type { MyWordParams, VocabDeckParams, VocabWordParams } from './vocabulary'
 import type { PackageListParams } from './types'
 
 export const queryKeys = {
@@ -29,7 +29,7 @@ export const queryKeys = {
     words: (params: VocabWordParams) => ['vocab', 'words', params] as const,
     word: (id: string) => ['vocab', 'word', id] as const,
     myWords: (params: MyWordParams) => ['vocab', 'my-words', params] as const,
-    decks: ['vocab', 'decks'] as const,
+    decks: (params: VocabDeckParams = {}) => ['vocab', 'decks', params] as const,
     deck: (id: string) => ['vocab', 'deck', id] as const,
     settings: ['vocab', 'settings'] as const,
     progress: ['vocab', 'progress'] as const,
