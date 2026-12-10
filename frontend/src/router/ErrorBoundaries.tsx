@@ -31,7 +31,7 @@ export function NotFoundState() {
       variant="404"
       actions={
         <Button variant="secondary" to="/packages">
-          Browse packages
+          Browse plans
         </Button>
       }
     />

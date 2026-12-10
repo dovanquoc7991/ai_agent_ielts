@@ -71,14 +71,14 @@ describe('locale resolution', () => {
     stubBrowserLanguage('en-US')
     mockServer({ [SESSION]: { body: { data: makeUser({ locale: 'vi' }) } } })
     renderApp('/about')
-    await waitFor(() => expect(headerNavLinks()[0]).toBe('Bảng điều khiển'))
+    await waitFor(() => expect(headerNavLinks()[0]).toBe('Dashboard'))
     expect(document.documentElement.lang).toBe('vi')
   })
 
   it('an account locale like "vi-VN" is normalized', async () => {
     mockServer({ [SESSION]: { body: { data: makeUser({ locale: 'vi-VN' }) } } })
     renderApp('/about')
-    await waitFor(() => expect(headerNavLinks()[0]).toBe('Bảng điều khiển'))
+    await waitFor(() => expect(headerNavLinks()[0]).toBe('Dashboard'))
   })
 
   it('a stored explicit choice wins over the account locale and is saved to the account once', async () => {
@@ -193,10 +193,10 @@ describe('LanguageSwitcher', () => {
     ).toBeInTheDocument()
     await chooseLanguage(user, /^EN – Language:/, 'Tiếng Việt')
     expect(
-      screen.getByText('Chọn gói theo số bài thi hoặc theo thời gian, và luyện tập khi nào bạn thấy phù hợp.'),
+      screen.getByText('Chọn gói theo số đề thi hoặc theo thời gian, và luyện tập khi nào bạn thấy phù hợp.'),
     ).toBeInTheDocument()
     const hero = screen.getByRole('heading', { level: 1 }).closest('section')!
-    expect(within(hero).getByRole('link', { name: 'Xem các gói' })).toHaveAttribute('href', '/packages')
+    expect(within(hero).getByRole('link', { name: 'Xem các Plan' })).toHaveAttribute('href', '/packages')
   })
 
   it('localizes the sign-in dialog labels, including the close button', async () => {
@@ -255,7 +255,7 @@ describe('account sync (PATCH /api/v1/me)', () => {
     const patch = server.calls.find((c) => c.method === 'PATCH')!
     expect(patch.path).toBe('/api/v1/me')
     expect(patch.body).toEqual({ locale: 'vi' })
-    expect(headerNavLinks()[0]).toBe('Bảng điều khiển')
+    expect(headerNavLinks()[0]).toBe('Dashboard')
   })
 
   it('a failing PATCH shows no error toast and keeps the chosen language', async () => {
@@ -271,7 +271,7 @@ describe('account sync (PATCH /api/v1/me)', () => {
     await new Promise((r) => setTimeout(r, 30))
     expect(document.querySelector('.toasts')?.textContent).toBe('')
     expect(screen.queryByText('req-i18n-0001')).toBeNull()
-    expect(headerNavLinks()[0]).toBe('Bảng điều khiển')
+    expect(headerNavLinks()[0]).toBe('Dashboard')
     expect(document.documentElement.lang).toBe('vi')
     expect(window.localStorage.getItem('locale')).toBe('vi')
     // Still signed in.

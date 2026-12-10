@@ -17,12 +17,14 @@ Status: DRAFT
   - Admins refund paid orders. A full refund revokes access; partial refunds are rejected.
 - **Coupons:** one per order, applied to the subtotal, per-user limit 1, and usage counts paid orders only.
 
-The Free/Plus/Premium subscription model is the approved product direction. The public pricing page is a UI-only implementation for now: recurring checkout and subscription state are not implemented. The legacy one-off package backend remains unchanged.
+The Basic/Plus/Premium subscription model is the approved product direction. Basic is the public name for the internal `FREE` tier. The public pricing page is a UI-only implementation for now: recurring checkout and subscription state are not implemented. The legacy one-off package backend remains unchanged.
+
+Subscription UI uses "Plan" terminology in both English and Vietnamese. The account menu is labeled "Billing & subscription" / "Thanh toán & Đăng ký", and quota cards are labeled "Usage & Limits" / "Mức sử dụng & Giới hạn". "Package(s)" remains for the existing purchase and entitlement experience and internal catalog terminology.
 
 ## Business Model
 
 Approved model:
-- Free, Plus and Premium plans.
+- Basic, Plus and Premium plans.
 - Monthly and yearly billing options.
 - Prices: Plus 99,000 VND/month or 990,000 VND/year; Premium 199,000 VND/month or 1,990,000 VND/year. USD prices are $4.99/month or $49.99/year for Plus, and $9.99/month or $99.99/year for Premium.
 - Default currency follows the browser's preferred locale (Vietnam locale defaults to VND; other locales default to USD); there is no manual currency switch or IP geolocation.
@@ -56,7 +58,7 @@ The current pricing-page change does not initiate payments. No real recurring-pa
 - Expired.
 - Failed.
 
-Approved lifecycle policy for a future integration: cancellation takes effect at the end of the paid period; a failed renewal retains access for a 7-day grace period before moving the user to Free.
+Approved lifecycle policy for a future integration: cancellation takes effect at the end of the paid period; a failed renewal retains access for a 7-day grace period before moving the user to the Basic (`FREE`) tier.
 
 Exact states and transitions require payment-provider and business review.
 
@@ -87,9 +89,9 @@ Exact states and transitions require payment-provider and business review.
 - Supported currencies.
 - Supported countries.
 - Tax and invoice requirements.
-- Free plan limits. (Decided by the PO on 2026-12-05: 3 free attempts per skill. Superseded by the user decision of 2026-12-06, ADR-018: monthly quotas per plan; FREE 1 full / 3 skill / 5 part tests, PLUS 30 / 50 / 70, PREMIUM unlimited; free trials retired.)
+- Basic plan limits. (Decided by the PO on 2026-12-05: 3 free attempts per skill. Superseded by the user decision of 2026-12-06, ADR-018: monthly quotas per plan; FREE 1 full / 3 skill / 5 part tests, PLUS 30 / 50 / 70, PREMIUM unlimited; free trials retired.)
 - Premium feature matrix.
-- Trial period. (Decided by the PO on 2026-12-05: see "Free plan limits"; the trial is attempts, not time, and does not expire.)
+- Trial period. (Decided by the PO on 2026-12-05: see "Basic plan limits"; the trial is attempts, not time, and does not expire.)
 - Auto-renewal policy.
 - Refund policy.
 - Subscription grace period.

@@ -8,7 +8,7 @@ import { TodayGoalRail } from '../goals/TodayGoalRail'
 import { nextTier, QUOTA_TIMEZONE } from '../plan/quota'
 import { QuotaUsageList } from '../plan/QuotaUsageList'
 import { useMyPlan } from '../plan/usePlan'
-import { planCopyKeys, planKeyOf, PRICING_PATH } from '../pricing/plans'
+import { PRICING_PATH } from '../pricing/plans'
 import { StreakCard } from '../progress/ProgressRail'
 import { useProgressSummary } from '../progress/useProgressSummary'
 import { RailCard } from '../schedule/RailCard'
@@ -21,7 +21,7 @@ import './home-rail.css'
 function PlanCard({ plan }: { plan: MyPlan }) {
   const { t, formatDate } = useT()
   return (
-    <RailCard id="home-plan-title" variant="plan" title={t('dashboardHome.planCard.title', { plan: t(planCopyKeys[planKeyOf(plan.tier)].name) })}>
+    <RailCard id="home-plan-title" variant="plan" title={t('dashboardHome.planCard.title')}>
       <div className="home-plan">
         <p className="home-plan__period">
           {t('settings.rail.planPeriod', { date: formatDate(plan.resets_at, { dateStyle: 'medium', timeZone: plan.timezone ?? QUOTA_TIMEZONE }) })}

@@ -79,18 +79,26 @@ describe('Home right rail', () => {
     // Future items only, nearest first.
     expect(titles).toEqual(['Listening mock', 'Full mock #6'])
 
-    const plan = await findRegion('Free plan')
+    const plan = await findRegion('Usage & Limits')
     expect(plan.querySelectorAll('.quota-usage__bar').length).toBeGreaterThan(0)
     expect(within(plan).getByRole('link', { name: 'Upgrade' })).toHaveAttribute('href', '/packages')
     // Streak and Up next sit above Today's goal; the plan comes last.
-    expect([...rail().querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['Study streak', 'Up next', "Today's goal", 'Free plan'])
+    expect([...rail().querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['Study streak', 'Up next', "Today's goal", 'Usage & Limits'])
   })
 
   it('hides Upgrade on the top plan', async () => {
     server({ 'GET /api/v1/me/plan': planReply(makePlan('PREMIUM')) })
     renderApp('/dashboard')
-    const plan = await findRegion('Premium plan')
+    const plan = await findRegion('Usage & Limits')
     expect(within(plan).queryByRole('link', { name: 'Upgrade' })).toBeNull()
+  })
+
+  it('labels the Vietnamese status card Usage & Limits', async () => {
+    window.localStorage.setItem('locale', 'vi')
+    server()
+    renderApp('/dashboard')
+    const plan = await findRegion('Mức sử dụng & Giới hạn')
+    expect(plan).toBeInTheDocument()
   })
 
   it('shows one dock entry per card when the rail is collapsed', async () => {
@@ -98,7 +106,7 @@ describe('Home right rail', () => {
     server()
     renderApp('/dashboard')
     // FREE with one full test used: 0 + 3 + 5 tests left.
-    expect(await within(await findRail()).findByRole('button', { name: 'Your plan (8)' }, wait)).toBeInTheDocument()
+    expect(await within(await findRail()).findByRole('button', { name: 'Usage & Limits (8)' }, wait)).toBeInTheDocument()
     expect(within(rail()).getByRole('button', { name: 'Study streak (3)' })).toBeInTheDocument()
     expect(within(rail()).getByRole('button', { name: 'Up next (2)' })).toBeInTheDocument()
     expect(within(rail()).getByRole('button', { name: "Today's goal" })).toBeInTheDocument()

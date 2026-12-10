@@ -350,17 +350,6 @@ export default function CheckoutPage() {
                   if (e.target.checked) setFieldErrors((f) => ({ ...f, terms: undefined }))
                 }}
               />
-              <p className="muted">
-                Read the{' '}
-                <a href="/terms" target="_blank" rel="noopener noreferrer">
-                  Terms of Service<span className="visually-hidden"> (opens in new tab)</span>
-                </a>{' '}
-                and{' '}
-                <a href="/refund-policy" target="_blank" rel="noopener noreferrer">
-                  Refund policy<span className="visually-hidden"> (opens in new tab)</span>
-                </a>
-                .
-              </p>
               <Button
                 type="submit"
                 size="lg"

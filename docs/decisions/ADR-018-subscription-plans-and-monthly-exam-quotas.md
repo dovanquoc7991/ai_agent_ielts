@@ -5,7 +5,7 @@ Status: DRAFT / Proposed. The product rules below were decided by the user in ch
 Amends ADR-005 (packages and entitlements): exams are no longer charged per test.
 
 ## Context
-Phase 1 sold one-off packages that became per-user entitlements: test credits and/or a time window. Phase 2 added three free trial attempts per skill (PO decision 2026-12-05). The product direction is Free / Plus / Premium plans (`docs/product/BILLING_AND_SUBSCRIPTIONS.md`), but that existed only in frontend copy. On 2026-12-06 the user decided to:
+Phase 1 sold one-off packages that became per-user entitlements: test credits and/or a time window. Phase 2 added three free trial attempts per skill (PO decision 2026-12-05). The product direction is Basic / Plus / Premium plans (`docs/product/BILLING_AND_SUBSCRIPTIONS.md`; Basic maps to the internal `FREE` tier), but that existed only in frontend copy. On 2026-12-06 the user decided to:
 - sell subscriptions only, with no more per-test credit packs;
 - gate exams by monthly quotas per plan instead of credits and trials.
 

@@ -43,7 +43,13 @@ export function Footer() {
             <h2 className="ftr__heading">{t('footer.product')}</h2>
             <ul>
               <li>
-                <Link to="/packages">{t('footer.packages')}</Link>
+                <Link to="/dashboard/library">{t('footer.speaking')}</Link>
+              </li>
+              <li>
+                <Link to="/dashboard/library">{t('footer.listening')}</Link>
+              </li>
+              <li>
+                <Link to="/dashboard/vocabulary">{t('footer.vocabulary')}</Link>
               </li>
             </ul>
           </nav>
@@ -55,20 +61,6 @@ export function Footer() {
               </li>
               <li>
                 <Link to="/contact">{t('footer.contact')}</Link>
-              </li>
-            </ul>
-          </nav>
-          <nav aria-label={t('footer.legal')} className="ftr__group">
-            <h2 className="ftr__heading">{t('footer.legal')}</h2>
-            <ul>
-              <li>
-                <Link to="/terms">{t('footer.terms')}</Link>
-              </li>
-              <li>
-                <Link to="/privacy">{t('footer.privacy')}</Link>
-              </li>
-              <li>
-                <Link to="/refund-policy">{t('footer.refund')}</Link>
               </li>
             </ul>
           </nav>

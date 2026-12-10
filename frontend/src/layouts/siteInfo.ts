@@ -1,7 +1,7 @@
 import { settingString, settingUrl, usePublicSettings } from '../api'
 
-/** Neutral working name used only until Admin sets `site_name` (docs/DECISIONS.md #1). */
-export const DEFAULT_SITE_NAME = 'IELTS Practice'
+/** Brand fallback used until the public `site_name` setting is available. */
+export const DEFAULT_SITE_NAME = 'The Test Room Platform'
 
 const BRAND = `${import.meta.env.BASE_URL}brand/`
 

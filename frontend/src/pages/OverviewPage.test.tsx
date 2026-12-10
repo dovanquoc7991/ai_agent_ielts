@@ -78,7 +78,7 @@ describe('OverviewPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Practice for IELTS' })).toBeInTheDocument()
     expect(screen.getByText('Custom subtitle')).toBeInTheDocument()
     const hero = screen.getByRole('heading', { level: 1 }).closest('section')!
-    expect(within(hero).getByRole('link', { name: 'Explore packages' })).toHaveAttribute('href', '/packages')
+    expect(within(hero).getByRole('link', { name: 'Explore plans' })).toHaveAttribute('href', '/packages')
     const learn = screen.getByRole('link', { name: 'Learn more' })
     expect(learn).toHaveAttribute('href', '#latest-tests')
     // the slide art is decorative

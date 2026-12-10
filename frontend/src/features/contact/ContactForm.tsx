@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 import { Controller, useForm, type FieldErrors } from 'react-hook-form'
-import { Link } from 'react-router'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Textarea, TextField } from '../../components/ui/fields'
@@ -319,7 +318,7 @@ export function ContactForm() {
         </Button>
       </div>
       <p className="contact-form__legal">
-        By sending this message you agree to our <Link to="/privacy">Privacy policy</Link>.
+        By sending this message you agree to our Privacy policy.
       </p>
     </form>
   )

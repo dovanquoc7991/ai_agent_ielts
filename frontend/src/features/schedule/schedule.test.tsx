@@ -69,6 +69,16 @@ describe('schedule data', () => {
 })
 
 describe('My schedule page', () => {
+  it('uses the requested Vietnamese labels for weekly study and course cards', async () => {
+    localStorage.setItem('locale', 'vi')
+    page({ body: { data: [] } })
+    renderApp('/dashboard/schedule')
+
+    await screen.findByRole('heading', { level: 1, name: 'Lịch học của tôi' }, wait)
+    expect(summaryCount('Lịch học trong tuần')).toBe('0')
+    expect(summaryCount('Khoá học trong tuần')).toBe('0')
+  })
+
   it('starts empty with no sample data: zero counts for every kind, no remind-me option', async () => {
     const user = userEvent.setup()
     const server = page({ body: { data: [] } })

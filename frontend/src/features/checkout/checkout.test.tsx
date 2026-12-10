@@ -117,6 +117,10 @@ describe('placing the order', () => {
     const user = userEvent.setup()
     const server = base()
     renderApp('/checkout')
+    expect(
+      await screen.findByRole('checkbox', { name: /I agree to the Terms of Service and Refund policy/ }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Terms of Service|Refund policy/ })).toBeNull()
     await user.click(await submitButton())
     expect(await screen.findByText('You must accept the terms to place your order.')).toBeInTheDocument()
     expect(server.count('POST', '/api/v1/checkout')).toBe(0)

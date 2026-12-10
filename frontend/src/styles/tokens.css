@@ -43,9 +43,8 @@
   --header-active-bg: #6a4cf0;
   --header-border: #0b1030;
   --scrim: rgba(10, 14, 36, 0.55);
-  /* Zalo brand blue for the floating chat button (both themes); white mark on it. */
+  /* Zalo brand blue for the floating chat button (both themes). */
   --zalo: #0068ff;
-  --on-zalo: #ffffff;
   --danger-hover-filter: brightness(0.92);
 
   --grad-aurora: linear-gradient(135deg, #1b1f6b 0%, #3a32c8 55%, #7c4dff 100%);

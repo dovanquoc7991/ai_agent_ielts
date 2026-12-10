@@ -15,7 +15,7 @@ class WebsiteSettingsSeeder extends Seeder
     {
         $defaults = [
             // [group, key, value, is_public]
-            ['general', 'site_name', 'IELTS Mock Test Platform', true],
+            ['general', 'site_name', 'The Test Room Platform', true],
             ['general', 'site_tagline', '', true],
             ['general', 'logo_path', null, true],
             ['commerce', 'currency', 'USD', true],

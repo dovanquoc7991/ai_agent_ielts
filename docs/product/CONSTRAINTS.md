@@ -40,7 +40,7 @@ Status: DRAFT
 1. Final brand name, logo and favicon.
 2. Production database and hosting.
 3. Bank transfer details and the actual refund procedure.
-4. Final Terms, Privacy and Refund text (then set `LEGAL_REVIEWED` in the frontend).
+4. Final Terms, Privacy and Refund disclosures and their publication channel; local legal pages are not shipped.
 5. Contact email, phone, address, social links and support hours.
 6. Tax, VAT and invoice requirements.
 7. Whether and when a real payment gateway is wanted.

@@ -1,8 +1,8 @@
+import userEvent from '@testing-library/user-event'
 import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { LEGAL_REVIEWED } from '../features/constants'
 import { renderApp } from '../test/renderApp'
-import { mockFetch, setViewport, resetViewport } from '../test/helpers'
+import { mockFetch, resetViewport } from '../test/helpers'
 
 const settings = { body: { data: { site_name: 'Test Site' } } }
 
@@ -13,60 +13,58 @@ afterEach(() => {
 })
 
 describe('About', () => {
-  it('states what is and is not offered and never reads as a teaching service', async () => {
+  it('renders the requested English copy without an illustration', async () => {
     mockFetch((url) => (url.pathname === '/api/v1/settings/public' ? settings : undefined))
     renderApp('/about')
-    expect(await screen.findByRole('heading', { level: 1, name: 'About Test Site' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'What we do not offer' })).toBeInTheDocument()
-    for (const t of ['Courses, classes or lessons.', 'Tutoring or teacher feedback.', 'Booking for the official IELTS exam.']) {
-      expect(screen.getByText(t)).toBeInTheDocument()
-    }
-    expect(screen.getByRole('heading', { name: 'What you can get' })).toBeInTheDocument()
-    // Teaching words may only appear inside the "do not offer" card.
-    const clone = screen.getByRole('main').cloneNode(true) as HTMLElement
-    const noCard = Array.from(clone.querySelectorAll('h3')).find((h) => h.textContent === 'What we do not offer')
-    noCard?.closest('.card')?.remove()
-    expect(clone.textContent).not.toMatch(/(course|class|lesson|tutor|teacher|coach|guaranteed|learn from experts)/i)
+    expect(await screen.findByRole('heading', { level: 1, name: 'About Us' })).toBeInTheDocument()
+    expect(screen.getByText('Your IELTS Journey Starts Here')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        "We believe that everyone deserves the opportunity to achieve their IELTS goals. That's why we created a platform designed to make IELTS preparation more accessible, practical, and effective.",
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Our Mission' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'What We Value' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '4. Learner-Centered Experience' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'What We Provide' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'IELTS Practice Tests' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Start Practicing. Keep Improving. Achieve Your Goals.' }),
+    ).toBeInTheDocument()
     const main = screen.getByRole('main')
-    expect(screen.queryByText(/not affiliated/)).toBeNull() // gated until confirmed
-    expect(within(main).getByRole('link', { name: 'Explore packages' })).toHaveAttribute('href', '/packages')
+    expect(main.querySelector('img, svg')).toBeNull()
+    expect(screen.queryByText(/not affiliated/)).toBeNull()
+    expect(within(main).getByRole('link', { name: 'Get Started' })).toHaveAttribute('href', '/packages')
+  })
+
+  it('shows the provided Vietnamese copy after switching languages', async () => {
+    mockFetch((url) => (url.pathname === '/api/v1/settings/public' ? settings : undefined))
+    const user = userEvent.setup()
+    renderApp('/about')
+    await screen.findByRole('heading', { level: 1, name: 'About Us' })
+    await user.click(screen.getByRole('button', { name: 'EN – Language: English' }))
+    const menu = await screen.findByRole('menu')
+    await user.click(within(menu).getByRole('menuitemradio', { name: 'Tiếng Việt' }))
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Về chúng tôi' })).toBeInTheDocument()
+    expect(screen.getByText('Hành trình chinh phục IELTS bắt đầu từ đây')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sứ mệnh của chúng tôi' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '2. Không ngừng cải thiện' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ngân hàng đề thi thử IELTS' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Bắt đầu luyện tập. Không ngừng tiến bộ. Chinh phục mục tiêu.' })).toBeInTheDocument()
+    const main = within(screen.getByRole('main'))
+    expect(main.getByRole('link', { name: 'Bắt đầu ngay' })).toHaveAttribute('href', '/packages')
+    expect(main.getAllByRole('heading').every((heading) => !heading.textContent?.includes('('))).toBe(true)
   })
 })
 
-describe('Legal drafts', () => {
-  it.each([
-    ['/terms', 'Terms of Service'],
-    ['/privacy', 'Privacy Policy'],
-    ['/refund-policy', 'Refund Policy'],
-  ])('%s shows the draft notice, is noindex, and has a contents list', async (path, title) => {
+describe('Removed Legal pages', () => {
+  it.each(['/terms', '/privacy', '/refund-policy'])('%s falls through to the not-found page', async (path) => {
     mockFetch((url) => (url.pathname === '/api/v1/settings/public' ? settings : undefined))
     renderApp(path)
-    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
-    expect(LEGAL_REVIEWED).toBe(false)
-    expect(screen.getByText('Draft for review')).toBeInTheDocument()
-    expect(screen.getByText(/neutral draft and is to be reviewed by the business/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browse plans' })).toHaveAttribute('href', '/packages')
+    expect(screen.queryByRole('article')).toBeNull()
     expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow')
-    expect(screen.getByText('On this page')).toBeInTheDocument()
-    expect(screen.getAllByRole('heading', { level: 2 }).length).toBeGreaterThanOrEqual(7)
-    expect(screen.getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact')
-  })
-
-  it('fills the site name into the draft text and shows the desktop contents rail', async () => {
-    setViewport(1280)
-    mockFetch((url) => (url.pathname === '/api/v1/settings/public' ? settings : undefined))
-    renderApp('/terms')
-    await screen.findByRole('heading', { level: 1, name: 'Terms of Service' })
-    expect(await screen.findByText(/describe how you may use Test Site/)).toBeInTheDocument()
-    const rail = screen.getByRole('navigation', { name: 'On this page' })
-    expect(within(rail).getAllByRole('link').length).toBeGreaterThanOrEqual(9)
-    expect(document.body.textContent).not.toContain('{site_name}')
-  })
-
-  it('states no refund period, percentage or timeline', async () => {
-    mockFetch((url) => (url.pathname === '/api/v1/settings/public' ? settings : undefined))
-    renderApp('/refund-policy')
-    await screen.findByRole('heading', { level: 1, name: 'Refund Policy' })
-    const body = screen.getByRole('article').textContent ?? ''
-    expect(body).not.toMatch(/\d+\s*(days?|hours?|weeks?|%)/i)
   })
 })

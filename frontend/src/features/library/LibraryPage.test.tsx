@@ -177,7 +177,7 @@ describe('Library page (exam catalog API)', () => {
     await user.click(within(list).getByRole('button', { name: 'Reading Part 1' }))
     const dialog = await screen.findByRole('dialog', { name: 'Monthly limit reached' }, wait)
     expect(within(dialog).getByRole('link', { name: 'Upgrade plan' })).toHaveAttribute('href', '/packages')
-    expect(await within(dialog).findByText(/monthly limit for part tests on your Free plan \(5 per month\)/, undefined, wait)).toBeInTheDocument()
+    expect(await within(dialog).findByText(/monthly limit for part tests on your Basic plan \(5 per month\)/, undefined, wait)).toBeInTheDocument()
     expect(server.calls.some((c) => c.method === 'POST')).toBe(false)
     expect(router.state.location.pathname).toBe('/dashboard/library')
   })
@@ -238,7 +238,7 @@ describe('Library page (exam catalog API)', () => {
       'GET /api/v1/exams': { body: listOf([makeExam({ last_result: { attempt_id: 'D1', submitted_at: '2026-12-05T03:30:00Z', score: { raw_score: 8, raw_max: 10, percentage: 80, band: 6.5 } } })]) },
     })
     renderApp('/dashboard/library')
-    const list = await screen.findByRole('region', { name: 'Bài thi' }, wait)
+    const list = await screen.findByRole('region', { name: 'Đề thi' }, wait)
     expect(list.querySelector('.last-result')?.textContent).toMatch(/^Hoàn thành gần nhất .+ · 8\/10 \(80%\) · Band 6\.5 ước tính$/)
     window.localStorage.clear()
   })
