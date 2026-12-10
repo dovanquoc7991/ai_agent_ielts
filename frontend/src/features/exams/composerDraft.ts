@@ -8,7 +8,7 @@ import type {
   VersionPassageRef,
 } from '../../api'
 import type { Translate } from '../../i18n/types'
-import { newUid } from '../admin/packageForm'
+import { newUid } from './uid'
 import { configToDraft, draftToConfig, validateConfig, type ConfigDraft } from './configFields'
 import { MODES, hasPassage } from './families'
 

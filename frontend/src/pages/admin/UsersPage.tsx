@@ -44,7 +44,6 @@ export default function AdminUsersPage() {
     },
     { key: 'role', header: 'Role', priority: 2, render: (u) => <Badge tone={u.role === 'ADMIN' ? 'accent' : 'neutral'}>{u.role === 'ADMIN' ? 'Admin' : 'Customer'}</Badge> },
     { key: 'status', header: 'Status', priority: 1, render: (u) => <UserStatusChip status={u.status} /> },
-    { key: 'orders_count', header: 'Orders', priority: 3, align: 'end' },
     { key: 'created_at', header: 'Joined', priority: 3, render: (u) => formatDateTime(u.created_at) },
   ]
 

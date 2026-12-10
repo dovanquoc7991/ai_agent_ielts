@@ -9,7 +9,6 @@ use App\Enums\PublicationStatus;
 use App\Enums\QuestionType;
 use App\Enums\ScoringMode;
 use App\Enums\Skill;
-use App\Models\EntitlementFeature;
 use App\Models\ExamAttempt;
 use App\Models\ExamItem;
 use App\Models\ExamPart;
@@ -22,8 +21,9 @@ use App\Models\Question;
 use App\Models\QuestionAnswer;
 use App\Models\QuestionExplanation;
 use App\Models\QuestionGroup;
+use App\Models\Subscription;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
-use App\Models\UserEntitlement;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -31,7 +31,7 @@ use Tests\Feature\Auth\AuthTestCase;
 
 /**
  * Fixtures for the Sprint 8 attempt engine: a published Listening exam covering several question types (completion
- * with variants, choose-two unordered set, single choice, matching, labelled plan), entitlement helpers and thin
+ * with variants, choose-two unordered set, single choice, matching, labelled plan), subscription helpers and thin
  * wrappers over the student API.
  *
  * Question numbers of the fixture: 1-3 completion, 4-5 choose TWO, 6-7 single choice, 8-9 matching, 10-11 plan labels.
@@ -144,25 +144,15 @@ abstract class AttemptTestCase extends AuthTestCase
     }
 
     // ---------------------------------------------------------------------------------------------------------
-    // Entitlements
+    // Subscriptions
     // ---------------------------------------------------------------------------------------------------------
 
-    /** @param list<string> $features empty = covers everything (no feature rows) */
-    protected function grant(User $user, array $features = [], ?int $tests = 5, bool $unlimited = false, ?PlanTier $tier = null): UserEntitlement
+    /** A tiered subscription for tests that exercise quota behavior. */
+    protected function grant(User $user, PlanTier $tier): Subscription
     {
-        $e = UserEntitlement::factory()->create([
-            'user_id' => $user->id, 'tests_total' => $unlimited ? null : $tests, 'is_unlimited_tests' => $unlimited, 'tier' => $tier,
-        ]);
-        foreach ($features as $f) {
-            EntitlementFeature::query()->create(['user_entitlement_id' => $e->id, 'feature_key' => $f]);
-        }
+        $plan = SubscriptionPlan::factory()->create(['tier' => $tier]);
 
-        return $e;
-    }
-
-    protected function used(User $user): int
-    {
-        return (int) UserEntitlement::query()->where('user_id', $user->id)->sum('tests_used');
+        return Subscription::factory()->create(['user_id' => $user->id, 'plan_id' => $plan->id, 'tier' => $tier]);
     }
 
     // ---------------------------------------------------------------------------------------------------------
@@ -214,10 +204,10 @@ abstract class AttemptTestCase extends AuthTestCase
     }
 
     /** A student on the PREMIUM plan (unlimited monthly quotas, ADR-018), so quota never interferes. */
-    protected function student(int $tests = 5): User
+    protected function student(): User
     {
         $user = User::factory()->create();
-        $this->grant($user, [], $tests, tier: PlanTier::PREMIUM);
+        $this->grant($user, PlanTier::PREMIUM);
 
         return $user;
     }

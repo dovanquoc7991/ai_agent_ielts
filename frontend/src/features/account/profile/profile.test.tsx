@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeUser, mockServer, setXsrfCookie, type ServerReply } from '../../../test/authHelpers'
 import { polyfillDialog } from '../../../test/helpers'
+import { makePlan, planReply } from '../../../test/planHelpers'
 import { renderApp } from '../../../test/renderApp'
 import { resetThrottlesForTests } from '../../auth/throttle'
 
@@ -54,6 +55,7 @@ function server(user = makeUser(), extra: Record<string, ServerReply> = {}) {
   return mockServer({
     'GET /api/v1/me': { body: { data: user } },
     'GET /api/v1/me/sessions': { body: { data: [] } },
+    'GET /api/v1/me/plan': planReply(makePlan('FREE', { FULL_MOCK: { used: 1 } })),
     [SUMMARY]: { body: summary() },
     'PATCH /api/v1/me': update,
     'POST /api/v1/me': update,
@@ -76,6 +78,31 @@ describe('ProfileHeader', () => {
     const hero = await screen.findByRole('region', { name: 'Personal information' })
     expect(hero.querySelector('.profile-hero__name')).toHaveTextContent('Annie')
     expect(hero.querySelector('.profile-hero__fullname')).toHaveTextContent('Ann Lee')
+  })
+
+  describe('Profile usage summary', () => {
+    it('shows quota charts below progress and opens the detailed usage dialog', async () => {
+      server()
+      renderApp('/dashboard/profile')
+
+      const hero = await screen.findByRole('region', { name: 'Personal information' })
+      expect(await within(hero).findByText('Basic')).toHaveClass('profile-hero__plan')
+      const section = await screen.findByRole('region', { name: 'Usage & Limits' })
+      expect(section.querySelectorAll('.plan-quota__chart')).toHaveLength(3)
+      expect(section.querySelector('.profile-usage__content')).toBeInTheDocument()
+      expect(within(section).getByRole('button', { name: 'See details' }).querySelector('.lucide-chevron-right')).not.toBeNull()
+
+      await userEvent.click(within(section).getByRole('button', { name: 'See details' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Usage & Limits' })
+      expect(dialog.querySelector('.modal__title')).toHaveFocus()
+      expect(dialog.querySelector('.modal__desc')).toBeNull()
+      expect(within(dialog).getByText('Resets Jan 1, 2027')).toBeInTheDocument()
+      expect(dialog.querySelectorAll('.plan-quota__chart')).toHaveLength(3)
+      const planCard = within(dialog).getByRole('region', { name: 'Current plan' })
+      expect(planCard.querySelector('.plan-usage__plan-icon')).toBeNull()
+      expect(within(planCard).getByRole('link', { name: 'Upgrade' })).toHaveAttribute('href', '/packages')
+      expect(within(planCard).getByRole('link', { name: 'Upgrade' }).querySelector('svg')).toBeNull()
+    })
   })
 
   it('without a nickname shows the full name once; the avatar opens the Edit view', async () => {

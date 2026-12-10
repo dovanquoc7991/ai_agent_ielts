@@ -2,46 +2,16 @@
 
 Status: DRAFT
 
-## Purpose
+## Current Implementation
 
-Manage paid access, payment processing and subscription entitlements.
+- The frontend pricing page presents plan information only; it does not initiate a purchase.
+- Backend plan definitions and subscription records use `subscription_plans` and `subscriptions`.
+- The current plan and monthly exam quota are returned by `GET /api/v1/me/plan` and the account overview. Quotas are enforced by the backend.
+- No subscription checkout, payment processing, renewal, cancellation workflow, or transaction history is implemented.
+- One-time package sales, carts, orders, coupons, payments, and purchase entitlements have been retired. Their legacy tables are removed by the forward-only `2026_12_10_160000_remove_legacy_purchase_tables` migration when it is applied.
 
-## Components
+## Deferred
 
-- Plans and pricing.
-- Checkout.
-- Payments.
-- Subscriptions.
-- Entitlements.
-- Usage limits.
-- Transaction history.
-- Refund and cancellation workflows.
+Payment-provider selection and integration, recurring billing, refunds, cancellation policy, subscription history, and additional paid entitlements require separate product and implementation approval.
 
-## Business Requirements
-
-- Users can inspect available plans.
-- Users can purchase eligible plans.
-- Payment status is verified by the backend.
-- Subscription status determines feature access.
-- Entitlements are enforced server-side.
-- Payment events must be idempotent.
-- Failed payments must not grant unauthorized access.
-
-## Current Implementation (verified 2026-11-29)
-
-| Component | State | Where |
-|---|---|---|
-| Plans and pricing | Admin-managed packages with price, original price and discount | `backend/app/Http/Controllers/Api/V1/Admin`, `Public/PackageController` |
-| Checkout | Server-side cart and pricing, `Idempotency-Key`, `expected_total` check | `app/Services/{Cart,Pricing,Orders}` |
-| Payments | `manual` and `test` providers, HMAC webhooks, idempotent confirmation | `app/Services/Payments` |
-| Subscriptions | Time-limited entitlements only; no renewals | ADR-005 |
-| Entitlements | Credits, validity, feature scope, usage ledger, expiry command | `app/Services/Entitlements`, `access-feature` gate |
-| Usage limits | `entitlement_usages` with an idempotency key | — |
-| Transaction history | Customer orders and payments, admin audit log | `/api/v1/account/*`, `/api/v1/admin/audit-logs` |
-| Refund and cancellation | Customer cancels Pending orders; admin issues full refunds only | ADR-005 |
-
-All business requirements in this document are met by the current implementation, apart from recurring subscriptions.
-
-## Open Questions
-
-See docs/product/BILLING_AND_SUBSCRIPTIONS.md.
+Refer to [Billing and Subscription Requirements](../product/BILLING_AND_SUBSCRIPTIONS.md) and ADR-018 for the approved plan and quota direction. Implemented behavior is defined by the backend routes and API contract, not this future-work list.

@@ -19,7 +19,7 @@ class DailyActivity extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['user_id', 'day_key', 'reviews', 'game_rounds', 'lab_sessions', 'xp', 'goal_met'];
+    protected $fillable = ['user_id', 'day_key', 'reviews', 'game_rounds', 'lab_sessions', 'xp', 'goal_met', 'study_seconds'];
 
     protected function casts(): array
     {
@@ -30,6 +30,7 @@ class DailyActivity extends Model
             'lab_sessions' => 'integer',
             'xp' => 'integer',
             'goal_met' => 'boolean',
+            'study_seconds' => 'integer',
         ];
     }
 

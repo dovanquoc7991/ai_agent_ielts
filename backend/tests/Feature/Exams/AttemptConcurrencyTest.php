@@ -3,7 +3,6 @@
 namespace Tests\Feature\Exams;
 
 use App\Enums\ExamMode;
-use App\Models\EntitlementUsage;
 use App\Models\ExamAttempt;
 use App\Models\ExamSet;
 use App\Models\ScoringRecord;
@@ -43,8 +42,8 @@ class AttemptConcurrencyTest extends AttemptTestCase
         DB::purge(self::SECOND);
         DB::setDefaultConnection($this->defaultConnection);
         Schema::disableForeignKeyConstraints();
-        foreach (['attempt_media_plays', 'scoring_records', 'attempt_answers', 'exam_attempts', 'entitlement_usages', 'entitlement_features',
-            'user_entitlements', 'question_explanations', 'question_answers', 'questions', 'exam_items', 'exam_parts', 'exam_sections',
+        foreach (['attempt_media_plays', 'scoring_records', 'attempt_answers', 'exam_attempts', 'subscriptions', 'subscription_plans',
+            'question_explanations', 'question_answers', 'questions', 'exam_items', 'exam_parts', 'exam_sections',
             'exam_versions', 'exam_sets', 'question_groups', 'passages', 'media_assets', 'audit_logs', 'users'] as $table) {
             DB::table($table)->truncate();
         }
@@ -93,7 +92,6 @@ class AttemptConcurrencyTest extends AttemptTestCase
         $res = $this->startAttempt($user, key: 'start-key-aaaa', client: self::CLIENT_A)->assertOk();
         $res->assertJsonPath('meta.resumed', true);
         $this->assertSame(1, ExamAttempt::count());
-        $this->assertSame(0, EntitlementUsage::count());
         $this->assertSame(self::CLIENT_A, ExamAttempt::firstOrFail()->active_client_id);
     }
 

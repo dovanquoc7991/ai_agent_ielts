@@ -68,6 +68,7 @@ const vi: DeepPartial<Messages> = {
     dashboard: 'Dashboard',
     dashboardNav: 'Dashboard',
     profile: 'Hồ sơ',
+    usageLimits: 'Mức sử dụng & Giới hạn',
     admin: 'Quản trị',
     browsePackages: 'Thanh toán & Đăng ký',
     login: 'Đăng nhập',
@@ -366,6 +367,18 @@ const vi: DeepPartial<Messages> = {
       SKILL_TEST: 'Đã dùng {used} + {open} đang làm trên {limit} đề thi kỹ năng tháng này',
       PART_TEST: 'Đã dùng {used} + {open} đang làm trên {limit} đề thi từng phần tháng này',
     },
+  },
+  planUsage: {
+    title: 'Mức sử dụng & Giới hạn',
+    currentPlan: 'Gói hiện tại',
+    resets: 'Làm mới vào {date}',
+    details: 'Xem chi tiết',
+    loading: 'Đang tải mức sử dụng gói',
+    used: 'Đã dùng {count}',
+    inProgress: '{count} đang làm',
+    remaining: 'Còn {count}',
+    unlimited: 'Không giới hạn',
+    chartSummary: '{kind}: đã dùng {used}, {open} đang làm, giới hạn tháng {limit}.',
   },
   about: {
     title: 'Về chúng tôi',
@@ -1130,9 +1143,6 @@ const vi: DeepPartial<Messages> = {
       daysLeft: 'Còn {count} ngày',
       dayLeft: 'Còn 1 ngày',
       summary: 'Band hiện tại {current}, band mục tiêu {target}.',
-    },
-    planCard: {
-      title: 'Mức sử dụng & Giới hạn',
     },
     todayGoal: {
       title: 'Mục tiêu hôm nay',
@@ -3142,8 +3152,6 @@ const vi: DeepPartial<Messages> = {
       save: 'Lưu',
     },
     rail: {
-      planTitle: 'Mức sử dụng & Giới hạn',
-      planPeriod: 'Tháng này · làm mới vào {date}',
       goalTitle: 'Mục tiêu hôm nay',
       goalProgress: 'Tiến độ mục tiêu học hôm nay',
       goalMinutes: 'Hôm nay {done} / {goal} phút',

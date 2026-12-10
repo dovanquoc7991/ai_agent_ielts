@@ -53,9 +53,8 @@ class ExamAttemptSchemaTest extends TestCase
         }
 
         $this->assertTrue(Schema::hasColumns('exam_attempts', ['public_id', 'user_id', 'exam_version_id', 'mode',
-            'status', 'result_status', 'config_snapshot', 'start_key', 'active_client_id', 'entitlement_id',
-            'entitlement_usage_id', 'started_at', 'deadline_at', 'submitted_at', 'expired_at', 'last_activity_at',
-            'last_position']));
+            'status', 'result_status', 'config_snapshot', 'start_key', 'active_client_id', 'started_at',
+            'deadline_at', 'submitted_at', 'expired_at', 'last_activity_at', 'last_position']));
         $this->assertTrue(Schema::hasColumns('attempt_answers', ['exam_attempt_id', 'question_id', 'answer',
             'client_seq', 'is_flagged', 'answered_at', 'is_correct', 'marks_awarded']));
         $this->assertTrue(Schema::hasColumns('scoring_records', ['public_id', 'exam_attempt_id', 'skill', 'scope',
@@ -90,8 +89,6 @@ class ExamAttemptSchemaTest extends TestCase
             'exam_attempts' => [
                 'user_id' => ['users', 'restrict'],
                 'exam_version_id' => ['exam_versions', 'restrict'],
-                'entitlement_id' => ['user_entitlements', 'restrict'],
-                'entitlement_usage_id' => ['entitlement_usages', 'restrict'],
             ],
             'attempt_answers' => [
                 'exam_attempt_id' => ['exam_attempts', 'restrict'],
@@ -115,6 +112,16 @@ class ExamAttemptSchemaTest extends TestCase
             ksort($actual);
             ksort($columns);
             $this->assertSame($columns, $actual, "foreign keys of $table");
+        }
+    }
+
+    public function test_attempts_no_longer_link_purchase_entitlements(): void
+    {
+        foreach (['entitlement_id', 'entitlement_usage_id'] as $column) {
+            $this->assertFalse(Schema::hasColumn('exam_attempts', $column));
+        }
+        foreach (['user_entitlements', 'entitlement_usages'] as $table) {
+            $this->assertFalse(Schema::hasTable($table));
         }
     }
 
@@ -245,24 +252,6 @@ class ExamAttemptSchemaTest extends TestCase
         $this->assertRejected(fn () => DB::table('exam_versions')->where('id', $this->versionId)->delete());
         $this->assertRejected(fn () => DB::table('users')->where('id', $this->userId)->delete());
         $this->assertRejected(fn () => DB::table('scoring_records')->where('id', $record)->delete());
-    }
-
-    public function test_entitlement_and_usage_are_linked_through_the_attempt(): void
-    {
-        $entitlementId = $this->insert('user_entitlements', [
-            'user_id' => $this->userId, 'source' => 'PURCHASE', 'kind' => 'TEST_CREDITS', 'status' => 'ACTIVE',
-            'tests_total' => 3, 'tests_used' => 1,
-        ]);
-        $attemptId = $this->attempt('ent');
-        $usageId = DB::table('entitlement_usages')->insertGetId([
-            'user_entitlement_id' => $entitlementId, 'user_id' => $this->userId, 'feature_key' => 'listening',
-            'usage_type' => 'TEST_CONSUMED', 'quantity' => 1, 'reference_type' => 'exam_attempt',
-            'reference_id' => $attemptId, 'idempotency_key' => 'attempt:abc', 'created_at' => now(),
-        ]);
-        DB::table('exam_attempts')->where('id', $attemptId)->update(['entitlement_id' => $entitlementId, 'entitlement_usage_id' => $usageId]);
-
-        $this->assertRejected(fn () => DB::table('entitlement_usages')->where('id', $usageId)->delete());
-        $this->assertRejected(fn () => DB::table('user_entitlements')->where('id', $entitlementId)->delete());
     }
 
     private function assertRejected(callable $fn): void

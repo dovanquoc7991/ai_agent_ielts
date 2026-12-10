@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Package;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Models\WebsiteSetting;
 use Database\Seeders\AdminUserSeeder;
@@ -21,28 +21,27 @@ class DatabaseFoundationTest extends TestCase
         Artisan::call('migrate:status', ['--pending' => true]);
         $this->assertStringNotContainsString('Pending', Artisan::output());
 
-        foreach (['users', 'packages', 'package_features', 'package_entitlement_rules', 'carts', 'cart_items',
-            'orders', 'order_items', 'payments', 'payment_events', 'user_entitlements', 'entitlement_features',
-            'entitlement_usages', 'coupon_codes', 'coupon_redemptions', 'contact_messages', 'website_settings',
-            'audit_logs', 'faqs'] as $table) {
+        foreach (['users', 'subscription_plans', 'subscriptions', 'exam_attempts', 'contact_messages',
+            'website_settings', 'audit_logs', 'faqs'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "missing table $table");
+        }
+        foreach (['packages', 'carts', 'orders', 'payments', 'user_entitlements', 'coupon_codes'] as $table) {
+            $this->assertFalse(Schema::hasTable($table), "legacy table $table should be removed");
         }
         $this->assertTrue(Schema::hasColumns('users', ['role', 'status', 'deleted_at']));
     }
 
-    public function test_seeder_is_idempotent_and_creates_all_package_types(): void
+    public function test_seeder_is_idempotent_and_creates_subscription_plans(): void
     {
         config(['platform.seed_admin_email' => 'Admin@Example.test', 'platform.seed_admin_password' => 'a-long-test-pass']);
 
         $this->seed();
-        $counts = [Package::withTrashed()->count(), WebsiteSetting::count(), User::count()];
+        $counts = [SubscriptionPlan::count(), WebsiteSetting::count(), User::count()];
         $this->seed();
-        $this->assertSame($counts, [Package::withTrashed()->count(), WebsiteSetting::count(), User::count()]);
+        $this->assertSame($counts, [SubscriptionPlan::count(), WebsiteSetting::count(), User::count()]);
 
-        $this->assertSame(['HYBRID', 'MONTHLY', 'TEST_QUANTITY', 'YEARLY'],
-            Package::distinct()->orderBy('type')->pluck('type')->map->value->all());
-        $this->assertTrue(Package::where('unlimited_tests', true)->where('validity_unit', 'YEAR')->where('type', 'HYBRID')->exists());
-        $this->assertGreaterThan(0, Package::first()->features()->count());
+        $this->assertSame(['basic', 'plus-monthly', 'plus-yearly', 'premium-monthly', 'premium-yearly'],
+            SubscriptionPlan::orderBy('display_order')->pluck('code')->all());
 
         $admin = User::where('email', 'admin@example.test')->first();
         $this->assertTrue($admin->isAdmin());
@@ -56,7 +55,7 @@ class DatabaseFoundationTest extends TestCase
         $this->seed(WebsiteSettingsSeeder::class);
 
         $this->assertSame('Custom', WebsiteSetting::where('key', 'site_name')->first()->value);
-        $this->assertFalse(WebsiteSetting::where('key', 'bank_transfer_instructions')->first()->is_public);
+        $this->assertDatabaseMissing('website_settings', ['key' => 'payment_manual_instructions']);
     }
 
     public function test_admin_seeder_skips_without_env_credentials(): void

@@ -12,13 +12,6 @@ import { ThemeProvider } from './theme'
 
 const queryClient = createQueryClient()
 
-// One-time cleanup: the guest cart (localStorage "cart.v1") was removed with the cart UX.
-try {
-  localStorage.removeItem('cart.v1')
-} catch {
-  /* storage unavailable */
-}
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <GlobalErrorBoundary>

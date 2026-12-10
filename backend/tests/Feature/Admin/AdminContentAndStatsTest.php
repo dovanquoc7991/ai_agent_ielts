@@ -5,10 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\AuditLog;
 use App\Models\ContactMessage;
 use App\Models\Faq;
-use App\Models\Order;
-use App\Models\Payment;
 use App\Models\User;
-use App\Services\Admin\OrderAdminService;
 use App\Support\AuditLogger;
 
 class AdminContentAndStatsTest extends AdminTestCase
@@ -101,21 +98,15 @@ class AdminContentAndStatsTest extends AdminTestCase
     public function test_audit_log_list_is_filterable_paginated_and_read_only(): void
     {
         $url = '/api/v1/admin/audit-logs';
-        $this->asAdmin()->postJson('/api/v1/admin/packages', $this->validPackage())->assertCreated();
-        $this->postJson('/api/v1/admin/faqs', ['question' => 'Why not?', 'answer' => 'Because.', 'scope' => 'home'])->assertCreated();
-        $other = User::factory()->admin()->create();
-        AuditLog::factory()->create(['actor_id' => $other->id, 'action' => 'payment.confirmed', 'created_at' => now()->subDays(10)]);
+        $this->asAdmin()->postJson('/api/v1/admin/faqs', ['question' => 'Why not?', 'answer' => 'Because.', 'scope' => 'home'])->assertCreated();
+        $this->postJson('/api/v1/admin/faqs', ['question' => 'What now?', 'answer' => 'Study.', 'scope' => 'home'])->assertCreated();
 
-        $this->getJson($url)->assertOk()->assertJsonPath('meta.total', 3)->assertJsonPath('meta.per_page', 25)
-            ->assertJsonPath('data.0.action', 'payment.confirmed')->assertJsonPath('data.1.action', 'faq.created')->assertJsonPath('data.1.actor.id', $this->admin->id)
+        $this->getJson($url)->assertOk()->assertJsonPath('meta.total', 2)->assertJsonPath('meta.per_page', 25)
+            ->assertJsonPath('data.0.action', 'faq.created')->assertJsonPath('data.0.actor.id', $this->admin->id)
             ->assertJsonStructure(['data' => [['id', 'action', 'actor', 'subject' => ['type', 'id'], 'before', 'after', 'ip_address', 'user_agent', 'request_id', 'created_at']], 'links', 'meta']);
-        $this->getJson("$url?action=package.created")->assertJsonCount(1, 'data')->assertJsonPath('data.0.subject.type', 'Package');
-        $this->getJson("$url?action=package.*")->assertJsonCount(1, 'data');
-        $this->getJson("$url?actor_id={$other->id}")->assertJsonCount(1, 'data');
-        $this->getJson("$url?subject_type=Faq")->assertJsonCount(1, 'data');
-        $this->getJson("$url?from=".now()->subDay()->toDateString())->assertJsonCount(2, 'data');
-        $this->getJson("$url?to=".now()->subDays(5)->toDateString())->assertJsonCount(1, 'data');
-        $this->getJson("$url?per_page=2")->assertJsonCount(2, 'data')->assertJsonPath('meta.last_page', 2);
+        $this->getJson("$url?action=faq.created")->assertJsonCount(2, 'data')->assertJsonPath('data.0.subject.type', 'Faq');
+        $this->getJson("$url?subject_type=Faq")->assertJsonCount(2, 'data');
+        $this->getJson("$url?per_page=1")->assertJsonCount(1, 'data')->assertJsonPath('meta.last_page', 2);
         $this->getJson("$url?per_page=101")->assertStatus(422);
         $this->getJson("$url?action=bad%20action!")->assertStatus(422);
         $id = AuditLog::query()->latest('id')->value('id');
@@ -125,7 +116,7 @@ class AdminContentAndStatsTest extends AdminTestCase
             $this->{$verb.'Json'}($url, [])->assertStatus(405);
             $this->{$verb.'Json'}("$url/$id", [])->assertStatus(405);
         }
-        $this->assertSame(3, AuditLog::count() - AuditLog::where('action', 'authz.denied')->count());
+        $this->assertSame(2, AuditLog::count() - AuditLog::where('action', 'authz.denied')->count());
     }
 
     public function test_audit_rows_redact_secrets_and_capture_actor_ip_and_agent(): void
@@ -151,51 +142,21 @@ class AdminContentAndStatsTest extends AdminTestCase
 
     // ---- overview ----
 
-    public function test_overview_stats_revenue_and_pending(): void
+    public function test_overview_returns_only_user_statistics(): void
     {
-        $this->pkg(['status' => 'ACTIVE']);
-        $this->pkg(['status' => 'DRAFT']);
         User::factory()->count(2)->create();
 
-        $paid = $this->placeOrder($this->customer(), [$this->pkg(['price_amount' => 5000])]);
-        $this->pay($paid, $this->admin);
-        $refunded = $this->placeOrder($this->customer(), [$this->pkg(['price_amount' => 2000])]);
-        $this->pay($refunded, $this->admin);
-        app(OrderAdminService::class)->refund($this->admin, $refunded, null, false, 'test');
-        $pending = $this->placeOrder($this->customer(), [$this->pkg(['price_amount' => 700])]);
-        $testOrder = $this->providerOrder($this->customer(), $this->pkg(['price_amount' => 99999]));
-        $this->pay($testOrder, $this->admin);
-
-        $res = $this->asAdmin()->getJson('/api/v1/admin/overview')->assertOk()
+        $this->asAdmin()->getJson('/api/v1/admin/overview')->assertOk()
             ->assertJsonPath('data.range', '30d')
-            ->assertJsonPath('data.revenue.gross.amount', 7000)
-            ->assertJsonPath('data.revenue.refunded.amount', 2000)
-            ->assertJsonPath('data.revenue.net.amount', 5000)
-            ->assertJsonPath('data.revenue.net.currency', 'USD')
-            ->assertJsonPath('data.pending_payments.count', 1)
-            ->assertJsonPath('data.pending_payments.amount.amount', 700)
-            ->assertJsonPath('data.orders.total', 4)
-            ->assertJsonPath('data.orders.by_status.CONFIRMED', 2)
-            ->assertJsonPath('data.orders.by_status.REFUNDED', 1)
-            ->assertJsonPath('data.orders.by_status.PENDING', 1)
-            ->assertJsonPath('data.packages.active', fn ($n) => $n >= 5)
-            ->assertJsonPath('data.users.total', fn ($n) => $n >= 6);
-        $this->assertLessThanOrEqual(10, count($res->json('data.recent_transactions')));
-        $this->assertSame(4, count($res->json('data.recent_transactions')));
+            ->assertJsonPath('data.users.total', 3)
+            ->assertJsonPath('data.users.new_in_range', 3)
+            ->assertJsonMissingPath('data.orders')
+            ->assertJsonMissingPath('data.revenue');
     }
 
-    public function test_overview_range_filters_revenue_and_validates_the_param(): void
+    public function test_overview_validates_its_range_parameter(): void
     {
-        $old = $this->placeOrder($this->customer(), [$this->pkg(['price_amount' => 4000])]);
-        $this->pay($old, $this->admin);
-        Payment::query()->update(['paid_at' => now()->subDays(45)]);
-        Order::query()->update(['created_at' => now()->subDays(45)]);
-        $fresh = $this->placeOrder($this->customer(), [$this->pkg(['price_amount' => 1000])]);
-        $this->pay($fresh, $this->admin);
-
-        $this->asAdmin()->getJson('/api/v1/admin/overview?range=today')->assertJsonPath('data.revenue.net.amount', 1000)->assertJsonPath('data.orders.total', 1);
-        $this->getJson('/api/v1/admin/overview?range=30d')->assertJsonPath('data.revenue.net.amount', 1000);
-        $this->getJson('/api/v1/admin/overview?range=all')->assertJsonPath('data.revenue.net.amount', 5000)->assertJsonPath('data.orders.total', 2)->assertJsonPath('data.from', null);
+        $this->asAdmin()->getJson('/api/v1/admin/overview?range=all')->assertOk()->assertJsonPath('data.from', null);
         $this->getJson('/api/v1/admin/overview?range=forever')->assertStatus(422);
     }
 }

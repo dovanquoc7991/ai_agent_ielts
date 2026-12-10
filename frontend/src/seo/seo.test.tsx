@@ -1,9 +1,9 @@
 import { waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { makePackage, mockFetch, type Handler } from '../test/helpers'
+import { mockFetch, type Handler } from '../test/helpers'
 import { renderApp } from '../test/renderApp'
-import { breadcrumbLd, faqLd, organizationLd, productLd } from './structuredData'
-import { absoluteUrl, minorToDecimal, serializeJsonLd, truncate } from './utils'
+import { breadcrumbLd, faqLd, organizationLd } from './structuredData'
+import { absoluteUrl, serializeJsonLd, truncate } from './utils'
 
 const head = (sel: string) => document.head.querySelector(sel)
 const meta = (name: string) => head(`meta[name="${name}"]`)?.getAttribute('content') ?? null
@@ -12,23 +12,12 @@ const ld = () =>
     (s) => JSON.parse(s.textContent ?? '') as Record<string, unknown>,
   )
 
-const detailPkg = {
-  ...makePackage({ short_description: 'Twenty practice tests for a month.' }),
-  description: 'Long.',
-  usage_restrictions: null,
-  meta_title: null,
-  meta_description: null,
-  updated_at: '2026-11-28T00:00:00+00:00',
-}
-
 function api(over: { settings?: Record<string, unknown>; faqs?: unknown[] } = {}): Handler {
   return (url) => {
     if (url.pathname === '/api/v1/settings/public') {
       return { body: { data: { site_name: 'Test Site', ...over.settings } } }
     }
     if (url.pathname === '/api/v1/faqs') return { body: { data: over.faqs ?? [] } }
-    if (url.pathname === '/api/v1/packages/api-pack') return { body: { data: detailPkg, related: [] } }
-    if (url.pathname === '/api/v1/packages') return { body: { data: [makePackage()], meta: { current_page: 1, per_page: 12, total: 1, last_page: 1 } } }
     return undefined
   }
 }
@@ -47,15 +36,6 @@ async function visit(path: string, over?: Parameters<typeof api>[0]) {
 }
 
 describe('seo utils', () => {
-  it('converts minor units using the currency exponent', () => {
-    expect(minorToDecimal(5900, 'USD')).toBe('59.00')
-    expect(minorToDecimal(5, 'USD')).toBe('0.05')
-    expect(minorToDecimal(1500, 'JPY')).toBe('1500')
-    expect(minorToDecimal(12345, 'KWD')).toBe('12.345')
-    expect(minorToDecimal(1.5, 'USD')).toBeUndefined()
-    expect(minorToDecimal(100, 'NOPE')).toBeUndefined()
-  })
-
   it('truncates at a word boundary with an ellipsis', () => {
     const t = truncate('word '.repeat(40), 60)
     expect(t.length).toBeLessThanOrEqual(60)
@@ -75,19 +55,6 @@ describe('seo utils', () => {
 })
 
 describe('json-ld builders', () => {
-  it('Product/Offer uses real price, currency and InStock', () => {
-    const p = productLd(detailPkg as never, 'Test Site') as Record<string, Record<string, unknown>>
-    expect(p['@type']).toBe('Product')
-    expect(p.offers).toMatchObject({
-      '@type': 'Offer',
-      price: '59.00',
-      priceCurrency: 'USD',
-      availability: 'https://schema.org/InStock',
-    })
-    expect(p.brand).toMatchObject({ name: 'Test Site' })
-    expect(p).not.toHaveProperty('aggregateRating')
-  })
-
   it('Organization only includes configured fields', () => {
     const bare = organizationLd('Test Site', {})
     expect(bare).not.toHaveProperty('sameAs')
@@ -113,7 +80,7 @@ describe('json-ld builders', () => {
 describe('Seo per route', () => {
   it('titles and descriptions are unique across public routes', async () => {
     const seen: { title: string; desc: string | null }[] = []
-    for (const path of ['/', '/packages', '/about', '/contact', '/packages/api-pack']) {
+    for (const path of ['/', '/packages', '/about', '/contact']) {
       document.title = ''
       const { unmount } = await visit(path)
       await waitFor(() => expect(meta('description')).not.toBeNull())
@@ -179,24 +146,6 @@ describe('Seo per route', () => {
       expect(head('link[rel="canonical"]')?.getAttribute('href')).toBe(`${window.location.origin}/packages`)
       unmount()
     }
-  })
-
-  it('package detail: Product + Breadcrumb JSON-LD, canonical to the slug; error is noindex without canonical', async () => {
-    await visit('/packages/api-pack')
-    expect(head('link[rel="canonical"]')?.getAttribute('href')).toBe(`${window.location.origin}/packages/api-pack`)
-    expect(meta('description')).toBe('Twenty practice tests for a month.')
-    await waitFor(() => expect(ld().map((d) => d['@type'])).toEqual(['Product', 'BreadcrumbList']))
-    expect(ld()[0].offers).toMatchObject({ price: '59.00', priceCurrency: 'USD' })
-
-  })
-
-  it('missing package: noindex, no canonical, no JSON-LD', async () => {
-    mockFetch(api())
-    renderApp('/packages/missing')
-    await waitFor(() => expect(document.title).toBe('Package not found | Test Site'))
-    expect(meta('robots')).toBe('noindex,follow')
-    expect(head('link[rel="canonical"]')).toBeNull()
-    expect(ld()).toHaveLength(0)
   })
 
   it('tags are removed when navigating away from a page that set them', async () => {

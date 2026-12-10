@@ -516,6 +516,16 @@
   font-size: var(--fs-sm);
   overflow-wrap: anywhere;
 }
+.profile-hero__plan {
+  margin: var(--space-1) 0 0;
+  padding: 3px var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--warning) 28%, transparent);
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--warning) 12%, var(--surface));
+  color: var(--profile-warm-text);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
 
 /* Blocks (progress, account) */
 .profile-block {
@@ -539,11 +549,15 @@
   gap: 2px;
   min-height: 32px;
   padding: 0 var(--space-2);
+  border: 0;
   border-radius: var(--r-full);
+  background: transparent;
   color: var(--info);
+  font-family: inherit;
   font-size: var(--fs-sm);
   font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
 }
 .profile-link:hover {
   background: var(--info-soft);

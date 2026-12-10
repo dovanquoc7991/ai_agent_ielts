@@ -17,51 +17,9 @@ import { ErrorState } from '../ErrorState'
 import { Checkbox, PasswordField, RadioGroup, SearchField, Select, Switch, TextField, Textarea } from '../fields'
 import { Menu, MenuItem, MenuSeparator } from '../Menu'
 import { ConfirmDialog, Modal } from '../Modal'
-import type { ApiPackage } from '../../../api'
-import { PackageCard } from '../PackageCard'
 import { Skeleton, SkeletonRegion } from '../Skeleton'
 import { useToast } from '../toastContext'
 import './gallery.css'
-
-const feat = (labels: string[]) => labels.map((label) => ({ label, feature_key: null, is_highlight: false }))
-const base: ApiPackage = {
-  id: 1,
-  slug: 'sample-a',
-  name: 'Sample package A',
-  short_description: 'Sample description used only inside the dev gallery.',
-  type: 'TEST_QUANTITY',
-  price: { amount: 4900, currency: 'USD' },
-  original_price: null,
-  discount_percent: null,
-  tests_total: 10,
-  unlimited_tests: false,
-  validity: null,
-  expires_with_duration: false,
-  is_featured: false,
-  max_quantity_per_order: null,
-  features: feat(['Sample feature one', 'Sample feature two', 'Sample feature three']),
-}
-const SAMPLES: Array<{ key: string; pkg: ApiPackage; loading?: boolean }> = [
-  { key: 'quantity', pkg: base },
-  { key: 'monthly', pkg: { ...base, id: 2, type: 'MONTHLY', tests_total: null, validity: { value: 1, unit: 'MONTH' } } },
-  {
-    key: 'yearly discounted featured',
-    pkg: {
-      ...base,
-      id: 3,
-      type: 'YEARLY',
-      validity: { value: 1, unit: 'YEAR' },
-      price: { amount: 39900, currency: 'USD' },
-      original_price: { amount: 49900, currency: 'USD' },
-      discount_percent: 20,
-      is_featured: true,
-      features: feat(['One', 'Two', 'Three', 'Four', 'Five', 'Six']),
-    },
-  },
-  { key: 'hybrid', pkg: { ...base, id: 4, type: 'HYBRID', validity: { value: 3, unit: 'MONTH' } } },
-  { key: 'unlimited', pkg: { ...base, id: 5, unlimited_tests: true, tests_total: null } },
-  { key: 'loading', pkg: base, loading: true },
-]
 
 interface Row {
   id: string
@@ -189,26 +147,13 @@ export default function UiGallery() {
         </section>
 
         <section id="card" aria-labelledby="card-h">
-          <h2 id="card-h">Card, PackageCard</h2>
+          <h2 id="card-h">Cards</h2>
           <Specimen title="Cards">
             <div className="gal__cards">
               <Card>Default</Card>
               <Card variant="interactive">Interactive</Card>
               <Card variant="featured">Featured</Card>
               <div className="gal__backdrop"><Card variant="glass">Glass</Card></div>
-            </div>
-          </Specimen>
-          <Specimen title="PackageCard">
-            <div className="gal__cards gal__cards--pkg">
-              {SAMPLES.map((s) => (
-                <PackageCard
-                  key={s.key}
-                  pkg={s.pkg}
-                  purchaseEnabled
-                  loading={s.loading}
-                  onBuyNow={() => toast.info('Buy now clicked.')}
-                />
-              ))}
             </div>
           </Specimen>
         </section>

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api, buildUrl, getCsrfCookie, request } from './client'
 import { ApiError, isAbortError } from './errors'
-import { getPackage, getPackages } from './packages'
 import { getPublicSettings, settingString, settingUrl } from './settings'
 import { shouldRetry } from './queryClient'
 
@@ -10,7 +9,6 @@ afterEach(() => {
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
 })
 
-/** A fetch mock that never resolves but rejects with AbortError when aborted. */
 function hangingFetch() {
   return vi.fn(
     (_url: string, init?: RequestInit) =>
@@ -35,15 +33,10 @@ describe('request', () => {
   })
 
   it('parses the error envelope into ApiError', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () =>
-        Response.json(
-          { message: 'Invalid', code: 'validation_failed', errors: { email: ['Required'] }, request_id: '01JABC' },
-          { status: 422 },
-        ),
-      ),
-    )
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(
+      { message: 'Invalid', code: 'validation_failed', errors: { email: ['Required'] }, request_id: '01JABC' },
+      { status: 422 },
+    )))
     const err = await request('/api/v1/x').catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ApiError)
     const e = err as ApiError
@@ -55,10 +48,10 @@ describe('request', () => {
   })
 
   it('falls back to header request id and Retry-After on non-envelope errors', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response('<html>oops</html>', { status: 429, headers: { 'X-Request-Id': 'hdr-12345678', 'Retry-After': '30' } })),
-    )
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>oops</html>', {
+      status: 429,
+      headers: { 'X-Request-Id': 'hdr-12345678', 'Retry-After': '30' },
+    })))
     const e = (await request('/api/v1/x').catch((x: unknown) => x)) as ApiError
     expect(e.code).toBe('http_error')
     expect(e.requestId).toBe('hdr-12345678')
@@ -144,16 +137,6 @@ describe('CSRF', () => {
 })
 
 describe('endpoints', () => {
-  it('builds package list and detail URLs', async () => {
-    const fetchMock = vi.fn(async () => Response.json({ data: [], meta: {} }))
-    vi.stubGlobal('fetch', fetchMock)
-    await getPackages({ type: 'MONTHLY', featured: true, page: 2 })
-    await getPackage('a b')
-    const urls = fetchMock.mock.calls.map((c) => (c as unknown as [string])[0])
-    expect(urls[0]).toMatch(/\/api\/v1\/packages\?type=MONTHLY&featured=1&page=2$/)
-    expect(urls[1]).toMatch(/\/api\/v1\/packages\/a%20b$/)
-  })
-
   it('unwraps public settings', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: { site_name: 'X' } })))
     expect(await getPublicSettings()).toEqual({ site_name: 'X' })

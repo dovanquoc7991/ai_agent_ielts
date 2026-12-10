@@ -7,6 +7,7 @@ import { EditPersonalInfo } from './EditPersonalInfo'
 import { ProfileHeader } from './ProfileHeader'
 import { ProgressSummaryPanel } from './ProgressSummaryPanel'
 import type { EditField, ProfileDirtyState, ProfileSection } from './useProfileState'
+import { UsageSummarySection } from '../../plan/UsageSummarySection'
 import '../account.css'
 
 interface ProfileSectionsProps {
@@ -19,6 +20,7 @@ interface ProfileSectionsProps {
   onBack: () => void
   onSaved: () => void
   onDirtyChange: (dirty: ProfileDirtyState) => void
+  onShowUsage: () => void
 }
 
 /**
@@ -26,7 +28,7 @@ interface ProfileSectionsProps {
  * progress, account) or the Edit view. The overview stays mounted while editing so a half-typed
  * password change survives.
  */
-export function ProfileSections({ headingLevel, editing, onEdit, onBack, onSaved, onDirtyChange }: ProfileSectionsProps) {
+export function ProfileSections({ headingLevel, editing, onEdit, onBack, onSaved, onDirtyChange, onShowUsage }: ProfileSectionsProps) {
   const currentDirty = useRef<ProfileDirtyState>({ info: false, password: false })
   // Children report "clean" from their unmount cleanups; once this tree is gone (dialog closed,
   // page left) those reports are stale and must not reach the parent. A layout-effect cleanup runs
@@ -55,6 +57,7 @@ export function ProfileSections({ headingLevel, editing, onEdit, onBack, onSaved
         <SocialErrorAlert />
         <ProfileHeader onEdit={() => onEdit('name')} />
         <ProgressSummaryPanel headingLevel={headingLevel} />
+        <UsageSummarySection headingLevel={headingLevel} onShowDetails={onShowUsage} />
         <AccountSection headingLevel={headingLevel} onEditPhone={() => onEdit('phone')} onPasswordDirty={onPasswordDirty} />
       </div>
       {editing && <EditPersonalInfo focus={editing} onDirtyChange={onInfoDirty} onCancel={onBack} onSaved={onSaved} />}

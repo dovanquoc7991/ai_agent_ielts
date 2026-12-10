@@ -6,7 +6,6 @@ use App\Enums\ExamMode;
 use App\Enums\PlanTier;
 use App\Enums\PublicationStatus;
 use App\Models\AttemptAnswer;
-use App\Models\EntitlementUsage;
 use App\Models\ExamAttempt;
 use App\Models\ExamVersion;
 use App\Models\MediaAsset;
@@ -14,7 +13,7 @@ use App\Models\Passage;
 use App\Models\QuestionGroup;
 use App\Models\ScoringRecord;
 use App\Models\User;
-use App\Models\UserEntitlement;
+use App\Models\Subscription;
 use App\Services\Exams\AttemptContentService;
 use App\Services\Exams\ListeningScoringService;
 use Illuminate\Support\Facades\Artisan;
@@ -32,10 +31,10 @@ class AttemptHardeningTest extends AttemptTestCase
 
     private function lapse(User $user): void
     {
-        UserEntitlement::query()->where('user_id', $user->id)->update(['expires_at' => now()->subMinute()]);
+        Subscription::query()->where('user_id', $user->id)->update(['status' => 'EXPIRED', 'current_period_end' => now()->subMinute()]);
     }
 
-    // ---- F1: entitlement lapse and idle cut-off ----------------------------------------------------------------
+    // ---- F1: subscription lapse and idle cut-off ---------------------------------------------------------------
 
     public function test_a_lapsed_user_can_still_resume_play_audio_and_finish_a_running_attempt(): void
     {
@@ -43,7 +42,7 @@ class AttemptHardeningTest extends AttemptTestCase
         // The version allows replay so the same audio can be fetched across the lapse (every mode defaults to play-once).
         $this->makeExam(ExamMode::SKILL_TEST, ['SKILL_TEST' => ['audio' => ['replay' => true]]], slug: 'skill-lapse');
         $user = User::factory()->create();
-        $this->grant($user, ['practice'], tier: PlanTier::PLUS);
+        $this->grant($user, PlanTier::PLUS);
         $id = $this->begin($user);
         $this->media($user, $id, $this->audio)->assertOk();
 
@@ -61,11 +60,11 @@ class AttemptHardeningTest extends AttemptTestCase
         $this->actingAs($user)->getJson("/api/v1/attempts/$id/result")->assertOk();
     }
 
-    public function test_a_paid_attempt_keeps_working_after_the_entitlement_lapses(): void
+    public function test_an_attempt_keeps_working_after_the_subscription_lapses(): void
     {
         $this->makeExam(ExamMode::PART_TEST);
         $user = User::factory()->create();
-        $this->grant($user, ['listening'], 3);
+        $this->grant($user, PlanTier::PLUS);
         $id = $this->begin($user);
 
         $this->lapse($user);
@@ -79,7 +78,6 @@ class AttemptHardeningTest extends AttemptTestCase
         // Only an attempt without a hard deadline can go idle: the version turns the timer off (no mode is untimed by default).
         $skill = $this->makeExam(ExamMode::SKILL_TEST, ['SKILL_TEST' => ['timer' => ['scope' => 'none', 'enforced' => false]]], slug: 'untimed-idle');
         $user = User::factory()->create();
-        $this->grant($user, ['practice']);
         $idle = $this->begin($user);
         $this->putAnswers($user, $idle, [$this->answer(1, 'nine')])->assertOk();
 
@@ -109,7 +107,6 @@ class AttemptHardeningTest extends AttemptTestCase
     {
         $this->makeExam(ExamMode::SKILL_TEST, ['SKILL_TEST' => ['timer' => ['scope' => 'none', 'enforced' => false]]], slug: 'untimed-active');
         $user = User::factory()->create();
-        $this->grant($user, ['practice']);
         $id = $this->begin($user);
 
         $this->travel(5)->days();
@@ -137,7 +134,7 @@ class AttemptHardeningTest extends AttemptTestCase
     public function test_a_start_after_a_republish_resumes_the_old_version_attempt(): void
     {
         $set = $this->makeExam(ExamMode::PART_TEST);
-        $user = $this->student(3);
+        $user = $this->student();
         $first = $this->startAttempt($user, key: 'republish-1')->assertCreated()->json('data.id');
 
         $v2 = ExamVersion::factory()->create([
@@ -149,7 +146,6 @@ class AttemptHardeningTest extends AttemptTestCase
         $res = $this->startAttempt($user, key: 'republish-2', client: self::CLIENT_B)->assertOk();
         $res->assertJsonPath('data.id', $first)->assertJsonPath('meta.resumed', true)->assertJsonPath('data.exam.version', 1);
         $this->assertSame(1, ExamAttempt::count());
-        $this->assertSame(0, EntitlementUsage::count());
 
         // Catalog detail and list point at the running attempt although the current version moved on.
         $this->actingAs($user)->getJson("/api/v1/exams/{$set->slug}")->assertOk()->assertJsonPath('data.active_attempt_id', $first);
@@ -232,7 +228,6 @@ class AttemptHardeningTest extends AttemptTestCase
         config(['exam.attempt.start_limit' => 1]);
         $this->makeExam(ExamMode::SKILL_TEST, slug: 'skill-cap-2');
         $user = User::factory()->create();
-        $this->grant($user, ['practice']);
         $id = $this->begin($user, 'resume-cap-1');
 
         $this->startAttempt($user, key: 'resume-cap-2')->assertOk()->assertJsonPath('data.id', $id)->assertJsonPath('meta.resumed', true);

@@ -86,6 +86,7 @@ const en = {
     dashboard: 'Dashboard',
     dashboardNav: 'Dashboard',
     profile: 'Profile',
+    usageLimits: 'Usage & Limits',
     admin: 'Admin',
     browsePackages: 'Billing & subscription',
     login: 'Sign In',
@@ -392,6 +393,18 @@ const en = {
       SKILL_TEST: '{used} used + {open} in progress of {limit} skill tests this month',
       PART_TEST: '{used} used + {open} in progress of {limit} part tests this month',
     },
+  },
+  planUsage: {
+    title: 'Usage & Limits',
+    currentPlan: 'Your plan',
+    resets: 'Resets {date}',
+    details: 'See details',
+    loading: 'Loading plan usage',
+    used: '{count} used',
+    inProgress: '{count} in progress',
+    remaining: '{count} remaining',
+    unlimited: 'Unlimited',
+    chartSummary: '{kind}: {used} used, {open} in progress, monthly limit {limit}.',
   },
   about: {
     title: 'About Us',
@@ -1188,9 +1201,6 @@ const en = {
       daysLeft: '{count} days left',
       dayLeft: '1 day left',
       summary: 'Current band {current}, target band {target}.',
-    },
-    planCard: {
-      title: 'Usage & Limits',
     },
     todayGoal: {
       title: "Today's goal",
@@ -3216,8 +3226,6 @@ const en = {
       save: 'Save',
     },
     rail: {
-      planTitle: 'Usage & Limits',
-      planPeriod: 'This month · resets on {date}',
       goalTitle: "Today's goal",
       goalProgress: "Today's study goal progress",
       goalMinutes: '{done} / {goal} min today',

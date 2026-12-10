@@ -19,7 +19,7 @@ class UserController extends Controller
     public function index(ListRequest $request): AnonymousResourceCollection
     {
         $v = $request->validated();
-        $query = User::query()->withCount('orders');
+        $query = User::query();
 
         foreach (['role', 'status'] as $f) {
             if (isset($v[$f])) {
@@ -45,7 +45,7 @@ class UserController extends Controller
 
     public function show(int $id): AdminUserResource
     {
-        return (new AdminUserResource(User::query()->withCount('orders')->findOrFail($id)))->detailed();
+        return (new AdminUserResource(User::query()->findOrFail($id)))->detailed();
     }
 
     /** PATCH /admin/users/{id}/status */
@@ -56,7 +56,7 @@ class UserController extends Controller
             $request->validated('reason'), $request,
         );
 
-        return (new AdminUserResource($user->loadCount('orders')))->detailed();
+        return (new AdminUserResource($user))->detailed();
     }
 
     /** PATCH /admin/users/{id}/role (re-authenticated with the acting admin's password) */
@@ -66,6 +66,6 @@ class UserController extends Controller
             $request->user(), User::query()->findOrFail($id), Role::from($request->validated('role')), $request,
         );
 
-        return (new AdminUserResource($user->loadCount('orders')))->detailed();
+        return (new AdminUserResource($user))->detailed();
     }
 }

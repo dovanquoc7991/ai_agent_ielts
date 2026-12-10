@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { RequireAdmin, RequireAuth, RequireVerified } from '../../router/auth'
+import { RequireAdmin, RequireAuth } from '../../router/auth'
 import { emptyList, makeUser, mockServer, renderRoutes, setXsrfCookie } from '../../test/authHelpers'
 import { polyfillDialog, resetViewport, setViewport } from '../../test/helpers'
 import { renderApp } from '../../test/renderApp'
@@ -49,9 +49,9 @@ describe('AuthProvider states', () => {
     const menu = await screen.findByRole('menu')
     expect(within(menu).getByText('ann@example.test')).toBeInTheDocument()
     expect(within(menu).getByRole('menuitem', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard')
-    // Orders is no longer in the account menu (the orders pages stay reachable from checkout and the dashboard).
+    // Retired purchase-history links are no longer in the account menu.
     expect(within(menu).queryByRole('menuitem', { name: 'Orders' })).toBeNull()
-    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Dashboard', 'Profile', 'Log out'])
+    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Dashboard', 'Profile', 'Usage & Limits', 'Log out'])
     expect(within(menu).getByRole('menuitem', { name: 'Profile' })).not.toHaveAttribute('href')
     expect(within(menu).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
     expect(within(menu).queryByRole('menuitem', { name: 'Admin' })).toBeNull()
@@ -223,31 +223,6 @@ describe('route guards', () => {
     expect(await screen.findByText('Admin home')).toBeInTheDocument()
   })
 
-  const verifiedRoutes = [
-    { path: 'checkout', element: <RequireVerified />, children: [{ index: true, element: <h1>Checkout</h1> }] },
-    { path: 'verify-email', element: <h1>Verify page</h1> },
-    { path: 'login', element: <h1>Login page</h1> },
-  ]
-
-  it('RequireVerified sends unverified users to /verify-email when the setting is on', async () => {
-    mockServer({
-      'GET /api/v1/me': { body: { data: makeUser({ email_verified: false, email_verified_at: null }) } },
-      'GET /api/v1/settings/public': { body: { data: { email_verification_required_for_checkout: true } } },
-    })
-    const { router } = renderRoutes(verifiedRoutes, '/checkout')
-    expect(await screen.findByText('Verify page')).toBeInTheDocument()
-    expect(router.state.location.search).toBe('?next=%2Fcheckout')
-  })
-
-  it('RequireVerified passes through when the setting is off, or the user is verified', async () => {
-    mockServer({
-      'GET /api/v1/me': { body: { data: makeUser({ email_verified: false, email_verified_at: null }) } },
-      'GET /api/v1/settings/public': { body: { data: { email_verification_required_for_checkout: false } } },
-    })
-    renderRoutes(verifiedRoutes, '/checkout')
-    expect(await screen.findByText('Checkout')).toBeInTheDocument()
-  })
-
   it('RequireAuth is usable standalone', async () => {
     mockServer({ 'GET /api/v1/me': unauthenticated })
     renderRoutes(
@@ -317,11 +292,11 @@ describe('session expiry', () => {
   it('silently becomes guest on public pages (no dialog)', async () => {
     mockServer({
       'GET /api/v1/me': { body: { data: makeUser() } },
-      'GET /api/v1/packages/api-pack': unauthenticated,
+      'GET /api/v1/settings/public': unauthenticated,
     })
     const { router } = renderApp('/about')
     await screen.findByRole('button', { name: 'Ann, account menu' })
-    await router.navigate('/packages/api-pack')
+    await router.navigate('/packages')
     expect(await screen.findByRole('link', { name: 'Sign In' })).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).toBeNull()
   })

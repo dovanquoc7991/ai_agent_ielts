@@ -1,35 +1,24 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
-import { getAdminUser, isApiError, setUserRole, setUserStatus, type AdminUserDetail, type UserRole } from '../../api'
+import { getAdminUser, isApiError, setUserRole, setUserStatus, type AdminUser, type UserRole } from '../../api'
 import { Avatar } from '../../components/ui/Avatar'
-import { Badge, StatusChip } from '../../components/ui/Badge'
+import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { ConfirmDialog, Modal } from '../../components/ui/Modal'
-import { DataTable } from '../../components/ui/DataTable'
-import { EmptyState } from '../../components/ui/EmptyState'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { PasswordField } from '../../components/ui/fields'
-import { Meter } from '../../components/ui/Meter'
 import { Skeleton } from '../../components/ui/Skeleton'
-import { TabPanel, Tabs } from '../../components/ui/Tabs'
-import { formatMoney } from '../../components/ui/money'
 import { useAuth } from '../../features/auth/authContext'
-import { adminOrderColumns, UserStatusChip } from '../../features/admin/columns'
+import { UserStatusChip } from '../../features/admin/columns'
 import { adminKeys } from '../../features/admin/keys'
 import { reasonText } from '../../features/admin/reasons'
 import { fieldErrors, useAdminMutation } from '../../features/admin/useAdminMutation'
 import { AdminPageHeader, AdminSeo, FormAlert, ReasonDialog, formatDateTime } from '../../features/admin/ui'
 import '../pages.css'
 
-const TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'entitlements', label: 'Entitlements' },
-  { id: 'orders', label: 'Orders' },
-]
-
-function RoleDialog({ user, onClose }: { user: AdminUserDetail; onClose: () => void }) {
+function RoleDialog({ user, onClose }: { user: AdminUser; onClose: () => void }) {
   const target: UserRole = user.role === 'ADMIN' ? 'CUSTOMER' : 'ADMIN'
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -55,7 +44,7 @@ function RoleDialog({ user, onClose }: { user: AdminUserDetail; onClose: () => v
       title={target === 'ADMIN' ? 'Make this user an admin?' : 'Remove admin access?'}
       description={
         target === 'ADMIN'
-          ? 'Admins can manage packages, orders, payments and users. Enter your password to confirm.'
+          ? 'Admins can manage users, learning content and site settings. Enter your password to confirm.'
           : 'This account becomes a regular customer. Enter your password to confirm.'
       }
       footer={
@@ -94,7 +83,6 @@ function RoleDialog({ user, onClose }: { user: AdminUserDetail; onClose: () => v
 export default function AdminUserDetailPage() {
   const { id = '' } = useParams()
   const { user: me } = useAuth()
-  const [tab, setTab] = useState('overview')
   const [dialog, setDialog] = useState<'suspend' | 'activate' | 'role' | null>(null)
   const [reasonError, setReasonError] = useState<string | undefined>()
   const [conflict, setConflict] = useState<string | null>(null)
@@ -170,58 +158,22 @@ export default function AdminUserDetailPage() {
         {isSelf && <p className="adm-note">You cannot suspend your own account or change your own role.</p>}
       </Card>
 
-      <Tabs tabs={TABS} value={tab} onChange={setTab} ariaLabel="User sections" idPrefix="user" />
-      <TabPanel idPrefix="user" id={tab}>
-        {tab === 'overview' && (
-          <dl className="adm-dl">
-            <dt>Name</dt>
-            <dd>{u.name}</dd>
-            <dt>Email</dt>
-            <dd>{u.email}</dd>
-            <dt>Phone</dt>
-            <dd>{u.phone || 'Not provided'}</dd>
-            <dt>Email verified</dt>
-            <dd>{u.email_verified ? 'Yes' : 'No'}</dd>
-            <dt>Joined</dt>
-            <dd>{formatDateTime(u.created_at)}</dd>
-            <dt>Last login</dt>
-            <dd>{formatDateTime(u.last_login_at) || 'Never'}</dd>
-            <dt>Orders</dt>
-            <dd>
-              {u.orders_summary.count} (paid in total {formatMoney(u.orders_summary.total_paid.amount, u.orders_summary.total_paid.currency)})
-            </dd>
-          </dl>
-        )}
-        {tab === 'entitlements' &&
-          (u.entitlements.length === 0 ? (
-            <EmptyState title="No packages" description="This user has not purchased a package." headingLevel={3} />
-          ) : (
-            <ul className="adm-rows">
-              {u.entitlements.map((e) => (
-                <Card as="li" key={e.id} padding="md">
-                  <div className="adm-row">
-                    <strong className="adm-row__main">{e.package_name}</strong>
-                    <StatusChip kind="entitlement" status={e.state} />
-                  </div>
-                  <Meter remaining={e.tests_remaining} total={e.tests_total} unlimited={e.unlimited_tests} />
-                  <p className="adm-note">
-                    {e.starts_at ? `Starts ${formatDateTime(e.starts_at)}. ` : ''}
-                    {e.expires_at ? `Expires ${formatDateTime(e.expires_at)}` : 'No expiry'}
-                  </p>
-                </Card>
-              ))}
-            </ul>
-          ))}
-        {tab === 'orders' && (
-          <DataTable
-            caption="Recent orders"
-            columns={adminOrderColumns()}
-            rows={u.recent_orders}
-            rowKey={(o) => o.id}
-            emptyState={<EmptyState title="No orders yet" headingLevel={3} />}
-          />
-        )}
-      </TabPanel>
+      <Card padding="lg">
+        <dl className="adm-dl">
+          <dt>Name</dt>
+          <dd>{u.name}</dd>
+          <dt>Email</dt>
+          <dd>{u.email}</dd>
+          <dt>Phone</dt>
+          <dd>{u.phone || 'Not provided'}</dd>
+          <dt>Email verified</dt>
+          <dd>{u.email_verified ? 'Yes' : 'No'}</dd>
+          <dt>Joined</dt>
+          <dd>{formatDateTime(u.created_at)}</dd>
+          <dt>Last login</dt>
+          <dd>{formatDateTime(u.last_login_at) || 'Never'}</dd>
+        </dl>
+      </Card>
 
       <ReasonDialog
         open={dialog === 'suspend'}

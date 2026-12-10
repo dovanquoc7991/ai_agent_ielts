@@ -14,7 +14,6 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -30,7 +29,7 @@ class User extends Authenticatable implements MustVerifyEmail
     // from validated input.
     protected $fillable = ['name', 'nickname', 'email', 'password', 'phone', 'locale'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'study_time_last_seen_at'];
 
     protected function casts(): array
     {
@@ -51,6 +50,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'monthly_study_minutes' => 'integer',
             'onboarding_completed_at' => 'datetime',
             'notifications_read_before' => 'datetime',
+            'study_time_last_seen_at' => 'datetime',
         ];
     }
 
@@ -74,29 +74,9 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->onboarding_completed_at !== null;
     }
 
-    public function orders(): HasMany
-    {
-        return $this->hasMany(Order::class);
-    }
-
-    public function payments(): HasMany
-    {
-        return $this->hasMany(Payment::class);
-    }
-
-    public function entitlements(): HasMany
-    {
-        return $this->hasMany(UserEntitlement::class);
-    }
-
     public function socialAccounts(): HasMany
     {
         return $this->hasMany(SocialAccount::class);
-    }
-
-    public function cart(): HasOne
-    {
-        return $this->hasOne(Cart::class);
     }
 
     public function courses(): BelongsToMany

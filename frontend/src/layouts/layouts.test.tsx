@@ -715,7 +715,7 @@ describe('Dashboard shell: user panel', () => {
     expect(within(upgradeCard).getByText('Premium')).toHaveClass('sidebar-upgrade__title')
   })
 
-  it('customer "Account actions" menu: Profile, Billing & subscription, Log out (no admin switch)', async () => {
+  it('customer "Account actions" menu: Profile, Usage & Limits, Billing & subscription, Log out', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
@@ -725,13 +725,14 @@ describe('Dashboard shell: user panel', () => {
     expect(trigger.textContent).toBe('') // icon only
     const menu = await openAccountActions(user)
     const items = within(menu).getAllByRole('menuitem')
-    expect(items.map((i) => i.textContent)).toEqual(['Profile', 'Billing & subscription', 'Log out'])
+    expect(items.map((i) => i.textContent)).toEqual(['Profile', 'Usage & Limits', 'Billing & subscription', 'Log out'])
     expect(within(menu).getByRole('menuitem', { name: 'Profile' })).not.toHaveAttribute('href')
+    expect(within(menu).getByRole('menuitem', { name: 'Usage & Limits' })).not.toHaveAttribute('href')
     expect(within(menu).getByRole('menuitem', { name: 'Billing & subscription' })).toHaveAttribute('href', '/packages')
     expect(within(menu).queryAllByRole('menuitemradio')).toHaveLength(0)
   })
 
-  it('labels the account menu billing entry in Vietnamese', async () => {
+  it('labels the account menu entries in Vietnamese', async () => {
     window.localStorage.setItem('locale', 'vi')
     setViewport(1280)
     customerShell()
@@ -740,7 +741,41 @@ describe('Dashboard shell: user panel', () => {
     const trigger = await screen.findByRole('button', { name: 'Tác vụ tài khoản' })
     await user.click(trigger)
     const menu = await screen.findByRole('menu')
+    expect(within(menu).getByRole('menuitem', { name: 'Mức sử dụng & Giới hạn' })).toBeInTheDocument()
     expect(within(menu).getByRole('menuitem', { name: 'Thanh toán & Đăng ký' })).toHaveAttribute('href', '/packages')
+  })
+
+  it('opens the detailed plan usage dialog from account actions', async () => {
+    setViewport(1280)
+    customerShell()
+    const user = userEvent.setup()
+    renderApp('/dashboard')
+    await welcome()
+
+    const menu = await openAccountActions(user)
+    await user.click(within(menu).getByRole('menuitem', { name: 'Usage & Limits' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Usage & Limits' })
+    expect(within(dialog).getByText('Basic')).toBeInTheDocument()
+    expect(dialog.querySelectorAll('.plan-quota__chart')).toHaveLength(3)
+    expect(within(dialog).getByRole('link', { name: 'Upgrade' })).toHaveAttribute('href', '/packages')
+  })
+
+  it('opens usage details from the profile dialog without stacking dialogs', async () => {
+    setViewport(1280)
+    customerShell()
+    const user = userEvent.setup()
+    renderApp('/dashboard')
+    await welcome()
+
+    const menu = await openAccountActions(user)
+    await user.click(within(menu).getByRole('menuitem', { name: 'Profile' }))
+    const profile = await screen.findByRole('dialog', { name: 'Your profile' })
+    const usage = within(profile).getByRole('region', { name: 'Usage & Limits' })
+    await user.click(within(usage).getByRole('button', { name: 'See details' }))
+
+    const details = await screen.findByRole('dialog', { name: 'Usage & Limits' })
+    expect(screen.queryByRole('dialog', { name: 'Your profile' })).toBeNull()
+    expect(details.querySelectorAll('.plan-quota__chart')).toHaveLength(3)
   })
 
   it('an ADMIN on the customer dashboard also gets the Admin area switch', async () => {
@@ -752,6 +787,7 @@ describe('Dashboard shell: user panel', () => {
     const menu = await openAccountActions(user)
     expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
       'Profile',
+      'Usage & Limits',
       'Billing & subscription',
       'Admin',
       'Log out',
@@ -902,14 +938,10 @@ describe('Dashboard shell: admin variant', () => {
     expect(within(lists[0]).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Overview', '/admin'],
       ['Users', '/admin/users'],
-      ['Orders', '/admin/orders'],
-      ['Payments', '/admin/payments'],
       ['Question bank', '/admin/question-bank'],
       ['Vocabulary', '/admin/vocabulary'],
       ['Exam sets', '/admin/exam-sets'],
       ['Schedule', '/admin/schedule'],
-      ['Packages', '/admin/packages'],
-      ['Coupons', '/admin/coupons'],
       ['Messages', '/admin/messages'],
       ['FAQ', '/admin/faq'],
       ['Website settings', '/admin/settings'],
@@ -918,7 +950,7 @@ describe('Dashboard shell: admin variant', () => {
     expect(within(sideNav()).queryAllByRole('button')).toHaveLength(0) // no coming-soon tabs, no disclosure
   })
 
-  it('admin "Account actions" menu: Profile, Billing & subscription, Dashboard (customer area), Log out', async () => {
+  it('admin "Account actions" menu: Profile, Usage & Limits, Billing & subscription, Dashboard, Log out', async () => {
     setViewport(1280)
     adminShell()
     const user = userEvent.setup()
@@ -927,6 +959,7 @@ describe('Dashboard shell: admin variant', () => {
     const menu = await openAccountActions(user)
     expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
       'Profile',
+      'Usage & Limits',
       'Billing & subscription',
       'Dashboard',
       'Log out',
@@ -1212,10 +1245,10 @@ describe('Dashboard shell: "More" overflow', () => {
     await waitFor(() => expect(visibleTabs()).toHaveLength(4))
     await user.click(moreButton())
     const menu = await screen.findByRole('menu', { name: 'More' })
-    const coupons = within(menu).getByRole('menuitem', { name: 'Coupons' })
-    expect(coupons).toHaveAttribute('href', '/admin/coupons')
-    await user.click(coupons)
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/coupons'))
+    const faq = within(menu).getByRole('menuitem', { name: 'FAQ' })
+    expect(faq).toHaveAttribute('href', '/admin/faq')
+    await user.click(faq)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/faq'))
     expect(screen.queryByRole('menu', { name: 'More' })).toBeNull()
   })
 

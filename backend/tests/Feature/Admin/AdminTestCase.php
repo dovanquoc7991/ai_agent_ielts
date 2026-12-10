@@ -5,9 +5,9 @@ namespace Tests\Feature\Admin;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
-use Tests\Feature\Commerce\CommerceTestCase;
+use Tests\Feature\Auth\AuthTestCase;
 
-abstract class AdminTestCase extends CommerceTestCase
+abstract class AdminTestCase extends AuthTestCase
 {
     protected User $admin;
 
@@ -34,22 +34,6 @@ abstract class AdminTestCase extends CommerceTestCase
         $this->assertNotNull($row, "No audit row for {$action}");
 
         return $row;
-    }
-
-    protected function validPackage(array $over = []): array
-    {
-        return $over + [
-            'name' => 'Pro Pack 20',
-            'short_description' => 'Twenty full mock tests.',
-            // Only subscriptions are sold (ADR-018): a MONTHLY or YEARLY package with a PLUS or PREMIUM tier.
-            'type' => 'MONTHLY',
-            'tier' => 'PLUS',
-            'price_amount' => 5900,
-            'validity_value' => 1,
-            'validity_unit' => 'MONTH',
-            'status' => 'ACTIVE',
-            'features' => [['label' => 'Full-length tests'], ['label' => 'Instant access', 'is_highlight' => true]],
-        ];
     }
 
     /** A real, tiny, valid PNG built without GD. $extra = raw chunks inserted before IDAT. */

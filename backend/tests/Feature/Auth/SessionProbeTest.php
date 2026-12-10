@@ -72,7 +72,7 @@ class SessionProbeTest extends AuthTestCase
             $this->getJson('/api/v1/auth/session')->assertOk();
         }
         // The global bucket was never touched by the probe (it would be exhausted at 60 otherwise).
-        $this->getJson('/api/v1/packages')->assertOk();
+        $this->getJson('/api/v1/settings/public')->assertOk();
     }
 
     public function test_probe_is_throttled_after_120_per_minute_with_envelope(): void
@@ -88,7 +88,7 @@ class SessionProbeTest extends AuthTestCase
     public function test_other_endpoints_do_not_consume_the_probe_budget(): void
     {
         for ($i = 0; $i < 10; $i++) {
-            $this->getJson('/api/v1/packages')->assertOk();
+            $this->getJson('/api/v1/settings/public')->assertOk();
         }
         for ($i = 0; $i < 120; $i++) {
             $this->getJson('/api/v1/auth/session')->assertOk();

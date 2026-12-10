@@ -2,113 +2,27 @@
 
 Status: DRAFT
 
-## Current Implementation (Phase 1, accepted decisions)
+## Current Implementation
 
-- **Model:** one-off purchases of access packages, no recurring billing. Package types are `TEST_QUANTITY`, `MONTHLY`, `YEARLY` and `HYBRID`. Monthly and yearly packages grant a time-limited entitlement and do not renew (ADR-005).
-- **Money:** single currency, default USD, integer minor units, prices tax-inclusive, no tax and no PDF invoices (ADR-004).
-- **Payment:** `manual` bank transfer confirmed by an admin, plus a `test` provider blocked in production. There is no real gateway (ADR-006).
-- **Already implemented security requirements:**
-  - Server-side verification and idempotent confirmation.
-  - Signed webhooks with event deduplication.
-  - Entitlements granted only after a confirmed payment.
-- **Lifecycle:**
-  - Order and payment statuses have explicit allowed transitions (`OrderStatus`, `PaymentStatus` enums). Payment statuses are Pending, Paid, Failed, Cancelled and Refunded.
-  - Customers may cancel their own Pending orders.
-  - Admins refund paid orders. A full refund revokes access; partial refunds are rejected.
-- **Coupons:** one per order, applied to the subtotal, per-user limit 1, and usage counts paid orders only.
+- The `/packages` frontend page is a pricing and plan overview only. Paid-plan actions do not start a checkout.
+- The backend stores plan definitions in `subscription_plans` and subscription records in `subscriptions`.
+- The `FREE` tier is the default for customers with no current active subscription. Admin accounts default to `PREMIUM`; `GET /api/v1/me/plan` and the account overview expose the effective tier and monthly exam quotas.
+- Users can open Usage & Limits from the account menu or Profile; the dialog and Profile summary visualize monthly full-test, skill-test, and part-test quotas. The home and settings side rails no longer duplicate this information.
+- Subscription plan seeding and quota enforcement are implemented. Subscription purchase, payment processing, auto-renewal, cancellation UI/workflow, and billing history are not implemented.
+- The former one-time package, cart, order, coupon, payment, and entitlement APIs have been retired. Their tables are dropped by the forward-only `2026_12_10_160000_remove_legacy_purchase_tables` migration; that migration must be applied to remove legacy database data.
 
-The Basic/Plus/Premium subscription model is the approved product direction. Basic is the public name for the internal `FREE` tier. The public pricing page is a UI-only implementation for now: recurring checkout and subscription state are not implemented. The legacy one-off package backend remains unchanged.
+## Approved Product Direction
 
-Subscription UI uses "Plan" terminology in both English and Vietnamese. The account menu is labeled "Billing & subscription" / "Thanh toán & Đăng ký", and quota cards are labeled "Usage & Limits" / "Mức sử dụng & Giới hạn". "Package(s)" remains for the existing purchase and entitlement experience and internal catalog terminology.
+- Plans: Basic (`FREE` internally), Plus, and Premium.
+- Billing intervals for paid tiers: monthly and yearly.
+- Indicative prices: Plus 99,000 VND/month or 990,000 VND/year; Premium 199,000 VND/month or 1,990,000 VND/year. USD values are $4.99/month or $49.99/year for Plus, and $9.99/month or $99.99/year for Premium.
+- The pricing page may display the approved plans and prices, but plan actions remain unavailable until a payment provider and subscription purchase flow are approved and implemented.
+- The current FREE, PLUS, and PREMIUM monthly exam quotas are defined by ADR-018 and enforced server-side.
 
-## Business Model
+## Future Work (Not Implemented)
 
-Approved model:
-- Basic, Plus and Premium plans.
-- Monthly and yearly billing options.
-- Prices: Plus 99,000 VND/month or 990,000 VND/year; Premium 199,000 VND/month or 1,990,000 VND/year. USD prices are $4.99/month or $49.99/year for Plus, and $9.99/month or $99.99/year for Premium.
-- Default currency follows the browser's preferred locale (Vietnam locale defaults to VND; other locales default to USD); there is no manual currency switch or IP geolocation.
-- Plan features and limits are placeholders to be filled in later.
-- Each user has one current plan status; a separate plan-order history is not required. Existing package/order records are retained and are not deleted by the pricing-page change.
+- Select and integrate a recurring payment provider.
+- Define and implement checkout, payment verification, webhook handling, idempotency, billing history, cancellation, refunds, and renewal behavior.
+- Decide supported currencies, countries, tax and invoice requirements, grace periods, and final plan feature matrix.
 
-## Plan Management
-
-- The pricing page displays all three plans and monthly/yearly prices.
-- Paid-plan actions remain disabled until a recurring payment provider is selected and integrated.
-- Display current subscription status and enforce feature entitlements after subscription state is implemented.
-
-## Payment
-
-The current pricing-page change does not initiate payments. No real recurring-payment provider has been selected.
-
-- Secure checkout.
-- Payment success and failure handling.
-- Transaction history.
-- Payment confirmation.
-- Idempotent payment processing.
-- Server-side payment verification.
-- Webhook signature verification.
-
-## Subscription Lifecycle
-
-- Pending.
-- Active.
-- Past due.
-- Cancelled.
-- Expired.
-- Failed.
-
-Approved lifecycle policy for a future integration: cancellation takes effect at the end of the paid period; a failed renewal retains access for a 7-day grace period before moving the user to the Basic (`FREE`) tier.
-
-Exact states and transitions require payment-provider and business review.
-
-## Cancellation and Refunds
-
-- Define cancellation policy.
-- Define access after cancellation.
-- Define refund eligibility and workflow.
-- Maintain transaction audit history.
-
-## Entitlements
-
-- Backend must enforce paid feature access.
-- Frontend visibility must not be used as authorization.
-- Usage limits must be validated server-side.
-- Handle entitlement changes consistently.
-
-## Security
-
-- Never store raw card details unless explicitly supported by an approved compliant payment architecture.
-- Never trust frontend payment success.
-- Verify provider callbacks and webhooks.
-- Prevent duplicate payment processing.
-
-## Open Questions
-
-- Payment provider.
-- Supported currencies.
-- Supported countries.
-- Tax and invoice requirements.
-- Basic plan limits. (Decided by the PO on 2026-12-05: 3 free attempts per skill. Superseded by the user decision of 2026-12-06, ADR-018: monthly quotas per plan; FREE 1 full / 3 skill / 5 part tests, PLUS 30 / 50 / 70, PREMIUM unlimited; free trials retired.)
-- Premium feature matrix.
-- Trial period. (Decided by the PO on 2026-12-05: see "Basic plan limits"; the trial is attempts, not time, and does not expire.)
-- Auto-renewal policy.
-- Refund policy.
-- Subscription grace period.
-- Local payment methods.
-- Whether recurring subscriptions replace or extend the current package and entitlement model. (2026-12-06, ADR-018: only subscription packages (MONTHLY/YEARLY) with a PLUS or PREMIUM tier are sold; credit packs are retired. Auto-renewal is still open.)
-- Plan for existing credit-pack holders, who fall to FREE under ADR-018 (open).
-- How subscription refunds judge usage, now that exams no longer use credits (open).
-
-### Phase 1 assumptions awaiting business confirmation (implemented as reversible defaults)
-
-- A3: Validity starts when payment is confirmed.
-- A4: A package grants all modules (`*`) by default.
-- A6: Coupon minimum order and maximum discount fields.
-- A7: Tests are consumed soonest-expiry first, then unlimited before credits.
-- A10: Free (price 0) packages are not sellable; a 100% coupon order still waits for admin confirmation.
-- B1: Order number format is `ORD-` + 8 characters and doubles as the bank transfer reference.
-- B2: A failed payment keeps the order Pending, with no customer retry (place a new order).
-- B3: Coupons are not reserved at checkout; redemption is recorded when the order is paid.
-- B4: The Idempotency-Key fingerprint covers only the payment method.
-- B13: No expiry reminder emails and no automatic cancellation of stale pending orders.
+Do not treat the future requirements in this section as existing API behavior. The API contract and current route list are authoritative for implemented endpoints.

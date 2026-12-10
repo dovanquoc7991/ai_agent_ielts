@@ -6,7 +6,7 @@ import { EditProfileButton } from './ProfileHeader'
 import { ProfileDiscardDialog, ProfileSections } from './ProfileSections'
 import { useProfileState } from './useProfileState'
 
-export function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ProfileDialog({ open, onClose, onShowUsage }: { open: boolean; onClose: () => void; onShowUsage: () => void }) {
   const { t } = useT()
   const { pathname } = useLocation()
   const previousPath = useRef(pathname)
@@ -87,6 +87,7 @@ export function ProfileDialog({ open, onClose }: { open: boolean; onClose: () =>
           onBack={state.requestBack}
           onSaved={() => setEditing(null)}
           onDirtyChange={state.onDirtyChange}
+          onShowUsage={onShowUsage}
         />
       </Modal>
       <ProfileDiscardDialog

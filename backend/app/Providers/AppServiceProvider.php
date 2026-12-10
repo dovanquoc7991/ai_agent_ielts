@@ -4,8 +4,6 @@ namespace App\Providers;
 
 use App\Enums\UserStatus;
 use App\Models\User;
-use App\Services\Entitlements\EntitlementService;
-use App\Services\Payments\PaymentProviderRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -18,8 +16,6 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Stateless; availability is evaluated from config at call time, so tests can flip config freely.
-        $this->app->singleton(PaymentProviderRegistry::class);
     }
 
     public function boot(): void
@@ -55,13 +51,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('password-change', fn (Request $r) => Limit::perMinute(5)->by('u:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
         RateLimiter::for('profile', fn (Request $r) => Limit::perMinute(20)->by('u:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
 
-        // Commerce (Sprint 4). Per user (they are all behind auth), in addition to the global 60/min.
         $uid = fn (Request $r) => 'u:'.($r->user()?->getAuthIdentifier() ?? $r->ip());
-        RateLimiter::for('cart-write', fn (Request $r) => Limit::perMinute(40)->by($uid($r)));
-        RateLimiter::for('coupon', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
-        RateLimiter::for('checkout', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
-        RateLimiter::for('order-cancel', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
-        RateLimiter::for('test-payment', fn (Request $r) => Limit::perMinute(20)->by($uid($r)));
         // Schedule (ADR-019): marking notifications read and enrolling in courses.
         RateLimiter::for('notification-read', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
         RateLimiter::for('course-enroll', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
@@ -83,18 +73,14 @@ class AppServiceProvider extends ServiceProvider
         // Sprint 8 student attempts. Autosave and the media stream have their own buckets (the route removes the global 60/min).
         RateLimiter::for('exam-start', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('exam-heartbeat', fn (Request $r) => Limit::perMinute(12)->by($uid($r).'|'.$r->route('id')));
+        RateLimiter::for('study-heartbeat', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         RateLimiter::for('exam-autosave', fn (Request $r) => Limit::perMinute(90)->by($uid($r)));
         RateLimiter::for('exam-submit', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('exam-media', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         RateLimiter::for('exam-stream', fn (Request $r) => Limit::perMinute(120)->by('stream:'.$r->ip().':'.$r->route('id')));
-        // Provider callbacks come from a few IPs; generous but bounded (signature checks cost CPU).
-        RateLimiter::for('webhooks', fn (Request $r) => Limit::perMinute(120)->by('wh:'.$r->ip().':'.$r->route('provider')));
 
         // Second line of defence behind the `role:ADMIN` middleware (used by the admin Form Requests).
         Gate::define('admin-access', fn (User $user) => $user->isAdmin() && $user->status === UserStatus::ACTIVE);
-
-        // Phase 2 entry point: Gate::allows('access-feature', 'listening').
-        Gate::define('access-feature', fn (User $user, string $feature = '*') => app(EntitlementService::class)->canAccess($user, $feature));
 
         RateLimiter::for('contact', fn (Request $request) => Limit::perHour(5)->by($request->ip().'|'.strtolower(trim((string) $request->input('email')))));
     }

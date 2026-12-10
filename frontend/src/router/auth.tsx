@@ -1,11 +1,10 @@
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
-import { usePublicSettings } from '../api'
 import { Button } from '../components/ui/Button'
 import { ErrorState } from '../components/ui/ErrorState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useAuth } from '../features/auth/authContext'
 import { homeAuthHref, withoutAuthParams, type AuthKind } from '../features/auth/authDialogUrl'
-import { defaultLanding, resolveLanding, withNext } from '../features/auth/redirect'
+import { defaultLanding, resolveLanding } from '../features/auth/redirect'
 import { sessionProblemKey } from '../features/auth/sessionProblem'
 import { useT } from '../i18n/i18nContext'
 import { Seo } from '../seo'
@@ -104,24 +103,6 @@ export function HomeRoute() {
   // new account here for onboarding).
   if (status === 'authenticated' && user && !params.has('auth')) return <Navigate to={defaultLanding(user)} replace />
   return <Outlet />
-}
-
-/**
- * Routes that need a verified email (checkout in Sprint 4). Passes through when the public
- * setting email_verification_required_for_checkout is false; the server stays authoritative.
- */
-export function RequireVerified() {
-  const { status, user, sessionProblem } = useAuth()
-  const location = useLocation()
-  const settings = usePublicSettings()
-  if (status === 'loading' && sessionProblem) return <SessionUnavailable />
-  if (status === 'loading' || settings.isPending) return <GuardSkeleton />
-  if (status === 'guest') {
-    return <Navigate to={signInHref(location)} replace state={{ notice: 'required' }} />
-  }
-  const required = settings.data?.email_verification_required_for_checkout !== false
-  if (!required || user?.email_verified) return <Outlet />
-  return <Navigate to={withNext('/verify-email', location.pathname + location.search)} replace />
 }
 
 /**

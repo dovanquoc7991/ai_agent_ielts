@@ -6,7 +6,7 @@ use App\Enums\VocabDeckStatus;
 use App\Models\GameRound;
 use App\Models\GameSession;
 use App\Models\User;
-use App\Models\UserEntitlement;
+use App\Models\Subscription;
 use App\Models\UserWord;
 use App\Models\VocabDeck;
 use App\Models\VocabDeckWord;
@@ -322,7 +322,7 @@ class GamesTest extends VocabularyTestCase
         $this->create()->assertCreated();
 
         $paid = User::factory()->create();
-        UserEntitlement::factory()->create(['user_id' => $paid->id, 'tier' => 'PLUS']);
+        Subscription::factory()->create(['user_id' => $paid->id]);
         $this->myWords(8, $paid);
         $this->actingAs($paid);
         for ($i = 0; $i < 4; $i++) {

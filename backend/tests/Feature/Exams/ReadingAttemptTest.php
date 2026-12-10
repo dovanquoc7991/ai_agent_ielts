@@ -8,7 +8,6 @@ use App\Enums\PublicationStatus;
 use App\Enums\QuestionType;
 use App\Enums\ScoringMode;
 use App\Enums\Skill;
-use App\Models\EntitlementUsage;
 use App\Models\ExamAttempt;
 use App\Models\ExamItem;
 use App\Models\ExamPart;
@@ -31,7 +30,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Sprint 9: the attempt engine serves Reading Skill Test and Part Test (Practice was renamed SKILL_TEST on 2026-12-08). One fixture covers every Reading question type
  * (16 numbered questions on one passage); the engine is the same one Listening uses, so these tests focus on what
- * differs: skill-derived feature key and timer, the Reading scoring cases, key protection and passage reuse.
+ * differs: the Reading scoring cases, key protection and passage reuse.
  *
  * Numbers: 1 T/F/NG, 2 Y/N/NG, 3-4 choose TWO, 5 single choice, 6 headings, 7 information, 8 features, 9 sentence
  * endings, 10 sentence completion, 11 summary (no bank), 12 summary (word bank), 13 note completion, 14 short answer,
@@ -173,19 +172,18 @@ class ReadingAttemptTest extends AttemptTestCase
     }
 
     // -------------------------------------------------------------------------------------------------------------
-    // Start, resume, entitlement, timer
+    // Start, resume, quota, timer
     // -------------------------------------------------------------------------------------------------------------
 
     public function test_reading_part_test_start_charges_nothing_and_defaults_to_3600_seconds(): void
     {
         $this->makeReadingExam(ExamMode::PART_TEST);
-        $user = User::factory()->create(); // FREE plan: no entitlement is needed (ADR-018)
+        $user = User::factory()->create(); // FREE plan
 
         $res = $this->startAttempt($user, key: 'reading-start-001')->assertCreated();
         $res->assertJsonPath('data.mode', 'PART_TEST')->assertJsonPath('data.exam.skill', 'READING')->assertJsonPath('meta.resumed', false);
         $attempt = ExamAttempt::firstOrFail();
         $this->assertSame(3600, (int) $attempt->started_at->diffInSeconds($attempt->deadline_at));
-        $this->assertSame(0, EntitlementUsage::count());
         $this->assertNull($attempt->counted_at);
 
         // The same key replays, a second key resumes.
@@ -203,7 +201,6 @@ class ReadingAttemptTest extends AttemptTestCase
         $res->assertJsonPath('data.mode', 'SKILL_TEST');
         $attempt = ExamAttempt::query()->where('public_id', $res->json('data.id'))->firstOrFail();
         $this->assertSame(3600, (int) $attempt->started_at->diffInSeconds($attempt->deadline_at)); // exam.section_seconds.READING
-        $this->assertSame(0, EntitlementUsage::count());
         $this->startAttempt($user, key: 'reading-skill-1')->assertOk();
         $this->startAttempt($user, key: 'reading-skill-2', client: self::CLIENT_B)->assertOk()->assertJsonPath('meta.resumed', true);
         $this->assertSame(1, ExamAttempt::count());

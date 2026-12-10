@@ -8,9 +8,6 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Stored entitlement status is a reporting convenience; access checks compute effective state on the fly.
-Schedule::command('entitlements:expire')->everyFiveMinutes()->withoutOverlapping();
-
 // Sprint 8: grade and expire attempts past deadline + grace, abandon long-idle no-deadline attempts. Expiry is also
 // enforced lazily on every attempt access.
 // The mutex expires after 10 minutes, so a crashed run cannot block the sweep for the default 24 hours.
