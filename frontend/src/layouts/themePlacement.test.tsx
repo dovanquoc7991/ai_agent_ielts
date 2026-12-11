@@ -92,7 +92,8 @@ describe('theme toggle placement: auth layout', () => {
     expect(main).toHaveAttribute('id', 'main')
     expect(main).toContainElement(heading)
     expect(within(main).queryByRole('button', { name: /^Theme:/ })).toBeNull()
-    expect(within(main).getByRole('link', { name: 'Terms' })).toBeInTheDocument()
+    // The legal links were removed from the auth layout (76c3a7e).
+    expect(within(main).queryByRole('link', { name: 'Terms' })).toBeNull()
   })
 
   it('the header theme button changes the theme', async () => {

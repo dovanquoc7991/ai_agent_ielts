@@ -1071,16 +1071,18 @@ describe('Dashboard shell: "More" overflow', () => {
    * tall at offsetTop = index * 40, the More row is 40px, and the nav box height is `boxHeight`.
    */
   let boxHeight = 200
-  let observerCallback: (() => void) | null = null
+  // Every ResizeObserver callback (the sidebar's and, on the dashboard home, the charts') is kept: all are fired.
+  let observerCallbacks: (() => void)[] = []
+  const observerCallback = () => observerCallbacks.forEach((cb) => cb())
 
   function fakeLayout(height: number) {
     boxHeight = height
-    observerCallback = null
+    observerCallbacks = []
     vi.stubGlobal(
       'ResizeObserver',
       class {
         constructor(cb: () => void) {
-          observerCallback = cb
+          observerCallbacks.push(cb)
         }
         observe() {}
         unobserve() {}
@@ -1227,7 +1229,7 @@ describe('Dashboard shell: "More" overflow', () => {
     await welcome()
     await waitFor(() => expect(visibleTabs()).toHaveLength(4))
     boxHeight = 1000
-    act(() => observerCallback?.())
+    act(() => observerCallback())
     await waitFor(() => expect(visibleTabs()).toHaveLength(7))
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
   })

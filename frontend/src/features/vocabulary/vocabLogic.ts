@@ -1,4 +1,4 @@
-import { isApiError, type ReviewCard, type UserWordSource, type UserWordState, type VocabAccent, type VocabWordParams, type WordItem } from '../../api'
+import { isApiError, type Achievements, type ReviewCard, type VocabQuest, type UserWordSource, type UserWordState, type VocabAccent, type VocabWordParams, type WordItem } from '../../api'
 import type { EmojiName } from '../../components/ui/emojiAssets'
 import type { GameType } from '../../api'
 import type { Locale, MessageKey } from '../../i18n/types'
@@ -190,3 +190,42 @@ export function gameFailure(error: unknown): GameFailure {
 
 /** Round counts offered per game: boards for Word Match (max 10), rounds otherwise (max 20); the first is the server default. */
 export const GAME_ROUND_CHOICES = { rounds: [10, 5, 15, 20], boards: [5, 3, 7, 10] } as const
+
+/** Quests that are complete now but were not in the earlier snapshot of the same day. */
+export function newlyCompleted(before: Achievements, after: Achievements): VocabQuest[] {
+  if (before.quests.date !== after.quests.date) return []
+  const was = new Set(before.quests.items.filter((q) => q.completed).map((q) => q.key))
+  return after.quests.items.filter((q) => q.completed && !was.has(q.key))
+}
+
+/** Known quest and badge keys (the server sends keys only; an unknown key gets a generic label). */
+export const QUEST_KEYS = ['review_10', 'play_game', 'spelling_session'] as const
+export const BADGE_KEYS = ['first_review', 'words_50', 'reviews_500', 'goal_7_days', 'first_game', 'games_10', 'first_lab', 'lab_100_correct'] as const
+export type QuestKey = (typeof QUEST_KEYS)[number]
+export type BadgeKey = (typeof BADGE_KEYS)[number]
+export const asQuestKey = (key: string): QuestKey | null => QUEST_KEYS.find((k) => k === key) ?? null
+export const asBadgeKey = (key: string): BadgeKey | null => BADGE_KEYS.find((k) => k === key) ?? null
+
+/** Whole-number percent of progress toward a target, capped at 100. */
+export const progressPct = (progress: number, target: number) => (target > 0 ? Math.min(100, Math.round((progress / target) * 100)) : 0)
+
+/** Largest phrase that can be saved from selected exam text (a word or a short collocation). */
+export const SAVE_MAX_WORDS = 5
+export const SAVE_MAX_CHARS = 120
+export const CONTEXT_MAX_CHARS = 300
+
+/** A selection as a saveable term: collapsed spaces, 1..5 words, up to 120 characters; otherwise null. */
+export function selectedTerm(raw: string): string | null {
+  const term = raw.replace(/\s+/g, ' ').trim()
+  if (term === '' || term.length > SAVE_MAX_CHARS) return null
+  return term.split(' ').length <= SAVE_MAX_WORDS ? term : null
+}
+
+/** The sentence of `text` that holds `term` (max 300 characters), or null when it cannot be found. */
+export function contextSentence(text: string, term: string): string | null {
+  const flat = text.replace(/\s+/g, ' ')
+  const lower = term.toLowerCase()
+  const sentence = flat.split(/(?<=[.!?])\s+/).find((s) => s.toLowerCase().includes(lower))
+  if (!sentence) return null
+  return sentence.length > CONTEXT_MAX_CHARS ? sentence.slice(0, CONTEXT_MAX_CHARS) : sentence
+}

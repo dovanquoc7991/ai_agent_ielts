@@ -2,11 +2,13 @@
 
 namespace App\Services\Vocabulary;
 
+use App\Enums\AttemptStatus;
 use App\Enums\UserWordSource;
 use App\Enums\UserWordState;
 use App\Enums\VocabWordStatus;
 use App\Exceptions\ApiProblemException;
 use App\Exceptions\ReasonedValidationException;
+use App\Models\ExamAttempt;
 use App\Models\User;
 use App\Models\UserLearningSetting;
 use App\Models\UserWord;
@@ -80,15 +82,19 @@ class UserWordService
             $word = VocabWord::query()->where('public_id', $data['word_id'])->where('status', VocabWordStatus::PUBLISHED->value)->first()
                 ?? throw ValidationException::withMessages(['word_id' => 'The selected word does not exist.']);
             $fields = ['word_id' => $word->id, 'term' => $word->headword, 'term_key' => $word->headword_key, 'pos' => $word->pos,
-                'meaning' => null, 'example' => null, 'note' => $data['note'] ?? null, 'source' => UserWordSource::BANK];
+                'meaning' => null, 'example' => null, 'note' => $data['note'] ?? null, 'source' => UserWordSource::BANK,
+                'source_ref' => null, 'context_sentence' => null];
         } else {
             $key = VocabularyText::key($data['term']);
             if ($key === '') {
                 throw ValidationException::withMessages(['term' => 'The term must contain letters or digits.']);
             }
             $fields = ['word_id' => null, 'term' => $data['term'], 'term_key' => $key, 'pos' => VocabularyText::pos($data['pos'] ?? null),
-                'meaning' => $data['meaning'], 'example' => $data['example'] ?? null, 'note' => $data['note'] ?? null, 'source' => UserWordSource::MANUAL];
+                'meaning' => $data['meaning'], 'example' => $data['example'] ?? null, 'note' => $data['note'] ?? null, 'source' => UserWordSource::MANUAL,
+                'source_ref' => null, 'context_sentence' => null];
         }
+
+        $fields = $this->withExamSource($user, $data, $fields);
 
         try {
             [$row, $restored] = DB::transaction(function () use ($user, $fields) {
@@ -116,6 +122,51 @@ class UserWordService
         }
 
         return [$row->refresh()->load(['word.senses', 'word.topics']), $restored];
+    }
+
+    /**
+     * VOC-24/25: the word comes from a Reading passage or Listening transcript of the learner's own finished attempt. Checks
+     * (owner scoped, so a foreign or unknown attempt is the same 422): the attempt is SUBMITTED, its review is visible
+     * (`feedback.mode` is not `none`), it has a section of that skill and, when given, the question number exists in that skill.
+     * Stores `source`, `source_ref {attempt_public_id, question_number}` and `context_sentence`; a custom word without an
+     * example takes the context sentence as its example. Duplicates keep the existing rule (409 `already_saved`).
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    private function withExamSource(User $user, array $data, array $fields): array
+    {
+        if (empty($data['source'])) {
+            return $fields;
+        }
+        $ref = (array) $data['source_ref'];
+        $attempt = ExamAttempt::query()->where('user_id', $user->id)->where('public_id', $ref['attempt_id'])->first()
+            ?? throw ValidationException::withMessages(['source_ref.attempt_id' => 'The selected attempt does not exist.']);
+        if ($attempt->status !== AttemptStatus::SUBMITTED) {
+            throw ReasonedValidationException::reason('attempt_not_finished', ['source_ref.attempt_id' => 'Words can be saved from an attempt once it is submitted.']);
+        }
+        if (($attempt->config_snapshot['feedback']['mode'] ?? 'after_submit') === 'none') {
+            throw ReasonedValidationException::reason('review_unavailable', ['source_ref.attempt_id' => 'This attempt has no review to save words from.']);
+        }
+        $items = DB::table('exam_items')->join('exam_parts', 'exam_parts.id', '=', 'exam_items.exam_part_id')
+            ->join('exam_sections', 'exam_sections.id', '=', 'exam_parts.exam_section_id')
+            ->where('exam_sections.exam_version_id', $attempt->exam_version_id)->where('exam_sections.skill', $data['source']);
+        if (! (clone $items)->exists()) {
+            throw ReasonedValidationException::reason('source_mismatch', ['source' => 'This attempt has no '.strtolower($data['source']).' section.']);
+        }
+        $number = isset($ref['question_number']) ? (int) $ref['question_number'] : null;
+        if ($number !== null && ! (clone $items)->where('exam_items.number_start', '<=', $number)->where('exam_items.number_end', '>=', $number)->exists()) {
+            throw ReasonedValidationException::reason('unknown_question', ['source_ref.question_number' => 'This question does not exist in the attempt.']);
+        }
+        $context = $ref['context_sentence'] ?? null;
+
+        return array_merge($fields, [
+            'source' => UserWordSource::from($data['source']),
+            'source_ref' => ['attempt_public_id' => $attempt->public_id, 'question_number' => $number],
+            'context_sentence' => $context,
+            'example' => $fields['example'] ?? ($fields['word_id'] === null ? $context : null),
+        ]);
     }
 
     /** Custom words: term, pos, meaning, example, note. Bank saves: `note` only. */

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { BookOpen, Check, Gamepad2, Layers, Plus, Repeat2, TrendingUp, type LucideIcon } from 'lucide-react'
+import { BookOpen, Check, Gamepad2, Headphones, Layers, Plus, Repeat2, TrendingUp, Trophy, type LucideIcon } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
 import type { WordItem } from '../../api'
 import { Badge } from '../../components/ui/Badge'
@@ -78,8 +78,14 @@ export function VocabularyNav() {
       <NavItem to="/dashboard/vocabulary/games" icon={Gamepad2}>
         {t('vocabulary.nav.games')}
       </NavItem>
+      <NavItem to="/dashboard/vocabulary/spelling" icon={Headphones}>
+        {t('vocabulary.nav.spelling')}
+      </NavItem>
       <NavItem to="/dashboard/vocabulary/progress" icon={TrendingUp}>
         {t('vocabulary.nav.progress')}
+      </NavItem>
+      <NavItem to="/dashboard/vocabulary/achievements" icon={Trophy}>
+        {t('vocabulary.nav.achievements')}
       </NavItem>
     </nav>
   )

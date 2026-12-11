@@ -525,9 +525,31 @@ Added by `2026_12_13_100000_create_vocab_game_tables` (forward-only, empty `down
 - `daily_activity`: PK (`user_id`,`day_key`), `reviews`, `game_rounds`, `lab_sessions`, `xp` (all default 0), `goal_met` default 0. `lab_sessions` is kept as in the architecture, written from VT-4. Eloquent has no composite keys: write with upsert/insert-or-ignore.
 - `user_gamification`: `user_id` PK (cascade), `xp_total` bigint default 0, `level` default 1, `updated_at` only; created lazily.
 
-Decision on streak freezes: no columns. Architecture 8.2 derives streak, `longest` and held freezes (earned per 7 consecutive active days, max 2, consumed by a single missed day) by scanning active dates (`daily_activity.goal_met` plus exam-attempt dates), so a stored counter would only add drift and double-increment risk. If the PO later wants a stored freeze, add it in a new migration. `user_badges` and `user_quests` are deferred to VT-5 (GAM-24 [Later]) and not created.
+Decision on streak freezes: no columns. Architecture 8.2 derives streak, `longest` and held freezes (earned per 7 consecutive active days, max 2, consumed by a single missed day) by scanning active dates (`daily_activity.goal_met` plus exam-attempt dates), so a stored counter would only add drift and double-increment risk. If the PO later wants a stored freeze, add it in a new migration. `user_badges` and `user_quests` arrived with VT-5 (section 18.4).
 
 Enums (string-stored): `GameType` MULTIPLE_CHOICE, MATCH_PAIRS, TYPE_WORD, CLOZE; `GameDifficulty` EASY, NORMAL, HARD; `GameSourceKind` DECK, TOPIC, MY_WORDS; `GameSessionStatus` ACTIVE, FINISHED, ABANDONED; `XpEventType` REVIEW, GAME_ROUND, LAB_SESSION (a lesson-step type is not added: no lesson entity exists yet). Models `GameSession` (`rounds()`), `GameRound`, `XpLedgerEntry` (updates blocked), `DailyActivity`, `UserGamification`, with factories; test `tests/Feature/VocabularyGameSchemaTest.php`. `VocabularySchemaTest` now only asserts that `spell_sessions`, `user_badges`, `user_quests` do not exist yet.
+
+### 18.3 VT-4 Spelling and Numbers Lab
+
+Added by `2026_12_14_100000_create_spelling_lab_tables` (forward-only, empty `down()`, additive; DRAFT-aligned with architecture 1.6). Columns, keys and indexes are exactly those of 1.6. All FKs to `users` cascade. Enums are string-stored: `SpellCategory`, `SpellMode` (TRAINING, SIMULATION), `SpellSessionStatus` (ACTIVE, SUBMITTED, EXPIRED), `SpellConfusionKind` (LETTER, DIGIT, STRUCTURE).
+
+- `spell_pool_entries` (global, admin; `public_id` unique, timestamps): unique(`category`,`value`), index(`category`,`enabled`,`difficulty`); `enabled` default 1.
+- `spell_sessions`: `public_id` unique, `status` default ACTIVE, `correct_count`/`score_pct`/`submitted_at` null; index(`user_id`,`started_at`), index(`status`,`expires_at`). No timestamps columns.
+- `spell_items`: `session_id` cascade, unique(`session_id`,`position`), `answer_key` JSON server only, `plays` default 0. This is the only table holding the raw typed answer (SPL-30).
+- `spell_confusions` (append-only): `session_item_id` null, `ON DELETE SET NULL`; `actual` null = missed; index(`user_id`,`occurred_at`).
+- `spell_confusion_stats`: PK(`user_id`,`kind`,`expected`,`actual`), index(`user_id`,`count`). Deviation: `actual` is NOT NULL default `''` (a primary-key column cannot be null), `''` = missed, whereas the log stores null.
+- `spell_levels`: PK(`user_id`,`category`), `updated_at` only (nullable, as `user_gamification`).
+
+Assumption: `SpellCategory` is one enum for pool and session/item categories: ALPHABET, NAME, PHONE, ADDRESS (lab categories SPL-01..04) plus the pool kinds STREET, TOWN, POSTCODE_PATTERN, PHONE_FORMAT, EMAIL_DOMAIN, FILLER_PHRASE; the architecture lists only the pool kinds, so confirm the final set. Composite-PK models (`SpellConfusionStat`, `SpellLevel`) are written through upsert. Models `SpellPoolEntry`, `SpellSession` (`items()`), `SpellItem` (`session()`), `SpellConfusion`, `SpellConfusionStat`, `SpellLevel`, with factories; test `tests/Feature/VocabularySpellSchemaTest.php`. The `user_badges`/`user_quests` assertions moved to `VocabularyAchievementSchemaTest` (18.4).
+
+### 18.4 VT-5 badges and daily quests
+
+Added by `2026_12_15_100000_create_badges_and_quests_tables` (forward-only, empty `down()`), per VOCABULARY_ARCHITECTURE 1.7. Definitions (badge and quest keys, targets, XP) live in `config/vocabulary.php` `achievements`, so there are no definition tables.
+
+- `user_badges`: `user_id` (FK users, cascade), `badge_key` string(40), `awarded_at` timestamp (default now). PK(`user_id`,`badge_key`). A badge is written with insert-or-ignore, never updated or deleted by the application.
+- `user_quests`: `id`, `user_id` (FK users, cascade), `quest_key` string(40), `period_key` string(10) (learner-local day `2026-12-08`; an ISO week key fits the column but only daily quests exist), `progress` smallint unsigned default 0, `target` smallint unsigned (copied from config when the row is created), `completed_at` timestamp null. unique(`user_id`,`quest_key`,`period_key`). A row is created by the first event of the day; progress only goes up and stops at `target`.
+- Enum change without a schema change: `XpEventType::QUEST` (`xp_ledger.event_type` is string(24)); ledger key `quest:{quest_key}:{day}`. `SpellCategory` gains `DATE_TIME`, `EMAIL_WEB` (lab categories) and `WEAK_SPOTS` (adaptive session category); all fit the existing string(16) columns. An adaptive session stores `WEAK_SPOTS` on `spell_sessions.category`, while each `spell_items.category` keeps the category of its own item (the weak flag lives in the server-only `answer_key` JSON as `weak: true`). No other column changed.
+- Models: none added (the tables are written with the query builder, like `spell_levels`). Test `tests/Feature/VocabularyAchievementSchemaTest.php`.
 
 ## 19. Schedule change time (DRAFT 2026-12-10)
 

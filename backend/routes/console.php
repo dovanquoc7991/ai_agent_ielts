@@ -18,3 +18,6 @@ Schedule::command('attempts:expire')->everyMinute()->withoutOverlapping(10);
 
 // VT-3: abandon vocabulary game sessions past their expiry (also enforced lazily on every access).
 Schedule::command('games:expire')->everyFiveMinutes()->withoutOverlapping(10);
+
+// VT-4: expire Listening Spelling Lab sessions past their expiry (also enforced lazily on every access).
+Schedule::command('spell:expire')->everyFiveMinutes()->withoutOverlapping(10);

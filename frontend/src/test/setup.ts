@@ -1,6 +1,10 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+
+// A route's first lazy import (dashboard, router graph) takes 1-2.5 s cold on a slow disk, longer than the 1 s
+// default of findBy*/waitFor. Keep the wait below the 5 s test timeout so a real failure still reports an assertion.
+configure({ asyncUtilTimeout: 4000 })
 
 afterEach(() => {
   cleanup()

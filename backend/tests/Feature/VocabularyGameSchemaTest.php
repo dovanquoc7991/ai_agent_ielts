@@ -37,10 +37,8 @@ class VocabularyGameSchemaTest extends TestCase
             'lab_sessions', 'xp', 'goal_met']));
         $this->assertTrue(Schema::hasColumns('user_gamification', ['user_id', 'xp_total', 'level', 'updated_at']));
 
-        // Streak and freezes are derived (architecture 8.2); badges and quests are VT-5.
+        // Streak and freezes are derived (architecture 8.2); badges and quests are VT-5 (VocabularyAchievementSchemaTest).
         $this->assertFalse(Schema::hasColumn('user_gamification', 'freezes_available'));
-        $this->assertFalse(Schema::hasTable('user_badges'));
-        $this->assertFalse(Schema::hasTable('user_quests'));
 
         $sessions = collect(Schema::getColumns('game_sessions'))->keyBy('name');
         foreach (['source_ref', 'correct_count', 'score', 'duration_ms', 'finished_at'] as $nullable) {

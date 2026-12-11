@@ -22,7 +22,7 @@ const actions = () => header().querySelector<HTMLElement>('.hdr__right')!
 async function aboutPage(routes: Parameters<typeof mockApi>[0] = settings) {
   mockApi(routes)
   const utils = renderApp('/about')
-  await screen.findByRole('heading', { level: 1, name: /^(About|Giới thiệu)/ })
+  await screen.findByRole('heading', { level: 1, name: /^(About|Về chúng tôi)/ })
   return utils
 }
 

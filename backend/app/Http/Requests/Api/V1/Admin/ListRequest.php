@@ -114,6 +114,10 @@ class ListRequest extends AdminRequest
                 'pos' => ['sometimes', 'string', 'max:24'],
             ],
             'vocab_decks' => ['status' => ['sometimes', $enum(VocabDeckStatus::class)]],
+            'spell_pool' => [
+                'category' => ['sometimes', Rule::in(['NAME', 'STREET', 'TOWN', 'POSTCODE_PATTERN', 'PHONE_FORMAT'])],
+                'enabled' => ['sometimes', 'boolean'],
+            ],
             'contact' => $dates + ['status' => ['sometimes', $enum(ContactStatus::class)]],
             'audit' => $dates + [
                 'action' => ['sometimes', 'string', 'max:64', 'regex:/^[A-Za-z0-9_.*-]+$/'],

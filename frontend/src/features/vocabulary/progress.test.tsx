@@ -130,7 +130,7 @@ describe('Dashboard vocabulary block (real data)', () => {
   it('shows the counts from /account/overview and a Review now link with the due number', async () => {
     mockServer({ 'GET /api/v1/account/overview': overviewWith(stats) })
     renderBlock()
-    const region = await screen.findByRole('region', { name: 'Vocabulary · new decks' }, wait)
+    const region = await screen.findByRole('region', { name: 'Vocabulary' }, wait)
     await waitFor(() => expect(within(region).getByRole('link', { name: 'Review 5 cards' })).toHaveAttribute('href', '/dashboard/vocabulary/review'))
     expect(within(region).queryByText('Sample data')).toBeNull()
     expect(within(region).getByText('Learning 6')).toBeInTheDocument()
@@ -145,7 +145,7 @@ describe('Dashboard vocabulary block (real data)', () => {
 
     mockServer({ 'GET /api/v1/account/overview': overviewWith({ due_today: 0, new: 0, learning: 0, reviewing: 0, mastered: 0, total: 0 }) })
     const second = renderBlock()
-    const region = await screen.findByRole('region', { name: 'Vocabulary · new decks' }, wait)
+    const region = await screen.findByRole('region', { name: 'Vocabulary' }, wait)
     expect(await within(region).findByText('Your words: 0', undefined, wait)).toBeInTheDocument()
     expect(within(region).getByText('Mastered 0')).toBeInTheDocument()
     expect(within(region).getByText('Learning 0')).toBeInTheDocument()

@@ -16,6 +16,9 @@ import { examKeys } from '../exam-player/hooks'
 
 const SESSION = 'GET /api/v1/auth/session'
 
+/** The dashboard's "today" is the server timezone's calendar day, so the fixture must follow the real clock. */
+const todayInTimezone = (timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date())
+
 function makeAttempt(id: string, title: string, slug: string): AttemptSummary {
   return {
     id,
@@ -77,7 +80,7 @@ function customer(
         data: {
           range: 'week',
           from: null,
-          to: '2026-12-09T16:05:00+07:00',
+          to: `${todayInTimezone('Asia/Ho_Chi_Minh')}T16:05:00+07:00`,
           timezone: 'Asia/Ho_Chi_Minh',
           tests_taken: { count: 0, previous: null },
           latest_band: null,
@@ -90,7 +93,7 @@ function customer(
           study: {
             total_seconds: 0,
             streak: { current: 0, longest: 0, freezes_available: 0 },
-            by_day: studySeconds > 0 ? [{ date: '2026-12-09', seconds: studySeconds }] : [],
+            by_day: studySeconds > 0 ? [{ date: todayInTimezone('Asia/Ho_Chi_Minh'), seconds: studySeconds }] : [],
           },
           history,
         },
@@ -230,7 +233,8 @@ describe('Dashboard home: greeting banner', () => {
     expect(within(chart).getAllByRole('listitem')).toHaveLength(7)
     expect(goal.querySelectorAll('.today-goal-rail__bar')).toHaveLength(7)
     expect(goal.querySelectorAll('.today-goal-rail__bar.is-today')).toHaveLength(1)
-    expect(within(chart).getAllByText('Wed')).toHaveLength(1)
+    const weekday = new Intl.DateTimeFormat('en', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${todayInTimezone('Asia/Ho_Chi_Minh')}T00:00:00Z`))
+    expect(within(chart).getAllByText(weekday)).toHaveLength(1)
   })
 
   it('keeps the Home goal card available from the collapsed rail dock', async () => {

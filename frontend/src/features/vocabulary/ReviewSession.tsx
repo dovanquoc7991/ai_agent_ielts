@@ -21,7 +21,7 @@ import { Emoji } from '../../components/ui/Emoji'
 import { TextField } from '../../components/ui/fields'
 import { useToast } from '../../components/ui'
 import { useT } from '../../i18n/i18nContext'
-import { useGamification, useVocabMutation } from './hooks'
+import { useGamification, useQuestNotifier, useVocabMutation } from './hooks'
 import { flushOutbox, newUlid, ReviewOutbox, secureRandom } from './reviewOutbox'
 import {
   checkTyped,
@@ -105,6 +105,7 @@ export function ReviewSession({
 
   // XP earned today; the query is refetched when the session saves its answers (it lives under the vocab key).
   const gamification = useGamification()
+  const quests = useQuestNotifier()
   const speech = useSpeech(meta.accent, settings.speech_rate)
   const item = currentItem(state)
   const card = item?.card ?? null
@@ -120,6 +121,7 @@ export function ReviewSession({
     try {
       do {
         again.current = false
+        const questsDone = quests.watch()
         const outcome = await flushOutbox(outbox, async (events) => {
           const res = await postReviews(events)
           setCounts(res.meta.counts)
@@ -129,6 +131,7 @@ export function ReviewSession({
           setResults((r) => [...r, ...outcome.accepted])
           void qc.invalidateQueries({ queryKey: queryKeys.vocab.all })
           void qc.invalidateQueries({ queryKey: queryKeys.account.overview })
+          void questsDone()
         }
         setWaiting(outcome.remaining)
         setSyncFailed(outcome.failed)
@@ -137,7 +140,7 @@ export function ReviewSession({
       flushing.current = false
       setSyncing(false)
     }
-  }, [outbox, qc])
+  }, [outbox, qc, quests])
 
   // Unsent answers of an earlier visit are replayed first (same ids), and again when the connection returns.
   useEffect(() => {

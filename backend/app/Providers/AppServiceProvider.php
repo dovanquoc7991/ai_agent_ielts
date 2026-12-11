@@ -72,6 +72,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('vocab-review', fn (Request $r) => Limit::perMinute(120)->by($uid($r)));
         // VT-3: game answers (one request per round).
         RateLimiter::for('vocab-game', fn (Request $r) => Limit::perMinute(90)->by($uid($r)));
+        // VT-4: lab answers (one request per item) and lab session writes (create, finish).
+        RateLimiter::for('spell-answer', fn (Request $r) => Limit::perMinute(90)->by($uid($r)));
+        RateLimiter::for('spell-write', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         RateLimiter::for('admin-confirm', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         // Admin (Sprint 5). Per admin user, in addition to the global 60/min.
         RateLimiter::for('admin-write', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));

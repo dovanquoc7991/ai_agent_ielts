@@ -36,6 +36,11 @@ export const queryKeys = {
     gamification: ['vocab', 'gamification'] as const,
     games: (page: number) => ['vocab', 'games', page] as const,
     game: (id: string) => ['vocab', 'game', id] as const,
+    spells: (page: number) => ['vocab', 'spells', page] as const,
+    spell: (id: string) => ['vocab', 'spell', id] as const,
+    spellWeak: ['vocab', 'spell-weak'] as const,
+    spellRecs: (attempt: string) => ['vocab', 'spell-recs', attempt] as const,
+    achievements: ['vocab', 'achievements'] as const,
   },
   /** The review queue lives outside `vocab` so a learner write mid-session does not replace the cards on screen. */
   vocabReview: { queue: (mode: string) => ['vocab-review', 'queue', mode] as const },

@@ -31,7 +31,7 @@ import {
   type GameState,
 } from './gameMachine'
 import { ChoiceRenderer, MatchRenderer, TypeRenderer } from './GameRounds'
-import { useGameSession } from './hooks'
+import { useGameSession, useQuestNotifier } from './hooks'
 import { gameFailure, GAME_THEME } from './vocabLogic'
 import { shouldCelebrateGame } from './effectsLogic'
 import { VocabHero, VocabularyNav } from './VocabularyShared'
@@ -64,6 +64,7 @@ export default function GamePlayPage() {
 }
 
 function GameRunner({ session }: { session: GameSession }) {
+  const quests = useQuestNotifier()
   const { t } = useT()
   const qc = useQueryClient()
   // The pure machine is the source of truth; the ref keeps handlers free of stale closures and double effects.
@@ -85,8 +86,10 @@ function GameRunner({ session }: { session: GameSession }) {
     if (!call) return
     update(() => next)
     setFinishError(false)
+    const questsDone = quests.watch()
     try {
       const summary = await finishGame(session.id)
+      void questsDone()
       update((s) => finishSucceeded(s, summary))
       void qc.invalidateQueries({ queryKey: queryKeys.vocab.gamification })
       void qc.invalidateQueries({ queryKey: queryKeys.vocab.progress })

@@ -90,7 +90,7 @@ describe('Dashboard library block', () => {
     })
     renderBlock(<LibraryBlock />)
 
-    const library = await screen.findByRole('region', { name: 'Library · latest' }, wait)
+    const library = await screen.findByRole('region', { name: 'Library' }, wait)
     const tests = within(library).getByRole('list', { name: 'Latest tests' })
     const newest = await within(tests).findByRole('link', { name: /Newest Reading/ }, wait)
     expect(newest).toHaveAttribute('href', '/dashboard/exams/newest')
@@ -116,7 +116,7 @@ describe('Dashboard library block', () => {
       'GET /api/v1/courses': { body: { data: [] } },
     })
     renderBlock(<LibraryBlock />)
-    const library = await screen.findByRole('region', { name: 'Library · latest' }, wait)
+    const library = await screen.findByRole('region', { name: 'Library' }, wait)
     expect(await within(library).findByText('No published tests yet.')).toBeInTheDocument()
     expect(within(library).queryByRole('list', { name: 'Upcoming courses' })).toBeNull()
   })
@@ -150,7 +150,7 @@ describe('Dashboard vocabulary block', () => {
     })
     renderBlock(<VocabularyBlock />)
 
-    const vocabulary = await screen.findByRole('region', { name: 'Vocabulary · new decks' }, wait)
+    const vocabulary = await screen.findByRole('region', { name: 'Vocabulary' }, wait)
     const newestDeckLink = await within(vocabulary).findByRole('link', { name: /Newest system deck/ }, wait)
     expect(newestDeckLink).toHaveAttribute('href', '/dashboard/vocabulary/decks/newest')
     const deckTitles = within(vocabulary)
@@ -195,7 +195,7 @@ describe('Dashboard vocabulary block', () => {
       },
     })
     renderBlock(<VocabularyBlock />)
-    const vocabulary = await screen.findByRole('region', { name: 'Vocabulary · new decks' }, wait)
+    const vocabulary = await screen.findByRole('region', { name: 'Vocabulary' }, wait)
     expect(await within(vocabulary).findByText("Couldn't load vocabulary decks", undefined, wait)).toBeInTheDocument()
     expect(within(vocabulary).getByRole('link', { name: 'Review 2 cards' })).toHaveAttribute(
       'href',

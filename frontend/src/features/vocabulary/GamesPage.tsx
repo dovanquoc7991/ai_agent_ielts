@@ -31,6 +31,17 @@ export default function GamesPage() {
       <VocabularyNav />
       <XpStreakCard />
       <StartGame />
+      <Card as="section" padding="md" className="vocab-section" aria-labelledby="game-spelling-h" data-hue="sky">
+        <h2 id="game-spelling-h" className="vocab-section__title">
+          {t('vocabulary.games.spelling.title')}
+        </h2>
+        <p className="vocab-card__note">{t('vocabulary.games.spelling.text')}</p>
+        <div className="vocab-card__actions">
+          <Button variant="secondary" to="/dashboard/vocabulary/spelling">
+            {t('vocabulary.games.spelling.action')}
+          </Button>
+        </div>
+      </Card>
       <History />
     </div>
   )

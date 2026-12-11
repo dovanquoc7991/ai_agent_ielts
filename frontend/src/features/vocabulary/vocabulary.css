@@ -530,3 +530,56 @@
   .vocab-page .vocab-rate, .game-option, .game-tile, .vocab-games-picker .choice__body { border: 2px solid ButtonText; }
   .game-option[data-state='correct'], .game-tile[data-state='correct'] { border-color: Highlight; }
 }
+
+/* ---------- Spelling lab (VT-4) ---------- */
+.spell-item, .spell-form { display: grid; gap: var(--space-3); min-width: 0; }
+.spell-audio { display: grid; grid-template-columns: 1fr; gap: var(--space-2); }
+.spell-audio .btn { width: 100%; min-height: 56px; }
+.spell-audio__play { font-size: 1.125rem; }
+@media (min-width: 640px) { .spell-audio { grid-template-columns: 2fr 1fr; } }
+.spell-audio__status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.spell-audio__live { min-height: 1em; }
+.spell-transcript { display: grid; gap: var(--space-2); justify-items: start; }
+.spell-answer .field__input { min-height: 56px; font-size: 1.25rem; text-align: center; scroll-margin-block: 96px; }
+.spell-answer[data-upper] .field__input { text-transform: uppercase; letter-spacing: 0.08em; }
+.spell-answer[data-state='correct'] .field__input { border-color: var(--success); background: var(--success-soft); }
+.spell-answer[data-state='wrong'] .field__input { border: 2px dashed var(--warning); background: var(--warning-soft); }
+.spell-value { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+
+/* Per-character diff: answer on top, typed text below, the state is an icon and hidden text, not colour alone. */
+.spell-diff { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.spell-diff__cell { display: grid; justify-items: center; gap: 2px; min-width: 32px; padding: 4px 2px; border: 2px solid var(--border); border-radius: var(--r-md); background: var(--surface); font: 700 1.125rem/1.2 var(--font-mono); }
+.spell-diff__char { min-width: 1ch; text-align: center; }
+.spell-diff__icon { color: var(--text-muted); }
+.spell-diff__cell[data-state='match'] { border-color: var(--success); background: var(--success-soft); }
+.spell-diff__cell[data-state='wrong'] { border-style: dashed; border-color: var(--warning); background: var(--warning-soft); }
+.spell-diff__cell[data-state='wrong'] .spell-diff__char--actual, .spell-diff__cell[data-state='extra'] .spell-diff__char--actual { text-decoration: underline wavy; text-underline-offset: 3px; }
+.spell-diff__cell[data-state='missing'] { border-style: dotted; border-color: var(--warning); background: var(--warning-soft); }
+.spell-diff__cell[data-state='extra'] { border-style: dotted; border-color: var(--text-muted); }
+
+.spell-confusions, .spell-results { display: grid; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.spell-results__row { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--tint-edge); border-radius: var(--r-lg); background: var(--surface); }
+.spell-results__row[data-state='wrong'] { border-style: dashed; border-color: var(--warning); }
+.spell-results__row p { margin: 0; }
+.spell-results__head { display: flex; align-items: center; gap: var(--space-2); font-weight: 700; }
+@media (forced-colors: active) {
+  .spell-diff__cell { border: 2px solid ButtonText; }
+  .spell-diff__cell[data-state='match'] { border-color: Highlight; }
+}
+
+/* VT-5: adaptive card, quests and badges, save from exam text. Tokens only; motion stays inside no-preference. */
+.vocab-adaptive { display: grid; gap: var(--space-3); }
+.vocab-quest[data-done] .vocab-review__progress { accent-color: var(--success); }
+.vocab-badge:not([data-earned]) { opacity: 0.92; }
+.vocab-badge[data-earned] .vocab-history__art { color: var(--warning); }
+.vocab-savetext { position: relative; }
+.vocab-savetext__float {
+  position: sticky; bottom: var(--space-3); z-index: 2; display: flex; align-items: center; gap: var(--space-2);
+  width: fit-content; max-width: 100%; margin-top: var(--space-2); padding: var(--space-2);
+  border: 1px solid var(--border); border-radius: var(--r-full); background: var(--surface); box-shadow: var(--shadow-md, 0 4px 14px rgb(0 0 0 / 0.18));
+}
+.vocab-savetext__close { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; border: 0; border-radius: var(--r-full); background: transparent; color: var(--text-muted); cursor: pointer; }
+.vocab-savetext__close:hover { background: var(--bg-subtle); color: var(--text); }
+@media (prefers-reduced-motion: no-preference) {
+  .vocab-savetext__float { animation: vocab-pop var(--dur-fast) var(--ease-out) both; }
+}

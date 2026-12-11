@@ -124,12 +124,20 @@ export interface MyWordParams extends QueryParams {
 }
 
 export type SaveWordBody = { word_id: string; note?: string }
+/** VT-5 (VOC-25): where a word was found; `source` and `source_ref` go together. */
+export interface WordSourceRef {
+  attempt_id: string
+  question_number?: number
+  context_sentence?: string
+}
 export interface CustomWordBody {
   term: string
   meaning: string
   pos?: string
   example?: string
   note?: string
+  source?: 'READING' | 'LISTENING'
+  source_ref?: WordSourceRef
 }
 
 export const listMyWords = (params: MyWordParams, signal?: AbortSignal) =>
@@ -435,6 +443,10 @@ export interface VocabProgress {
   timezone: string
   today: string
   words: MyWordCounts
+  /** VT-5 analytics (additive; missing from an older backend). */
+  retention?: { days: number; min_box: number; reviews: number; rate: number | null }
+  words_learned_7d?: number
+  lab_accuracy_30d?: { category: SpellCategory; answered: number; correct: number; accuracy: number }[]
   due_today: number
   goal: { daily_new_cards: number; new_today: number; reviewed_today: number; met_today: boolean }
   streak: Streak
@@ -587,6 +599,181 @@ export interface Gamification extends Xp {
   }
   streak: Streak
   games: { plan: string; games_per_day: number | null; used_today: number; remaining: number | null; resets_at: string }
+  /** VT-4 lab quota; absent from a backend without the Spelling lab. */
+  lab?: SpellQuota
 }
 
 export const getGamification = (signal?: AbortSignal) => api.get<{ data: Gamification }>(`${V}/gamification`, { signal }).then((r) => r.data)
+
+/* ---------- VT-4 (DRAFT): Listening Spelling and Numbers Lab ---------- */
+
+export type SpellCategory = 'ALPHABET' | 'NAME' | 'PHONE' | 'ADDRESS' | 'DATE_TIME' | 'EMAIL_WEB'
+export const SPELL_CATEGORIES: readonly SpellCategory[] = ['ALPHABET', 'NAME', 'PHONE', 'ADDRESS', 'DATE_TIME', 'EMAIL_WEB']
+/** VT-5: the adaptive session mixes categories; its items still carry their own `SpellCategory`. */
+export type SpellSessionCategory = SpellCategory | 'WEAK_SPOTS'
+export type SpellInputHint = 'letters' | 'digits' | 'text' | 'alphanumeric'
+export type SpellStatus = 'ACTIVE' | 'SUBMITTED' | 'EXPIRED'
+export const SPELL_LEVELS = [1, 2, 3, 4, 5] as const
+export const SPELL_ITEM_COUNTS = [5, 10, 15] as const
+
+export interface SpellQuota {
+  plan: string
+  lab_sessions_per_day: number | null
+  used_today: number
+  remaining: number | null
+  resets_at: string
+}
+
+/** One thing to say, then wait `pause_ms` (the client scales the pause for slow playback). */
+export interface SpellUtterance {
+  text: string
+  pause_ms: number
+}
+
+export interface SpellDiffOp {
+  op: 'match' | 'sub' | 'ins' | 'del'
+  expected: string | null
+  actual: string | null
+  pos: number
+}
+export interface SpellErrorTag {
+  tag: string
+  expected?: string
+  actual?: string
+  letter?: string
+  at?: number
+  chars?: string
+}
+
+/** Result of one answered item (answer response and `result` of a resumed item). */
+export interface SpellResult {
+  position: number
+  recorded: boolean
+  correct: boolean
+  expected: string
+  diff: SpellDiffOp[]
+  error_tags: SpellErrorTag[]
+  explanation: string | null
+  duplicate: boolean
+}
+
+export interface SpellItem {
+  position: number
+  category: SpellCategory
+  label: string
+  input_hint: SpellInputHint
+  max_plays: number | null
+  /** Typed script (architecture 3.4); the web client speaks `utterances` and ignores it. */
+  script: { v: number; locale: string; tokens: unknown[] }
+  utterances: SpellUtterance[]
+  answered: boolean
+  result?: SpellResult
+}
+
+export interface SpellSession {
+  id: string
+  mode: 'TRAINING' | 'SIMULATION'
+  category: SpellSessionCategory
+  level: number
+  accent: VocabAccent
+  status: SpellStatus
+  item_count: number
+  correct_count: number | null
+  score_pct: number | null
+  audio: { kind: string }
+  /** VT-5, WEAK_SPOTS sessions only: how many items are built around a confusion pair. */
+  adaptive?: { weak_items: number }
+  started_at: string
+  expires_at: string
+  submitted_at: string | null
+  items: SpellItem[]
+}
+
+export interface SpellConfusion {
+  kind: 'LETTER' | 'DIGIT' | 'STRUCTURE'
+  expected: string
+  actual: string | null
+  count: number
+}
+
+export interface SpellItemSummary {
+  position: number
+  answered: boolean
+  correct: boolean
+  expected: string
+  given: string | null
+  diff: SpellDiffOp[]
+  error_tags: SpellErrorTag[]
+  explanation: string | null
+}
+
+export interface SpellSummary extends Omit<SpellSession, 'items'> {
+  answered: number
+  per_category: { category: SpellCategory; total: number; correct: number; pct: number }[]
+  confusions: SpellConfusion[]
+  xp_awarded: number
+  xp: Xp
+  results: SpellItemSummary[]
+}
+
+export type SpellListItem = Omit<SpellSession, 'items' | 'audio' | 'expires_at'>
+
+export interface SpellWeakSpots {
+  pairs: (SpellConfusion & { last_at: string })[]
+  levels: { category: SpellCategory; level: number; recent_pct: number | null }[]
+  /** VT-5: what to practise next; posted as it is. Absent from an older backend. */
+  suggested?: { category: SpellSessionCategory; level: number; accent: VocabAccent; item_count: number; adaptive: boolean }
+}
+
+export interface StartSpellBody {
+  category: SpellSessionCategory
+  level: number
+  accent: VocabAccent
+  item_count?: number
+}
+
+const S = `${V}/spelling`
+export const startSpelling = (body: StartSpellBody) => api.post<{ data: SpellSession }>(`${S}/sessions`, body).then((r) => r.data)
+export const getSpelling = (id: string, signal?: AbortSignal) =>
+  api.get<{ data: SpellSession }>(`${S}/sessions/${seg(id)}`, { signal }).then((r) => r.data)
+export const answerSpelling = (id: string, body: { position: number; answer: string; plays: number; response_ms: number }) =>
+  api.post<{ data: SpellResult }>(`${S}/sessions/${seg(id)}/answer`, body).then((r) => r.data)
+export const finishSpelling = (id: string) => api.post<{ data: SpellSummary }>(`${S}/sessions/${seg(id)}/finish`).then((r) => r.data)
+export const listSpelling = (params: { page?: number; per_page?: number }, signal?: AbortSignal) =>
+  api.get<Paginated<SpellListItem>>(`${S}/sessions`, { query: params, signal })
+export const getSpellWeakSpots = (signal?: AbortSignal) =>
+  api.get<{ data: SpellWeakSpots }>(`${S}/weak-spots`, { signal }).then((r) => r.data)
+
+/** VT-5: advice after a Listening attempt with wrong form-completion items (SPL-41). */
+export interface SpellRecommendations {
+  attempt_id: string
+  form_completion: { total: number; wrong: number } | null
+  recommendations: { category: SpellCategory; level: number; missed: number; reason: 'prompt' | 'answer_shape' }[]
+}
+export const getSpellRecommendations = (attempt: string, signal?: AbortSignal) =>
+  api.get<{ data: SpellRecommendations }>(`${S}/recommendations`, { query: { attempt }, signal }).then((r) => r.data)
+
+/* ---------- VT-5 (DRAFT): badges and daily quests ---------- */
+
+export interface VocabBadge {
+  key: string
+  target: number
+  progress: number
+  earned: boolean
+  awarded_at: string | null
+}
+export interface VocabQuest {
+  key: string
+  event: string
+  target: number
+  progress: number
+  completed: boolean
+  completed_at: string | null
+  xp: number
+}
+export interface Achievements {
+  badges: VocabBadge[]
+  quests: { date: string; items: VocabQuest[] }
+}
+export const getAchievements = (signal?: AbortSignal) =>
+  api.get<{ data: Achievements }>(`${V}/achievements`, { signal }).then((r) => r.data)

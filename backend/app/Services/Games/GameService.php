@@ -18,6 +18,8 @@ use App\Services\Games\Generators\MatchPairsGenerator;
 use App\Services\Games\Generators\MultipleChoiceGenerator;
 use App\Services\Games\Generators\RoundGenerator;
 use App\Services\Games\Generators\TypeWordGenerator;
+use App\Services\Gamification\BadgeService;
+use App\Services\Gamification\QuestService;
 use App\Services\Gamification\XpService;
 use App\Services\Vocabulary\SrsScheduler;
 use Carbon\CarbonImmutable;
@@ -32,7 +34,8 @@ use Illuminate\Support\Facades\DB;
  */
 class GameService
 {
-    public function __construct(private readonly GameWordPool $pool, private readonly XpService $xp, private readonly PlanService $plans) {}
+    public function __construct(private readonly GameWordPool $pool, private readonly XpService $xp, private readonly PlanService $plans,
+        private readonly QuestService $quests, private readonly BadgeService $badges) {}
 
     public function generator(GameType $game): RoundGenerator
     {
@@ -171,12 +174,16 @@ class GameService
             $granted = $this->xp->award($user, XpEventType::GAME_ROUND, $session->public_id, $points, 'game:'.$session->public_id,
                 $now->setTimezone(SrsScheduler::timezone())->startOfDay(), ['game_rounds' => $answered->count()]);
 
+            if ($answered->isNotEmpty()) { // an empty finish earns no quest progress
+                $this->quests->record($user, 'game', 1, $now->setTimezone(SrsScheduler::timezone())->startOfDay());
+            }
             $session->forceFill([
                 'status' => GameSessionStatus::FINISHED, 'correct_count' => $correct,
                 'score' => $correct * (int) config('vocabulary.games.points_per_correct', 10),
                 'duration_ms' => (int) max(0, $session->started_at->diffInMilliseconds($now, false)),
                 'xp_awarded' => $granted, 'finished_at' => $now,
             ])->save();
+            $this->badges->evaluate($user, 'game');
 
             return $this->summary($session);
         });

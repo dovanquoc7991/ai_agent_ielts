@@ -184,15 +184,17 @@ class GamesTest extends VocabularyTestCase
         $res = $this->postJson(self::GAMES."/$id/finish")->assertOk()
             ->assertJsonPath('data.status', 'FINISHED')->assertJsonPath('data.correct_count', 3)->assertJsonPath('data.answered', 5)
             ->assertJsonPath('data.round_count', 10)->assertJsonPath('data.accuracy', 0.3)->assertJsonPath('data.score', 30)
-            ->assertJsonPath('data.xp_awarded', 6)->assertJsonPath('data.xp.xp_total', 6)->assertJsonPath('data.xp.level', 1)
+            // xp_total includes the +10 daily quest bonus (VT-5) next to the 6 XP of the game itself.
+            ->assertJsonPath('data.xp_awarded', 6)->assertJsonPath('data.xp.xp_total', 16)->assertJsonPath('data.xp.level', 1)
             ->assertJsonCount(2, 'data.missed');
         $this->assertNotNull($res->json('data.duration_ms'));
         $this->assertSame(['position' => 4], array_intersect_key($res->json('data.missed.0'), ['position' => 1]));
 
-        $ledger = XpLedgerEntry::query()->where('user_id', $this->learner->id)->get();
+        $ledger = XpLedgerEntry::query()->where('user_id', $this->learner->id)->where('event_type', 'GAME_ROUND')->get();
         $this->assertCount(1, $ledger);
         $this->assertSame('game:'.$id, $ledger[0]->dedupe_key);
         $this->assertSame(6, $ledger[0]->delta);
+        $this->assertSame(1, XpLedgerEntry::query()->where('user_id', $this->learner->id)->where('event_type', 'QUEST')->count(), 'the play_game quest bonus');
 
         // Counters changed, scheduler state did not, no review log rows were written.
         $this->assertSame(3, (int) UserWord::query()->sum('times_correct'));
@@ -204,7 +206,7 @@ class GamesTest extends VocabularyTestCase
         // Finishing again returns the same summary and pays nothing.
         $again = $this->postJson(self::GAMES."/$id/finish")->assertOk();
         $this->assertSame($res->json('data'), $again->json('data'));
-        $this->assertSame(1, XpLedgerEntry::query()->count());
+        $this->assertSame(2, XpLedgerEntry::query()->count());
         $this->assertSame(3, (int) UserWord::query()->sum('times_correct'));
 
         // The finished session accepts no new answers (stored ones are still returned).

@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\Admin\SettingsController as AdminSettingsControl
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyDeckController as AdminVocabularyDeckController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyImportController as AdminVocabularyImportController;
+use App\Http\Controllers\Api\V1\Admin\VocabularySpellPoolController as AdminVocabularySpellPoolController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyTopicController as AdminVocabularyTopicController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyWordController as AdminVocabularyWordController;
 use App\Http\Controllers\Api\V1\Auth\CurrentSessionController;
@@ -56,11 +57,13 @@ use App\Http\Controllers\Api\V1\Public\SitemapController;
 use App\Http\Controllers\Api\V1\Schedule\CourseController;
 use App\Http\Controllers\Api\V1\Schedule\ScheduleController;
 use App\Http\Controllers\Api\V1\Schedule\StudySessionController;
+use App\Http\Controllers\Api\V1\Vocabulary\AchievementController;
 use App\Http\Controllers\Api\V1\Vocabulary\DeckController as VocabularyDeckController;
 use App\Http\Controllers\Api\V1\Vocabulary\GameController;
 use App\Http\Controllers\Api\V1\Vocabulary\MyWordController;
 use App\Http\Controllers\Api\V1\Vocabulary\ReviewController as VocabularyReviewController;
 use App\Http\Controllers\Api\V1\Vocabulary\SettingsController as VocabularySettingsController;
+use App\Http\Controllers\Api\V1\Vocabulary\SpellingController;
 use App\Http\Controllers\Api\V1\Vocabulary\WordBankController;
 use App\Http\Controllers\Api\V1\Webhooks\PaymentWebhookController;
 use App\Http\Controllers\HealthController;
@@ -231,6 +234,19 @@ Route::prefix('v1')->group(function () {
             Route::post('/games/{id}/finish', [GameController::class, 'finish'])->where('id', $ulid)->middleware($v);
             Route::get('/gamification', [GameController::class, 'gamification']);
 
+            // VT-4: Listening Spelling and Numbers Lab (DRAFT). Own limits: answers 90/min, create and finish 30/min.
+            Route::get('/spelling/sessions', [SpellingController::class, 'index'])->defaults('resource', 'spell_sessions');
+            Route::post('/spelling/sessions', [SpellingController::class, 'store'])->middleware('throttle:spell-write');
+            Route::get('/spelling/sessions/{id}', [SpellingController::class, 'show'])->where('id', $ulid);
+            Route::post('/spelling/sessions/{id}/answer', [SpellingController::class, 'answer'])->where('id', $ulid)
+                ->withoutMiddleware([ThrottleRequests::class.':api'])->middleware('throttle:spell-answer');
+            Route::post('/spelling/sessions/{id}/finish', [SpellingController::class, 'finish'])->where('id', $ulid)->middleware('throttle:spell-write');
+            Route::get('/spelling/weak-spots', [SpellingController::class, 'weakSpots']);
+            Route::get('/spelling/recommendations', [SpellingController::class, 'recommendations']);
+
+            // VT-5: badges and daily quests (GAM-24).
+            Route::get('/achievements', [AchievementController::class, 'index']);
+
             Route::get('/settings', [VocabularySettingsController::class, 'show']);
             Route::put('/settings', [VocabularySettingsController::class, 'update'])->middleware($v);
         });
@@ -397,6 +413,11 @@ Route::prefix('v1')->group(function () {
 
             Route::post('/vocabulary/imports', [AdminVocabularyImportController::class, 'import'])->middleware('throttle:admin-upload');
             Route::get('/vocabulary/export', [AdminVocabularyImportController::class, 'export'])->middleware('throttle:admin-sensitive');
+
+            // VT-4: Spelling Lab pools (DRAFT); entries are disabled, not deleted.
+            Route::get('/vocabulary/spell-pool', [AdminVocabularySpellPoolController::class, 'index'])->defaults('resource', 'spell_pool');
+            Route::post('/vocabulary/spell-pool', [AdminVocabularySpellPoolController::class, 'store'])->middleware($w);
+            Route::match(['put', 'patch'], '/vocabulary/spell-pool/{publicId}', [AdminVocabularySpellPoolController::class, 'update'])->where('publicId', $ulid)->middleware($w);
         });
     });
 });

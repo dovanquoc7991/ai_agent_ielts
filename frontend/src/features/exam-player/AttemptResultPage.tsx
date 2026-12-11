@@ -13,6 +13,8 @@ import { bandText } from '../dashboard/format'
 import { SKILL_KEY } from '../exams/labels'
 import { list, rec, str } from '../exams/json'
 import { LoadError } from '../exams/shared'
+import { SaveFromText } from '../vocabulary/SaveFromText'
+import { SpellRecommendation } from '../vocabulary/SpellRecommendation'
 import { useAttemptResult } from './hooks'
 import { ATTEMPT_STATUS_KEY } from './labels'
 import { formatClock } from './logic/timer'
@@ -166,6 +168,8 @@ export default function AttemptResultPage() {
         </dl>
       </Card>
 
+      <SpellRecommendation attemptId={attempt.id} skill={attempt.exam.skill} />
+
       {review === null ? (
         <Alert tone="info" role="none">
           {t('exam.result.noReview')}
@@ -182,7 +186,13 @@ export default function AttemptResultPage() {
                 {part.passage?.transcript && (
                   <details className="xs-transcript">
                     <summary>{t('exam.result.transcript')}</summary>
-                    <p lang="en">{part.passage.transcript}</p>
+                    {s.skill === 'LISTENING' || s.skill === 'READING' ? (
+                      <SaveFromText text={part.passage.transcript} attemptId={attempt.id} source={s.skill}>
+                        <p lang="en">{part.passage.transcript}</p>
+                      </SaveFromText>
+                    ) : (
+                      <p lang="en">{part.passage.transcript}</p>
+                    )}
                   </details>
                 )}
                 {part.items.map((item) => (

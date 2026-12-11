@@ -31,6 +31,7 @@ export default function VocabProgressPage() {
   const query = useVocabProgress()
   const p = query.data
   const pct = (v: number | null) => (v === null ? t('vocabulary.progress.none') : formatNumber(v, { style: 'percent', maximumFractionDigits: 0 }))
+  const labAccuracy = p?.lab_accuracy_30d ?? []
   const day = (iso: string) => formatDate(localDate(iso), { weekday: 'short', day: 'numeric', month: 'short' })
 
   return (
@@ -108,6 +109,28 @@ export default function VocabProgressPage() {
               <p className="vocab-stats__value">{pct(p.accuracy_14d)}</p>
               <p className="vocab-card__note">{t('vocabulary.progress.accuracyHint')}</p>
             </Card>
+            {p.retention && (
+              <Card padding="md" className="vocab-stat" data-hue="teal">
+                <p className="vocab-stats__label">
+                  <Emoji name="bullseye" size={22} /> {t('vocabulary.progress.retention')}
+                </p>
+                <p className="vocab-stats__value">{pct(p.retention.rate)}</p>
+                <p className="vocab-card__note">
+                  {p.retention.rate === null
+                    ? t('vocabulary.progress.retentionNone')
+                    : t('vocabulary.progress.retentionHint', { days: formatNumber(p.retention.days), reviews: formatNumber(p.retention.reviews) })}
+                </p>
+              </Card>
+            )}
+            {p.words_learned_7d !== undefined && (
+              <Card padding="md" className="vocab-stat" data-hue="amber">
+                <p className="vocab-stats__label">
+                  <Emoji name="books" size={22} /> {t('vocabulary.progress.learned7d')}
+                </p>
+                <p className="vocab-stats__value">{formatNumber(p.words_learned_7d)}</p>
+                <p className="vocab-card__note">{t('vocabulary.progress.learned7dHint')}</p>
+              </Card>
+            )}
           </section>
 
           <section className="vocab-section" aria-labelledby="vp-words">
@@ -135,6 +158,35 @@ export default function VocabProgressPage() {
             </table>
             <p className="vocab-counts">{t('vocabulary.myWords.extraCounts', { leech: p.words.leech, suspended: p.words.suspended })}</p>
           </section>
+
+          {labAccuracy.length > 0 && (
+            <section className="vocab-section" aria-labelledby="vp-lab">
+              <h2 id="vp-lab">{t('vocabulary.progress.lab')}</h2>
+              <table className="vocab-table">
+                <caption className="visually-hidden">{t('vocabulary.progress.lab')}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('vocabulary.progress.labCategory')}</th>
+                    <th scope="col">{t('vocabulary.progress.labCorrect')}</th>
+                    <th scope="col">{t('vocabulary.progress.accuracy')}</th>
+                    <th scope="col" aria-hidden="true" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {labAccuracy.map((c) => (
+                    <tr key={c.category}>
+                      <th scope="row">{t(`vocabulary.spelling.category.${c.category}.name`)}</th>
+                      <td>{t('vocabulary.spelling.history.correct', { correct: formatNumber(c.correct), total: formatNumber(c.answered) })}</td>
+                      <td>{pct(c.accuracy)}</td>
+                      <td className="vocab-table__bar">
+                        <Bar value={c.correct} max={c.answered} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
 
           <section className="vocab-section" aria-labelledby="vp-forecast">
             <h2 id="vp-forecast">{t('vocabulary.progress.forecast')}</h2>

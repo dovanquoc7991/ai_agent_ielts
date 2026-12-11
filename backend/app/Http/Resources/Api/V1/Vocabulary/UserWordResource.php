@@ -30,6 +30,8 @@ class UserWordResource extends JsonResource
             'example' => $u->word_id === null ? $u->example : $word?->senses->first()?->example_en,
             'note' => $u->note,
             'source' => $u->source->value,
+            'source_ref' => $u->source_ref === null ? null : ['attempt_id' => $u->source_ref['attempt_public_id'] ?? null,
+                'question_number' => $u->source_ref['question_number'] ?? null, 'context_sentence' => $u->context_sentence],
             'state' => $u->state->value,
             'due_on' => $u->due_on?->toDateString(),
             'leech' => $u->leech,

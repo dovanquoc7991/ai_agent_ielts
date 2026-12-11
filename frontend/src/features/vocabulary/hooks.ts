@@ -1,14 +1,20 @@
 import { useToast } from '../../components/ui'
 import { useT } from '../../i18n/i18nContext'
-import { saveFailure } from './vocabLogic'
+import { asQuestKey, newlyCompleted, saveFailure } from './vocabLogic'
 import { useOverview } from '../account/hooks'
+import { useCallback } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   DEFAULT_VOCAB_SETTINGS,
   getReviewQueue,
   getVocabDeck,
   getGame,
+  getSpelling,
+  getSpellWeakSpots,
+  listSpelling,
   getGamification,
+  getAchievements,
+  getSpellRecommendations,
   getVocabProgress,
   listGames,
   getVocabSettings,
@@ -20,6 +26,7 @@ import {
   deleteMyWord,
   saveMyWord,
   queryKeys,
+  type Achievements,
   type MyWordParams,
   type ReviewCard,
   type ReviewQueue,
@@ -170,5 +177,74 @@ export function useGameSession(id: string) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     refetchOnMount: 'always',
+  })
+}
+
+export function useSpellHistory(page: number) {
+  return useQuery({
+    queryKey: queryKeys.vocab.spells(page),
+    queryFn: ({ signal }) => listSpelling({ page, per_page: 5 }, signal),
+    placeholderData: keepPreviousData,
+    refetchOnMount: 'always',
+  })
+}
+
+export function useSpellWeakSpots() {
+  return useQuery({ queryKey: queryKeys.vocab.spellWeak, queryFn: ({ signal }) => getSpellWeakSpots(signal), refetchOnMount: 'always' })
+}
+
+/** The session behind /spelling/:id; read once per visit (the player keeps its own state afterwards). */
+export function useSpellSession(id: string) {
+  return useQuery({
+    queryKey: queryKeys.vocab.spell(id),
+    queryFn: ({ signal }) => getSpelling(id, signal),
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: 'always',
+  })
+}
+
+/** Badges and today's quests (VT-5). */
+export function useAchievements() {
+  return useQuery({ queryKey: queryKeys.vocab.achievements, queryFn: ({ signal }) => getAchievements(signal), staleTime: 15_000, refetchOnMount: 'always' })
+}
+
+/**
+ * Quest notice. `watch()` snapshots today's quests (call it before the write) and returns `done()`, which refetches
+ * them and shows a polite toast for each quest that has just completed. Failures are silent: it is only a nicety.
+ */
+export function useQuestNotifier() {
+  const { t, formatNumber } = useT()
+  const toast = useToast()
+  const qc = useQueryClient()
+  // Keeps the snapshot warm while a session is open.
+  useQuery({ queryKey: queryKeys.vocab.achievements, queryFn: ({ signal }) => getAchievements(signal), staleTime: 60_000 })
+  const watch = useCallback(() => {
+    const before = qc.getQueryData<Achievements>(queryKeys.vocab.achievements)
+    return async () => {
+      if (!before) return
+      try {
+        const after = await qc.fetchQuery({ queryKey: queryKeys.vocab.achievements, queryFn: ({ signal }) => getAchievements(signal), staleTime: 0 })
+        for (const q of newlyCompleted(before, after)) {
+          const key = asQuestKey(q.key)
+          toast.success(t('vocabulary.achievements.questDone', { quest: key ? t(`vocabulary.achievements.quest.${key}.name`) : t('vocabulary.achievements.quest.other'), xp: formatNumber(q.xp) }))
+        }
+      } catch {
+        /* the notice is optional */
+      }
+    }
+  }, [qc, toast, t, formatNumber])
+  return { watch }
+}
+
+/** Lab advice for a finished Listening attempt (SPL-41); an error just means no card. */
+export function useSpellRecommendations(attemptId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.vocab.spellRecs(attemptId),
+    queryFn: ({ signal }) => getSpellRecommendations(attemptId, signal),
+    enabled: enabled && attemptId !== '',
+    retry: false,
   })
 }

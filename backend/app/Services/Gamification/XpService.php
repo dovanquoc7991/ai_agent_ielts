@@ -24,7 +24,7 @@ class XpService
     /**
      * Awards XP once per dedupe key and records the day's activity counters.
      *
-     * @param  array{reviews?: int, game_rounds?: int}  $counters  added to daily_activity (only when the key is new)
+     * @param  array{reviews?: int, game_rounds?: int, lab_sessions?: int}  $counters  added to daily_activity (only when the key is new)
      * @param  Closure|null  $goalCheck  evaluated only while the day's goal is not yet met; true marks it met and pays the
      *                                   once-per-day goal bonus (the rule itself lives in ReviewService::goalMet)
      * @return int XP actually granted (0 for a duplicate key or when the daily cap is reached)
@@ -102,10 +102,12 @@ class XpService
                 'xp' => (int) ($row->xp ?? 0),
                 'reviews' => (int) ($row->reviews ?? 0),
                 'game_rounds' => (int) ($row->game_rounds ?? 0),
+                'lab_sessions' => (int) ($row->lab_sessions ?? 0),
                 'goal_met' => (bool) ($row->goal_met ?? false),
                 'caps' => [
                     'review' => ['earned' => $earned(XpEventType::REVIEW), 'cap' => $this->cap(XpEventType::REVIEW)],
                     'game' => ['earned' => $earned(XpEventType::GAME_ROUND), 'cap' => $this->cap(XpEventType::GAME_ROUND)],
+                    'lab' => ['earned' => $earned(XpEventType::LAB_SESSION), 'cap' => $this->cap(XpEventType::LAB_SESSION)],
                 ],
             ],
             'streak' => $this->exams->streak($user, $today, $tz),
@@ -123,7 +125,8 @@ class XpService
         return match ($type) {
             XpEventType::REVIEW => (int) config('vocabulary.xp.review_daily_cap', 100),
             XpEventType::GAME_ROUND => (int) config('vocabulary.xp.game_daily_cap', 100),
-            default => null, // DAILY_GOAL is once per day by its dedupe key; the lab is not built yet
+            XpEventType::LAB_SESSION => (int) config('vocabulary.xp.lab_daily_cap', 100),
+            default => null, // DAILY_GOAL is once per day by its dedupe key
         };
     }
 
@@ -139,7 +142,7 @@ class XpService
         return max(0, $cap - $used);
     }
 
-    /** @param array{reviews?: int, game_rounds?: int} $counters */
+    /** @param array{reviews?: int, game_rounds?: int, lab_sessions?: int} $counters */
     private function bumpActivity(User $user, CarbonImmutable $day, array $counters, int $xp): void
     {
         $key = ['user_id' => $user->id, 'day_key' => $day->toDateString()];
@@ -147,6 +150,7 @@ class XpService
         DB::table('daily_activity')->where($key)->update([
             'reviews' => DB::raw('reviews + '.(int) ($counters['reviews'] ?? 0)),
             'game_rounds' => DB::raw('game_rounds + '.(int) ($counters['game_rounds'] ?? 0)),
+            'lab_sessions' => DB::raw('lab_sessions + '.(int) ($counters['lab_sessions'] ?? 0)),
             'xp' => DB::raw('xp + '.$xp),
         ]);
     }

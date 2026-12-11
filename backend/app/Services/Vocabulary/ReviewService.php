@@ -10,6 +10,8 @@ use App\Enums\XpEventType;
 use App\Models\User;
 use App\Models\UserWord;
 use App\Models\VocabReview;
+use App\Services\Gamification\BadgeService;
+use App\Services\Gamification\QuestService;
 use App\Services\Gamification\XpService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -26,7 +28,8 @@ class ReviewService
     /** Topic interleave factor inside one due date (deterministic: id % k). */
     private const INTERLEAVE = 3;
 
-    public function __construct(private readonly SrsScheduler $scheduler, private readonly UserWordService $words, private readonly XpService $xp) {}
+    public function __construct(private readonly SrsScheduler $scheduler, private readonly UserWordService $words, private readonly XpService $xp,
+        private readonly QuestService $quests, private readonly BadgeService $badges) {}
 
     public function today(?CarbonImmutable $now = null): CarbonImmutable
     {
@@ -111,6 +114,10 @@ class ReviewService
         foreach ($events as $event) {
             $results[] = $this->applyOne($user, $event);
         }
+        // Badges depend on totals, so one idempotent check per batch is enough (insert-or-ignore on the primary key).
+        if (collect($results)->contains(fn ($r) => ($r['ok'] ?? false) && ! ($r['duplicate'] ?? false))) {
+            $this->badges->evaluate($user, 'review');
+        }
 
         return $results;
     }
@@ -164,6 +171,7 @@ class ReviewService
                 // XP and the day's activity commit with the review; the dedupe key makes a replay a no-op (VT-3).
                 $this->xp->award($user, XpEventType::REVIEW, $word->public_id, (int) config('vocabulary.xp.review_card', 1), 'review:'.$eventId, $day,
                     ['reviews' => 1], fn () => self::goalMet($this->counts($user, $day)));
+                $this->quests->record($user, 'review', 1, $day);
 
                 return [
                     'client_event_id' => $eventId, 'user_word_id' => $word->public_id, 'ok' => true, 'box' => $next['box'],

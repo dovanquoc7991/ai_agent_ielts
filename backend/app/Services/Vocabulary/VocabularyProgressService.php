@@ -2,6 +2,7 @@
 
 namespace App\Services\Vocabulary;
 
+use App\Enums\SpellSessionStatus;
 use App\Enums\UserWordState;
 use App\Enums\VocabReviewSource;
 use App\Models\User;
@@ -65,7 +66,46 @@ class VocabularyProgressService
             'last_14_days' => $history,
             'accuracy_14d' => $total === 0 ? null : round($good / $total, 4),
             'forecast_7d' => $this->forecast($user, $today),
+            'retention' => $this->retention($user, $today),
+            'words_learned_7d' => $this->wordsLearned($user, $today),
+            'lab_accuracy_30d' => $this->labAccuracy($user, $today),
         ];
+    }
+
+    /** Share of SRS reviews rated GOOD/EASY on cards that were in box `min_box` or higher (VOC-60 definition, 8.1). @return array{days: int, min_box: int, reviews: int, rate: ?float} */
+    private function retention(User $user, CarbonImmutable $today): array
+    {
+        $days = (int) config('vocabulary.analytics.retention_days', 30);
+        $box = (int) config('vocabulary.analytics.retention_min_box', 3);
+        $row = VocabReview::query()->where('user_id', $user->id)->where('source', VocabReviewSource::SRS->value)->where('box_before', '>=', $box)
+            ->where('day_key', '>=', $today->subDays($days - 1)->toDateString())->where('day_key', '<=', $today->toDateString())
+            ->selectRaw("count(*) as n, coalesce(sum(case when rating in ('GOOD','EASY') then 1 else 0 end), 0) as ok")->first();
+        $n = (int) $row->n;
+
+        return ['days' => $days, 'min_box' => $box, 'reviews' => $n, 'rate' => $n === 0 ? null : round((int) $row->ok / $n, 4)];
+    }
+
+    /** Saved words whose first SRS review fell in the last `learned_days` local days (today included). */
+    private function wordsLearned(User $user, CarbonImmutable $today): int
+    {
+        $from = $today->subDays((int) config('vocabulary.analytics.learned_days', 7) - 1)->toDateString();
+        $first = DB::table('vocab_reviews')->where('user_id', $user->id)->where('source', VocabReviewSource::SRS->value)
+            ->groupBy('user_word_id')->havingRaw('min(day_key) >= ?', [$from])->select('user_word_id');
+
+        return DB::query()->fromSub($first, 'f')->count();
+    }
+
+    /** Answered lab items of sessions submitted in the last `retention_days` local days, per item category. @return list<array{category: string, answered: int, correct: int, accuracy: ?float}> */
+    private function labAccuracy(User $user, CarbonImmutable $today): array
+    {
+        $from = $today->subDays((int) config('vocabulary.analytics.retention_days', 30) - 1)->utc();
+
+        return DB::table('spell_items')->join('spell_sessions', 'spell_sessions.id', '=', 'spell_items.session_id')
+            ->where('spell_sessions.user_id', $user->id)->where('spell_sessions.status', SpellSessionStatus::SUBMITTED->value)
+            ->where('spell_sessions.submitted_at', '>=', $from)->whereNotNull('spell_items.is_correct')
+            ->groupBy('spell_items.category')->orderBy('spell_items.category')
+            ->selectRaw('spell_items.category as category, count(*) as n, sum(spell_items.is_correct) as ok')->get()
+            ->map(fn ($r) => ['category' => $r->category, 'answered' => (int) $r->n, 'correct' => (int) $r->ok, 'accuracy' => round((int) $r->ok / (int) $r->n, 4)])->all();
     }
 
     private function todayXp(User $user, CarbonImmutable $today): int

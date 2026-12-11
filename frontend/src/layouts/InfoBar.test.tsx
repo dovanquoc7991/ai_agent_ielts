@@ -39,7 +39,7 @@ const header = () => document.querySelector<HTMLElement>('header.hdr')!
 
 async function aboutPage() {
   renderApp('/about')
-  await screen.findByRole('heading', { level: 1, name: /^(About|Giới thiệu)/ })
+  await screen.findByRole('heading', { level: 1, name: /^(About|Về chúng tôi)/ })
 }
 
 beforeEach(() => {

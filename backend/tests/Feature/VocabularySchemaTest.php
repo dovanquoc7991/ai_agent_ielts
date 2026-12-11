@@ -51,13 +51,6 @@ class VocabularySchemaTest extends TestCase
             'show_vi', 'sound', 'speech_rate']));
     }
 
-    public function test_later_vocabulary_track_tables_are_not_created(): void
-    {
-        foreach (['spell_sessions', 'user_badges', 'user_quests'] as $table) {
-            $this->assertFalse(Schema::hasTable($table), "$table belongs to a later phase");
-        }
-    }
-
     public function test_pos_of_user_words_is_not_nullable_and_defaults_to_empty(): void
     {
         $column = collect(Schema::getColumns('user_words'))->firstWhere('name', 'pos');
