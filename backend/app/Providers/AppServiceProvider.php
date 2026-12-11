@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Contracts\Payments\PaymentGateway;
 use App\Enums\UserStatus;
 use App\Models\User;
+use App\Services\Payments\UnavailablePaymentGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -16,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(PaymentGateway::class, UnavailablePaymentGateway::class);
     }
 
     public function boot(): void
@@ -56,6 +59,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('notification-read', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
         RateLimiter::for('course-enroll', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         RateLimiter::for('study-session-write', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
+        RateLimiter::for('subscription-write', fn (Request $r) => Limit::perMinute(5)->by($uid($r)));
+        RateLimiter::for('refund-request', fn (Request $r) => Limit::perHour(5)->by($uid($r)));
         // Vocabulary Track VT-1 (DRAFT): learner writes (my words, personal decks, settings).
         RateLimiter::for('vocab-write', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
         // VT-2: review batches (an offline client replays many events at once).
@@ -72,6 +77,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('admin-exam-check', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         // Sprint 8 student attempts. Autosave and the media stream have their own buckets (the route removes the global 60/min).
         RateLimiter::for('exam-start', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
+        RateLimiter::for('billing-checkout', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('exam-heartbeat', fn (Request $r) => Limit::perMinute(12)->by($uid($r).'|'.$r->route('id')));
         RateLimiter::for('study-heartbeat', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         RateLimiter::for('exam-autosave', fn (Request $r) => Limit::perMinute(90)->by($uid($r)));

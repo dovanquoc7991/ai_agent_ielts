@@ -26,6 +26,20 @@ class SubscriptionSchemaTest extends TestCase
             'provider_ref', 'created_at', 'updated_at']));
     }
 
+    public function test_payment_and_refund_columns_exist(): void
+    {
+        $this->assertTrue(Schema::hasColumns('payment_transactions', [
+            'id', 'public_id', 'user_id', 'subscription_plan_id', 'subscription_id', 'provider', 'provider_method',
+            'status', 'amount', 'currency', 'merchant_order_id', 'provider_transaction_id', 'idempotency_key',
+            'checkout_url', 'expires_at', 'paid_at', 'refunded_amount', 'created_at', 'updated_at',
+        ]));
+        $this->assertTrue(Schema::hasColumns('refund_requests', [
+            'id', 'public_id', 'payment_transaction_id', 'user_id', 'requested_by', 'source', 'status', 'reason',
+            'requested_amount', 'approved_amount', 'reviewed_by', 'reviewed_at', 'admin_note',
+            'provider_refund_reference', 'refunded_at', 'created_at', 'updated_at',
+        ]));
+    }
+
     public function test_plan_code_is_unique(): void
     {
         SubscriptionPlan::factory()->create(['code' => 'dup']);
@@ -74,9 +88,10 @@ class SubscriptionSchemaTest extends TestCase
         $this->seed(SubscriptionPlanSeeder::class);
         $this->seed(SubscriptionPlanSeeder::class);
 
-        $this->assertSame(5, SubscriptionPlan::count());
+        $this->assertSame(9, SubscriptionPlan::count());
         $this->assertSame(0, SubscriptionPlan::where('code', 'basic')->value('price_amount'));
         $this->assertSame(PlanTier::FREE, SubscriptionPlan::where('code', 'basic')->first()->tier);
         $this->assertSame(PlanTier::PREMIUM, SubscriptionPlan::where('code', 'premium-yearly')->first()->tier);
+        $this->assertSame(99000, SubscriptionPlan::where('code', 'plus-monthly-vnd')->value('price_amount'));
     }
 }

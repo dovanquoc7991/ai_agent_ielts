@@ -55,10 +55,15 @@ describe('Footer', () => {
     expect(within(socials).queryAllByRole('link')).toHaveLength(0)
     expect(within(footer).queryByRole('link', { name: /Facebook|Instagram|YouTube|TikTok/ })).toBeNull()
     expect(within(footer).getByText(/All rights reserved/)).toHaveTextContent('Test Site')
-    for (const name of ['Terms', 'Privacy', 'Refund policy']) {
+    for (const name of ['Terms', 'Privacy']) {
       expect(within(footer).queryByRole('link', { name })).toBeNull()
     }
-    expect(within(footer).queryByRole('navigation', { name: 'Legal' })).toBeNull()
+    const company = within(footer).getByRole('navigation', { name: 'Company' })
+    expect(within(company).queryByRole('link', { name: 'Payment methods' })).toBeNull()
+    expect(within(company).queryByRole('link', { name: 'Refund policy' })).toBeNull()
+    const legal = within(footer).getByRole('navigation', { name: 'Legal' })
+    expect(within(legal).getByRole('link', { name: 'Payment methods' })).toHaveAttribute('href', '/payment-methods')
+    expect(within(legal).getByRole('link', { name: 'Refund policy' })).toHaveAttribute('href', '/refund-policy')
   })
 
   it.each([
@@ -466,9 +471,11 @@ describe('Dashboard shell: structure', () => {
     const expected: Array<[string, string]> = [
       ['About', '/about'],
       ['Contact', '/contact'],
+      ['Payment methods', '/payment-methods'],
+      ['Refund policy', '/refund-policy'],
     ]
     for (const [name, href] of expected) expect(within(footers[0]).getByRole('link', { name })).toHaveAttribute('href', href)
-    for (const name of ['Terms', 'Privacy', 'Refund policy']) {
+    for (const name of ['Terms', 'Privacy']) {
       expect(within(footers[0]).queryByRole('link', { name })).toBeNull()
     }
     await waitFor(() =>

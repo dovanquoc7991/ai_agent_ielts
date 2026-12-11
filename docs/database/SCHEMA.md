@@ -1,14 +1,14 @@
 # Database Schema (as-built with historical design reference)
 
 Status: DRAFT (current migrations are authoritative)
-Source: `backend/database/migrations/`. Sections describing packages, carts, orders, payments, coupons, and purchase entitlements below are the original design reference, not the current schema.
+Source: `backend/database/migrations/`. Sections describing packages, carts, orders, one-time payments, coupons, and purchase entitlements below are the original design reference, not the current schema.
 Owner: database-engineer. Keep consistent with migrations.
 
 ## As-built deltas (code is authoritative)
 
 - Engine: MySQL 8.4 in every environment (`docs/decisions/ADR-007-database-engine.md`); SQLite was removed on 2026-11-29. Mentions of SQLite in the original design below are historical. Enums stay string-stored (no DB ENUM types).
 - The forward-only `2026_12_10_160000_remove_legacy_purchase_tables` migration removes the one-time commerce tables and the old entitlement references from `exam_attempts`. It is destructive to those legacy records and must be applied explicitly.
-- `2026_12_14_100000_create_subscription_plans_and_subscriptions_tables` creates `subscription_plans` and `subscriptions`. A `FREE` plan is seeded; paid subscription checkout and billing are not implemented.
+- `2026_12_14_100000_create_subscription_plans_and_subscriptions_tables` creates `subscription_plans` and `subscriptions`; `2026_12_16_100000_create_payment_transaction_tables` adds provider-neutral payment and refund-request records. Checkout remains unavailable until a provider is configured.
 - Sprint 7 (Phase 2) added 11 content-side tables in `2026_12_02_110000` (question bank) and `2026_12_02_120000` (exam management); see section 11. Both are forward-only. No Phase 1 table was altered.
 - Sprint 8 (Phase 2) added the attempt-engine tables `exam_attempts`, `attempt_answers`, `scoring_records` (`2026_12_03_100000`) and `attempt_media_plays` (`2026_12_03_110000`); see section 12. Forward-only. No Phase 1 or Sprint 7 table was altered.
 - Project migrations up to `2026_11_28_120000` are forward-only (`down()` is empty). `2026_11_30_100000` has a reversible `down()` that drops `contact_messages.phone` (discarding stored phones). Never edit an applied migration; add a new one.
@@ -557,11 +557,22 @@ User decision 2026-12-08. Added by `2026_12_12_100000_add_nickname_to_users` (fo
 
 ## 22. Subscription plans and subscriptions (as built)
 
-Added by `2026_12_14_100000_create_subscription_plans_and_subscriptions_tables` (forward-only). This is plan and quota groundwork; no billing or checkout workflow is implemented.
+Added by `2026_12_14_100000_create_subscription_plans_and_subscriptions_tables` (forward-only). Plans and quotas are implemented; provider-backed checkout and billing are not.
 
 | table | columns and constraints |
 |---|---|
-| `subscription_plans` | `id`, unique `code`, `tier`, `name`, nullable `billing_interval` (`MONTHLY`/`YEARLY`, null for FREE), `price_amount` (integer minor units), `currency`, `status`, `display_order`, timestamps; index(`status`,`display_order`). |
+| `subscription_plans` | `id`, unique `code`, `tier`, `name`, nullable `billing_interval` (`MONTHLY`/`YEARLY`, null for FREE), `price_amount` (integer: USD cents or whole VND), `currency`, `status`, `display_order`, timestamps; index(`status`,`display_order`). |
 | `subscriptions` | `id`, `user_id` cascade FK, `plan_id` restrict FK, `tier` snapshot, `status` (`ACTIVE`, `CANCELED`, `EXPIRED`), `current_period_start`, `current_period_end`, `cancel_at_period_end`, nullable `canceled_at`, nullable `provider` and `provider_ref`, timestamps; indexes for user/status/period end and status/period end; unique(`provider`,`provider_ref`). |
 
-`FREE` is represented by a `subscription_plans` row and is not stored as a subscription. `PlanService` uses the current active subscription when present and otherwise resolves the FREE plan; exam quota usage is derived from exam attempts, not purchase entitlements. Subscription records are not created through a customer-facing purchase API.
+`FREE` is represented by a `subscription_plans` row and is not stored as a subscription. `PlanService` uses the highest current subscription tier when present and otherwise resolves the FREE plan; exam quota usage is derived from exam attempts, not purchase entitlements. Admin accounts resolve to PREMIUM by role. Provider-backed subscriptions are not created because checkout is disabled.
+
+## 23. Payment transactions and refund requests (provider-neutral groundwork)
+
+Added by `2026_12_16_100000_create_payment_transaction_tables` (forward-only). These records do not mean a payment succeeded: the checkout gateway currently returns `503 payment_provider_unavailable` and creates no transaction. A future adapter must verify provider notifications and atomically enforce idempotency.
+
+| table | columns and constraints |
+|---|---|
+| `payment_transactions` | `id`, unique public ULID, `user_id` cascade FK, `subscription_plan_id` restrict FK, nullable `subscription_id` null FK, `provider`, `provider_method`, `status`, integer `amount`, `currency`, unique `merchant_order_id`, nullable `provider_transaction_id` (unique with provider), unique `idempotency_key`, nullable `checkout_url`, `expires_at`, `paid_at`, `refunded_amount` (default 0), timestamps; indexes on(`user_id`,`created_at`) and (`status`,`expires_at`). |
+| `refund_requests` | `id`, unique public ULID, `payment_transaction_id` restrict FK, `user_id` cascade FK, nullable `requested_by` null FK, `source`, `status`, `reason`, `requested_amount`, nullable `approved_amount`, nullable `reviewed_by` null FK, `reviewed_at`, `admin_note`, nullable unique `provider_refund_reference`, `refunded_at`, timestamps; indexes on(`status`,`created_at`) and (`payment_transaction_id`,`status`). |
+
+Customer payment/refund history is owner-scoped. Refund requests are serialized on the payment row, so duplicate pending requests and amounts above the refundable balance are rejected. Admin approval is required. Marking a refund complete only records an externally executed refund and reference; it does not call a provider or revoke current-period access. Manual subscriptions can be scheduled for cancellation through period end; provider-backed cancellation remains unavailable until an adapter is configured.

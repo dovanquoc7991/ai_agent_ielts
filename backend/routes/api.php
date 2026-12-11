@@ -3,10 +3,12 @@
 use App\Enums\SocialProvider;
 use App\Http\Controllers\Api\V1\Account\DashboardController;
 use App\Http\Controllers\Api\V1\Account\OnboardingController;
+use App\Http\Controllers\Api\V1\Account\PaymentTransactionController;
 use App\Http\Controllers\Api\V1\Account\PlanController;
 use App\Http\Controllers\Api\V1\Account\ProfileController;
 use App\Http\Controllers\Api\V1\Account\SessionController;
 use App\Http\Controllers\Api\V1\Account\SocialAccountController;
+use App\Http\Controllers\Api\V1\Account\SubscriptionController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\Api\V1\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Api\V1\Admin\CourseController as AdminCourseController;
@@ -20,6 +22,7 @@ use App\Http\Controllers\Api\V1\Admin\OverviewController as AdminOverviewControl
 use App\Http\Controllers\Api\V1\Admin\PassageController as AdminPassageController;
 use App\Http\Controllers\Api\V1\Admin\PingController as AdminPingController;
 use App\Http\Controllers\Api\V1\Admin\QuestionGroupController as AdminQuestionGroupController;
+use App\Http\Controllers\Api\V1\Admin\RefundRequestController as AdminRefundRequestController;
 use App\Http\Controllers\Api\V1\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
@@ -34,6 +37,7 @@ use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\Api\V1\Auth\SocialAuthController;
+use App\Http\Controllers\Api\V1\Billing\CheckoutController;
 use App\Http\Controllers\Api\V1\Exams\AttemptController;
 use App\Http\Controllers\Api\V1\Exams\AttemptMediaController;
 use App\Http\Controllers\Api\V1\Exams\ExamCatalogController;
@@ -106,11 +110,18 @@ Route::prefix('v1')->group(function () {
 
     // --- Authenticated customer area ---
     Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
+        Route::post('/billing/checkout', CheckoutController::class)->middleware('throttle:billing-checkout');
         Route::get('/me/avatar', [ProfileController::class, 'avatar'])->name('me.avatar');
         Route::get('/me', [ProfileController::class, 'show']);
         Route::patch('/me', [ProfileController::class, 'update'])->middleware('throttle:profile');
         Route::post('/me/onboarding', OnboardingController::class)->middleware('throttle:profile');
         Route::get('/me/plan', PlanController::class); // plan tier + monthly exam quotas (ADR-018); no onboarding needed
+        Route::get('/me/subscription', [SubscriptionController::class, 'show']);
+        Route::post('/me/subscription/cancel', [SubscriptionController::class, 'cancel'])->middleware('throttle:subscription-write');
+        Route::get('/me/payment-transactions', [PaymentTransactionController::class, 'index']);
+        Route::get('/me/refund-requests', [PaymentTransactionController::class, 'refunds']);
+        Route::post('/me/payment-transactions/{id}/refund-requests', [PaymentTransactionController::class, 'requestRefund'])
+            ->where('id', '[A-Za-z0-9]{26}')->middleware('throttle:refund-request');
         Route::match(['put', 'patch'], '/me/password', [ProfileController::class, 'changePassword'])->middleware('throttle:password-change');
         Route::get('/me/sessions', [SessionController::class, 'index']);
         Route::delete('/me/sessions', [SessionController::class, 'destroyOthers']);
@@ -238,6 +249,14 @@ Route::prefix('v1')->group(function () {
             // Read-only on purpose: no write route exists for the audit trail.
             Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->defaults('resource', 'audit');
             Route::get('/audit-logs/{id}', [AdminAuditLogController::class, 'show'])->where('id', '[0-9]{1,18}');
+            Route::get('/refund-requests', [AdminRefundRequestController::class, 'index']);
+            Route::post('/refund-requests', [AdminRefundRequestController::class, 'store'])->middleware('throttle:admin-sensitive');
+            Route::post('/refund-requests/{id}/approve', [AdminRefundRequestController::class, 'approve'])
+                ->where('id', '[A-Za-z0-9]{26}')->middleware('throttle:admin-sensitive');
+            Route::post('/refund-requests/{id}/reject', [AdminRefundRequestController::class, 'reject'])
+                ->where('id', '[A-Za-z0-9]{26}')->middleware('throttle:admin-sensitive');
+            Route::post('/refund-requests/{id}/complete', [AdminRefundRequestController::class, 'complete'])
+                ->where('id', '[A-Za-z0-9]{26}')->middleware('throttle:admin-sensitive');
 
             // --- Sprint 7: central question bank and exam management (admin only, no student endpoints) ---
             $ver = '[0-9]{1,5}';

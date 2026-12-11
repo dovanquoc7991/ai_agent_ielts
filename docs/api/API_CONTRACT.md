@@ -156,13 +156,13 @@ Mail link (queued; log mailer in dev, `php artisan queue:work` must run with the
 
 `POST /api/v1/auth/email/resend` (auth). Always 202 `{ "message": "..." }` (nothing is sent when already verified). Throttle `resend`: 3/min per user.
 
-Server-side gating for later sprints: middleware `ensure.verified` returns 403 `forbidden` ("Your email address must be verified to continue.") for unverified users unless the public setting `email_verification_required_for_checkout` is `false`.
+`POST /api/v1/billing/checkout` specifically returns 403 `email_verification_required` for an unverified user. This check is enforced in the backend regardless of the public email-verification display setting.
 
 ## GET /api/v1/me (auth)
 200 `{ "data": User }`.
 
 ## GET /api/v1/me/plan (auth + `account.active`; onboarding NOT required)
-The learner's subscription plan and monthly exam quotas (ADR-018, proposed). 200:
+The learner's subscription plan and monthly exam quotas (ADR-018). 200:
 ```json
 { "data": { "tier": "FREE", "resets_at": "2026-12-31T17:00:00+00:00", "timezone": "Asia/Ho_Chi_Minh",
   "quotas": {
@@ -170,11 +170,28 @@ The learner's subscription plan and monthly exam quotas (ADR-018, proposed). 200
     "SKILL_TEST": { "limit": 3, "used": 2, "open": 1, "remaining": 0 },
     "PART_TEST":  { "limit": 5, "used": 1, "open": 0, "remaining": 4 } } } }
 ```
-- `tier`: `PREMIUM` for Admin accounts; otherwise, the highest tier among the user's current (ACTIVE, started, not expired) subscriptions, or `FREE` without one.
+- `tier`: `PREMIUM` for Admin accounts; otherwise, the highest tier among the user's current (ACTIVE or CANCELED, started, not expired) subscriptions, or `FREE` without one.
 - Limits (`config('exam.plan_quotas')`, user decision): FREE 1 / 3 / 5, PLUS 30 / 50 / 70, PREMIUM unlimited (FULL_MOCK / SKILL_TEST / PART_TEST). The `SKILL_TEST` key was `PRACTICE` until 2026-12-08 (breaking rename; existing attempts were migrated, so used counts carry over). `limit` and `remaining` are `null` for unlimited.
 - `used`: attempts of the mode whose `counted_at` falls in the current calendar month of `timezone` (any status, a VOIDED attempt still counts). `open`: IN_PROGRESS attempts of the mode not counted yet whose deadline (if any) plus 120 s has not passed. `remaining = max(0, limit - used - open)`.
 - `resets_at`: start of the next month in `timezone` (00:00 on the 1st), as UTC ISO 8601.
 - An attempt counts once (`counted_at` set once, never moved) when answers exist for at least `ceil(exam.quota_count_threshold (0.10) x questions)` questions (minimum 1; a flag or a cleared value is not an answer), or when the learner submits it, whichever comes first. An attempt that expires or is abandoned below the threshold never counts.
+
+## Billing foundation (auth + `account.active`, onboarding not required)
+
+Paid checkout is intentionally unavailable until a payment provider is configured. No route in this section reports a successful purchase unless a future provider adapter has verified it.
+
+- `POST /api/v1/billing/checkout` body: `plan_code` (active paid plan code), `payment_method` (`MOMO_WALLET` or `BANK_CARD`), and required `Idempotency-Key` header (max 80 chars). Unverified email: 403 `email_verification_required`; Admin: 409 `admin_premium_default`; active subscription: 409 `subscription_already_active`; unavailable provider: 503 `payment_provider_unavailable`. The unavailable gateway creates no transaction. `MOMO_WALLET` and `BANK_CARD` are accepted request values only; no provider or payment channel is integrated.
+- `GET /api/v1/me/subscription` returns the effective `tier` and a current subscription summary (`plan`, billing interval, price/currency, period bounds, cancellation flag), or `subscription: null`.
+- `POST /api/v1/me/subscription/cancel` schedules a local/manual subscription to end at its current period end and returns `service_until`. Access remains active until that date. A provider-backed subscription returns 503 `payment_provider_unavailable`; cancellation is not falsely reported as complete.
+- `GET /api/v1/me/payment-transactions` and `GET /api/v1/me/refund-requests` return caller-owned records, newest first, 20 per page, with `meta.current_page`, `meta.per_page`, and `meta.total`. Payment transactions expose the public ULID as `id`; numeric database IDs are not exposed.
+- `POST /api/v1/me/payment-transactions/{publicId}/refund-requests` body: `reason` (5..1000 chars), optional integer `amount` (defaults to the remaining refundable balance). Only successful or partially-refunded owner payments qualify; one REQUESTED/APPROVED request per payment is allowed. Other users' payments return 404. Amounts above the remaining balance return 409 `refund_amount_invalid`.
+- `GET /api/v1/admin/refund-requests?status=REQUESTED&per_page=25` lists requests (status optional; page size 1..100). Admin only.
+- `POST /api/v1/admin/refund-requests` creates a request on a customer's behalf; body: `payment_id` (public payment ULID), `reason`, optional integer `amount`.
+- `POST /api/v1/admin/refund-requests/{publicId}/approve` body: optional `amount` (cannot exceed the requested or remaining amount) and optional `note`.
+- `POST /api/v1/admin/refund-requests/{publicId}/reject` body: required `note` (3..1000 chars).
+- `POST /api/v1/admin/refund-requests/{publicId}/complete` body: `provider_refund_reference`. This records an already-executed external refund; it does not call a payment provider. Refund completion does not revoke service before the current subscription period ends.
+
+Refund creation/review/completion and local cancellation are audited. MoMo checkout, card processing, callback/webhook verification, recurring renewal, provider-backed cancellation/refunds, and billing UI are not implemented. Seeded prices are indicative, not a payment offer.
 
 ## PATCH /api/v1/me (auth)
 Body (all optional, `sometimes`): `name` (2..120), `nickname` (DRAFT 2026-12-08; nullable string, trimmed and tags stripped like `name`, max 60 characters counted after cleaning; `null`, `""`, whitespace or a tags-only value clear it to null; errors: `"The nickname field must not be greater than 60 characters."`, `"The nickname field must be a string."`), `phone` (nullable, 6..32 chars of digits, `+()-. ` and spaces), `locale` (nullable, `en` or `en-US` form), the profile fields of `POST /me/onboarding` with the same rules except that each is optional (`date_of_birth`, avatar choice, `target_band`, `study_purpose`, `current_level` cannot be cleared once onboarding is complete), `avatar_image` (PNG/JPEG, 64–2048 px each side, max 2 MB), study goals `daily_study_minutes` (nullable integer 5..720), `weekly_study_minutes` (5..5040), `monthly_study_minutes` (5..21600) (DRAFT 2026-12-07; null clears a value; after merging with the stored values `weekly >= daily` and `monthly >= weekly` whenever both are non-null, otherwise 422 `validation_failed` with the message on the field being sent, the longer period when both are sent, e.g. `weekly_study_minutes`: "The weekly study minutes must be at least the daily study minutes."; omitted fields keep their stored value; not part of onboarding), `email`, `current_password`. A photo upload is sent as multipart POST with `_method=PATCH`; it replaces any preset/legacy avatar. Changing `email` requires `current_password` (422 `errors.current_password` if missing/wrong), resets `email_verified` to false and queues a new verification email. 200 `{ "data": User }`. Throttle `profile`: 20/min per user.
@@ -182,7 +199,7 @@ Body (all optional, `sometimes`): `name` (2..120), `nickname` (DRAFT 2026-12-08;
 ## POST /api/v1/me/onboarding (auth)
 Completes the five-page post-sign-up survey (preferred name; avatar, date of birth and gender; study purpose; current level; target band and exam date). Body: `nickname` (DRAFT 2026-12-08: the "What should we call you?" answer; nullable string, trimmed and tags stripped, max 60, an empty or tags-only value counts as missing; stored in `nickname`, the full `name` from sign-up is kept), `name` (legacy, 2..120, tags stripped: older clients send the answer here and it overwrites the full name as before; a null `name` is ignored, never cleared). At least one of `nickname` / `name` is required, otherwise 422 with `errors.nickname = ["The nickname field is required when name is not present."]` and `errors.name = ["The name field is required when nickname is not present."]`; when both are sent both are validated and written. `date_of_birth` (required, `YYYY-MM-DD`, on or before today minus 10 years and after today minus 101 years), `gender` (optional, nullable, enum above), one of `avatar_id` (`portrait-01` through `portrait-10`), `avatar_image` (PNG/JPEG, 64–2048 px each side, max 2 MB), or a legacy `avatar_emoji` allow-list value, `target_band` (required, number 4–9, multiple of 0.5, written as one digit with an optional single decimal: `7`, `7.5`, `"9.0"`; `"7.50"` or `"7e0"` are 422), `exam_date` (optional, nullable, `YYYY-MM-DD`, today .. today + 3 years), `study_purpose` (required, enum), `current_level` (required, enum). Uploaded files are sanitized and stored privately; their path is never returned. Saves the values, sets the completion time on the first success and writes audit `user.onboarded` with `after = {"first": true|false}` only (no field values). Re-submitting updates the values (idempotent). 200 `{ "data": User }`. 422 `validation_failed`. Throttle `profile`: 20/min per user.
 
-Gate: for every non-admin account with `onboarding_completed: false`, the `account/*`, `cart`, `checkout` and `payments/{publicId}/test-complete` endpoints answer 403 `{ "message": "Please complete your profile to continue.", "code": "onboarding_required" }`. `/auth/*`, `GET/PATCH /me`, `/me/onboarding`, `/me/password`, `/me/sessions` and public endpoints are not gated; `ADMIN` accounts are never gated.
+Gate: for every non-admin account with `onboarding_completed: false`, `/account/overview` and exam/attempt endpoints answer 403 `{ "message": "Please complete your profile to continue.", "code": "onboarding_required" }`. Former cart, checkout, and `payments/{publicId}/test-complete` routes are retired. The current `/billing/checkout` and `/me/*` routes are not onboarding-gated; `/auth/*`, `/me/onboarding`, and public endpoints are also not gated. `ADMIN` accounts are never gated.
 
 ## PUT or PATCH /api/v1/me/password (auth)
 Body: `current_password`, `password`, `password_confirmation`. 200 `{ "message": "..." }`. 422 `errors.current_password` when wrong. Every other session of the user is revoked; the current one stays. Throttle `password-change`: 5/min per user.

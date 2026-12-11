@@ -71,6 +71,8 @@ export const routes: RouteObject[] = [
               },
               { path: 'about', lazy: page(() => import('../pages/AboutPage')) },
               { path: 'contact', lazy: page(() => import('../pages/ContactPage')) },
+              { path: 'payment-methods', lazy: page(() => import('../pages/PaymentMethodsPage')) },
+              { path: 'refund-policy', lazy: page(() => import('../pages/RefundPolicyPage')) },
               { path: '*', lazy: notFound },
             ],
           },
