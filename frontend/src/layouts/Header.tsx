@@ -4,7 +4,6 @@ import { NavLink, useLocation } from 'react-router'
 import { Button } from '../components/ui/Button'
 import { useMediaQuery } from '../components/ui/useMediaQuery'
 import { displayName } from '../api'
-import { Avatar } from '../components/ui/Avatar'
 import { Menu, MenuItem } from '../components/ui/Menu'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useAuth } from '../features/auth/authContext'
@@ -13,6 +12,7 @@ import { prefetchAuthDialog } from '../features/auth/authDialogLoader'
 import { ADMIN_AREA_AVAILABLE } from '../features/auth/redirect'
 import { useLogout } from '../features/auth/useLogout'
 import { useT } from '../i18n/i18nContext'
+import { UserAvatar } from '../features/quests/UserAvatar'
 import { LanguageSwitcher } from '../i18n/LanguageSwitcher'
 import { ThemeToggle } from '../theme'
 import { Brand } from './Brand'
@@ -301,7 +301,7 @@ export function Header() {
             {auth.status === 'authenticated' && auth.user && (
               <div>
                 <div className="mmenu__user">
-                  <Avatar name={auth.user.name} emoji={auth.user.avatar_emoji} avatarId={auth.user.avatar_id} imageUrl={auth.user.avatar_image_url} size={40} />
+                  <UserAvatar size={40} />
                   <div className="mmenu__user-text">
                     <strong>{displayName(auth.user)}</strong>
                     <span>{auth.user.email}</span>

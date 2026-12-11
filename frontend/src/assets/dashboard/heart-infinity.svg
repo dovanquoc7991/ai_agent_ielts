@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 42" fill="none">
+  <defs>
+    <linearGradient id="heart-infinity-gradient" x1="7" y1="4" x2="38" y2="39" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#20E66B"/>
+      <stop offset=".42" stop-color="#13CFC5"/>
+      <stop offset=".72" stop-color="#3989FF"/>
+      <stop offset="1" stop-color="#B343F1"/>
+    </linearGradient>
+  </defs>
+  <path d="M24 40.3 5.2 22.1C-2 15.1 2.2 3.8 11.1 1.7 16.5.4 22 3.2 24 8c2-4.8 7.5-7.6 12.9-6.3 8.9 2.1 13.1 13.4 5.9 20.4L24 40.3Z" fill="url(#heart-infinity-gradient)"/>
+  <path d="M12 20c0-8 8-8 12 0s12 8 12 0-8-8-12 0-12 8-12 0" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5"/>
+</svg>

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProgressSummary } from '../../api'
@@ -80,7 +80,11 @@ beforeEach(() => {
   polyfillDialog()
   setViewport(1440)
 })
-afterEach(() => {
+afterEach(async () => {
+  // Unmounted while fetch is still mocked: the dashboard sends a last study-time request on leave, one tick later
+  // when a heartbeat is still in flight. Left to the real network it would sign the next test out.
+  cleanup()
+  await new Promise((resolve) => setTimeout(resolve, 50))
   window.localStorage.clear()
   resetViewport()
   vi.unstubAllGlobals()
@@ -232,6 +236,8 @@ describe('Progress page (progress summary API)', () => {
   it('shows the streak rail from the summary: current, longest and this week\'s days', async () => {
     mockServer({ 'GET /api/v1/me': { body: { data: makeUser() } }, 'GET /api/v1/progress/summary': { body: { data: summary() } } })
     renderApp('/dashboard/progress')
+    const streakTrigger = await screen.findByRole('button', { name: 'Study streak (2)' }, wait)
+    await userEvent.setup().hover(streakTrigger)
     const streak = await screen.findByRole('region', { name: 'Study streak' }, wait)
     expect(within(streak).getByText('2-day streak')).toBeInTheDocument()
     expect(within(streak).getByText('Best: 5 days')).toBeInTheDocument()
@@ -286,7 +292,9 @@ describe('Progress page (progress summary API)', () => {
     renderApp('/dashboard/progress')
     await screen.findByText('No band yet', undefined, wait)
     const rail = document.querySelector<HTMLElement>('.dash__rail')!
-    const streak = await within(rail).findByRole('region', { name: 'Study streak' }, wait)
+    const streakTrigger = await within(rail).findByRole('button', { name: 'Study streak' }, wait)
+    await userEvent.setup().hover(streakTrigger)
+    const streak = await screen.findByRole('region', { name: 'Study streak' }, wait)
     expect(within(streak).getByText('0-day streak')).toBeInTheDocument()
     const goal = within(rail).getByRole('region', { name: 'My goal' })
     expect(within(goal).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
@@ -453,5 +461,91 @@ describe('one-week activity days', () => {
     expect(mondayOf('2026-12-07')).toBe('2026-12-07')
     // 20:00 UTC on Dec 6 is already Dec 7 in Vietnam.
     expect(todayIn('Asia/Ho_Chi_Minh', new Date('2026-12-06T20:00:00Z'))).toBe('2026-12-07')
+  })
+})
+
+describe('Progress page: practice', { timeout: 30_000 }, () => {
+  const V = '/api/v1/vocabulary'
+  const words = (over = {}) => ({ NEW: 20, LEARNING: 35, REVIEWING: 45, MASTERED: 28, total: 128, leech: 0, suspended: 0, ...over })
+  const vocabProgress = (over = {}) => ({
+    body: {
+      data: {
+        words: words(),
+        due_today: 12,
+        goal: { daily_new_cards: 10, new_today: 6, reviewed_today: 18, met_today: false },
+        last_14_days: [{ date: '2026-12-05', reviews: 10, accuracy: 0.8 }, { date: '2026-12-06', reviews: 4, accuracy: 0.75 }],
+        accuracy_14d: 0.82,
+        retention: { days: 30, min_box: 3, reviews: 40, rate: 0.88 },
+        words_learned_7d: 9,
+        lab_accuracy_30d: [
+          { category: 'PHONE', answered: 8, correct: 6, accuracy: 0.75 },
+          { category: 'ADDRESS', answered: 2, correct: 1, accuracy: 0.5 },
+        ],
+        ...over,
+      },
+    },
+  })
+  const game = (name: string, over = {}) => ({ game: name, sessions: 0, best_score_pct: null, avg_score_pct_30d: null, last_score_pct: null, last_played_at: null, ...over })
+  const routes = (over: Record<string, unknown> = {}) => ({
+    'GET /api/v1/me': { body: { data: makeUser() } },
+    'GET /api/v1/progress/summary': { body: { data: summary() } },
+    [`GET ${V}/progress`]: vocabProgress(),
+    [`GET ${V}/games/stats`]: { body: { data: [game('MULTIPLE_CHOICE', { sessions: 12, best_score_pct: 100, avg_score_pct_30d: 80 }), game('TYPE_WORD', { sessions: 5, best_score_pct: 80, avg_score_pct_30d: 50 })] } },
+    [`GET ${V}/spelling/stats`]: { body: { data: [{ category: 'PHONE', level: 2, sessions: 5, best_score_pct: 90, avg_score_pct_30d: 74, last_score_pct: 80, last_played_at: '2026-12-05T10:00:00Z' }] } },
+    [`GET ${V}/spelling/mistakes`]: { body: { count: 1, data: [{ id: 1, category: 'DATE_TIME', level: 1, expected: 'Wednesday', miss_count: 3, last_missed_at: '2026-12-01T00:00:00Z' }] } },
+    ...over,
+  })
+  const section = async () => (await screen.findByRole('heading', { level: 2, name: 'Practice' }, wait)).closest('section')!
+
+  it('summarises words and the three accuracies, and switches the review chart', async () => {
+    const user = userEvent.setup()
+    mockServer(routes() as never)
+    renderApp('/dashboard/progress')
+
+    const practice = within(await section())
+    expect(await practice.findByText('28 / 128', undefined, wait)).toBeInTheDocument()
+    expect(practice.getByText('82%')).toBeInTheDocument()
+    expect(practice.getByText('70%')).toBeInTheDocument() // spelling: 7 of 10
+    expect(practice.getByText('65%')).toBeInTheDocument() // games: mean of 80 and 50
+    expect(practice.getByText('30 days, average of 2 games')).toBeInTheDocument()
+    expect(practice.getByText('75%')).toBeInTheDocument() // spelling bar of PHONE
+    await user.click(practice.getByRole('button', { name: 'Accuracy' }))
+    expect(practice.getByRole('button', { name: 'Accuracy' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('opens the details on the Practice tab with spelling, games and misspelt items', async () => {
+    const user = userEvent.setup()
+    mockServer(routes() as never)
+    renderApp('/dashboard/progress')
+
+    await user.click(await screen.findByRole('button', { name: 'View practice details' }, wait))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Progress details' }, wait))
+    expect(dialog.getByRole('tab', { name: 'Practice' })).toHaveAttribute('aria-selected', 'true')
+    const spelling = await dialog.findByRole('table', { name: 'Spelling' }, wait)
+    expect(within(spelling).getByRole('row', { name: /Phone/ })).toHaveTextContent('274%90%5')
+    expect(within(dialog.getByRole('table', { name: 'Games' })).getByRole('row', { name: /Multiple choice/ })).toHaveTextContent('80%100%12')
+    expect(await within(dialog.getByRole('table', { name: 'Often misspelt' })).findByText('Wednesday')).toBeInTheDocument()
+  })
+
+  it('invites a learner who has not practised', async () => {
+    mockServer(
+      routes({
+        [`GET ${V}/progress`]: vocabProgress({ words: words({ NEW: 0, LEARNING: 0, REVIEWING: 0, MASTERED: 0, total: 0 }), last_14_days: [], lab_accuracy_30d: [] }),
+        [`GET ${V}/games/stats`]: { body: { data: [] } },
+        [`GET ${V}/spelling/stats`]: { body: { data: [] } },
+      }) as never,
+    )
+    renderApp('/dashboard/progress')
+
+    const practice = within(await section())
+    expect(await practice.findByRole('link', { name: 'Go to Practice' }, wait)).toHaveAttribute('href', '/dashboard/practice')
+  })
+
+  it('offers a retry when the practice numbers cannot be loaded', async () => {
+    mockServer(routes({ [`GET ${V}/progress`]: { status: 422, body: { message: 'boom', code: 'server_error' } } }) as never)
+    renderApp('/dashboard/progress')
+
+    const practice = within(await section())
+    expect(await practice.findByRole('button', { name: /again|retry/i }, wait)).toBeInTheDocument()
   })
 })

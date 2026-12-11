@@ -1,13 +1,33 @@
 import { useLocation } from 'react-router'
+import { Infinity as InfinityIcon } from 'lucide-react'
 import { Accordion, type AccordionItem } from '../components/ui/Accordion'
 import { PageTransition } from '../components/motion/PageTransition'
 import { useT } from '../i18n'
 import { QUOTA_KINDS } from '../api'
 import { Seo } from '../seo'
 import { PricingPlans } from '../features/pricing/PricingPlans'
-import { PLAN_KEYS, PLAN_QUOTAS, planCopyKeys } from '../features/pricing/plans'
+import { BASIC_VOCABULARY_DAILY, PLAN_KEYS, PLAN_QUOTAS, planCopyKeys, type PlanKey } from '../features/pricing/plans'
 import './pricing.css'
 import './pages.css'
+
+/** One comparison cell: a bold number with its unit, or an Infinity icon (null = unlimited). data-label feeds the stacked mobile layout. */
+function CompareCell({ planKey, value, unit }: { planKey: PlanKey; value: number | null; unit: string }) {
+  const { t } = useT()
+  return (
+    <td className={planKey === 'plus' ? 'is-featured' : undefined} data-label={t(planCopyKeys[planKey].name)}>
+      {value === null ? (
+        <>
+          <InfinityIcon size={20} strokeWidth={2.5} aria-hidden="true" className="pricing__table-infinity" />
+          <span className="visually-hidden">{t('pricing.compare.unlimited')}</span>
+        </>
+      ) : (
+        <>
+          <strong>{value}</strong> <span className="pricing__table-unit">{unit}</span>
+        </>
+      )}
+    </td>
+  )
+}
 
 export default function PackagesPage() {
   const { t } = useT()
@@ -59,29 +79,50 @@ export default function PackagesPage() {
             <h2 id="pricing-compare-title">{t('pricing.compare.title')}</h2>
             <p>{t('pricing.compare.lead')}</p>
           </header>
-          <div className="pricing__table-wrap" tabIndex={0} role="region" aria-label={t('pricing.compare.title')}>
+          <div className="pricing__table-wrap">
             <table className="pricing__table">
               <caption className="visually-hidden">{t('pricing.compare.title')}</caption>
               <thead>
                 <tr>
                   <th scope="col">{t('pricing.compare.featureColumn')}</th>
                   {PLAN_KEYS.map((planKey) => (
-                    <th key={planKey} scope="col">
+                    <th key={planKey} scope="col" className={planKey === 'plus' ? 'is-featured' : undefined}>
                       {t(planCopyKeys[planKey].name)}
+                      {planKey === 'plus' && <span className="pricing__table-badge">{t('pricing.mostPopular')}</span>}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
+                <tr className="pricing__group">
+                  <th scope="colgroup" colSpan={4}>
+                    {t('pricing.compare.groupTests')}
+                  </th>
+                </tr>
                 {QUOTA_KINDS.map((kind) => (
                   <tr key={kind}>
                     <th scope="row">{t(`plan.kinds.${kind}`)}</th>
-                    {PLAN_KEYS.map((planKey) => {
-                      const limit = PLAN_QUOTAS[planKey][kind]
-                      return <td key={planKey}>{limit === null ? t('pricing.compare.unlimited') : t('pricing.compare.perMonth', { count: limit })}</td>
-                    })}
+                    {PLAN_KEYS.map((planKey) => (
+                      <CompareCell key={planKey} planKey={planKey} value={PLAN_QUOTAS[planKey][kind]} unit={t('pricing.compare.unitMonth')} />
+                    ))}
                   </tr>
                 ))}
+                <tr className="pricing__group">
+                  <th scope="colgroup" colSpan={4}>
+                    {t('pricing.compare.groupVocabulary')}
+                  </th>
+                </tr>
+                <tr>
+                  <th scope="row">{t('pricing.compare.vocabularyFeature')}</th>
+                  {PLAN_KEYS.map((planKey) => (
+                    <CompareCell
+                      key={planKey}
+                      planKey={planKey}
+                      value={planKey === 'free' ? BASIC_VOCABULARY_DAILY : null}
+                      unit={t('pricing.compare.unitDay')}
+                    />
+                  ))}
+                </tr>
               </tbody>
             </table>
           </div>

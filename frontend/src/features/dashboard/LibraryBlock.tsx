@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, GraduationCap } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { listCourses, queryKeys, type Course, type StudentExam } from '../../api'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Skeleton } from '../../components/ui/Skeleton'
+import { SiteLogo } from '../../components/ui/SiteLogo'
 import { useT } from '../../i18n/i18nContext'
 import { useStudentExams } from '../exam-player/hooks'
 import { ResourceThumbnail } from '../library/ResourceThumbnail'
@@ -28,8 +29,7 @@ function ExamTile({ exam }: { exam: StudentExam }) {
           <ResourceThumbnail
             className="lib-card__cover dh-library__cover"
             imageUrl={exam.thumbnail_url}
-            skill={exam.skill}
-            kind={exam.kind}
+            logo="full"
             title={exam.title}
           />
           {exam.is_new && <span className="dh-library__new">{t('dashboardHome.library.new')}</span>}
@@ -55,7 +55,7 @@ function UpcomingCourse({ course, index }: { course: Course & { next_session_at:
   return (
     <li className="dh-library__course" data-index={index}>
       <span className="dh-library__course-icon" aria-hidden="true">
-        <GraduationCap size={20} />
+        <SiteLogo variant="mark" className="dh-library__course-logo" />
       </span>
       <span className="dh-library__course-copy">
         <span className="dh-library__course-title">{course.title}</span>

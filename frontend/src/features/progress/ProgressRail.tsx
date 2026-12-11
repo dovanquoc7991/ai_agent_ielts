@@ -51,10 +51,10 @@ export function StreakCard({ streak }: { streak: Streak }) {
 }
 
 /**
- * Right rail of the Progress page: study streak, study goal and "For you next". The numbers come from the progress
- * summary and are zero for a learner who has not studied yet. There is no recommendation source yet, so "For you next"
- * offers the attempt in progress and is hidden when there is none. In the collapsed rail each card is a dock entry (the
- * streak count; a small ring of today's goal) that shows the card in a popover.
+ * Right rail of the Progress page: study goal and "For you next". The streak is in the shell header. Numbers come from
+ * the progress summary and are zero for a learner who has not studied yet. There is no recommendation source yet, so
+ * "For you next" offers the attempt in progress and is hidden when there is none. In the collapsed rail each card is a
+ * dock entry that shows the card in a popover.
  */
 export function ProgressRail({ collapsed = false }: { collapsed?: boolean }) {
   const { t, formatDate } = useT()
@@ -69,7 +69,6 @@ export function ProgressRail({ collapsed = false }: { collapsed?: boolean }) {
 
   const weekDays = week.data?.study.by_day ?? []
   const monthDays = month.data?.study.by_day ?? []
-  const streak = week.data?.study.streak ?? { current: 0, longest: 0, freezes_available: 0 }
   const attempt = unfinished.data?.data[0]
   const periodDays = { day: weekDays.slice(-1), week: weekDays, month: monthDays }[period]
   const completed = Math.round(sum(periodDays, 'seconds') / 60)
@@ -79,7 +78,6 @@ export function ProgressRail({ collapsed = false }: { collapsed?: boolean }) {
   const radius = 43
   const circumference = 2 * Math.PI * radius
 
-  const streakCard = <StreakCard streak={streak} />
   const goalCard = (
     <Card as="section" className="pr-card pr-rail-card pr-goal" aria-labelledby="pr-goal-title">
       <div className="pr-rail-card__head">
@@ -152,9 +150,6 @@ export function ProgressRail({ collapsed = false }: { collapsed?: boolean }) {
   if (collapsed) {
     return (
       <>
-        <RailDockItem label={t('progressPage.rail.streakTitle')} icon={<Flame size={20} fill="currentColor" className="pr-dock-flame" />} count={streak.current}>
-          {streakCard}
-        </RailDockItem>
         <RailDockItem
           label={t('progressPage.rail.goalTitle')}
           visual={
@@ -176,7 +171,6 @@ export function ProgressRail({ collapsed = false }: { collapsed?: boolean }) {
   }
   return (
     <div className="pr-rail">
-      {streakCard}
       {goalCard}
       {recommendationCard}
     </div>

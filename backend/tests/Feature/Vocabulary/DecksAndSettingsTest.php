@@ -7,6 +7,7 @@ use App\Models\UserLearningSetting;
 use App\Models\UserWord;
 use App\Models\VocabDeck;
 use App\Models\VocabDeckWord;
+use Illuminate\Support\Facades\DB;
 
 class DecksAndSettingsTest extends VocabularyTestCase
 {
@@ -87,6 +88,33 @@ class DecksAndSettingsTest extends VocabularyTestCase
         $this->getJson(self::URL.'/'.$theirs->public_id)->assertStatus(404);
     }
 
+    public function test_a_wrong_deck_practice_answer_spends_one_shared_heart_until_none_are_left(): void
+    {
+        $sys = VocabDeck::factory()->create(['status' => 'PUBLISHED']);
+        $theirs = VocabDeck::factory()->ownedBy(User::factory()->create())->create();
+        $this->actingAs($this->learner);
+
+        $this->postJson(self::URL.'/'.$sys->public_id.'/practice-misses')->assertOk()
+            ->assertJsonPath('data.hearts.used_today', 1)->assertJsonPath('data.hearts.remaining', 4);
+        $this->postJson(self::URL.'/'.$theirs->public_id.'/practice-misses')->assertStatus(404);
+
+        DB::table('daily_heart_usages')->where('user_id', $this->learner->id)->update(['used_count' => 5]);
+        $this->postJson(self::URL.'/'.$sys->public_id.'/practice-misses')->assertForbidden()
+            ->assertJsonPath('reason', 'hearts_exhausted')->assertJsonPath('hearts.remaining', 0);
+    }
+
+    public function test_practising_own_words_spends_a_heart_without_a_deck(): void
+    {
+        $this->actingAs($this->learner);
+
+        $this->postJson('/api/v1/vocabulary/practice-misses')->assertOk()
+            ->assertJsonPath('data.hearts.used_today', 1)->assertJsonPath('data.hearts.remaining', 4);
+
+        DB::table('daily_heart_usages')->where('user_id', $this->learner->id)->update(['used_count' => 5]);
+        $this->postJson('/api/v1/vocabulary/practice-misses')->assertForbidden()
+            ->assertJsonPath('reason', 'hearts_exhausted');
+    }
+
     public function test_personal_deck_crud_and_membership(): void
     {
         $bank = $this->word('curriculum');
@@ -117,6 +145,38 @@ class DecksAndSettingsTest extends VocabularyTestCase
         $this->assertSame(1, VocabDeckWord::query()->count());
         $this->deleteJson(self::URL."/$id")->assertStatus(204);
         $this->getJson(self::URL."/$id")->assertStatus(404);
+    }
+
+    public function test_clone_copies_a_system_or_own_deck_into_a_personal_deck(): void
+    {
+        $sys = VocabDeck::factory()->create(['title' => 'Sys', 'description' => 'About', 'status' => 'PUBLISHED']);
+        $a = $this->word('alpha');
+        VocabDeckWord::create(['deck_id' => $sys->id, 'word_id' => $a->id, 'position' => 1]);
+        VocabDeckWord::create(['deck_id' => $sys->id, 'word_id' => $this->word('hidden', 'DRAFT')->id, 'position' => 2]);
+        $draftDeck = VocabDeck::factory()->create(['status' => 'DRAFT']);
+        $foreign = VocabDeck::factory()->ownedBy($this->admin)->create();
+        $this->actingAs($this->learner);
+
+        $id = $this->postJson(self::URL."/{$sys->public_id}/clone", ['title' => '  Sys copy '])->assertStatus(201)
+            ->assertJsonPath('data.title', 'Sys copy')->assertJsonPath('data.kind', 'PERSONAL')
+            ->assertJsonPath('data.description', 'About')->assertJsonPath('data.word_count', 1)->json('data.id');
+        $this->getJson(self::URL."/$id")->assertJsonCount(1, 'data.words')->assertJsonPath('data.words.0.word.headword', 'alpha');
+        $this->assertSame(1, VocabDeckWord::query()->where('deck_id', $sys->id)->whereNotNull('word_id')->where('word_id', $a->id)->count());
+
+        $this->postJson(self::URL."/$id/clone")->assertStatus(201)->assertJsonPath('data.title', 'Sys copy'); // own deck, default title
+        $this->postJson(self::URL."/{$draftDeck->public_id}/clone")->assertStatus(404);
+        $this->postJson(self::URL."/{$foreign->public_id}/clone")->assertStatus(404);
+        $this->postJson(self::URL."/{$sys->public_id}/clone", ['title' => str_repeat('x', 121)])->assertStatus(422)->assertJsonValidationErrors('title');
+    }
+
+    public function test_clone_requires_login_and_respects_the_deck_cap(): void
+    {
+        $sys = VocabDeck::factory()->create(['status' => 'PUBLISHED']);
+        $this->postJson(self::URL."/{$sys->public_id}/clone")->assertStatus(401);
+
+        config(['vocabulary.limits.decks' => 1]);
+        VocabDeck::factory()->ownedBy($this->learner)->create();
+        $this->actingAs($this->learner)->postJson(self::URL."/{$sys->public_id}/clone")->assertStatus(422)->assertJson(['reason' => 'limit_reached']);
     }
 
     public function test_system_and_foreign_decks_cannot_be_modified(): void

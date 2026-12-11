@@ -27,6 +27,8 @@ export interface ModalProps {
   actions?: ReactNode
   footer?: ReactNode
   initialFocusRef?: RefObject<HTMLElement | null>
+  /** Return focus to the previously focused element on close (default true). */
+  restoreFocus?: boolean
   role?: 'dialog' | 'alertdialog'
   className?: string
   children?: ReactNode
@@ -65,6 +67,7 @@ export function Modal({
   actions,
   footer,
   initialFocusRef,
+  restoreFocus = true,
   role = 'dialog',
   className,
   children,
@@ -90,7 +93,8 @@ export function Modal({
     lockScroll()
     const target =
       initialFocusRef?.current ?? bodyRef.current?.querySelector<HTMLElement>(FOCUSABLE) ?? titleRef.current
-    target?.focus()
+    // Focus moves into the dialog without a focus ring on a button (the ring shows once the keyboard is used); text fields keep theirs.
+    target?.focus({ focusVisible: false } as FocusOptions)
     return () => {
       unlockScroll()
       if (typeof dlg.close === 'function') {
@@ -98,7 +102,12 @@ export function Modal({
       } else {
         dlg.removeAttribute('open')
       }
-      if (previous && document.contains(previous)) previous.focus()
+      if (restoreFocus) {
+        if (previous && document.contains(previous)) previous.focus()
+      } else if (dlg.contains(document.activeElement) || document.activeElement === previous) {
+        // dialog.close() itself returns focus to the opener; drop it so the opener shows no focus ring.
+        ;(document.activeElement as HTMLElement | null)?.blur()
+      }
     }
     // titleRef is stable for the dialog's lifetime (own ref or the caller's).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -137,7 +146,10 @@ export function Modal({
       className={cx('modal', `modal--${size}`, placement === 'end' && 'modal--end', className)}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
-      onCancel={onCancel}
+      // A file input's `cancel` (picker dismissed) bubbles here; only the dialog's own one closes it.
+      onCancel={(e) => {
+        if (e.target === e.currentTarget) onCancel(e)
+      }}
       onClose={onNativeClose}
       onClick={onBackdrop}
       onKeyDown={onKeyDown}
@@ -197,6 +209,8 @@ export interface ConfirmDialogProps {
   cancelLabel?: string
   destructive?: boolean
   loading?: boolean
+  /** Return focus to the opener on close (default true); false when the opener is a menu that has closed. */
+  restoreFocus?: boolean
   onConfirm: () => void
   onCancel: () => void
   children?: ReactNode
@@ -210,6 +224,7 @@ export function ConfirmDialog({
   cancelLabel,
   destructive,
   loading,
+  restoreFocus,
   onConfirm,
   onCancel,
   children,
@@ -226,6 +241,7 @@ export function ConfirmDialog({
       role="alertdialog"
       dismissible={!loading}
       initialFocusRef={cancelRef}
+      restoreFocus={restoreFocus}
       footer={
         <>
           <Button

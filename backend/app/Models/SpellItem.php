@@ -16,7 +16,7 @@ class SpellItem extends Model
 
     protected $fillable = [
         'session_id', 'position', 'category', 'script', 'answer_key', 'answer_given', 'is_correct', 'diff',
-        'error_tags', 'plays', 'response_ms',
+        'error_tags', 'plays', 'assisted', 'response_ms',
     ];
 
     protected function casts(): array
@@ -27,6 +27,7 @@ class SpellItem extends Model
             'script' => 'array',
             'answer_key' => 'array',
             'is_correct' => 'boolean',
+            'assisted' => 'boolean',
             'diff' => 'array',
             'error_tags' => 'array',
             'plays' => 'integer',

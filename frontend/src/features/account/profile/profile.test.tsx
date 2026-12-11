@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeUser, mockServer, setXsrfCookie, type ServerReply } from '../../../test/authHelpers'
@@ -239,6 +239,26 @@ describe('EditPersonalInfo', () => {
       nickname: null,
       phone: null,
     })
+  })
+
+  it('accepts a chosen photo without an error, and a cancelled picker changes nothing', async () => {
+    server()
+    const user = await openEdit()
+    const input = screen.getByLabelText('Upload a photo')
+    await user.upload(input, new File(['x'], 'me.png', { type: 'image/png' }))
+    expect(screen.getByText('me.png')).toBeInTheDocument()
+    expect(screen.queryByText('Choose an avatar.')).toBeNull()
+
+    fireEvent.change(input, { target: { files: [] } })
+    expect(screen.getByText('me.png')).toBeInTheDocument()
+    expect(screen.queryByText('Choose an avatar.')).toBeNull()
+
+    // The picker's `cancel` bubbles; it must not reach a dialog as its own close request.
+    const dialog = input.closest('dialog')
+    if (dialog) {
+      fireEvent(input, new Event('cancel', { bubbles: true, cancelable: true }))
+      expect(dialog).toBeInTheDocument()
+    }
   })
 
   it('uploads a photo through the multipart profile update', async () => {

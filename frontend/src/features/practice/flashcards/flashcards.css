@@ -1,0 +1,190 @@
+.fcp { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg-subtle); color: var(--text); }
+.fcp__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 10px var(--space-4); background: var(--surface); border-bottom: 1px solid var(--border); }
+.fcp__actions { display: flex; align-items: center; gap: 4px; }
+.fcp__icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; text-decoration: none; }
+.fcp__icon:hover { background: var(--fill-ghost-hover, var(--bg-subtle)); }
+.fcp__icon:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.fcp__progress { display: flex; align-items: center; gap: var(--space-3); width: 100%; max-width: 960px; margin-inline: auto; padding: var(--space-8) var(--space-4) 0; box-sizing: border-box; }
+.fcp__progress .fc-progress__text { font-weight: 700; color: var(--text); }
+.fcp__progress .fc-progress__track { flex: 1; height: 16px; }
+.fcp__main { flex: 1; width: 100%; max-width: 640px; margin-inline: auto; padding: var(--space-5) var(--space-4); box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; }
+
+.fc-play { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }
+.fc-progress__track { flex: 1; height: 10px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.fc-progress__fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.4s ease; }
+.fc-progress__text { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+
+.fc-card { perspective: 1200px; width: 100%; height: 280px; cursor: pointer; outline: none; }
+.fc-card.is-back { cursor: default; }
+.fc-card:focus-visible .fc-card__front { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+.fc-card__inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d; }
+.fc-card.is-back .fc-card__inner { transform: rotateY(180deg); }
+.fc-card__face { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; overflow: auto; border: 2px solid var(--border); border-radius: 20px; background: var(--surface); backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0 14px rgba(11, 16, 48, 0.10); transition: background 0.3s, border-color 0.3s, box-shadow 0.3s; }
+.fc-card__back { transform: rotateY(180deg); }
+.fc-card.is-ok .fc-card__back { background: var(--success-soft); border-color: var(--success); }
+.fc-card.is-bad .fc-card__back { background: var(--error-soft); border-color: var(--error); }
+.fc-card__term { margin: 0; font-size: 34px; font-weight: 700; overflow-wrap: anywhere; }
+.fc-card__hint { margin: 0; font-size: 14px; color: var(--text-muted); }
+.fc-card__meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 8px; margin: 0; color: var(--text-muted); font-size: 14px; }
+.fc-card__meta strong { color: var(--text); font-size: 18px; }
+.fc-card__pos { font-style: italic; }
+.fc-card__meaning { margin: 0; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.fc-card__example { margin: 0; font-size: 14px; color: var(--text-muted); font-style: italic; }
+.fc-card__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: 6px; }
+.fc-card__actions .btn[aria-pressed='true'] { color: var(--accent); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .fc-card__inner, .fc-progress__fill { transition: none; } }
+
+.fc-feedback { min-height: 24px; margin: 0; font-weight: 600; }
+.fc-feedback[data-tone='ok'] { color: var(--success); }
+.fc-feedback[data-tone='bad'] { color: var(--error); }
+.fc-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); width: 100%; }
+.fc-actions__main { flex: 1; }
+.fc-actions__rate { flex: 1 1 120px; }
+.fc-note { margin: 0; font-size: 14px; color: var(--error); }
+
+.fc-result { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; width: 100%; padding-bottom: var(--space-6); }
+.fc-trophy { width: 170px; height: 150px; }
+.fc-trophy__shadow { fill: var(--border); }
+.fc-trophy__handle { stroke: color-mix(in srgb, var(--accent) 60%, var(--surface)); stroke-width: 7; stroke-linecap: round; }
+.fc-trophy__cup { fill: var(--accent); }
+.fc-trophy__shine { fill: color-mix(in srgb, var(--accent) 80%, #fff); }
+.fc-trophy__stem { fill: color-mix(in srgb, var(--accent) 60%, var(--surface)); }
+.fc-trophy__star { fill: #ffcf4a; }
+.fc-result__title { margin: 0; font-size: 30px; line-height: 1.2; }
+.fc-result__sub { margin: 0; font-size: 16px; color: var(--text-muted); }
+.fc-result__stats { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; margin: var(--space-5) 0; }
+.fc-result__stat { display: flex; flex-direction: column; gap: 6px; padding: 4px 8px; }
+.fc-result__stat + .fc-result__stat { border-left: 2px solid var(--border); }
+.fc-result__stat dd { order: 0; margin: 0; font-size: 40px; font-weight: 800; line-height: 1; }
+.fc-result__stat dt { order: 1; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.fc-result__stat.is-good dd { color: var(--success); }
+.fc-result__stat.is-mid dd { color: #e07b00; }
+.fc-result__stat.is-bad dd { color: var(--error); }
+.fc-result__missed { width: 100%; text-align: left; }
+.fc-result__missed h2 { margin: 0 0 4px; font-size: 18px; }
+.fc-result__count { margin: 0 0 12px; font-size: 14px; color: var(--text-muted); }
+.fc-result__list { margin: 0; padding: 0; list-style: none; background: var(--surface); border-radius: 18px; box-shadow: 0 0 14px rgb(11 16 48 / 8%); overflow: hidden; }
+.fc-result__list li { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.fc-result__list li + li { border-top: 1px solid var(--border); }
+.fc-result__num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 700; }
+.fc-result__word { flex: 1; min-width: 0; }
+.fc-result__word p { margin: 0; }
+.fc-result__word strong { font-size: 17px; }
+.fc-result__word span { margin-left: 8px; font-size: 13px; color: var(--text-muted); }
+.fc-result__meaning { margin-top: 2px !important; font-size: 14px; color: var(--text-muted); overflow-wrap: anywhere; }
+.fc-result__acts { flex: none; display: flex; gap: 4px; color: var(--accent); }
+.fc-result__acts .btn { color: var(--accent); }
+.fc-result__none { margin: 0; text-align: center; font-weight: 700; color: var(--success); }
+.fc-result__sync { margin: 0; font-size: 14px; color: var(--text-muted); }
+.fc-result__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+
+.fc-answer { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 6px; }
+.fc-answer__mic { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text-muted); }
+.fc-answer__mic:disabled { cursor: not-allowed; opacity: 0.6; }
+.fc-input { width: min(100%, 320px); box-sizing: border-box; padding: 10px 14px; border: 2px solid var(--border-strong); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 18px; text-align: center; }
+/* One focus ring only: the border itself, thickened with a same-colour shadow instead of a second outline. */
+.fc-input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+/* "No hearts left" picture instead of the round icon badge. */
+.empty .empty__icon:has(.fc-hearts-art) { width: auto; height: auto; border-radius: 0; background: none; }
+.fc-hearts-art { width: min(220px, 70vw); height: auto; }
+.fc-hearts-art__shadow { fill: var(--border); opacity: 0.7; }
+.fc-hearts-art__half { fill: #ff6b73; stroke: #e0353f; stroke-width: 3; stroke-linejoin: round; }
+.fc-hearts-art__half--right { fill: #ff4d55; }
+.fc-hearts-art__shine { fill: none; stroke: #ffb3b8; stroke-width: 5; stroke-linecap: round; }
+.fc-hearts-art__drop { fill: #8fb8ff; }
+
+.fcp__hearts { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; font-weight: 700; color: #ff4d55; }
+.fcp__hearts img { width: 22px; height: 22px; object-fit: contain; }
+
+/* Bottom action bar (deck practice): a full-width divider, short buttons with a solid shadow underneath. */
+.fc-play--bar { padding-bottom: 150px; }
+.fc-bar { position: fixed; inset: auto 0 0 0; z-index: 10; border-top: 2px solid var(--border); }
+.fc-bar__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); max-width: 960px; margin-inline: auto; padding: var(--space-6) var(--space-4); box-sizing: border-box; }
+.fc-bar__btn { flex: none; min-width: 132px; box-shadow: 0 4px 0 rgba(11, 16, 48, 0.28); transition: transform 0.08s, box-shadow 0.08s; }
+.fc-bar__btn--end { margin-left: auto; }
+.fc-bar__btn.btn--secondary, .fc-bar__btn[class*='secondary'] { box-shadow: 0 4px 0 var(--border-strong); }
+.fc-bar__btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(11, 16, 48, 0.28); }
+.fc-bar__btn:disabled { box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .fc-bar__btn { transition: none; } }
+
+.fc-card__word { display: flex; align-items: center; justify-content: center; gap: 12px; max-width: 100%; }
+.fc-speaker { flex: none; width: 44px; height: 40px; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; transition: transform 0.1s; }
+.fc-speaker svg { display: block; width: 100%; height: 100%; }
+.fc-speaker__body { fill: var(--accent); }
+.fc-speaker__wave { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.fc-speaker__wave--far { opacity: 0.55; }
+.fc-speaker:hover { transform: scale(1.08); }
+.fc-speaker:active { transform: scale(0.95); }
+.fc-speaker:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .fc-speaker { transition: none; } }
+
+/* Flashcard buttons are purple, not the site's navy. */
+.fcp { --primary: var(--accent); --primary-hover: var(--accent-hover); --on-primary: #fff; }
+
+/* Answer panel: slides up from the bottom on a neutral background; only the text and buttons are green (right) or red (wrong). */
+.fc-bar--result { background: var(--surface); animation: fc-bar-up 0.28s ease-out; }
+.fc-bar--result.is-ok { --tone: var(--success); }
+.fc-bar--result.is-bad { --tone: var(--error); }
+.fc-bar--result { --focus-ring: var(--tone); }
+.fc-bar--result .fc-bar__inner { flex-wrap: wrap; row-gap: var(--space-3); }
+.fc-bar__result { display: flex; align-items: stretch; gap: 16px; flex: 1 1 280px; min-width: 0; }
+.fc-bar__body { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-width: 0; min-height: 96px; padding-block: 12px 8px; box-sizing: border-box; }
+/* A message with nothing under it sits in the middle, level with the plant. */
+.fc-bar__body > .fc-bar__message:only-child { margin-block: auto; }
+.fc-bar__message { margin: 0; font-size: 18px; font-weight: 700; color: var(--tone); }
+.fc-bar__options { display: flex; gap: var(--space-1); }
+.fc-bar--result .fc-bar__options .btn { color: var(--tone); }
+.fc-bar--result .fc-bar__options .btn[aria-pressed='true'] { color: var(--accent); }
+.fc-bar--result .fc-bar__options .btn:disabled { opacity: 1; }
+.fc-bar--result .fc-bar__btn { background: var(--tone); color: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--tone) 65%, #000); }
+/* Continue takes focus by itself after an answer, so it shows no outline ring; a slightly darker fill marks it instead. */
+.fc-bar--result .fc-bar__btn.btn:focus-visible { outline: none; background: color-mix(in srgb, var(--tone) 88%, #000); }
+/* Keep the tone colour on hover (the site's primary hover is the purple). */
+.fc-bar--result .fc-bar__btn.btn:not(:disabled):not([aria-disabled='true']):hover { background: color-mix(in srgb, var(--tone) 88%, #000); }
+
+/* The plant picture: centred beside the message and options block; it grows with the run of right answers. */
+.fc-plant { flex: none; align-self: center; display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; transform-origin: 50% 50%; animation: fc-grow 0.45s ease-out; }
+.fc-plant img { display: block; width: auto; max-width: 100%; object-fit: contain; object-position: bottom center; }
+@keyframes fc-grow { from { transform: scale(0.7); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes fc-bar-up { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fc-bar--result, .fc-plant { animation: none; } }
+
+/* Question block of deck practice: no card, the word and its answer area sit on the page. */
+.fc-play--bar { flex: 1; }
+/* Title, word and answer form one group, centred in the free space with even gaps. */
+.fc-q { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; width: min(100%, 640px); }
+.fc-q__title { align-self: flex-start; margin: var(--space-5) 0 0; font-size: 20px; font-weight: 700; text-align: left; }
+.fc-q .fc-card__word { flex-direction: column; gap: 2px; }
+.fc-q .fc-card__meta { flex-direction: column; align-items: center; gap: 2px; }
+.fc-q .fc-input { flex: 1; width: auto; min-width: 0; }
+.fc-q__middle { display: flex; align-items: center; justify-content: center; width: 100%; margin-top: var(--space-3); }
+.fc-bar__answer { margin: 4px 0 0; font-size: 15px; color: var(--tone); }
+.fcp__mode { color: var(--accent); }
+.fcp__mode svg { width: 24px; height: 24px; }
+.fc-ico-l { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: none; }
+rect.fc-ico-l[stroke] { stroke: currentColor; }
+
+.fc-choice, .fc-arrange { width: 100%; margin-top: var(--space-3); }
+.fc-choice__list { display: grid; gap: 10px; }
+.fc-choice__opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border: 2px solid var(--border); border-bottom-width: 4px; border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.fc-choice__opt kbd { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--border); border-radius: 7px; padding: 0; font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1; color: var(--text-muted); }
+.fc-choice__opt:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.fc-choice__opt:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.fc-choice__opt.is-picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.fc-choice__opt.is-right { border-color: var(--success); color: var(--success); }
+.fc-choice__opt.is-right kbd { background: var(--success); border-color: var(--success); color: #fff; }
+.fc-choice__opt.is-wrong { border-color: var(--error); color: var(--error); }
+.fc-choice__opt.is-wrong kbd { background: var(--error); border-color: var(--error); color: #fff; }
+.fc-choice__opt:disabled { cursor: default; }
+
+.fc-arrange__line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 62px; padding: 10px 4px; border-block: 2px solid var(--border); }
+.fc-arrange__line.is-over { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.fc-arrange__empty { font-size: 14px; color: var(--text-muted); }
+.fc-arrange__pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 50px; margin-bottom: 40px; }
+.fc-chip { padding: 8px 14px; border: 2px solid var(--border); border-bottom-width: 4px; border-radius: 11px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: grab; }
+.fc-chip:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.fc-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.fc-chip:disabled { cursor: default; }
+.fc-chip.is-ok { border-color: var(--success); color: var(--success); }
+.fc-chip.is-bad { border-color: var(--error); color: var(--error); }

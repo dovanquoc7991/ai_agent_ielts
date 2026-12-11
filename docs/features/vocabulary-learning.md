@@ -37,6 +37,9 @@ Claims are kept modest; these are widely accepted findings in language-learning 
 - Acceptance: for a fixed fixture of rating sequences the next due date matches the documented table exactly (deterministic, unit-testable); due dates are computed on the Vietnam calendar day (Asia/Ho_Chi_Minh, as ADR-018) **[ASM]**.
 - The scheduler algorithm must be replaceable without losing review history (history stores the learner rating and time, not only the next date). Architect to confirm.
 
+### Words to review (practice) [MVP]
+A word needs review when it is not suspended and its `due_on` day has come: either its SRS interval ended (a learned word comes back by itself, at most 16 days after its last good review) or it was missed at the end of a practice round (set due today). Finishing a round of deck-style practice (own words) reports each own word to `POST /vocabulary/practice-results`: right on a word that needs review makes it learned again, missed puts it back to review today. The vocabulary banner starts practice of these words (`/practice/flashcards?source=review`), the "Your words" card starts practice of all own words (`?source=mine`), and the "Past mistakes" card on the practice hub shows the count and opens the list (`/dashboard/practice/vocabulary/review`). Everything is stored in `user_words`/`vocab_reviews`, so it survives logout.
+
 ### Daily session design (VOC-14) [MVP]
 - Session order: due reviews first, then new words, with a quick test of the new words at the end of the learn step.
 - **[REC]** Defaults: 10 new words per day (learner may choose 5/10/15/20), review cap per session 30 cards with "continue" option, so a long absence never shows a wall of hundreds of cards. Overdue backlog is shown oldest-first and rate-limited; no punishment for missed days.
@@ -182,6 +185,10 @@ Purpose: train what IELTS Listening Part 1 typically tests: spelled names, addre
 - **[ASM]** The final decision to reuse the Sprint 8 player components vs a lightweight page is for the architect; product requirement is only the same input behaviour and the same visible rules (1 play, no pause) so learners get a realistic feel.
 - SPL-41 [Later] Integration with the Listening player/results: when a learner misses form-completion items (spelling/number answers) in a real attempt, the results page offers a relevant drill ("Practice spelling names"); this is a link plus pre-selected category, not an automated assignment. Needs the question type tag from Sprint 7 question bank (verify existing tagging **[unverified]**).
 
+### 6.5a Practice-area spelling games
+- The Practice hub's spelling card opens `/dashboard/practice/spelling`: a list of 7 games (the 6 lab categories + weak spots), an overview per game (level, accent, item count, own stats and history) and a full-screen play page (`/practice/spelling/:id`) in the flashcard shell, with correct/wrong/done sounds and a results page.
+- It reuses the lab backend and logic. Extra recorded data: per-item hint use (`assisted`) and response time, summarised as hints used, total and average time, best streak; `GET /vocabulary/spelling/stats` feeds the list. The list has six game cards (own picture, explanation and last result); there is no weak-spots game. Wrong items are filed under the learner's mistakes (`spell_mistakes`), shown in a "Spelling mistakes" section of the Past mistakes page with a Practise button, and counted in the red badge. The old lab pages in the Vocabulary tab are unchanged and are to be removed later.
+
 ### 6.6 Content generation and audio (product level)
 - SPL-50 [MVP] All items are generated from rules and original pools (names, streets, towns, formats). No copyrighted recordings or real people's names with identifiable details; the pool must not produce real existing phone numbers (use ranges reserved for fiction, e.g. Ofcom drama numbers in the UK; AU/US fictional ranges) **[REC; to verify exact ranges]**.
 - SPL-51 Pool quality: admin can review the pool and disable names/streets (offensive or accidentally real); a sample "preview 20 generated items" before publishing a pool version **[MVP, REC]**.
@@ -189,11 +196,17 @@ Purpose: train what IELTS Listening Part 1 typically tests: spelled names, addre
 - SPL-53 Minimum browser/device: audio must work in current Chrome, Edge, Safari (macOS and iOS) and Firefox **[ASM]**; iOS requires a user tap before first playback (the UI must have an explicit "Play" button, no autoplay).
 - Accessibility for deaf/hard-of-hearing: listening drills are inherently audio; provide a "show transcript after answering" always, and a setting to practise spelling via text-only mode (counts toward vocabulary goals but not toward the Listening lab skill statistics) **[REC]**.
 
-## 7. Monetization and access (recommendation only)
+## 7. Monetization and access
 
-- ADR-018 gates exams by monthly quotas; nothing in it covers vocabulary. This track proposes **no new quota counters in MVP**. **[REC]** FREE: full core loop (flashcards, daily review with a daily cap e.g. 30 cards, up to N new words/day, 2 games, 3 lab categories at limited items/day, e.g. 3 sessions/day); PLUS/PREMIUM: unlimited reviews, all games, all lab categories, adaptive weak-spot practice, personal decks beyond a limit. Nothing may block the basic review of words the learner already saved. **[PO]** Whether vocabulary is a new feature key under the existing entitlement mechanism (`access-feature` gate) or fully free for launch.
-- Server-side enforcement of any limit (security rules); limits are configuration, not hard-coded.
-- Acceptance: a FREE learner reaching the cap sees a clear message and a link to pricing, can still review due saved words (core loop), and the limit resets at 00:00 Vietnam time **[ASM]**.
+The following user decisions were recorded on 2026-12-11. This feature document remains DRAFT pending its formal approval process.
+
+- Monthly IELTS exam quotas remain as defined in ADR-018.
+- FREE receives five shared hearts per Vietnam-local day, with no rollover. Spend one heart for an SRS review rated “Again” or an incorrect vocabulary practice/game answer; do not spend hearts when starting a session, answering correctly, or taking an IELTS exam.
+- PLUS and PREMIUM have unlimited hearts for vocabulary review, practice, and games.
+- The new shared heart quota replaces the prior proposed FREE game and spelling-lab session-start caps; it does not add another daily session-start limit.
+- Enforce heart spending server-side and atomically with the review or answer it applies to. Show the remaining balance and reset time, and provide clear feedback when a chargeable action cannot proceed.
+
+Zero-balance behavior (user decision 2026-12-13): when a FREE learner has no hearts remaining, vocabulary practice is blocked for the rest of the Vietnam-local day. Starting a game or spelling session, answering in an active game or spelling session (correct answers included), and every review event are refused with `hearts_exhausted` without persisting anything; read endpoints and already stored answers (idempotent replays) still work. A Match Pairs board submitted with any incorrect pair counts as one incorrect answer event, consistent with the current server-side round model. Hearts refill only at Vietnam-local midnight; a "practice to restore hearts" mechanic is a future feature.
 
 ## 8. Analytics, privacy, accessibility, i18n, offline
 
@@ -306,7 +319,7 @@ Shared/public decks, AI drafting, FSRS, offline/PWA, mobile app, native speech r
 | 1 | Content source and licensing (AWL, dictionaries) | Original authored plus openly licensed only; verify AWL/Wiktionary terms before use | Slower start, no legal risk; copying lists risks takedown |
 | 2 | SRS algorithm | Leitner boxes first, SM-2 acceptable, FSRS later | Simple, testable; less efficient than FSRS |
 | 3 | Audio approach and accents | Pre-generated audio, British default plus AU/US; browser speech only as fallback | Cost and storage; consistent quality; fixed pool |
-| 4 | Free vs paid limits and feature key | Daily review/lab caps for FREE, nothing blocking saved-word review; no new quota counters in MVP | Needs enforcement; PO to confirm vocabulary is not fully free |
+| 4 | Free vs paid vocabulary limits | FREE has five shared hearts per Vietnam-local day; PLUS/PREMIUM have unlimited hearts. Exam quotas remain unchanged. | The heart policy was decided by the user; zero-balance handling and the Match Pairs board event assumption still need confirmation. |
 | 5 | User-created content and sharing | Private only in MVP; sharing later | No moderation burden now |
 | 6 | AI-assisted drafting (Gemini) | Optional, [Later], human review, only word content | Saves authoring time; privacy safe if limited |
 | 7 | Leaderboards | Opt-in, weekly, later, after XP caps; reconsider the promise on the home page | Avoids fairness/privacy issues |
@@ -320,6 +333,11 @@ Shared/public decks, AI drafting, FSRS, offline/PWA, mobile app, native speech r
 | 15 | Seed content size and owner | 100-200 words, 6 topics, authored by PO/content team | Blocks VT-1 acceptance |
 
 Unverified items: IELTS Part 1 item frequency; fictional phone-number ranges; whether Sprint 7 question types are tagged to detect form-completion items; whether the Reading/Listening review screens support word selection; i18n coverage of the frontend.
+
+### Practice with games (Practice hub, 2026-12-14)
+- Pages under Practice: list of the four games (multiple choice, fill the gap, type the word, word match), one overview per game, a full-screen play page and a result page, laid out like the spelling practice. The old games pages in the Vocabulary tab are unchanged and are to be removed later.
+- The word set is chosen on the overview: the learner's own words, the words that need review, or one deck (system or own). The old "topic" source is not offered here. XP, level and the daily quota are not shown for now (to be redesigned across all practice types); hearts still apply.
+- Skip gives up a round (counts as wrong, answer shown). When a game ends, the learner's own words answered wrong become words to review, like after flashcard practice. The result page shows accuracy, time, average time per round, best run and the missed words.
 
 ## Related documents
 - `docs/features/gamification.md`, `docs/features/monetization.md`, `docs/features/learning-analytics.md`, `docs/features/assessment.md`

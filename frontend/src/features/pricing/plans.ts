@@ -20,6 +20,9 @@ export const PLAN_QUOTAS: Record<PlanKey, Record<QuotaKind, number | null>> = {
   premium: { FULL_MOCK: null, SKILL_TEST: null, PART_TEST: null },
 }
 
+/** Basic vocabulary practice allowance per day (display copy only; the server enforces it). */
+export const BASIC_VOCABULARY_DAILY = 5
+
 export type Currency = 'VND' | 'USD'
 
 /** Display currency of the placeholder prices: VND for Vietnamese browsers, otherwise USD. */

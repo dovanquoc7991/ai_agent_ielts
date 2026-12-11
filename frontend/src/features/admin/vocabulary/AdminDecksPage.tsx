@@ -9,6 +9,8 @@ import { EmptyState } from '../../../components/ui/EmptyState'
 import { Modal } from '../../../components/ui/Modal'
 import { Select, TextField, Textarea } from '../../../components/ui/fields'
 import { useT } from '../../../i18n/i18nContext'
+import { DeckCoverField } from '../../vocabulary/DeckCoverField'
+import { coverBody, NO_COVER_CHANGE, type CoverChoice } from '../../vocabulary/deckCoverLogic'
 import { FilterBar, hasActiveFilters, useListParams } from '../../account/FilterBar'
 import { adminKeys } from '../keys'
 import { fieldErrors, useAdminMutation } from '../useAdminMutation'
@@ -45,6 +47,7 @@ function CreateDeckModal({ onClose }: { onClose: () => void }) {
   const { t } = useT()
   const navigate = useNavigate()
   const [v, setV] = useState<{ title: string; description: string; topic: string; level: CefrLevel | '' }>({ title: '', description: '', topic: '', level: '' })
+  const [cover, setCover] = useState<CoverChoice>(NO_COVER_CHANGE)
   const [submitted, setSubmitted] = useState(false)
   const [server, setServer] = useState<Record<string, string>>({})
   const [failed, setFailed] = useState(false)
@@ -63,7 +66,7 @@ function CreateDeckModal({ onClose }: { onClose: () => void }) {
     setSubmitted(true)
     setFailed(false)
     if (!v.title.trim()) return
-    create.mutate({ title: v.title.trim(), description: v.description.trim() || null, topic: v.topic || null, level: v.level || null })
+    create.mutate({ title: v.title.trim(), description: v.description.trim() || null, topic: v.topic || null, level: v.level || null, ...coverBody(cover) })
   }
   return (
     <Modal
@@ -86,6 +89,7 @@ function CreateDeckModal({ onClose }: { onClose: () => void }) {
       <form id="vocab-admin-deck-form" className="vocab-form" onSubmit={submit} noValidate>
         {failed && <Alert tone="error">{t('admin.vocabulary.decks.failed')}</Alert>}
         <DeckFields v={v} onChange={(p) => { setServer({}); setV((cur) => ({ ...cur, ...p })) }} errors={{ ...server, title: titleError }} />
+        <DeckCoverField value={cover} onChange={setCover} serverError={server.cover} />
       </form>
     </Modal>
   )
@@ -131,9 +135,9 @@ export default function AdminDecksPage() {
         pagination={(meta?.last_page ?? 1) > 1 ? { page, pageCount: meta?.last_page ?? 1, onChange: setPage } : undefined}
         emptyState={
           filtering ? (
-            <EmptyState title={t('admin.vocabulary.words.emptyFiltered.title')} description={t('admin.vocabulary.words.emptyFiltered.text')} action={<Button onClick={() => set({ q: null, status: null })}>{t('common.clearFilters')}</Button>} />
+            <EmptyState art="search" title={t('admin.vocabulary.words.emptyFiltered.title')} description={t('admin.vocabulary.words.emptyFiltered.text')} action={<Button onClick={() => set({ q: null, status: null })}>{t('common.clearFilters')}</Button>} />
           ) : (
-            <EmptyState title={t('admin.vocabulary.decks.empty.title')} description={t('admin.vocabulary.decks.empty.text')} action={<Button onClick={() => setCreating(true)}>{t('admin.vocabulary.decks.new')}</Button>} />
+            <EmptyState art="decks" title={t('admin.vocabulary.decks.empty.title')} description={t('admin.vocabulary.decks.empty.text')} action={<Button onClick={() => setCreating(true)}>{t('admin.vocabulary.decks.new')}</Button>} />
           )
         }
       />

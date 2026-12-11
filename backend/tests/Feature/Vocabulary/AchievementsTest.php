@@ -52,13 +52,12 @@ class AchievementsTest extends VocabularyTestCase
         $this->getJson(self::URL)->assertStatus(401);
 
         $this->actingAs($this->learner);
-        $res = $this->getJson(self::URL)->assertOk()->assertJsonPath('data.quests.date', '2026-12-08')->assertJsonCount(8, 'data.badges')->assertJsonCount(3, 'data.quests.items');
-        $this->assertLessThanOrEqual(8, count(config('vocabulary.achievements.badges')));
-        $this->assertLessThanOrEqual(8, count(config('vocabulary.achievements.quests')));
+        $res = $this->getJson(self::URL)->assertOk()->assertJsonPath('data.quests.date', '2026-12-08')->assertJsonCount(41, 'data.badges')->assertJsonCount(9, 'data.quests.items');
         foreach ($res->json('data.badges') as $b) {
             $this->assertFalse($b['earned']);
             $this->assertNull($b['awarded_at']);
-            $this->assertSame(0, $b['progress']);
+            // A level badge shows the current level: everyone starts at 1.
+            $this->assertSame(str_starts_with($b['key'], 'level_') ? 1 : 0, $b['progress']);
         }
         foreach ($res->json('data.quests.items') as $q) {
             $this->assertSame([0, false], [$q['progress'], $q['completed']]);

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { ChartPie, Crown, LayoutDashboard, LogOut, Package, Settings, Shield, User as UserIcon } from 'lucide-react'
 import { displayName } from '../api'
-import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { Menu, MenuItem, MenuSeparator } from '../components/ui/Menu'
 import { AccountActionDialogs, type AccountActionDialog } from './AccountActionDialogs'
@@ -12,6 +11,8 @@ import { nextTier } from '../features/plan/quota'
 import { useMyPlan } from '../features/plan/usePlan'
 import { planCopyKeys, planKeyOf, PRICING_PATH } from '../features/pricing/plans'
 import { useT } from '../i18n/i18nContext'
+import { useLevel } from '../features/quests/hooks'
+import { UserAvatar } from '../features/quests/UserAvatar'
 import type { DashboardVariant } from './dashboardContext'
 
 /** Customer plan subtitle: the plan tier the server reports (ADR-018). */
@@ -20,6 +21,14 @@ function PlanName() {
   const plan = useMyPlan().data
   if (!plan) return null
   return <span className="sidebar-user__plan">{t(planCopyKeys[planKeyOf(plan.tier)].name)}</span>
+}
+
+/** The level in words, so the aura's colour is never the only sign of it. */
+function LevelName() {
+  const { t, formatNumber } = useT()
+  const level = useLevel().data
+  if (!level) return null
+  return <span className="sidebar-user__plan">{t('quests.level', { level: formatNumber(level.level) })}</span>
 }
 
 function UpgradeCard() {
@@ -58,7 +67,7 @@ export function SidebarUserPanel({ variant, collapsed = false }: { variant: Dash
   const [activeDialog, setActiveDialog] = useState<AccountActionDialog>(null)
   if (!user) return null
   const avatar = (size: 32 | 40) => (
-    <Avatar name={user.name} emoji={user.avatar_emoji} avatarId={user.avatar_id} imageUrl={user.avatar_image_url} size={size} />
+    <UserAvatar size={size} />
   )
   return (
     <div className="sidebar-user">
@@ -71,7 +80,14 @@ export function SidebarUserPanel({ variant, collapsed = false }: { variant: Dash
               <span className="sidebar-user__name" title={displayName(user)}>
                 {displayName(user)}
               </span>
-              {variant === 'admin' ? <span className="sidebar-user__plan">{t('nav.admin')}</span> : <PlanName />}
+              {variant === 'admin' ? (
+                <span className="sidebar-user__plan">{t('nav.admin')}</span>
+              ) : (
+                <>
+                  <LevelName />
+                  <PlanName />
+                </>
+              )}
             </div>
           </>
         )}

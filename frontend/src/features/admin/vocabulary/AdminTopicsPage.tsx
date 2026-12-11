@@ -130,7 +130,7 @@ export default function AdminTopicsPage() {
         loading={query.isPending}
         error={query.isError}
         onRetry={() => void query.refetch()}
-        emptyState={<EmptyState title={t('admin.vocabulary.topics.empty.title')} description={t('admin.vocabulary.topics.empty.text')} action={<Button onClick={() => setEditing('new')}>{t('admin.vocabulary.topics.new')}</Button>} />}
+        emptyState={<EmptyState art="topics" title={t('admin.vocabulary.topics.empty.title')} description={t('admin.vocabulary.topics.empty.text')} action={<Button onClick={() => setEditing('new')}>{t('admin.vocabulary.topics.new')}</Button>} />}
       />
       {editing && <TopicModal key={editing === 'new' ? 'new' : editing.id} topic={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       <ConfirmDialog

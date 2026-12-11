@@ -7,6 +7,8 @@
  *   Streak           amber     Goal / activity       violet (accent)
  *   Plan             teal      Courses / Continue    green
  *   Help             peach     Important days        peach
+ *
+ * Practice: due = sky, goal and words = violet, keep playing = green, misspelt = amber, review days = peach.
  */
 .dash .dash__rail {
   --rail-rose: #d4537e;
@@ -29,22 +31,25 @@
 .dash .dash__rail .card.schedule-rail-card--ongoing {
   --rail-hue: var(--rail-rose);
 }
-.dash .dash__rail .card:is(.schedule-rail-card--upnext, .lib-rail-card--new) {
+.dash .dash__rail .card:is(.schedule-rail-card--upnext, .lib-rail-card--new, .schedule-rail-card--practice-due) {
   --rail-hue: var(--rail-sky);
 }
 .dash .dash__rail .card.pr-streak {
   --rail-hue: var(--rail-amber);
 }
-.dash .dash__rail .card:is(.schedule-rail-card--goal, .pr-goal, .lib-rail-card--activity) {
+.dash .dash__rail .card:is(.schedule-rail-card--goal, .pr-goal, .lib-rail-card--activity, .schedule-rail-card--practice-goal, .schedule-rail-card--practice-words) {
   --rail-hue: var(--rail-violet);
+}
+.dash .dash__rail .card.schedule-rail-card--practice-mistakes {
+  --rail-hue: var(--rail-amber);
 }
 .dash .dash__rail .card.schedule-rail-card--plan {
   --rail-hue: var(--rail-teal);
 }
-.dash .dash__rail .card:is(.schedule-rail-card--courses, .lib-rail-card--continue, .pr-recommendation) {
+.dash .dash__rail .card:is(.schedule-rail-card--courses, .lib-rail-card--continue, .pr-recommendation, .schedule-rail-card--practice-resume) {
   --rail-hue: var(--rail-green);
 }
-.dash .dash__rail .card:is(.schedule-rail-card--help, .help-rail__card, .schedule-rail-card--system) {
+.dash .dash__rail .card:is(.schedule-rail-card--help, .help-rail__card, .schedule-rail-card--system, .schedule-rail-card--practice-forecast) {
   --rail-hue: var(--rail-peach);
 }
 

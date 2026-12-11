@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { displayName, updateMe, type ProfilePayload } from '../../../api'
+import { useQueryClient } from '@tanstack/react-query'
+import { displayName, queryKeys, saveGamificationSettings, updateMe, type ProfilePayload } from '../../../api'
 import { Button } from '../../../components/ui/Button'
 import { TextField } from '../../../components/ui/fields'
 import { useToast } from '../../../components/ui/toastContext'
@@ -12,6 +13,8 @@ import { createProfileSchema, zodResolver, type ProfileValues } from '../../auth
 import { useThrottle } from '../../auth/throttle'
 import { useRevalidateOnLocale } from '../../auth/useRevalidateOnLocale'
 import { AvatarField } from '../../onboarding/OnboardingFields'
+import { useHasLevel, useLevel } from '../../quests/hooks'
+import { AuraSwitch, TitleSelect, type RewardChoice } from '../../quests/RewardFields'
 import {
   changedProfileFields,
   createOnboardingSchema,
@@ -39,7 +42,7 @@ interface EditPersonalInfoProps {
 
 /**
  * Edit view of the profile: avatar (presets or an uploaded photo, as in onboarding), full name,
- * nickname and phone, saved with one PATCH /me. The avatar picker keeps its onboarding form state
+ * nickname and phone, saved with one PATCH /me; the aura and title choices are saved with their own request. The avatar picker keeps its onboarding form state
  * (AvatarField is bound to it); its preview follows the name typed here.
  */
 export function EditPersonalInfo({ focus, onDirtyChange, onCancel, onSaved }: EditPersonalInfoProps) {
@@ -71,7 +74,17 @@ export function EditPersonalInfo({ focus, onDirtyChange, onCancel, onSaved }: Ed
   })
   useRevalidateOnLocale(avatarForm)
 
-  const dirty = form.formState.isDirty || avatarForm.formState.isDirty
+  const client = useQueryClient()
+  const hasLevel = useHasLevel()
+  const level = useLevel().data
+  const [choice, setChoice] = useState<Partial<RewardChoice>>({})
+  const changedChoice = level
+    ? Object.fromEntries(Object.entries(choice).filter(([key, value]) => value !== level[key as keyof RewardChoice]))
+    : {}
+  const choiceDirty = Object.keys(changedChoice).length > 0
+
+  const profileDirty = form.formState.isDirty || avatarForm.formState.isDirty
+  const dirty = profileDirty || choiceDirty
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
   // Leaving the view (save, discard) drops the unsaved state.
   useEffect(() => () => onDirtyChange(false), [onDirtyChange])
@@ -93,14 +106,20 @@ export function EditPersonalInfo({ focus, onDirtyChange, onCancel, onSaved }: Ed
     setFailure(null)
     setSaving(true)
     try {
-      const body: ProfilePayload = {
-        ...changedProfileFields(avatarForm.getValues(), saved),
-        name: values.name.trim(),
-        nickname: values.nickname.trim() === '' ? null : values.nickname.trim(),
-        phone: values.phone.trim() === '' ? null : values.phone.trim(),
+      if (choiceDirty) {
+        client.setQueryData(queryKeys.gamification.level, await saveGamificationSettings(changedChoice))
+        void client.invalidateQueries({ queryKey: queryKeys.gamification.overview })
       }
-      const res = await updateMe(body)
-      setUser(res.data)
+      if (profileDirty) {
+        const body: ProfilePayload = {
+          ...changedProfileFields(avatarForm.getValues(), saved),
+          name: values.name.trim(),
+          nickname: values.nickname.trim() === '' ? null : values.nickname.trim(),
+          phone: values.phone.trim() === '' ? null : values.phone.trim(),
+        }
+        const res = await updateMe(body)
+        setUser(res.data)
+      }
       toast.success(t('profile.saved'))
       onSaved()
     } catch (err) {
@@ -127,6 +146,10 @@ export function EditPersonalInfo({ focus, onDirtyChange, onCancel, onSaved }: Ed
   }
 
   const { errors } = form.formState
+  const rewards =
+    hasLevel && level
+      ? { value: { ...level, ...choice }, disabled: saving, onChange: (change: Partial<RewardChoice>) => setChoice((c) => ({ ...c, ...change })) }
+      : null
   return (
     <form noValidate className="profile-edit" onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}>
       <FormFeedback failure={failure} throttle={throttle} />
@@ -137,6 +160,7 @@ export function EditPersonalInfo({ focus, onDirtyChange, onCancel, onSaved }: Ed
         required={requiredFields(saved)}
         imageUrl={user?.avatar_image_url}
         legacyEmoji={user?.avatar_emoji}
+        afterUpload={rewards && <AuraSwitch {...rewards} />}
       />
       <TextField
         label={t('profile.fields.fullName')}
@@ -167,6 +191,7 @@ export function EditPersonalInfo({ focus, onDirtyChange, onCancel, onSaved }: Ed
         error={errors.phone?.message}
         {...form.register('phone')}
       />
+      {rewards && <TitleSelect {...rewards} />}
       <div className="profile-edit__actions">
         <Button variant="secondary" disabled={saving} onClick={onCancel}>
           {t('profile.cancel')}

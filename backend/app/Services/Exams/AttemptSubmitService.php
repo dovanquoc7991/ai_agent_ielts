@@ -4,6 +4,7 @@ namespace App\Services\Exams;
 
 use App\Enums\AttemptStatus;
 use App\Models\ExamAttempt;
+use App\Services\Gamification\ActivityRewards;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,6 +17,7 @@ class AttemptSubmitService
     public function __construct(
         private readonly AttemptStateService $state,
         private readonly AnswerSaveService $answers,
+        private readonly ActivityRewards $rewards,
     ) {}
 
     /**
@@ -60,6 +62,10 @@ class AttemptSubmitService
 
         if ($outcome['conflict'] !== null) {
             throw $this->state->closedProblem($outcome['conflict']);
+        }
+
+        if (! $outcome['replayed']) {
+            $this->rewards->examSubmitted($outcome['attempt']);
         }
 
         return ['attempt' => $outcome['attempt'], 'replayed' => $outcome['replayed']];

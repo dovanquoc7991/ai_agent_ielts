@@ -86,7 +86,7 @@ function ReportView({ report }: { report: ImportReport }) {
         rows={report.rows}
         rowKey={(r) => `${r.line}`}
         mobileMode="scroll"
-        emptyState={<EmptyState title={t('admin.vocabulary.import.noRows')} />}
+        emptyState={<EmptyState art="import" title={t('admin.vocabulary.import.noRows')} />}
       />
     </section>
   )

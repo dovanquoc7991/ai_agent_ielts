@@ -13,6 +13,7 @@ import { bandText } from '../dashboard/format'
 import { SKILL_KEY } from '../exams/labels'
 import { list, rec, str } from '../exams/json'
 import { LoadError } from '../exams/shared'
+import { useLoaderHold } from '../practice/loading/loaderContext'
 import { SaveFromText } from '../vocabulary/SaveFromText'
 import { SpellRecommendation } from '../vocabulary/SpellRecommendation'
 import { useAttemptResult } from './hooks'
@@ -84,6 +85,7 @@ export default function AttemptResultPage() {
   const { attemptId = '' } = useParams()
   const query = useAttemptResult(attemptId)
   const data = query.data
+  useLoaderHold(query.isPending)
 
   if (query.isPending) {
     return (

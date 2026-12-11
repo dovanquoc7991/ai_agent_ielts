@@ -1,0 +1,3 @@
+.site-logo { display: block; object-fit: contain; }
+/* An uploaded logo is a single image that may be dark on transparent: give it a soft light chip on dark surfaces. */
+[data-theme='dark'] .site-logo--uploaded { box-sizing: border-box; padding: 4px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.9); }

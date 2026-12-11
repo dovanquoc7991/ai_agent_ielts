@@ -63,6 +63,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('refund-request', fn (Request $r) => Limit::perHour(5)->by($uid($r)));
         // Vocabulary Track VT-1 (DRAFT): learner writes (my words, personal decks, settings).
         RateLimiter::for('vocab-write', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
+        RateLimiter::for('vocab-upload', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         // VT-2: review batches (an offline client replays many events at once).
         RateLimiter::for('vocab-review', fn (Request $r) => Limit::perMinute(120)->by($uid($r)));
         // VT-3: game answers (one request per round).

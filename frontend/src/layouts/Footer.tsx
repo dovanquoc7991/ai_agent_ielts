@@ -49,7 +49,7 @@ export function Footer() {
                 <Link to="/dashboard/library">{t('footer.listening')}</Link>
               </li>
               <li>
-                <Link to="/dashboard/vocabulary">{t('footer.vocabulary')}</Link>
+                <Link to="/dashboard/practice/vocabulary">{t('footer.vocabulary')}</Link>
               </li>
             </ul>
           </nav>

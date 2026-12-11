@@ -43,6 +43,7 @@ use App\Http\Controllers\Api\V1\Exams\AttemptController;
 use App\Http\Controllers\Api\V1\Exams\AttemptMediaController;
 use App\Http\Controllers\Api\V1\Exams\ExamCatalogController;
 use App\Http\Controllers\Api\V1\Exams\ProgressController;
+use App\Http\Controllers\Api\V1\GamificationController;
 use App\Http\Controllers\Api\V1\Public\ContactController;
 use App\Http\Controllers\Api\V1\Public\FaqController;
 use App\Http\Controllers\Api\V1\Public\SettingsController;
@@ -59,6 +60,7 @@ use App\Http\Controllers\Api\V1\Vocabulary\SettingsController as VocabularySetti
 use App\Http\Controllers\Api\V1\Vocabulary\SpellingController;
 use App\Http\Controllers\Api\V1\Vocabulary\WordBankController;
 use App\Http\Controllers\HealthController;
+use Illuminate\Http\Middleware\SetCacheHeaders;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
@@ -176,20 +178,27 @@ Route::prefix('v1')->group(function () {
             Route::delete('/my-words/{id}', [MyWordController::class, 'destroy'])->where('id', $ulid)->middleware($v);
 
             Route::get('/decks', [VocabularyDeckController::class, 'index'])->defaults('resource', 'decks');
-            Route::post('/decks', [VocabularyDeckController::class, 'store'])->middleware($v);
+            Route::post('/decks', [VocabularyDeckController::class, 'store'])->middleware([$v, 'throttle:vocab-upload']);
+            Route::get('/decks/{id}/cover', [VocabularyDeckController::class, 'cover'])->where('id', $ulid)->name('vocab.deck.cover')
+                ->withoutMiddleware([SetCacheHeaders::class]);
             Route::get('/decks/{id}', [VocabularyDeckController::class, 'show'])->where('id', $ulid);
-            Route::patch('/decks/{id}', [VocabularyDeckController::class, 'update'])->where('id', $ulid)->middleware($v);
+            Route::post('/decks/{id}/clone', [VocabularyDeckController::class, 'clone'])->where('id', $ulid)->middleware($v);
+            Route::patch('/decks/{id}', [VocabularyDeckController::class, 'update'])->where('id', $ulid)->middleware([$v, 'throttle:vocab-upload']);
             Route::delete('/decks/{id}', [VocabularyDeckController::class, 'destroy'])->where('id', $ulid)->middleware($v);
             Route::put('/decks/{id}/words/{ref}', [VocabularyDeckController::class, 'addWord'])->where('id', $ulid)->where('ref', $ulid)->middleware($v);
             Route::delete('/decks/{id}/words/{ref}', [VocabularyDeckController::class, 'removeWord'])->where('id', $ulid)->where('ref', $ulid)->middleware($v);
+            Route::post('/decks/{id}/practice-misses', [VocabularyDeckController::class, 'practiceMiss'])->where('id', $ulid)->middleware($v);
+            Route::post('/practice-misses', [VocabularyDeckController::class, 'wordsMiss'])->middleware($v);
 
             // VT-2: daily review. Reviews use their own, higher burst limit.
             Route::get('/review/queue', [VocabularyReviewController::class, 'queue']);
             Route::post('/reviews', [VocabularyReviewController::class, 'submit'])->middleware('throttle:vocab-review');
+            Route::post('/practice-results', [VocabularyReviewController::class, 'practiceResults'])->middleware($v);
             Route::get('/progress', [VocabularyReviewController::class, 'progress']);
 
             // VT-3: games and gamification. Answers get their own limit (a fast round sends many), not the global 60/min.
             Route::get('/games', [GameController::class, 'index'])->defaults('resource', 'games');
+            Route::get('/games/stats', [GameController::class, 'stats']);
             Route::post('/games', [GameController::class, 'store'])->middleware($v);
             Route::get('/games/{id}', [GameController::class, 'show'])->where('id', $ulid);
             Route::post('/games/{id}/answer', [GameController::class, 'answer'])->where('id', $ulid)
@@ -205,6 +214,9 @@ Route::prefix('v1')->group(function () {
                 ->withoutMiddleware([ThrottleRequests::class.':api'])->middleware('throttle:spell-answer');
             Route::post('/spelling/sessions/{id}/finish', [SpellingController::class, 'finish'])->where('id', $ulid)->middleware('throttle:spell-write');
             Route::get('/spelling/weak-spots', [SpellingController::class, 'weakSpots']);
+            Route::get('/spelling/stats', [SpellingController::class, 'stats']);
+            Route::get('/spelling/mistakes', [SpellingController::class, 'mistakes']);
+            Route::post('/spelling/mistakes/sessions', [SpellingController::class, 'startMistakes'])->middleware('throttle:spell-write');
             Route::get('/spelling/recommendations', [SpellingController::class, 'recommendations']);
 
             // VT-5: badges and daily quests (GAM-24).
@@ -212,6 +224,13 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/settings', [VocabularySettingsController::class, 'show']);
             Route::put('/settings', [VocabularySettingsController::class, 'update'])->middleware($v);
+        });
+
+        // --- XP, levels, quests and badges (DRAFT): owner-scoped, onboarding required ---
+        Route::middleware('onboarded')->group(function () {
+            Route::get('/gamification', [GamificationController::class, 'show']);
+            Route::get('/gamification/level', [GamificationController::class, 'level']);
+            Route::put('/gamification/settings', [GamificationController::class, 'update'])->middleware('throttle:vocab-write');
         });
 
         // --- Schedule, notifications and courses (ADR-019, DRAFT): owner-scoped, onboarding required ---
@@ -351,9 +370,10 @@ Route::prefix('v1')->group(function () {
             Route::delete('/vocabulary/topics/{id}', [AdminVocabularyTopicController::class, 'destroy'])->where('id', $topicId)->middleware($w);
 
             Route::get('/vocabulary/decks', [AdminVocabularyDeckController::class, 'index'])->defaults('resource', 'vocab_decks');
-            Route::post('/vocabulary/decks', [AdminVocabularyDeckController::class, 'store'])->middleware($w);
+            Route::post('/vocabulary/decks', [AdminVocabularyDeckController::class, 'store'])->middleware([$w, 'throttle:admin-upload']);
             Route::get('/vocabulary/decks/{publicId}', [AdminVocabularyDeckController::class, 'show'])->where('publicId', $ulid);
-            Route::match(['put', 'patch'], '/vocabulary/decks/{publicId}', [AdminVocabularyDeckController::class, 'update'])->where('publicId', $ulid)->middleware($w);
+            Route::get('/vocabulary/decks/{publicId}/cover', [AdminVocabularyDeckController::class, 'cover'])->where('publicId', $ulid)->name('admin.vocab.deck.cover');
+            Route::match(['put', 'patch'], '/vocabulary/decks/{publicId}', [AdminVocabularyDeckController::class, 'update'])->where('publicId', $ulid)->middleware([$w, 'throttle:admin-upload']);
             Route::delete('/vocabulary/decks/{publicId}', [AdminVocabularyDeckController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
             Route::post('/vocabulary/decks/{publicId}/status', [AdminVocabularyDeckController::class, 'status'])->where('publicId', $ulid)->defaults('kind', 'deck')->middleware('throttle:admin-publish');
             Route::put('/vocabulary/decks/{publicId}/words/{wordId}', [AdminVocabularyDeckController::class, 'addWord'])->where('publicId', $ulid)->where('wordId', $ulid)->middleware($w);

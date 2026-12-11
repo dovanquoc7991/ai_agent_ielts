@@ -1,10 +1,14 @@
 import { createContext, useContext } from 'react'
 
+import type { ReactNode } from 'react'
+
 export type ToastTone = 'success' | 'error' | 'info' | 'warning'
 
 export interface ToastOptions {
   id?: string
   title?: string
+  /** Replaces the tone's icon. */
+  icon?: ReactNode
   action?: { label: string; onClick: () => void }
   /** Milliseconds. Defaults: success/info 5s, warning 6s, error 8s, with action 10s. */
   duration?: number

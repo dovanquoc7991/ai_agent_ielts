@@ -1,4 +1,4 @@
-import type { MyWordParams, VocabDeckParams, VocabWordParams } from './vocabulary'
+import type { MyWordParams, VocabDeckParams } from './vocabulary'
 
 export const queryKeys = {
   settings: { public: ['settings', 'public'] as const },
@@ -15,11 +15,9 @@ export const queryKeys = {
     all: ['study-sessions'] as const,
     range: (from: string, to: string) => ['study-sessions', from, to] as const,
   },
+  gamification: { overview: ['gamification', 'overview'] as const, level: ['gamification', 'level'] as const },
   vocab: {
     all: ['vocab'] as const,
-    topics: ['vocab', 'topics'] as const,
-    words: (params: VocabWordParams) => ['vocab', 'words', params] as const,
-    word: (id: string) => ['vocab', 'word', id] as const,
     myWords: (params: MyWordParams) => ['vocab', 'my-words', params] as const,
     decks: (params: VocabDeckParams = {}) => ['vocab', 'decks', params] as const,
     deck: (id: string) => ['vocab', 'deck', id] as const,
@@ -31,8 +29,10 @@ export const queryKeys = {
     spells: (page: number) => ['vocab', 'spells', page] as const,
     spell: (id: string) => ['vocab', 'spell', id] as const,
     spellWeak: ['vocab', 'spell-weak'] as const,
+    gameStats: ['vocab', 'game-stats'] as const,
+    spellStats: ['vocab', 'spell-stats'] as const,
+    spellMistakes: ['vocab', 'spell-mistakes'] as const,
     spellRecs: (attempt: string) => ['vocab', 'spell-recs', attempt] as const,
-    achievements: ['vocab', 'achievements'] as const,
   },
   /** The review queue lives outside `vocab` so a learner write mid-session does not replace the cards on screen. */
   vocabReview: { queue: (mode: string) => ['vocab-review', 'queue', mode] as const },

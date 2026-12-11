@@ -1,0 +1,77 @@
+/* Practice rail: the card frame, hues and tiles come from layouts/rail-cards.css and schedule.css. */
+.practice-rail {
+  display: grid;
+  gap: var(--space-3);
+}
+.practice-rail .schedule-rail-list + .btn {
+  margin-top: var(--space-3);
+}
+.practice-rail__tile--plain {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.schedule-rail-tile > .mini-ring {
+  width: 40px;
+  height: 40px;
+}
+.practice-rail__link {
+  color: inherit;
+  text-decoration: none;
+}
+.practice-rail__link:hover {
+  text-decoration: underline;
+}
+.practice-rail__chip--missed {
+  color: var(--error);
+  background: var(--error-soft);
+}
+.practice-rail__panel {
+  margin: 0;
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  font-size: 0.8125rem;
+}
+.practice-rail__bar:last-child {
+  margin-bottom: 0;
+}
+.practice-rail__states {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 11px;
+}
+.practice-rail__states div {
+  display: flex;
+  gap: 4px;
+}
+.practice-rail__states dt {
+  color: var(--text-muted);
+}
+.practice-rail__states dd {
+  margin: 0;
+  font-weight: 700;
+}
+.practice-rail__days {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  list-style: none;
+}
+.practice-rail__days li {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: center;
+}
+.practice-rail__days i {
+  display: block;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+}
+.practice-rail__action {
+  margin-top: var(--space-1);
+}

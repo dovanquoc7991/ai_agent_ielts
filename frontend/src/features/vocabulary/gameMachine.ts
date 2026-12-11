@@ -30,6 +30,8 @@ export interface GameState {
   shownAt: number
   /** The server ended the session without a score (409 session_expired or status ABANDONED). */
   expired: boolean
+  /** Answer refused because the daily heart allowance is exhausted; keep the unanswered round in place. */
+  heartsExhausted: boolean
   finish: FinishPhase
   summary: GameSummary | null
 }
@@ -49,6 +51,7 @@ export function startGameSession(session: GameSession, now: number): GameState {
     pending: null,
     shownAt: now,
     expired: session.status === 'ABANDONED',
+    heartsExhausted: false,
     finish: 'idle',
     summary: null,
   }
@@ -62,7 +65,7 @@ export const currentResult = (s: GameState): RoundResult | null => {
 export const answeredCount = (s: GameState): number => s.rounds.filter((r) => s.results[r.position] || r.answered).length
 export const allAnswered = (s: GameState): boolean => s.rounds.length > 0 && answeredCount(s) === s.rounds.length
 /** True while the learner may still choose an answer for the current round. */
-export const canAnswer = (s: GameState): boolean => !s.expired && !!roundOf(s) && !currentResult(s) && !s.pending
+export const canAnswer = (s: GameState): boolean => !s.expired && !s.heartsExhausted && !!roundOf(s) && !currentResult(s) && !s.pending
 export const isLastRound = (s: GameState): boolean => s.index >= s.rounds.length - 1
 export const correctCount = (s: GameState): number => Object.values(s.results).filter((r) => r.correct).length
 
@@ -97,6 +100,11 @@ export function retryRequest(s: GameState): { state: GameState; request: AnswerR
 /** 409 session_expired: no score and no XP. */
 export function markExpired(s: GameState): GameState {
   return { ...s, expired: true, pending: null }
+}
+
+/** A refused answer is not retried; the session and unanswered round stay available for later. */
+export function markHeartsExhausted(s: GameState): GameState {
+  return { ...s, heartsExhausted: true, pending: null }
 }
 
 /** Moves on to the next round once the current one has its result. */

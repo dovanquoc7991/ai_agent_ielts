@@ -1,0 +1,165 @@
+import { useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryKeys, type DeckEntry } from '../../../api'
+import { Button } from '../../../components/ui/Button'
+import { EmptyState } from '../../../components/ui/EmptyState'
+import { Skeleton } from '../../../components/ui/Skeleton'
+import { useT } from '../../../i18n/i18nContext'
+import type { MessageKey } from '../../../i18n/types'
+import { QueryError } from '../../../pages/QueryError'
+import { loadReviewCards, useHeartsOut, useMyWords, useVocabDeck, useVocabSettings, type ReviewMode } from '../../vocabulary/hooks'
+import { ReviewOutbox } from '../../vocabulary/reviewOutbox'
+import { useFeedbackSound } from './feedbackSound'
+import { readSetting, writeSetting, type AnswerSetting } from './answerModes'
+import { DeckPractice, type PracticeSource } from './DeckPractice'
+import { HeartsOutArt } from './HeartsOutArt'
+import { FlashcardSession } from './FlashcardSession'
+import { PracticeShell } from './PracticeShell'
+import { AfterLoader } from '../loading/AfterLoader'
+import { useReviewSync } from './useReviewSync'
+import './flashcards.css'
+
+const EXIT_PATH = '/dashboard/practice/vocabulary'
+
+function storage() {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Full-screen flashcard practice: its own light shell (logo and a few icon actions on top) instead of the
+ * dashboard. `?mode=learn` practises new words, otherwise the words that are due.
+ */
+export default function FlashcardPage() {
+  const [params] = useSearchParams()
+  const deckId = params.get('deck')
+  /** `?source=mine` practises the learner's own saved words, `?source=review` the ones that need review. */
+  const source = params.get('source')
+  const mine = deckId === null && (source === 'mine' || source === 'review')
+  const sound = useFeedbackSound()
+  const [answerSetting, setAnswerSetting] = useState<AnswerSetting>(() => readSetting(storage()))
+  const changeSetting = (next: AnswerSetting) => {
+    setAnswerSetting(next)
+    writeSetting(storage(), next)
+  }
+  return (
+    <PracticeShell sound={sound} exitPath={EXIT_PATH} answer={deckId || mine ? { value: answerSetting, onChange: changeSetting } : undefined}>
+      {deckId ? <DeckBody deckId={deckId} sound={sound} answerSetting={answerSetting} /> : mine ? <MyWordsBody due={source === 'review'} sound={sound} answerSetting={answerSetting} /> : <ReviewBody sound={sound} params={params} />}
+    </PracticeShell>
+  )
+}
+
+function DeckBody({ deckId, sound, answerSetting }: { deckId: string; sound: ReturnType<typeof useFeedbackSound>; answerSetting: AnswerSetting }) {
+  const query = useVocabDeck(deckId)
+  return <PracticeBody query={query} source={query.data} emptyKey="deckPractice.empty" sound={sound} answerSetting={answerSetting} />
+}
+
+/** The learner's own words (newest 50, or the 50 most overdue ones to review), practised like a deck. */
+function MyWordsBody({ due, sound, answerSetting }: { due: boolean; sound: ReturnType<typeof useFeedbackSound>; answerSetting: AnswerSetting }) {
+  const query = useMyWords(due ? { due: true, per_page: 50 } : { sort: 'recent', per_page: 50 })
+  const words: DeckEntry[] | undefined = query.data?.data.filter((w) => !w.suspended).map((w, i) => ({ position: i + 1, word: w.word, user_word: w }))
+  return <PracticeBody query={query} source={words && { id: null, words }} emptyKey={due ? 'deckPractice.emptyReview' : 'deckPractice.emptyMine'} sound={sound} answerSetting={answerSetting} />
+}
+
+interface QueryState {
+  isPending: boolean
+  isError: boolean
+  isFetching: boolean
+  error: unknown
+  refetch: () => unknown
+}
+
+function PracticeBody(props: Parameters<typeof PracticeContent>[0]) {
+  return (
+    <AfterLoader pending={props.query.isPending}>
+      <PracticeContent {...props} />
+    </AfterLoader>
+  )
+}
+
+/** Loading, error, no hearts and empty states shared by deck practice and own-words practice. */
+function PracticeContent({ query, source, emptyKey, sound, answerSetting }: { query: QueryState; source: PracticeSource | undefined; emptyKey: MessageKey; sound: ReturnType<typeof useFeedbackSound>; answerSetting: AnswerSetting }) {
+  const { t } = useT()
+  // Decided once per visit so a round that spends the last heart keeps its own message instead of being unmounted.
+  const heartsOutNow = useHeartsOut()
+  const [blocked, setBlocked] = useState<boolean | null>(null)
+  if (heartsOutNow !== undefined && blocked === null) setBlocked(heartsOutNow)
+  if (blocked) return <EmptyState icon={<HeartsOutArt />} title={t('flashcards.heartsOutTitle')} description={t('flashcards.heartsOut')} action={<Button to={EXIT_PATH}>{t('flashcards.result.back')}</Button>} />
+  if (query.isPending || !source) {
+    if (query.isError) return <QueryError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
+    return <Skeleton variant="card" height={320} />
+  }
+  if (source.words.length === 0)
+    return <EmptyState art="decks" title={t('flashcards.empty.title')} description={t(emptyKey)} action={<Button to={EXIT_PATH}>{t('flashcards.result.back')}</Button>} />
+  return <DeckPractice deck={source} sound={sound} answerSetting={answerSetting} />
+}
+
+/** Ratings still queued from an earlier visit are sent even when no card is left to show. */
+function FlushPending() {
+  useReviewSync()
+  return null
+}
+
+function ReviewBody({ sound, params }: { sound: ReturnType<typeof useFeedbackSound>; params: URLSearchParams }) {
+  const { t } = useT()
+  const mode: ReviewMode = params.get('mode') === 'learn' ? 'learn' : 'review'
+  const qc = useQueryClient()
+  const { settings } = useVocabSettings()
+  const [round, setRound] = useState(0)
+  const query = useQuery({
+    queryKey: [...queryKeys.vocabReview.queue(mode), 'flashcards', round],
+    queryFn: ({ signal }) => loadReviewCards(mode, new ReviewOutbox(storage()).pendingWordIds(), signal),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: 'always',
+  })
+  // Decided once per batch so a session that runs out of hearts keeps its own message instead of being unmounted.
+  const heartsOutNow = useHeartsOut()
+  const [gate, setGate] = useState<{ round: number; out: boolean } | null>(null)
+  if (heartsOutNow !== undefined && (gate === null || gate.round !== round)) setGate({ round, out: heartsOutNow })
+  const blocked = gate?.round === round && gate.out
+
+  const more = () => {
+    void qc.removeQueries({ queryKey: queryKeys.vocabReview.queue(mode) })
+    setRound((r) => r + 1)
+  }
+
+  let body
+  if (query.isPending) {
+    body = <Skeleton variant="card" height={320} />
+  } else if (query.isError) {
+    body = <QueryError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
+  } else if (blocked) {
+    body = <EmptyState icon={<HeartsOutArt />} title={t('flashcards.heartsOutTitle')} description={t('flashcards.heartsOut')} action={<Button to={EXIT_PATH}>{t('flashcards.result.back')}</Button>} />
+  } else if (query.data.cards.length === 0) {
+    body = (
+      <>
+        <FlushPending />
+        <EmptyState art="flashcards" title={t('flashcards.empty.title')} description={t('flashcards.empty.text')} action={<Button to={EXIT_PATH}>{t('flashcards.result.back')}</Button>} />
+      </>
+    )
+  } else {
+    body = (
+      <FlashcardSession
+        key={`${mode}-${round}-${query.dataUpdatedAt}`}
+        cards={query.data.cards}
+        accent={query.data.meta.accent}
+        settings={settings}
+        sound={sound}
+        onMore={more}
+      />
+    )
+  }
+
+  return (
+    <AfterLoader key={round} pending={query.isPending}>
+      {body}
+    </AfterLoader>
+  )
+}

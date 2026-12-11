@@ -15,7 +15,7 @@ import { useSaveFeedback } from './useSaveFeedback'
  * change made while one is in flight is sent after it, built on the latest choices (never on a refetched copy). A
  * failure restores the settings the server last confirmed. When nothing is pending, every vocabulary query is
  * refreshed. The controls stay disabled until the learner's settings have loaded (never save the defaults over them).
- * Only for onboarded learners (the API requires it): the page hides this section otherwise.
+ * Only for admins and onboarded learners (the API requires it): the page hides this section otherwise.
  */
 export function VocabularySettings() {
   const { t } = useT()
@@ -104,18 +104,21 @@ export function VocabularySettings() {
         <Switch label={t('vocabulary.settings.sound')} checked={settings.sound} disabled={disabled} onChange={(sound) => change({ sound })} />
       </SettingRow>
       <SettingRow id="settings-vocab-rate" label={t('vocabulary.settings.rate')} description={t('settings.vocabulary.rateHint')}>
-        <select
-          className="field__input field__select settings-select"
-          aria-labelledby="settings-vocab-rate-label"
-          aria-describedby="settings-vocab-rate-desc"
-          value={String(settings.speech_rate)}
-          disabled={disabled}
-          onChange={(e) => change({ speech_rate: Number(e.target.value) })}
-        >
-          {SPEECH_RATES.map((r) => (
-            <option key={r} value={String(r)}>{`${r}x`}</option>
-          ))}
-        </select>
+        <span className="settings-select-wrap">
+          <select
+            className="field__input field__select settings-select"
+            aria-labelledby="settings-vocab-rate-label"
+            aria-describedby="settings-vocab-rate-desc"
+            value={String(settings.speech_rate)}
+            disabled={disabled}
+            onChange={(e) => change({ speech_rate: Number(e.target.value) })}
+          >
+            {SPEECH_RATES.map((r) => (
+              <option key={r} value={String(r)}>{`${r}x`}</option>
+            ))}
+          </select>
+          <span className="field__chevron" aria-hidden="true" />
+        </span>
       </SettingRow>
     </SettingsSection>
   )

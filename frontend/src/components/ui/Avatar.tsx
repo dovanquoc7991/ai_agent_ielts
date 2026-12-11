@@ -14,7 +14,7 @@ export function initials(name: string): string {
   return (first + last).toUpperCase()
 }
 
-interface AvatarProps {
+export interface AvatarProps {
   name: string
   /** The user's chosen avatar; initials are shown when it is missing or unknown. */
   emoji?: AvatarEmoji | null

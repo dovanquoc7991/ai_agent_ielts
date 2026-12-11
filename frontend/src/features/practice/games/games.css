@@ -1,0 +1,52 @@
+/* Practice with games: the list and overview pages reuse the spelling look (sp-*, vr-*); the play screen reuses the flashcard shell (fc-*). */
+.gp-deck { margin-top: 12px; max-width: 420px; }
+
+/* Play screen: the round renderers of the vocabulary games inside the flashcard shell. */
+.fc-q.gp-q { align-items: stretch; justify-content: flex-start; padding-top: var(--space-4); }
+.gp-q .game-round { width: 100%; }
+
+/* Choice round: the question sits right above the options, large and bold; every option has the same size. */
+.fc-q.gp-q { justify-content: center; }
+.gp-choice { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
+.gp-choice__head { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 8px; }
+.gp-choice__word { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.gp-choice__prompt { margin: 0; text-align: center; font-size: clamp(28px, 5vw, 44px); font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.gp-choice__pos { margin: 0; font-size: 16px; color: var(--text-muted); }
+.gp-choice__direction { align-self: flex-start; margin: 18px 0 -4px; text-align: left; font-size: 16px; font-weight: 400; }
+.gp-options { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px; }
+.gp-options li { display: flex; }
+.gp-opt { flex: 1; min-height: 96px; display: flex; align-items: center; gap: 14px; padding: 14px 18px; text-align: left; font: inherit; font-size: 17px; font-weight: 600; color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: 16px; box-shadow: 0 3px 0 var(--border); cursor: pointer; }
+.gp-opt__key { flex: none; font-weight: 800; color: var(--text-muted); }
+.gp-opt__text { flex: 1; min-width: 0; }
+.gp-opt:hover:not([aria-disabled='true']) { border-color: var(--accent); }
+.gp-opt[aria-pressed='true'] { border-color: var(--accent); background: var(--tint); box-shadow: 0 3px 0 var(--accent); }
+.gp-opt[data-state='correct'] { border-color: var(--success); background: color-mix(in srgb, var(--success) 12%, var(--surface)); box-shadow: 0 3px 0 var(--success); color: var(--success); }
+.gp-opt[data-state='wrong'] { border-color: var(--error); background: color-mix(in srgb, var(--error) 10%, var(--surface)); box-shadow: 0 3px 0 var(--error); color: var(--error); }
+.gp-opt:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.gp-opt[aria-disabled='true'] { cursor: default; }
+@media (max-width: 639.98px) { .gp-options { grid-template-columns: 1fr; } .gp-opt { min-height: 72px; } }
+
+/* Type-the-word and word-match rounds share the choice round's title, spacing and sizes. */
+.gp-choice__prompt--sm { font-size: clamp(20px, 3vw, 26px); }
+.gp-choice__hint { margin: 0; font-size: 14px; color: var(--text-muted); text-align: center; }
+.fc-q .fc-input.gp-input { width: 100%; flex: none; font-size: 22px; font-weight: 600; text-align: center; }
+.fc-input.gp-input.is-ok { border-color: var(--success); }
+.fc-input.gp-input.is-bad { border-color: var(--error); }
+.gp-match { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.gp-match__title { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.gp-match__tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: 1fr; gap: 10px; }
+.gp-match__tiles li { display: flex; }
+.gp-tile { flex: 1; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-align: left; font: inherit; font-size: 16px; font-weight: 600; color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: 14px; box-shadow: 0 3px 0 var(--border); cursor: pointer; }
+.gp-tile__tag { flex: none; font-weight: 800; color: var(--text-muted); }
+.gp-tile__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.gp-tile__pair { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; }
+.gp-tile:hover:not([aria-disabled='true']) { border-color: var(--accent); }
+.gp-tile[aria-pressed='true'] { border-color: var(--accent); background: var(--tint); box-shadow: 0 3px 0 var(--accent); }
+.gp-tile[data-paired='true'] { border-color: var(--accent); }
+.gp-tile[data-state='correct'] { border-color: var(--success); background: color-mix(in srgb, var(--success) 12%, var(--surface)); box-shadow: 0 3px 0 var(--success); }
+.gp-tile[data-state='wrong'] { border-color: var(--error); background: color-mix(in srgb, var(--error) 10%, var(--surface)); box-shadow: 0 3px 0 var(--error); }
+.gp-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.gp-tile[aria-disabled='true'] { cursor: default; }
+.gp-link { align-self: center; border: 0; background: none; padding: 4px 8px; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); cursor: pointer; text-decoration: underline; }
+.gp-answers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+@media (max-width: 639.98px) { .gp-match { grid-template-columns: 1fr; } }

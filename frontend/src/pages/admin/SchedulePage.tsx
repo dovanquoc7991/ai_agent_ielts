@@ -105,12 +105,14 @@ export default function AdminSchedulePage() {
         emptyState={
           type ? (
             <EmptyState
+              art="search"
               title={t('adminSchedule.list.noResults')}
               description={t('adminSchedule.list.noResultsText')}
               action={<Button onClick={() => set({ type: null })}>{t('common.clearFilters')}</Button>}
             />
           ) : (
             <EmptyState
+              art="calendar"
               title={t('adminSchedule.list.empty')}
               description={t('adminSchedule.list.emptyText')}
               action={<Button to="/admin/schedule/new?type=event">{t('adminSchedule.add')}</Button>}

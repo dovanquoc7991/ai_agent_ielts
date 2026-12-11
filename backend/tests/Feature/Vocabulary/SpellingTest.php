@@ -6,8 +6,8 @@ use App\Models\SpellConfusion;
 use App\Models\SpellConfusionStat;
 use App\Models\SpellItem;
 use App\Models\SpellSession;
+use App\Models\Subscription;
 use App\Models\User;
-use App\Models\UserEntitlement;
 use App\Models\XpLedgerEntry;
 use Carbon\CarbonImmutable;
 use Database\Seeders\SpellPoolSeeder;
@@ -115,6 +115,43 @@ class SpellingTest extends VocabularyTestCase
             ->assertJsonPath('data.items.2.answered', false)->assertJsonMissingPath('data.items.2.result');
     }
 
+    public function test_zero_hearts_block_session_start_and_every_answer_but_keep_stored_answers_idempotent(): void
+    {
+        $id = $this->start()->assertCreated()->json('data.id');
+        $canonical = $this->key($id, 1)['canonical'];
+        $this->answer($id, 1, $canonical)->assertOk()->assertJsonPath('data.correct', true);
+
+        DB::table('daily_heart_usages')->insert([
+            'user_id' => $this->learner->id, 'usage_date' => '2026-12-08', 'used_count' => 5,
+        ]);
+        $this->start()->assertForbidden()->assertJsonPath('reason', 'hearts_exhausted')->assertJsonPath('hearts.remaining', 0);
+
+        $canonical2 = $this->key($id, 2)['canonical'];
+        $wrong = $canonical2 === 'ZZZZZ' ? 'YYYYY' : 'ZZZZZ';
+        foreach ([$wrong, $canonical2] as $given) {
+            $this->answer($id, 2, $given)->assertForbidden()
+                ->assertJsonPath('reason', 'hearts_exhausted')
+                ->assertJsonPath('hearts.daily_limit', 5)
+                ->assertJsonPath('hearts.used_today', 5)
+                ->assertJsonPath('hearts.remaining', 0);
+        }
+        $item = SpellItem::query()->whereHas('session', fn ($q) => $q->where('public_id', $id))->where('position', 2)->firstOrFail();
+        $this->assertNull($item->is_correct);
+        $this->assertNull($item->answer_given);
+        $this->assertSame(5, (int) DB::table('daily_heart_usages')->where('user_id', $this->learner->id)->where('usage_date', '2026-12-08')->value('used_count'));
+
+        $this->answer($id, 1, $canonical)->assertOk()->assertJsonPath('data.correct', true);
+    }
+
+    public function test_paid_plan_is_never_blocked_by_hearts(): void
+    {
+        $paid = User::factory()->create();
+        Subscription::factory()->create(['user_id' => $paid->id, 'tier' => 'PLUS']);
+        DB::table('daily_heart_usages')->insert(['user_id' => $paid->id, 'usage_date' => '2026-12-08', 'used_count' => 255]);
+        $this->actingAs($paid);
+        $this->start()->assertCreated();
+    }
+
     public function test_unknown_position_and_bad_input_are_rejected(): void
     {
         $id = $this->start()->json('data.id');
@@ -124,6 +161,68 @@ class SpellingTest extends VocabularyTestCase
         $this->postJson(self::URL."/$id/answer", ['position' => 1])->assertStatus(422);
         $this->answer($id, 1, 'ABC', ['plays' => -1])->assertStatus(422);
         $this->assertSame(0, SpellItem::query()->whereNotNull('is_correct')->count());
+    }
+
+    public function test_finish_reports_hints_time_and_best_streak_and_stats_list_the_games(): void
+    {
+        $id = $this->start(['item_count' => 5])->json('data.id');
+        $this->answer($id, 1, $this->key($id, 1)['canonical'], ['assisted' => true, 'response_ms' => 1000]);
+        $this->answer($id, 2, $this->key($id, 2)['canonical'], ['response_ms' => 3000]);
+        $this->answer($id, 3, 'zzz', ['response_ms' => 2000]);
+        $this->answer($id, 4, $this->key($id, 4)['canonical'], ['response_ms' => 2000]);
+
+        $this->postJson(self::URL."/$id/finish")->assertOk()->assertJsonPath('data.assisted_count', 1)->assertJsonPath('data.duration_ms', 8000)
+            ->assertJsonPath('data.avg_response_ms', 2000)->assertJsonPath('data.best_streak', 2)
+            ->assertJsonPath('data.results.0.assisted', true)->assertJsonPath('data.results.1.assisted', false);
+
+        $stats = $this->getJson('/api/v1/vocabulary/spelling/stats')->assertOk()->assertJsonCount(6, 'data')->json('data');
+        $alphabet = collect($stats)->firstWhere('category', 'ALPHABET');
+        $this->assertSame(1, $alphabet['sessions']);
+        $this->assertSame(60, $alphabet['best_score_pct']);
+        $this->assertNull(collect($stats)->firstWhere('category', 'NAME')['best_score_pct']);
+
+        $this->actingAs($this->admin);
+        $this->assertSame(0, collect($this->getJson('/api/v1/vocabulary/spelling/stats')->json('data'))->sum('sessions'));
+    }
+
+    public function test_a_retry_checks_a_wrong_item_again_without_storing_scoring_or_charging(): void
+    {
+        $id = $this->start(['item_count' => 5])->json('data.id');
+        $this->answer($id, 1, 'zzz')->assertJsonPath('data.correct', false);
+        $item = SpellItem::query()->where('position', 1)->firstOrFail();
+        $right = $this->key($id, 1)['canonical'];
+
+        $this->answer($id, 1, $right, ['retry' => true])->assertOk()->assertJsonPath('data.correct', true)->assertJsonPath('data.retry', true)
+            ->assertJsonPath('data.recorded', false);
+        $this->assertFalse($item->refresh()->is_correct);
+        $this->assertSame('zzz', $item->answer_given);
+        $this->getJson('/api/v1/vocabulary/spelling/mistakes')->assertJsonPath('count', 1); // a retry never resolves the mistake
+        // Without the flag the stored answer still wins; a retry of an item that was not wrong is the normal idempotent path.
+        $this->answer($id, 1, $right)->assertJsonPath('data.correct', false)->assertJsonPath('data.duplicate', true);
+        $this->answer($id, 2, $this->key($id, 2)['canonical']);
+        $this->answer($id, 2, 'zzz', ['retry' => true])->assertJsonPath('data.correct', true)->assertJsonPath('data.duplicate', true);
+        $this->postJson(self::URL."/$id/finish")->assertOk()->assertJsonPath('data.correct_count', 1);
+    }
+
+    public function test_wrong_answers_become_mistakes_once_and_a_right_answer_resolves_them(): void
+    {
+        $id = $this->start(['item_count' => 5])->json('data.id');
+        $this->answer($id, 1, 'zzz');
+        $this->answer($id, 2, $this->key($id, 2)['canonical']);
+        $this->getJson('/api/v1/vocabulary/spelling/mistakes')->assertOk()->assertJsonPath('count', 1)->assertJsonPath('data.0.category', 'ALPHABET')
+            ->assertJsonPath('data.0.expected', $this->key($id, 1)['canonical'])->assertJsonPath('data.0.miss_count', 1)
+            ->assertJsonMissingPath('data.0.answer_key');
+
+        $start = $this->postJson('/api/v1/vocabulary/spelling/mistakes/sessions', ['accent' => 'en-GB', 'item_count' => 5])->assertCreated()
+            ->assertJsonPath('data.item_count', 1)->assertJsonPath('data.category', 'WEAK_SPOTS');
+        $this->assertStringNotContainsString('answer_key', $start->getContent());
+        $again = $start->json('data.id');
+        $this->answer($again, 1, $this->key($again, 1)['canonical'])->assertOk()->assertJsonPath('data.correct', true);
+        $this->getJson('/api/v1/vocabulary/spelling/mistakes')->assertJsonPath('count', 0);
+        $this->postJson('/api/v1/vocabulary/spelling/mistakes/sessions', ['accent' => 'en-GB'])->assertStatus(422);
+
+        $this->actingAs($this->admin);
+        $this->getJson('/api/v1/vocabulary/spelling/mistakes')->assertJsonPath('count', 0);
     }
 
     public function test_finish_scores_all_or_nothing_logs_confusions_and_pays_once(): void
@@ -225,21 +324,18 @@ class SpellingTest extends VocabularyTestCase
         $this->assertNull(SpellItem::query()->where('position', 1)->first()->answer_given);
     }
 
-    public function test_free_cap_blocks_the_next_session_and_paid_is_unlimited(): void
+    public function test_free_lab_sessions_are_not_capped_and_paid_plans_remain_unlimited(): void
     {
-        config(['vocabulary.plans.FREE.lab_sessions_per_day' => 2]);
-        $this->start()->assertCreated();
-        $this->start()->assertCreated();
-        $this->start()->assertStatus(403)->assertJsonPath('reason', 'daily_limit')->assertJsonPath('quota.lab_sessions_per_day', 2)
-            ->assertJsonPath('quota.remaining', 0)->assertJsonPath('links.pricing', '/pricing');
-        $this->assertSame(2, SpellSession::query()->count());
+        for ($i = 0; $i < 7; $i++) {
+            $this->start()->assertCreated();
+        }
+        $this->getJson('/api/v1/vocabulary/gamification')->assertOk()->assertJsonPath('data.lab.plan', 'FREE')
+            ->assertJsonPath('data.lab.used_today', 7)->assertJsonPath('data.lab.lab_sessions_per_day', null)->assertJsonPath('data.lab.remaining', null);
+        $this->assertSame(7, SpellSession::query()->count());
         $this->getJson('/api/v1/vocabulary/review/queue')->assertOk();
 
-        $this->travel(1)->days();
-        $this->start()->assertCreated();
-
         $paid = User::factory()->create(['password' => self::PASSWORD]);
-        UserEntitlement::factory()->create(['user_id' => $paid->id, 'tier' => 'PLUS']);
+        Subscription::factory()->create(['user_id' => $paid->id, 'tier' => 'PLUS']);
         $this->actingAs($paid);
         RateLimiter::clear('spell-write');
         for ($i = 0; $i < 4; $i++) {

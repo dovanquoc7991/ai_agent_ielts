@@ -3,14 +3,18 @@
 namespace App\Services\Exams;
 
 use App\Models\User;
+use App\Services\Gamification\ActivityRewards;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 class StudyTimeService
 {
+    public function __construct(private readonly ActivityRewards $rewards) {}
+
     public function heartbeat(User $user, bool $active): void
     {
-        DB::transaction(function () use ($user, $active) {
+        $recorded = DB::transaction(function () use ($user, $active) {
+            $recorded = false;
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
             $now = CarbonImmutable::now('UTC');
             $lastSeen = $lockedUser->study_time_last_seen_at;
@@ -19,11 +23,18 @@ class StudyTimeService
                 $elapsed = $now->getTimestamp() - $lastSeen->getTimestamp();
                 if ($elapsed > 0 && $elapsed <= (int) config('exam.attempt.heartbeat_gap_seconds', 90)) {
                     $this->recordSeconds($lockedUser->id, CarbonImmutable::instance($lastSeen), $now);
+                    $recorded = true;
                 }
             }
 
             $lockedUser->forceFill(['study_time_last_seen_at' => $active ? $now : null])->save();
+
+            return $recorded;
         });
+
+        if ($recorded) {
+            $this->rewards->studyTimeRecorded($user);
+        }
     }
 
     private function recordSeconds(int $userId, CarbonImmutable $from, CarbonImmutable $to): void

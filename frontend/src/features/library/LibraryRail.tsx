@@ -61,7 +61,7 @@ function NewResourcesCard({ fresh }: { fresh: StudentExam[] }) {
       <ul className="lib-new-list">
         {fresh.map((exam) => (
           <li className="lib-new-list__item" key={exam.id}>
-            <ResourceThumbnail imageUrl={exam.thumbnail_url} skill={exam.skill} kind={exam.kind} title={exam.title} />
+            <ResourceThumbnail imageUrl={exam.thumbnail_url} title={exam.title} />
             <span className="lib-new-list__copy">
               <Link className="lib-new-list__name" to={`/dashboard/exams/${encodeURIComponent(exam.slug)}`}>
                 {exam.title}

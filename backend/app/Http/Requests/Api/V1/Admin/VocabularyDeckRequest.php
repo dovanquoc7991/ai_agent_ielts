@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Services\Vocabulary\DeckCoverService;
 use App\Services\Vocabulary\VocabularyText;
 use Illuminate\Validation\Rule;
 
@@ -16,7 +17,15 @@ class VocabularyDeckRequest extends AdminRequest
                 $merge[$k] = VocabularyText::clean($this->input($k));
             }
         }
+        if ($this->has('remove_cover')) {
+            $merge['remove_cover'] = DeckCoverService::normalizeFlag($this->input('remove_cover'));
+        }
         $this->merge($merge);
+    }
+
+    public function messages(): array
+    {
+        return DeckCoverService::messages();
     }
 
     public function rules(): array
@@ -29,6 +38,6 @@ class VocabularyDeckRequest extends AdminRequest
             'topic' => ['sometimes', 'nullable', 'string', 'exists:vocab_topics,slug'],
             'level' => ['sometimes', 'nullable', Rule::in(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])],
             'position' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
-        ];
+        ] + DeckCoverService::rules();
     }
 }

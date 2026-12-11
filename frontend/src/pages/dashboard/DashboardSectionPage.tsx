@@ -16,7 +16,7 @@ export default function DashboardSectionPage() {
       <Seo title={title} noindex canonicalPath={false} />
       <h1>{title}</h1>
       <Alert tone="info">Sign-in is not available yet. This area is a preview of the dashboard layout.</Alert>
-      <EmptyState title="Nothing here yet" description="This section is coming soon." headingLevel={2} />
+      <EmptyState art="soon" title="Nothing here yet" description="This section is coming soon." headingLevel={2} />
     </div>
   )
 }

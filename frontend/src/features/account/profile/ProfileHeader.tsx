@@ -1,15 +1,17 @@
 import { Camera, Pencil } from 'lucide-react'
 import { displayName } from '../../../api'
-import { Avatar } from '../../../components/ui/Avatar'
 import { Button } from '../../../components/ui/Button'
 import { useT } from '../../../i18n/i18nContext'
 import { useAuth } from '../../auth/authContext'
 import { useMyPlan } from '../../plan/usePlan'
+import { UserAvatar } from '../../quests/UserAvatar'
+import { BannerLevel, WornTitle } from '../../quests/WornTitle'
 import { planCopyKeys, planKeyOf } from '../../pricing/plans'
 
 /**
  * Top of the profile overview, on the warm band: the avatar (opens the Edit view), the name the app
- * calls the user by and, when a different nickname is set, the full name under it.
+ * calls the user by and, when a different nickname is set, the full name under it; then level and plan, and under
+ * them the worn title with its medal.
  */
 export function ProfileHeader({ onEdit }: { onEdit: () => void }) {
   const { t } = useT()
@@ -20,20 +22,18 @@ export function ProfileHeader({ onEdit }: { onEdit: () => void }) {
   return (
     <section className="profile-hero" aria-label={t('profile.personalInfo')}>
       <button type="button" className="profile-hero__avatar" aria-label={t('profile.editPhoto')} onClick={onEdit}>
-        <Avatar
-          name={shown}
-          emoji={user.avatar_emoji}
-          avatarId={user.avatar_id}
-          imageUrl={user.avatar_image_url}
-          size={88}
-        />
+        <UserAvatar name={shown} size={88} />
         <span className="profile-hero__badge" aria-hidden="true">
           <Camera size={16} />
         </span>
       </button>
       <p className="profile-hero__name">{shown}</p>
       {shown !== user.name && <p className="profile-hero__fullname">{user.name}</p>}
-      {plan && <p className="profile-hero__plan">{t(planCopyKeys[planKeyOf(plan.tier)].name)}</p>}
+      <div className="profile-hero__tags">
+        <BannerLevel className="profile-hero__plan" />
+        {plan && <p className="profile-hero__plan">{t(planCopyKeys[planKeyOf(plan.tier)].name)}</p>}
+      </div>
+      <WornTitle className="profile-hero__title" />
     </section>
   )
 }

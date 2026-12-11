@@ -1,4 +1,5 @@
 import { api, type QueryParams } from './client'
+import type { HeartsBalance } from './plan'
 import type { Paginated } from './types'
 
 /** Vocabulary Track VT-1 (DRAFT): learner word bank, my words, decks, settings and the admin back office. */
@@ -9,13 +10,6 @@ const seg = (v: string | number) => encodeURIComponent(String(v))
 
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 export const CEFR_LEVELS: readonly CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
-
-export interface VocabTopic {
-  slug: string
-  name_en: string
-  name_vi: string
-  words_count: number
-}
 
 export interface WordTopicRef {
   slug: string
@@ -50,36 +44,10 @@ export interface WordSense {
   antonyms: string[]
 }
 
-export interface WordDetail extends WordItem {
-  frequency_rank: number | null
-  word_family: string[]
-  usage_note_en: string | null
-  usage_note_vi: string | null
-  senses: WordSense[]
-}
-
-export interface VocabWordParams extends QueryParams {
-  q?: string
-  topic?: string
-  cefr?: string
-  pos?: string
-  page?: number
-  per_page?: number
-}
-
-export const listVocabTopics = (signal?: AbortSignal) =>
-  api.get<{ data: VocabTopic[] }>(`${V}/topics`, { signal }).then((r) => r.data)
-export const listVocabWords = (params: VocabWordParams, signal?: AbortSignal) =>
-  api.get<Paginated<WordItem>>(`${V}/words`, { query: params, signal })
-export const getVocabWord = (id: string, signal?: AbortSignal) =>
-  api.get<{ data: WordDetail }>(`${V}/words/${seg(id)}`, { signal }).then((r) => r.data)
-
 /* ---------- My words ---------- */
 
 export type UserWordState = 'NEW' | 'LEARNING' | 'REVIEWING' | 'MASTERED'
-export const USER_WORD_STATES: readonly UserWordState[] = ['NEW', 'LEARNING', 'REVIEWING', 'MASTERED']
 export type UserWordSource = 'MANUAL' | 'BANK' | 'READING' | 'LISTENING' | 'MISTAKE'
-export const USER_WORD_SOURCES: readonly UserWordSource[] = ['MANUAL', 'BANK', 'READING', 'LISTENING', 'MISTAKE']
 
 export interface UserWord {
   id: string
@@ -101,6 +69,8 @@ export interface UserWord {
 }
 
 export interface MyWordCounts {
+  /** Words that need review now (their due day has come). */
+  due?: number
   NEW: number
   LEARNING: number
   REVIEWING: number
@@ -119,6 +89,10 @@ export interface MyWordParams extends QueryParams {
   source?: string
   q?: string
   deck?: string
+  /** Only the words that need review, most overdue first. */
+  due?: boolean
+  /** `recent` (default): newest saved first. `alpha`: by term A-Z. */
+  sort?: 'recent' | 'alpha'
   page?: number
   per_page?: number
 }
@@ -144,14 +118,7 @@ export const listMyWords = (params: MyWordParams, signal?: AbortSignal) =>
   api.get<MyWordsPage>(`${V}/my-words`, { query: params, signal })
 export const saveMyWord = (body: SaveWordBody | CustomWordBody) =>
   api.post<{ data: UserWord; restored: boolean }>(`${V}/my-words`, body)
-/** On edit a cleared optional field is sent as null. */
-export type CustomWordPatch = Partial<Pick<CustomWordBody, 'term' | 'meaning'>> & { pos?: string | null; example?: string | null; note?: string | null }
-export const updateMyWord = (id: string, body: CustomWordPatch) =>
-  api.patch<{ data: UserWord }>(`${V}/my-words/${seg(id)}`, body).then((r) => r.data)
 export const deleteMyWord = (id: string) => api.delete<void>(`${V}/my-words/${seg(id)}`)
-/** VT-2: suspend / unsuspend, or un-flag a difficult word (`leech: false` only; the scheduler sets it). */
-export const patchMyWordFlags = (id: string, body: { suspended?: boolean; leech?: false }) =>
-  api.patch<{ data: UserWord }>(`${V}/my-words/${seg(id)}`, body).then((r) => r.data)
 
 /* ---------- Decks ---------- */
 
@@ -163,6 +130,10 @@ export interface VocabDeck {
   topic: string | null
   level: CefrLevel | null
   word_count: number
+  /** Authenticated image route (load with `crossOrigin="use-credentials"`); null shows the default art. */
+  cover_url: string | null
+  /** Only present when the list was requested with `word`: the deck already contains that word. */
+  has_word?: boolean
   created_at: string
 }
 
@@ -179,19 +150,54 @@ export interface VocabDeckDetail extends VocabDeck {
 export interface VocabDeckParams extends QueryParams {
   page?: number
   per_page?: number
-  sort?: 'newest'
+  /** `all`: system decks and the learner's own; `mine`: personal decks only. */
+  scope?: 'all' | 'mine'
+  sort?: 'newest' | 'alpha' | 'words'
+  /** Bank word or user word public id: every item then carries `has_word`. */
+  word?: string
+}
+
+/** Optional deck image: PNG/JPEG up to 2 MB. `remove_cover` clears the current one. */
+export interface DeckCoverInput {
+  cover?: File | null
+  remove_cover?: boolean
+}
+
+/** JSON unless a cover is sent or removed; multipart booleans are `1`/`0` (Laravel `boolean` rule). */
+function deckPayload<T extends object>(body: T & DeckCoverInput, method?: 'PATCH'): { json: Omit<T, keyof DeckCoverInput> | null; form: FormData | null } {
+  const { cover, remove_cover, ...rest } = body
+  if (!cover && !remove_cover) return { json: rest as Omit<T, keyof DeckCoverInput>, form: null }
+  const form = new FormData()
+  for (const [key, value] of Object.entries(rest)) {
+    if (value !== undefined) form.append(key, value === null ? '' : String(value))
+  }
+  if (cover) form.append('cover', cover)
+  if (remove_cover) form.append('remove_cover', '1')
+  if (method) form.append('_method', method)
+  return { json: null, form }
 }
 
 export const listVocabDecks = (params: VocabDeckParams = {}, signal?: AbortSignal) =>
   api.get<Paginated<VocabDeck>>(`${V}/decks`, { query: { per_page: 50, ...params }, signal })
 export const getVocabDeck = (id: string, signal?: AbortSignal) =>
   api.get<{ data: VocabDeckDetail }>(`${V}/decks/${seg(id)}`, { signal }).then((r) => r.data)
-export const createVocabDeck = (body: { title: string; description?: string }) =>
-  api.post<{ data: VocabDeck }>(`${V}/decks`, body).then((r) => r.data)
-export const updateVocabDeck = (id: string, body: { title?: string; description?: string }) =>
-  api.patch<{ data: VocabDeck }>(`${V}/decks/${seg(id)}`, body).then((r) => r.data)
+export const createVocabDeck = (body: { title: string; description?: string } & DeckCoverInput) => {
+  const { json, form } = deckPayload(body)
+  return api.post<{ data: VocabDeck }>(`${V}/decks`, form ?? json).then((r) => r.data)
+}
+export const updateVocabDeck = (id: string, body: { title?: string; description?: string } & DeckCoverInput) => {
+  const { json, form } = deckPayload(body, 'PATCH')
+  return (form ? api.post<{ data: VocabDeck }>(`${V}/decks/${seg(id)}`, form) : api.patch<{ data: VocabDeck }>(`${V}/decks/${seg(id)}`, json)).then((r) => r.data)
+}
+export const cloneVocabDeck = (id: string, title?: string) =>
+  api.post<{ data: VocabDeck }>(`${V}/decks/${seg(id)}/clone`, title ? { title } : {}).then((r) => r.data)
 export const deleteVocabDeck = (id: string) => api.delete<void>(`${V}/decks/${seg(id)}`)
 export const addDeckWord = (deckId: string, ref: string) => api.put<void>(`${V}/decks/${seg(deckId)}/words/${seg(ref)}`)
+/** A wrong deck-practice answer: spends one shared daily heart (403 `hearts_exhausted` when none are left). */
+export const postDeckPracticeMiss = (deckId: string) =>
+  api.post<{ data: { hearts: HeartsBalance } }>(`${V}/decks/${seg(deckId)}/practice-misses`).then((r) => r.data.hearts)
+/** The same for practice of the learner's own words, which has no deck. */
+export const postWordsPracticeMiss = () => api.post<{ data: { hearts: HeartsBalance } }>(`${V}/practice-misses`).then((r) => r.data.hearts)
 export const removeDeckWord = (deckId: string, ref: string) => api.delete<void>(`${V}/decks/${seg(deckId)}/words/${seg(ref)}`)
 
 /* ---------- Settings ---------- */
@@ -313,6 +319,7 @@ export interface AdminDeck {
   position: number
   status: DeckStatus
   words_count: number
+  cover_url: string | null
   words?: { position: number; word_id: string; headword: string; pos: string; status: WordStatus }[]
 }
 export interface AdminDeckBody {
@@ -321,14 +328,20 @@ export interface AdminDeckBody {
   topic?: string | null
   level?: CefrLevel | null
 }
+export type AdminDeckInput = AdminDeckBody & DeckCoverInput
 
 export const listAdminVocabDecks = (params: QueryParams, signal?: AbortSignal) =>
   api.get<Paginated<AdminDeck>>(`${A}/decks`, { query: params, signal })
 export const getAdminVocabDeck = (id: string, signal?: AbortSignal) =>
   api.get<{ data: AdminDeck }>(`${A}/decks/${seg(id)}`, { signal }).then((r) => r.data)
-export const createAdminVocabDeck = (body: AdminDeckBody) => api.post<{ data: AdminDeck }>(`${A}/decks`, body).then((r) => r.data)
-export const updateAdminVocabDeck = (id: string, body: Partial<AdminDeckBody>) =>
-  api.patch<{ data: AdminDeck }>(`${A}/decks/${seg(id)}`, body).then((r) => r.data)
+export const createAdminVocabDeck = (body: AdminDeckInput) => {
+  const { json, form } = deckPayload(body)
+  return api.post<{ data: AdminDeck }>(`${A}/decks`, form ?? json).then((r) => r.data)
+}
+export const updateAdminVocabDeck = (id: string, body: Partial<AdminDeckInput>) => {
+  const { json, form } = deckPayload(body, 'PATCH')
+  return (form ? api.post<{ data: AdminDeck }>(`${A}/decks/${seg(id)}`, form) : api.patch<{ data: AdminDeck }>(`${A}/decks/${seg(id)}`, json)).then((r) => r.data)
+}
 export const deleteAdminVocabDeck = (id: string) => api.delete<void>(`${A}/decks/${seg(id)}`)
 export const setAdminVocabDeckStatus = (id: string, status: DeckStatus) =>
   api.post<{ data: AdminDeck }>(`${A}/decks/${seg(id)}/status`, { status }).then((r) => r.data)
@@ -439,6 +452,18 @@ export const REVIEW_BATCH_MAX = 100
 export const postReviews = (events: ReviewEvent[], signal?: AbortSignal) =>
   api.post<{ data: ReviewEventResult[]; meta: { counts: ReviewCounts } }>(`${V}/reviews`, { events }, { signal })
 
+/** One own word at the end of a practice round: answered right the first time (`correct`) or missed. */
+export interface PracticeResult {
+  client_event_id: string
+  /** The learner's own word; a deck word not saved yet sends `word_id` instead. */
+  user_word_id?: string
+  word_id?: string
+  correct: boolean
+}
+/** Saves a round's outcome: a missed word needs review today, a right answer for a word that needs review makes it learned. */
+export const postPracticeResults = (results: PracticeResult[]) =>
+  api.post<{ data: { due: number } }>(`${V}/practice-results`, { results })
+
 export interface VocabProgress {
   timezone: string
   today: string
@@ -459,12 +484,12 @@ export interface VocabProgress {
 export const getVocabProgress = (signal?: AbortSignal) =>
   api.get<{ data: VocabProgress }>(`${V}/progress`, { signal }).then((r) => r.data)
 
-
 /* ---------- VT-3 (DRAFT): games, XP, shared streak ---------- */
 
 export type GameType = 'MULTIPLE_CHOICE' | 'MATCH_PAIRS' | 'TYPE_WORD' | 'CLOZE'
-export const GAME_TYPES: readonly GameType[] = ['MULTIPLE_CHOICE', 'MATCH_PAIRS', 'TYPE_WORD', 'CLOZE']
 export type GameSourceKind = 'DECK' | 'TOPIC' | 'MY_WORDS'
+/** The practice area also plays the learner's own words that need review. */
+export type PracticeSourceKind = GameSourceKind | 'REVIEW'
 export type GameDifficulty = 'EASY' | 'NORMAL' | 'HARD'
 export const GAME_DIFFICULTIES: readonly GameDifficulty[] = ['EASY', 'NORMAL', 'HARD']
 export type GameStatus = 'ACTIVE' | 'FINISHED' | 'ABANDONED'
@@ -550,6 +575,8 @@ export interface GameSummary {
   accuracy: number
   score: number
   duration_ms: number
+  avg_response_ms?: number | null
+  best_streak?: number
   xp_awarded: number
   xp: Xp
   missed: { position: number; term: string }[]
@@ -574,7 +601,7 @@ export interface GameListItem {
 
 export interface StartGameBody {
   game: GameType
-  source_kind: GameSourceKind
+  source_kind: PracticeSourceKind
   source_ref?: string
   difficulty?: GameDifficulty
   round_count?: number
@@ -582,28 +609,22 @@ export interface StartGameBody {
 
 export const startGame = (body: StartGameBody) => api.post<{ data: GameSession }>(`${V}/games`, body).then((r) => r.data)
 export const getGame = (id: string, signal?: AbortSignal) => api.get<{ data: GameSession }>(`${V}/games/${seg(id)}`, { signal }).then((r) => r.data)
-export const answerGameRound = (id: string, body: { position: number; response: GameAnswerResponse; response_ms?: number }) =>
+/** Per-game numbers of the learner's finished games (practice list and overview). */
+export interface GameStats {
+  game: GameType
+  sessions: number
+  best_score_pct: number | null
+  avg_score_pct_30d: number | null
+  last_score_pct: number | null
+  last_played_at: string | null
+}
+export const getGameStats = (signal?: AbortSignal) => api.get<{ data: GameStats[] }>(`${V}/games/stats`, { signal }).then((r) => r.data)
+/** `skipped: true` gives up the round: it counts as wrong and its answer is shown (no `response`). */
+export const answerGameRound = (id: string, body: { position: number; response?: GameAnswerResponse; skipped?: boolean; response_ms?: number }) =>
   api.post<{ data: RoundResult }>(`${V}/games/${seg(id)}/answer`, body).then((r) => r.data)
 export const finishGame = (id: string) => api.post<{ data: GameSummary }>(`${V}/games/${seg(id)}/finish`).then((r) => r.data)
 export const listGames = (params: { page?: number; per_page?: number }, signal?: AbortSignal) =>
   api.get<Paginated<GameListItem>>(`${V}/games`, { query: params, signal })
-
-export interface Gamification extends Xp {
-  today: {
-    date: string
-    xp: number
-    reviews: number
-    game_rounds: number
-    goal_met: boolean
-    caps: { review: { earned: number; cap: number }; game: { earned: number; cap: number } }
-  }
-  streak: Streak
-  games: { plan: string; games_per_day: number | null; used_today: number; remaining: number | null; resets_at: string }
-  /** VT-4 lab quota; absent from a backend without the Spelling lab. */
-  lab?: SpellQuota
-}
-
-export const getGamification = (signal?: AbortSignal) => api.get<{ data: Gamification }>(`${V}/gamification`, { signal }).then((r) => r.data)
 
 /* ---------- VT-4 (DRAFT): Listening Spelling and Numbers Lab ---------- */
 
@@ -705,10 +726,18 @@ export interface SpellItemSummary {
   diff: SpellDiffOp[]
   error_tags: SpellErrorTag[]
   explanation: string | null
+  /** The transcript was opened before answering; the answer response time in ms. */
+  assisted?: boolean
+  response_ms?: number | null
 }
 
 export interface SpellSummary extends Omit<SpellSession, 'items'> {
   answered: number
+  /** Practice stats (absent from an older backend). */
+  assisted_count?: number
+  duration_ms?: number
+  avg_response_ms?: number | null
+  best_streak?: number
   per_category: { category: SpellCategory; total: number; correct: number; pct: number }[]
   confusions: SpellConfusion[]
   xp_awarded: number
@@ -736,13 +765,43 @@ const S = `${V}/spelling`
 export const startSpelling = (body: StartSpellBody) => api.post<{ data: SpellSession }>(`${S}/sessions`, body).then((r) => r.data)
 export const getSpelling = (id: string, signal?: AbortSignal) =>
   api.get<{ data: SpellSession }>(`${S}/sessions/${seg(id)}`, { signal }).then((r) => r.data)
-export const answerSpelling = (id: string, body: { position: number; answer: string; plays: number; response_ms: number }) =>
+export const answerSpelling = (id: string, body: { position: number; answer: string; plays: number; response_ms: number; assisted?: boolean; retry?: boolean }) =>
   api.post<{ data: SpellResult }>(`${S}/sessions/${seg(id)}/answer`, body).then((r) => r.data)
 export const finishSpelling = (id: string) => api.post<{ data: SpellSummary }>(`${S}/sessions/${seg(id)}/finish`).then((r) => r.data)
 export const listSpelling = (params: { page?: number; per_page?: number }, signal?: AbortSignal) =>
   api.get<Paginated<SpellListItem>>(`${S}/sessions`, { query: params, signal })
 export const getSpellWeakSpots = (signal?: AbortSignal) =>
   api.get<{ data: SpellWeakSpots }>(`${S}/weak-spots`, { signal }).then((r) => r.data)
+
+/** One game of the practice list: the learner's level and scores (null until it has been played). */
+export interface SpellGameStats {
+  category: SpellSessionCategory
+  level: number | null
+  sessions: number
+  best_score_pct: number | null
+  avg_score_pct_30d: number | null
+  last_score_pct: number | null
+  last_played_at: string | null
+}
+export const getSpellStats = (signal?: AbortSignal) => api.get<{ data: SpellGameStats[] }>(`${S}/stats`, { signal }).then((r) => r.data)
+
+/** A spelling item the learner missed and has not yet typed right again. */
+export interface SpellMistake {
+  id: number
+  category: SpellCategory
+  level: number
+  expected: string
+  miss_count: number
+  last_missed_at: string
+}
+export interface SpellMistakes {
+  data: SpellMistake[]
+  count: number
+}
+export const getSpellMistakes = (signal?: AbortSignal) => api.get<SpellMistakes>(`${S}/mistakes`, { signal })
+/** Starts a session over the learner's own mistakes (its category is WEAK_SPOTS). */
+export const startSpellMistakes = (body: { accent: VocabAccent; item_count?: number }) =>
+  api.post<{ data: SpellSession }>(`${S}/mistakes/sessions`, body).then((r) => r.data)
 
 /** VT-5: advice after a Listening attempt with wrong form-completion items (SPL-41). */
 export interface SpellRecommendations {
@@ -752,28 +811,3 @@ export interface SpellRecommendations {
 }
 export const getSpellRecommendations = (attempt: string, signal?: AbortSignal) =>
   api.get<{ data: SpellRecommendations }>(`${S}/recommendations`, { query: { attempt }, signal }).then((r) => r.data)
-
-/* ---------- VT-5 (DRAFT): badges and daily quests ---------- */
-
-export interface VocabBadge {
-  key: string
-  target: number
-  progress: number
-  earned: boolean
-  awarded_at: string | null
-}
-export interface VocabQuest {
-  key: string
-  event: string
-  target: number
-  progress: number
-  completed: boolean
-  completed_at: string | null
-  xp: number
-}
-export interface Achievements {
-  badges: VocabBadge[]
-  quests: { date: string; items: VocabQuest[] }
-}
-export const getAchievements = (signal?: AbortSignal) =>
-  api.get<{ data: Achievements }>(`${V}/achievements`, { signal }).then((r) => r.data)

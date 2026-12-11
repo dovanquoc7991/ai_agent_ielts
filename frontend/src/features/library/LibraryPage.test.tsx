@@ -85,8 +85,8 @@ describe('Library page (exam catalog API)', () => {
     expect(within(practice).getByText('Listening')).toBeInTheDocument()
     // 1830 s rounds up to 31 minutes.
     expect(within(practice).getByText('31 min')).toBeInTheDocument()
-    expect(practice.querySelector('img')).toBeNull()
-    expect(practice.querySelector('.lib-card__cover--mint')).not.toBeNull()
+    expect(practice.querySelector('img:not(.site-logo)')).toBeNull()
+    expect(practice.querySelector('.lib-card__cover img.site-logo')).not.toBeNull()
     expect(within(practice).queryByText('New')).toBeNull()
 
     // No mode badge on any card ("Full test" is also the full-mock skill tag, so only the other modes are checked).

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeUser, mockServer, setXsrfCookie, type ServerReply } from '../../test/authHelpers'
@@ -65,7 +65,11 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
 })
-afterEach(() => {
+afterEach(async () => {
+  // Unmounted while fetch is still mocked: a dashboard page (the result, after submitting) sends a last request on leave,
+  // one tick later when a heartbeat is still in flight.
+  cleanup()
+  await new Promise((resolve) => setTimeout(resolve, 50))
   resetViewport()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -552,7 +556,7 @@ describe('submission workflow', () => {
   it('reviews counts, confirms and submits once even on a double click, attaching queued answers', async () => {
     const user = userEvent.setup()
     let submits = 0
-    const { server } = boot({
+    const { server, router } = boot({
       extra: {
         'POST /api/v1/attempts/ATT1/submit': () => {
           submits++
@@ -593,14 +597,13 @@ describe('submission workflow', () => {
 
     const confirm = within(dialog).getByRole('button', { name: 'Submit' })
     await user.dblClick(confirm)
-    expect(await screen.findByRole('heading', { name: 'Your answers were submitted' }, wait)).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/attempts/ATT1/result'), wait)
     expect(submits).toBe(1)
     expect(server.count('POST', '/api/v1/attempts/ATT1/submit')).toBe(1)
     const body = server.calls.find((c) => c.path.endsWith('/submit'))?.body as { client_id: string; answers?: unknown[] }
     expect(body.client_id).toEqual(expect.any(String))
     // No way back into the exam.
     expect(screen.queryByRole('navigation', { name: 'Questions' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'View result' })).toHaveAttribute('href', '/dashboard/attempts/ATT1/result')
   })
 
   it('cancelling the confirmation keeps the summary; returning goes back to the questions', async () => {
@@ -620,7 +623,7 @@ describe('submission workflow', () => {
   it('keeps the answers and offers a retry when the submit fails', async () => {
     const user = userEvent.setup()
     let attempts = 0
-    boot({
+    const { router } = boot({
       extra: {
         'POST /api/v1/attempts/ATT1/submit': () => {
           attempts++
@@ -641,7 +644,7 @@ describe('submission workflow', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     const again = await screen.findByRole('alertdialog')
     await user.click(within(again).getByRole('button', { name: 'Submit' }))
-    expect(await screen.findByRole('heading', { name: 'Your answers were submitted' }, wait)).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/attempts/ATT1/result'), wait)
   })
 })
 

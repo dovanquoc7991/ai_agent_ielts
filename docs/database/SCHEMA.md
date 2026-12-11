@@ -9,6 +9,7 @@ Owner: database-engineer. Keep consistent with migrations.
 - Engine: MySQL 8.4 in every environment (`docs/decisions/ADR-007-database-engine.md`); SQLite was removed on 2026-11-29. Mentions of SQLite in the original design below are historical. Enums stay string-stored (no DB ENUM types).
 - The forward-only `2026_12_10_160000_remove_legacy_purchase_tables` migration removes the one-time commerce tables and the old entitlement references from `exam_attempts`. It is destructive to those legacy records and must be applied explicitly.
 - `2026_12_14_100000_create_subscription_plans_and_subscriptions_tables` creates `subscription_plans` and `subscriptions`; `2026_12_16_100000_create_payment_transaction_tables` adds provider-neutral payment and refund-request records. Checkout remains unavailable until a provider is configured.
+- The next migration sequence, `2026_12_17_100000_create_daily_heart_usages_table`, adds the vocabulary daily-heart usage table (section 18.5).
 - Sprint 7 (Phase 2) added 11 content-side tables in `2026_12_02_110000` (question bank) and `2026_12_02_120000` (exam management); see section 11. Both are forward-only. No Phase 1 table was altered.
 - Sprint 8 (Phase 2) added the attempt-engine tables `exam_attempts`, `attempt_answers`, `scoring_records` (`2026_12_03_100000`) and `attempt_media_plays` (`2026_12_03_110000`); see section 12. Forward-only. No Phase 1 or Sprint 7 table was altered.
 - Project migrations up to `2026_11_28_120000` are forward-only (`down()` is empty). `2026_11_30_100000` has a reversible `down()` that drops `contact_messages.phone` (discarding stored phones). Never edit an applied migration; add a new one.
@@ -499,7 +500,7 @@ Columns, keys and indexes are exactly those of architecture section 1.2/1.3/1.7 
 | `vocab_words` | no soft delete (ARCHIVED is the removal state); `source` and `licence` NOT NULL; unique(`headword_key`,`pos`) rejects duplicate bank words; `status` default DRAFT; audio asset FKs restrict, `reviewed_by`/`created_by` nullOnDelete |
 | `vocab_senses`, `vocab_topics` | no timestamps; senses cascade from the word; JSON lists never filtered by SQL |
 | `vocab_word_topic` | PK(`topic_id`,`word_id`); the word_id FK index serves topic-of-word lookups; both FKs cascade |
-| `vocab_decks` | `owner_user_id` null = system deck; soft delete; `topic_id` nullOnDelete |
+| `vocab_decks` | `owner_user_id` null = system deck; soft delete; `topic_id` nullOnDelete; `cover_path` string(255) null (private `local` disk, `deck-covers/{deck public_id}/cover-{hex32}.{png\|jpg}`) |
 | `vocab_deck_words` | `word_id` cascade (deviation: architecture left the action open), `user_word_id` cascade; "exactly one of the two is set" is a service rule, not a check constraint (MySQL unique keys allow several NULLs) |
 | `user_words` | `pos` is NOT NULL default `''` (decision: a missing part of speech is stored as `''`, so unique(`user_id`,`term_key`,`pos`) also rejects duplicates without POS; no generated column needed); `word_id` restrict (a bank word saved by a learner cannot be hard-deleted); `state` default NEW, `box`/counters default 0, `leech`/`suspended` default 0; soft delete keeps the unique key, so saving again must restore the row (service rule); due queue served by index(`user_id`,`suspended`,`due_on`) |
 | `user_learning_settings` | PK = `user_id` (cascade), timestamps added, defaults `daily_new_cards` 10, `accent` `en-GB`, `show_vi` 1, `sound` 1, `speech_rate` 1.0; created lazily |
@@ -514,7 +515,7 @@ Notes:
 
 ### 18.1 VT-2 review log
 
-Added by `2026_12_12_100000_create_vocab_reviews_table` (forward-only, empty `down()`, additive). Columns, keys and indexes are exactly those of architecture section 1.4: unique(`user_id`,`client_event_id`) is the idempotency key, index(`user_id`,`day_key`) serves daily caps/XP/activity, index(`user_word_id`,`reviewed_at`) serves history and replay. Clarifications: both FKs cascade (account or hard user_word delete removes the log; a soft-deleted `user_words` row keeps its history); no `created_at`/`updated_at` (`received_at` is the server insert time; the model is `$timestamps = false` and blocks updates through Eloquent); `applied` defaults 1; `source`/`rating` stored as strings (enums `VocabReviewSource` SRS, GAME, LESSON_TEST; `VocabRating` AGAIN, HARD, GOOD, EASY); times are UTC datetimes, `day_key` is the learner-local date computed by the application. No change to `user_words`: it already holds every scheduler field. Model `VocabReview` (`user()`, `userWord()`), factory `VocabReviewFactory`; test `tests/Feature/VocabularyReviewSchemaTest.php`.
+Added by `2026_12_12_100000_create_vocab_reviews_table` (forward-only, empty `down()`, additive). Columns, keys and indexes are exactly those of architecture section 1.4: unique(`user_id`,`client_event_id`) is the idempotency key, index(`user_id`,`day_key`) serves daily caps/XP/activity, index(`user_word_id`,`reviewed_at`) serves history and replay. Clarifications: both FKs cascade (account or hard user_word delete removes the log; a soft-deleted `user_words` row keeps its history); no `created_at`/`updated_at` (`received_at` is the server insert time; the model is `$timestamps = false` and blocks updates through Eloquent); `applied` defaults 1; `source`/`rating` stored as strings (enums `VocabReviewSource` SRS, GAME, LESSON_TEST, PRACTICE (deck-style practice results; the column is `string(12)`, no migration); `VocabRating` AGAIN, HARD, GOOD, EASY); times are UTC datetimes, `day_key` is the learner-local date computed by the application. No change to `user_words`: it already holds every scheduler field. Model `VocabReview` (`user()`, `userWord()`), factory `VocabReviewFactory`; test `tests/Feature/VocabularyReviewSchemaTest.php`.
 
 ### 18.2 VT-3 games and gamification ledger
 
@@ -537,6 +538,8 @@ Added by `2026_12_14_100000_create_spelling_lab_tables` (forward-only, empty `do
 - `spell_pool_entries` (global, admin; `public_id` unique, timestamps): unique(`category`,`value`), index(`category`,`enabled`,`difficulty`); `enabled` default 1.
 - `spell_sessions`: `public_id` unique, `status` default ACTIVE, `correct_count`/`score_pct`/`submitted_at` null; index(`user_id`,`started_at`), index(`status`,`expires_at`). No timestamps columns.
 - `spell_items`: `session_id` cascade, unique(`session_id`,`position`), `answer_key` JSON server only, `plays` default 0. This is the only table holding the raw typed answer (SPL-30).
+- `spell_items.assisted` (boolean, default false; migration 2026_12_19_100000): the learner opened the transcript before answering. Used by the Practice-area spelling summary (`assisted_count`) only; scoring is unchanged.
+- `spell_mistakes` (migration 2026_12_20_100000): one row per spelling item the learner got wrong; unique(`user_id`,`category`,`expected`), `script` and `answer_key` JSON copied from the item (answer_key server only), `miss_count`, `last_missed_at`, `resolved_at` null until typed right again; index(`user_id`,`resolved_at`,`last_missed_at`). Written by `SpellingService::answer`.
 - `spell_confusions` (append-only): `session_item_id` null, `ON DELETE SET NULL`; `actual` null = missed; index(`user_id`,`occurred_at`).
 - `spell_confusion_stats`: PK(`user_id`,`kind`,`expected`,`actual`), index(`user_id`,`count`). Deviation: `actual` is NOT NULL default `''` (a primary-key column cannot be null), `''` = missed, whereas the log stores null.
 - `spell_levels`: PK(`user_id`,`category`), `updated_at` only (nullable, as `user_gamification`).
@@ -551,6 +554,10 @@ Added by `2026_12_15_100000_create_badges_and_quests_tables` (forward-only, empt
 - `user_quests`: `id`, `user_id` (FK users, cascade), `quest_key` string(40), `period_key` string(10) (learner-local day `2026-12-08`; an ISO week key fits the column but only daily quests exist), `progress` smallint unsigned default 0, `target` smallint unsigned (copied from config when the row is created), `completed_at` timestamp null. unique(`user_id`,`quest_key`,`period_key`). A row is created by the first event of the day; progress only goes up and stops at `target`.
 - Enum change without a schema change: `XpEventType::QUEST` (`xp_ledger.event_type` is string(24)); ledger key `quest:{quest_key}:{day}`. `SpellCategory` gains `DATE_TIME`, `EMAIL_WEB` (lab categories) and `WEAK_SPOTS` (adaptive session category); all fit the existing string(16) columns. An adaptive session stores `WEAK_SPOTS` on `spell_sessions.category`, while each `spell_items.category` keeps the category of its own item (the weak flag lives in the server-only `answer_key` JSON as `weak: true`). No other column changed.
 - Models: none added (the tables are written with the query builder, like `spell_levels`). Test `tests/Feature/VocabularyAchievementSchemaTest.php`.
+
+### 18.5 Daily vocabulary-heart usage
+
+Added by `2026_12_17_100000_create_daily_heart_usages_table` (forward-only, empty `down()`). The schema inventory is `daily_heart_usages`: `id`, `user_id` (FK to `users`, cascade on account deletion), `usage_date` (DATE for the Vietnam-local usage day), `used_count` (unsigned tiny integer, default 0); unique(`user_id`,`usage_date`) ensures at most one row per account and usage date. The application supplies the Vietnam-local date. The composite unique index also serves lookups by `user_id`; no additional index is needed. This is separate from exam quota accounting and does not change exam quotas.
 
 ## 19. Schedule change time (DRAFT 2026-12-10)
 
@@ -598,3 +605,10 @@ Added by `2026_12_16_100000_create_payment_transaction_tables` (forward-only). T
 | `refund_requests` | `id`, unique public ULID, `payment_transaction_id` restrict FK, `user_id` cascade FK, nullable `requested_by` null FK, `source`, `status`, `reason`, `requested_amount`, nullable `approved_amount`, nullable `reviewed_by` null FK, `reviewed_at`, `admin_note`, nullable unique `provider_refund_reference`, `refunded_at`, timestamps; indexes on(`status`,`created_at`) and (`payment_transaction_id`,`status`). |
 
 Customer payment/refund history is owner-scoped. Refund requests are serialized on the payment row, so duplicate pending requests and amounts above the refundable balance are rejected. Admin approval is required. Marking a refund complete only records an externally executed refund and reference; it does not call a provider or revoke current-period access. Manual subscriptions can be scheduled for cancellation through period end; provider-backed cancellation remains unavailable until an adapter is configured.
+
+## XP and quests extension (DRAFT)
+
+- Migration `2026_12_21_100000_add_show_aura_to_user_gamification_table`: `user_gamification.show_aura` boolean, default true.
+- Migration `2026_12_22_100000_add_title_key_to_user_gamification_table`: `user_gamification.title_key` string(40), nullable (the worn achievement title; a badge key).
+- `user_quests.period_key` holds the local day for daily quests and the local Monday for weekly quests.
+- `xp_ledger.event_type` adds `EXAM` and `STREAK` (no column change). Dedupe keys: `exam:{attempt_public_id}`, `badge:{badge_key}`, `quest:{quest_key}:{period_key}`.

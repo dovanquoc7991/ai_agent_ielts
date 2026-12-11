@@ -75,12 +75,14 @@ export default function AdminWordsPage() {
         emptyState={
           filtering ? (
             <EmptyState
+              art="search"
               title={t('admin.vocabulary.words.emptyFiltered.title')}
               description={t('admin.vocabulary.words.emptyFiltered.text')}
               action={<Button onClick={() => set({ q: null, status: null, cefr: null })}>{t('common.clearFilters')}</Button>}
             />
           ) : (
             <EmptyState
+              art="words"
               title={t('admin.vocabulary.words.empty.title')}
               description={t('admin.vocabulary.words.empty.text')}
               action={<Button to="/admin/vocabulary/words/new">{t('admin.vocabulary.words.new')}</Button>}

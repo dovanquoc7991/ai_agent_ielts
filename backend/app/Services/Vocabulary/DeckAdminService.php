@@ -15,27 +15,43 @@ use Illuminate\Support\Facades\DB;
 /** System decks (owner_user_id null) curated by admins (VOC-27). Every write is audited; DELETE is a soft delete. */
 class DeckAdminService
 {
+    public function __construct(private readonly DeckCoverService $covers) {}
+
     private const AUDIT_FIELDS = ['title', 'description', 'topic_id', 'level', 'status', 'position'];
 
     public function create(array $data, User $actor, Request $request): VocabDeck
     {
-        return DB::transaction(function () use ($data, $actor, $request) {
-            $deck = VocabDeck::create($this->fields($data) + ['owner_user_id' => null, 'status' => VocabDeckStatus::DRAFT]);
-            AuditLogger::recordFor('vocab_deck.created', $deck, $actor, $this->snap($deck), request: $request);
+        [$data, $clean, $remove] = $this->splitCover($data);
 
-            return $deck;
-        });
+        $result = [];
+
+        return $this->covers->finish(function () use ($data, $clean, $remove, $actor, $request, &$result) {
+            return DB::transaction(function () use ($data, $clean, $remove, $actor, $request, &$result) {
+                $deck = VocabDeck::create($this->fields($data) + ['owner_user_id' => null, 'status' => VocabDeckStatus::DRAFT]);
+                $result = $this->covers->apply($deck, $clean, $remove);
+                AuditLogger::recordFor('vocab_deck.created', $deck, $actor, $this->snap($deck), request: $request);
+
+                return $deck;
+            });
+        }, $result);
     }
 
     public function update(VocabDeck $deck, array $data, User $actor, Request $request): VocabDeck
     {
-        return DB::transaction(function () use ($deck, $data, $actor, $request) {
-            $before = $this->snap($deck);
-            $deck->fill($this->fields($data))->save();
-            AuditLogger::recordFor('vocab_deck.updated', $deck, $actor, $this->snap($deck), $before, $request);
+        [$data, $clean, $remove] = $this->splitCover($data);
 
-            return $deck;
-        });
+        $result = [];
+
+        return $this->covers->finish(function () use ($deck, $data, $clean, $remove, $actor, $request, &$result) {
+            return DB::transaction(function () use ($deck, $data, $clean, $remove, $actor, $request, &$result) {
+                $before = $this->snap($deck);
+                $deck->fill($this->fields($data))->save();
+                $result = $this->covers->apply($deck, $clean, $remove);
+                AuditLogger::recordFor('vocab_deck.updated', $deck, $actor, $this->snap($deck), $before, $request);
+
+                return $deck;
+            });
+        }, $result);
     }
 
     public function setStatus(VocabDeck $deck, VocabDeckStatus $to, User $actor, Request $request): VocabDeck
@@ -81,6 +97,16 @@ class DeckAdminService
                 AuditLogger::recordFor('vocab_deck.word_removed', $deck, $actor, [], ['word' => $word->public_id], $request);
             }
         });
+    }
+
+    /** @return array{0: array, 1: ?array, 2: bool} the fields without the cover input, the re-encoded cover, remove flag */
+    private function splitCover(array $data): array
+    {
+        $clean = ($data['cover'] ?? null) ? $this->covers->clean($data['cover']) : null;
+        $remove = (bool) ($data['remove_cover'] ?? false);
+        unset($data['cover'], $data['remove_cover']);
+
+        return [$data, $clean, $remove];
     }
 
     /** Topic slug in the request becomes topic_id. */

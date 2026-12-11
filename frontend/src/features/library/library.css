@@ -138,50 +138,7 @@
   overflow: hidden;
   place-items: center;
   isolation: isolate;
-}
-.lib-card__cover::before,
-.lib-card__cover::after {
-  position: absolute;
-  z-index: -1;
-  content: '';
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
-}
-.lib-card__cover::before {
-  top: -66px;
-  right: -25px;
-  width: 150px;
-  height: 150px;
-}
-.lib-card__cover::after {
-  bottom: -64px;
-  left: 20px;
-  width: 110px;
-  height: 110px;
-}
-.lib-card__cover--violet {
-  color: #fff;
-  background: linear-gradient(135deg, #8065e9, #bba8f5);
-}
-.lib-card__cover--mint {
-  color: #fff;
-  background: linear-gradient(135deg, #55bda8, #a5e0d1);
-}
-.lib-card__cover--peach {
-  color: #fff;
-  background: linear-gradient(135deg, #ee9b65, #ffd08c);
-}
-.lib-card__cover--sky {
-  color: #fff;
-  background: linear-gradient(135deg, #708fe5, #abc8fa);
-}
-.lib-card__cover--rose {
-  color: #fff;
-  background: linear-gradient(135deg, #df7c9f, #f3b4c7);
-}
-.lib-card__cover--amber {
-  color: #fff;
-  background: linear-gradient(135deg, #daa943, #f0d286);
+  background: var(--bg-subtle);
 }
 .lib-card__image {
   position: absolute;
@@ -190,16 +147,6 @@
   height: 100%;
   max-width: none;
   object-fit: cover;
-}
-.lib-card__art {
-  display: grid;
-  width: 68px;
-  height: 68px;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.22);
-  box-shadow: 0 8px 24px rgba(50, 35, 100, 0.12);
 }
 .lib-resource-thumb {
   position: relative;
@@ -211,7 +158,7 @@
   place-items: center;
   isolation: isolate;
   border-radius: var(--r-sm);
-  color: #fff;
+  background: var(--bg-subtle);
 }
 .lib-resource-thumb__image {
   position: absolute;
@@ -221,17 +168,8 @@
   height: 100%;
   object-fit: cover;
 }
-.lib-resource-thumb__art {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.22);
-}
+.lib-card__logo { width: auto; height: 64px; max-width: 70%; }
+.lib-resource-thumb__logo { width: auto; height: 28px; max-width: 70%; }
 .lib-card__cover-badges {
   position: absolute;
   z-index: 1;

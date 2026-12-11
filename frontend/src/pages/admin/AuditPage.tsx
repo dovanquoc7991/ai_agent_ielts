@@ -83,12 +83,13 @@ export default function AdminAuditPage() {
         emptyState={
           filtering ? (
             <EmptyState
+              art="search"
               title="No results"
               description="Try changing or clearing your filters."
               action={<Button onClick={() => set({ action: null, subject_type: null, q: null, from: null, to: null })}>Clear filters</Button>}
             />
           ) : (
-            <EmptyState title="No activity yet" description="Admin actions will be recorded here." />
+            <EmptyState art="audit" title="No activity yet" description="Admin actions will be recorded here." />
           )
         }
       />

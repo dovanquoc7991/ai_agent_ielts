@@ -1,0 +1,32 @@
+/* Deck cover: image or default illustration. Self-contained hues that adapt to both themes through the surface mix. */
+.deck-cover { --dc: #7c5cf0; display: block; position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 12px; background: color-mix(in srgb, var(--dc) 16%, var(--surface)); }
+.deck-cover[data-hue='teal'] { --dc: #14a38b; }
+.deck-cover[data-hue='amber'] { --dc: #e09a1a; }
+.deck-cover[data-hue='rose'] { --dc: #e0457f; }
+.deck-cover[data-hue='sky'] { --dc: #2f84e0; }
+.deck-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.deck-cover { display: grid; place-items: center; }
+.deck-cover img.deck-cover__art { width: 55%; height: auto; max-height: 70%; object-fit: contain; }
+
+.deck-cover-field { display: grid; gap: 8px; justify-items: start; }
+.deck-cover-field__label { font-weight: 600; }
+.deck-cover-field__preview { width: min(100%, 260px); border-radius: 12px; }
+.deck-cover-field__hint { margin: 0; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+.deck-cover-field__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.deck-cover-field__error { margin: 0; font-size: 14px; color: var(--error); }
+
+/* Word picker of the create-deck dialog. */
+.deck-picker { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.deck-picker legend { padding: 0; font-weight: 600; margin-bottom: 4px; }
+.deck-picker__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.deck-picker__count, .deck-picker__note { margin: 0; font-size: 13px; color: var(--text-muted); }
+.deck-picker__source { display: flex; flex-wrap: wrap; gap: 8px; }
+.deck-picker__tab { border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: var(--surface); color: var(--text); }
+.deck-picker__tab[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.deck-picker__tab:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* The box lines up with the first text line (24px line, 20px box) and the row is compact; the text column may shrink. */
+.deck-picker .check__row { min-height: 0; padding-block: 6px; align-items: flex-start; }
+.deck-picker .check__input { top: 8px; }
+.deck-picker .check__box { margin-top: 2px; }
+.deck-picker .check__text { min-width: 0; overflow-wrap: anywhere; }
+.deck-picker__all { border-bottom: 1px solid var(--border); }

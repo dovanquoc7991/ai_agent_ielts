@@ -1,0 +1,135 @@
+/*
+ * Level aura. Every gradient starts and ends on the same colour, so no seam shows while it turns; only transform,
+ * opacity and filter are animated.
+ */
+.aura {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--aura-size);
+  height: var(--aura-size);
+  isolation: isolate;
+  --ring: 4px;
+  --gap: 2px;
+}
+
+.aura > .avatar {
+  position: relative;
+  z-index: 1;
+}
+
+.aura[data-tier='1'] { --aura-colors: #b0703c, #ffd0a1, #c98450, #f3b27a, #b0703c; }
+.aura[data-tier='2'] { --aura-colors: #5f74ad, #c9d6ff, #7f98d6, #e3eaff, #5f74ad; }
+.aura[data-tier='3'] { --aura-colors: #f5a300, #ffe680, #ff8a00, #ffd24d, #f5a300; }
+.aura[data-tier='4'] { --aura-colors: #7b3ff2, #d9a8ff, #4f46e5, #f06bd6, #7b3ff2; }
+.aura[data-tier='5'] { --aura-colors: #ff5e5e, #ffc24d, #7ee06a, #3fd0ff, #7b6cff, #ff6bd0, #ff5e5e; }
+
+.aura[data-tier='3'],
+.aura[data-tier='4'],
+.aura[data-tier='5'] {
+  --ring: 5px;
+}
+
+.aura[data-compact] {
+  --ring: 3px;
+  --gap: 1px;
+}
+
+.aura__glow,
+.aura__halo,
+.aura__ring,
+.aura__sheen,
+.aura__veil {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.aura__glow {
+  inset: 0;
+}
+
+.aura__ring,
+.aura__sheen {
+  inset: calc(-1 * (var(--ring) + var(--gap)));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring) - 0.5px), #000 calc(100% - var(--ring)));
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring) - 0.5px), #000 calc(100% - var(--ring)));
+}
+
+.aura__ring {
+  background: conic-gradient(var(--aura-colors));
+  animation: aura-turn 10s linear infinite;
+}
+
+.aura__sheen {
+  background: conic-gradient(transparent 0deg, transparent 280deg, rgba(255, 255, 255, 0.95) 320deg, transparent 360deg);
+  animation: aura-turn 4s linear infinite;
+}
+
+.aura__halo {
+  inset: calc(-1 * (var(--ring) + var(--gap) + 3px));
+  background: conic-gradient(var(--aura-colors));
+  filter: blur(8px);
+  opacity: 0.7;
+  animation: aura-breathe 4s ease-in-out infinite, aura-turn 11s linear infinite;
+}
+
+.aura__veil {
+  inset: calc(-1 * (var(--ring) + var(--gap) + 10px));
+  background: conic-gradient(var(--aura-colors));
+  filter: blur(16px);
+  opacity: 0.45;
+  animation: aura-turn-back 9s linear infinite;
+}
+
+.aura[data-tier='4'] .aura__halo,
+.aura[data-tier='5'] .aura__halo {
+  opacity: 0.85;
+}
+
+.aura[data-tier='4'] .aura__veil,
+.aura[data-tier='5'] .aura__veil {
+  opacity: 0.55;
+}
+
+.aura[data-compact] .aura__halo {
+  inset: calc(-1 * (var(--ring) + var(--gap) + 1px));
+  filter: blur(4px);
+}
+
+.aura[data-tier='5'] .aura__glow {
+  animation: aura-hue 24s linear infinite;
+}
+
+@keyframes aura-turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes aura-turn-back {
+  to { transform: rotate(-360deg); }
+}
+
+/* `scale` and `opacity` run beside the halo's own `transform` rotation. */
+@keyframes aura-breathe {
+  0%, 100% { scale: 0.96; opacity: 0.6; }
+  50% { scale: 1.1; opacity: 0.95; }
+}
+
+@keyframes aura-hue {
+  to { filter: hue-rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura__glow,
+  .aura__halo,
+  .aura__ring,
+  .aura__veil,
+  .aura[data-tier='5'] .aura__glow {
+    animation: none;
+  }
+
+  .aura__sheen {
+    display: none;
+  }
+}

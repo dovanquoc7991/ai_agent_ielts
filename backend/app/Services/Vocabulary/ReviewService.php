@@ -7,9 +7,12 @@ use App\Enums\VocabRating;
 use App\Enums\VocabReviewSource;
 use App\Enums\VocabWordStatus;
 use App\Enums\XpEventType;
+use App\Exceptions\ApiProblemException;
 use App\Models\User;
 use App\Models\UserWord;
 use App\Models\VocabReview;
+use App\Models\VocabWord;
+use App\Services\Entitlements\PlanService;
 use App\Services\Gamification\BadgeService;
 use App\Services\Gamification\QuestService;
 use App\Services\Gamification\XpService;
@@ -29,7 +32,7 @@ class ReviewService
     private const INTERLEAVE = 3;
 
     public function __construct(private readonly SrsScheduler $scheduler, private readonly UserWordService $words, private readonly XpService $xp,
-        private readonly QuestService $quests, private readonly BadgeService $badges) {}
+        private readonly QuestService $quests, private readonly BadgeService $badges, private readonly PlanService $plans) {}
 
     public function today(?CarbonImmutable $now = null): CarbonImmutable
     {
@@ -143,9 +146,13 @@ class ReviewService
                 }
 
                 $received = CarbonImmutable::now();
+                $this->plans->assertHasHearts($user, $received);
                 $effective = $this->effectiveTime($e['client_reviewed_at'] ?? null, $received, $word->last_reviewed_at);
                 $day = $effective->setTimezone(SrsScheduler::timezone())->startOfDay();
                 $rating = VocabRating::from($e['rating']);
+                if ($rating === VocabRating::AGAIN) {
+                    $this->plans->chargeHeart($user, $received);
+                }
                 $boxBefore = (int) $word->box;
 
                 $next = $this->scheduler->review([
@@ -177,7 +184,7 @@ class ReviewService
                     'client_event_id' => $eventId, 'user_word_id' => $word->public_id, 'ok' => true, 'box' => $next['box'],
                     'due_on' => $next['due_on'], 'state' => $next['state'], 'leech' => $next['leech'], 'duplicate' => false,
                 ];
-            });
+            }, 3);
         } catch (QueryException $ex) {
             // A concurrent request stored this event id first (unique user_id + client_event_id): answer with its result.
             if ($stored = $this->stored($user, $eventId)) {
@@ -185,7 +192,96 @@ class ReviewService
             }
 
             return $this->rejected($e, 'event_failed', 'This review could not be saved; please retry.');
+        } catch (ApiProblemException $ex) {
+            if ($ex->apiReason() !== 'hearts_exhausted') {
+                throw $ex;
+            }
+
+            return $this->rejected($e, 'hearts_exhausted', $ex->getMessage(), [
+                'hearts' => $ex->apiExtra()['hearts'] ?? null,
+            ]);
         }
+    }
+
+    private function rewardPractice(User $user, string $eventId, string $wordRef, CarbonImmutable $day): void
+    {
+        $paid = $this->xp->award($user, XpEventType::REVIEW, $wordRef, (int) config('vocabulary.xp.review_card', 1), 'review:'.$eventId, $day, ['reviews' => 1]);
+        if ($paid > 0) { // a replayed event pays nothing and counts for no quest
+            $this->quests->record($user, 'review', 1, $day);
+        }
+    }
+
+    /**
+     * The end of a practice round (deck-style practice of the learner's own words). A word that needs review and was
+     * answered right becomes learned again (GOOD); a missed word goes to review today (AGAIN). A right answer for a
+     * word that is not due changes nothing. No heart is charged here: every wrong answer already spent one.
+     *
+     * Every answered word also earns review XP and quest progress, once per event id. A game passes `$reward` false:
+     * it already pays its own XP.
+     *
+     * @param  array<int, array{client_event_id: string, user_word_id?: string, word_id?: string, correct: bool}>  $results
+     * @return int how many words need review afterwards
+     */
+    public function applyPractice(User $user, array $results, bool $reward = true): int
+    {
+        $received = CarbonImmutable::now();
+        $day = $this->today($received);
+        foreach ($results as $r) {
+            try {
+                DB::transaction(function () use ($user, $r, $received, $day, $reward) {
+                    if (! isset($r['user_word_id'])) {
+                        if ($reward && VocabWord::query()->where('public_id', $r['word_id'])->where('status', VocabWordStatus::PUBLISHED->value)->exists()) {
+                            $this->rewardPractice($user, (string) $r['client_event_id'], $r['word_id'], $day);
+                        }
+
+                        return;
+                    }
+                    $word = UserWord::query()->where('user_id', $user->id)->where('public_id', $r['user_word_id'])->lockForUpdate()->first();
+                    if (! $word || $this->stored($user, (string) $r['client_event_id'])) {
+                        return;
+                    }
+                    if ($reward) {
+                        $this->rewardPractice($user, (string) $r['client_event_id'], $word->public_id, $day);
+                    }
+                    $due = ! $word->suspended && $word->due_on !== null && $word->due_on->toDateString() <= $day->toDateString();
+                    if ($r['correct'] && ! $due) {
+                        return;
+                    }
+                    $rating = $r['correct'] ? VocabRating::GOOD : VocabRating::AGAIN;
+                    $boxBefore = (int) $word->box;
+                    $next = $this->scheduler->review([
+                        'box' => $boxBefore, 'reps' => (int) $word->reps, 'lapses' => (int) $word->lapses,
+                        'consecutive_correct' => (int) $word->consecutive_correct,
+                        'last_failed_on' => $word->last_failed_on?->toDateString(), 'leech' => (bool) $word->leech,
+                    ], $rating, $day);
+                    // A missed word needs review right away, not after the first interval.
+                    $dueOn = $r['correct'] ? $next['due_on'] : $day->toDateString();
+
+                    VocabReview::query()->create([
+                        'user_id' => $user->id, 'user_word_id' => $word->id, 'client_event_id' => (string) $r['client_event_id'],
+                        'source' => VocabReviewSource::PRACTICE, 'rating' => $rating, 'box_before' => $boxBefore, 'box_after' => $next['box'],
+                        'due_after' => $dueOn, 'day_key' => $day->toDateString(), 'reviewed_at' => $received,
+                        'received_at' => $received, 'applied' => true,
+                    ]);
+                    $word->forceFill([
+                        'box' => $next['box'], 'state' => $next['state'], 'due_on' => $dueOn, 'reps' => $next['reps'],
+                        'lapses' => $next['lapses'], 'consecutive_correct' => $next['consecutive_correct'],
+                        'last_failed_on' => $next['last_failed_on'], 'leech' => $next['leech'], 'last_reviewed_at' => $received,
+                    ])->save();
+                }, 3);
+            } catch (QueryException $ex) {
+                // A concurrent request stored this event id first (unique user_id + client_event_id): nothing more to do.
+                if (! $this->stored($user, (string) $r['client_event_id'])) {
+                    throw $ex;
+                }
+            }
+        }
+
+        if ($reward) {
+            $this->badges->evaluate($user, 'review');
+        }
+
+        return $this->words->whereNeedsReview(UserWord::query()->where('user_id', $user->id))->count();
     }
 
     /** Client time when plausible, else the server time; never before the word's last review (2.5). */
@@ -219,9 +315,12 @@ class ReviewService
         ];
     }
 
-    private function rejected(array $e, string $reason, string $message): array
+    private function rejected(array $e, string $reason, string $message, array $metadata = []): array
     {
-        return ['client_event_id' => $e['client_event_id'], 'user_word_id' => $e['user_word_id'], 'ok' => false, 'error' => ['reason' => $reason, 'message' => $message]];
+        return [
+            'client_event_id' => $e['client_event_id'], 'user_word_id' => $e['user_word_id'], 'ok' => false,
+            'error' => ['reason' => $reason, 'message' => $message] + $metadata,
+        ];
     }
 
     /** @return array<int, int> due card ids, oldest due date first, deterministic interleave inside one date */

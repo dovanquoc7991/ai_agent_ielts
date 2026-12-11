@@ -34,9 +34,13 @@ class VocabularyListRequest extends FormRequest
                 'state' => ['sometimes', $enum(UserWordState::class)],
                 'source' => ['sometimes', $enum(UserWordSource::class)],
                 'deck' => ['sometimes', 'string', 'size:26'],
+                'due' => ['sometimes', 'boolean'],
+                'sort' => ['sometimes', Rule::in(['recent', 'alpha'])],
             ],
             'decks' => [
-                'sort' => ['sometimes', Rule::in(['newest'])],
+                'sort' => ['sometimes', Rule::in(['newest', 'alpha', 'words'])],
+                'scope' => ['sometimes', Rule::in(['all', 'mine'])],
+                'word' => ['sometimes', 'string', 'size:26'],
             ],
             default => [],
         };

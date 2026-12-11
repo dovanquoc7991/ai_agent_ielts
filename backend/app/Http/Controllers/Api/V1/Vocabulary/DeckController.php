@@ -2,16 +2,21 @@
 
 namespace App\Http\Controllers\Api\V1\Vocabulary;
 
+use App\Exceptions\ApiProblemException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Vocabulary\DeckCloneRequest;
 use App\Http\Requests\Api\V1\Vocabulary\DeckRequest;
 use App\Http\Requests\Api\V1\Vocabulary\VocabularyListRequest;
 use App\Http\Resources\Api\V1\Vocabulary\DeckResource;
 use App\Http\Resources\Api\V1\Vocabulary\UserWordResource;
 use App\Http\Resources\Api\V1\Vocabulary\WordResource;
+use App\Services\Entitlements\PlanService;
+use App\Services\Vocabulary\DeckCoverService;
 use App\Services\Vocabulary\UserDeckService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 /** System PUBLISHED decks (read only) and the learner's personal decks (own only, 404 otherwise). */
 class DeckController extends Controller
@@ -21,7 +26,7 @@ class DeckController extends Controller
     public function index(VocabularyListRequest $request): AnonymousResourceCollection
     {
         return DeckResource::collection(
-            $this->decks->paginate($request->user(), $request->perPage(20), $request->validated('sort', 'position')),
+            $this->decks->paginate($request->user(), $request->perPage(20), $request->validated('sort', 'position'), $request->validated('scope', 'all'), $request->validated('word')),
         );
     }
 
@@ -37,9 +42,21 @@ class DeckController extends Controller
         return response()->json(['data' => (new DeckResource($deck))->toArray($request) + ['words' => $items->all()]]);
     }
 
+    public function cover(Request $request, string $id, DeckCoverService $covers)
+    {
+        return $covers->response($this->decks->findVisible($request->user(), $id));
+    }
+
     public function store(DeckRequest $request): JsonResponse
     {
         return (new DeckResource($this->decks->create($request->user(), $request->validated())))->response()->setStatusCode(201);
+    }
+
+    public function clone(DeckCloneRequest $request, string $id): JsonResponse
+    {
+        $source = $this->decks->findVisible($request->user(), $id);
+
+        return (new DeckResource($this->decks->cloneDeck($request->user(), $source, $request->validated('title'))))->response()->setStatusCode(201);
     }
 
     public function update(DeckRequest $request, string $id): DeckResource
@@ -68,5 +85,31 @@ class DeckController extends Controller
         $this->decks->removeWord($request->user(), $this->decks->findOwned($request->user(), $id), $ref);
 
         return response()->json(null, 204);
+    }
+
+    /**
+     * Deck practice is checked in the browser, so the only server-side effect of a wrong answer is the shared daily heart.
+     *
+     * @throws ApiProblemException 403 hearts_exhausted
+     */
+    public function practiceMiss(Request $request, string $id, PlanService $plans): JsonResponse
+    {
+        $user = $request->user();
+        $this->decks->findVisible($user, $id);
+        $hearts = DB::transaction(fn () => $plans->chargeHeart($user));
+
+        return response()->json(['data' => ['hearts' => $hearts]]);
+    }
+
+    /**
+     * A wrong answer while practising the learner's own words (no deck): spends one shared daily heart.
+     *
+     * @throws ApiProblemException 403 hearts_exhausted
+     */
+    public function wordsMiss(Request $request, PlanService $plans): JsonResponse
+    {
+        $hearts = DB::transaction(fn () => $plans->chargeHeart($request->user()));
+
+        return response()->json(['data' => ['hearts' => $hearts]]);
     }
 }

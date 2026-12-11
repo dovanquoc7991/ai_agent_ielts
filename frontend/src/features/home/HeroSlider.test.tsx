@@ -106,7 +106,7 @@ describe('HeroSlider content', () => {
       if (i === 3) {
         expect(badge).toBeNull()
         const hrefs = within(slide).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('href'))
-        expect(hrefs).toEqual(['/dashboard/vocabulary/games', '/packages'])
+        expect(hrefs).toEqual(['/dashboard/practice/games', '/packages'])
       } else if (i >= 1 && i <= 2) {
         expect(badge).toBeInTheDocument()
         const hrefs = within(slide).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('href'))
@@ -120,7 +120,7 @@ describe('HeroSlider content', () => {
   it('every slide action targets an existing route, the auth dialog or an in-page anchor', async () => {
     const { slides } = await renderHome()
     const hrefs = slides.flatMap((s) => within(s).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('href')))
-    for (const href of hrefs) expect(['/packages', '/?auth=register', '/?auth=login', '/about', '/contact', '#latest-tests', '/dashboard/vocabulary/games']).toContain(href)
+    for (const href of hrefs) expect(['/packages', '/?auth=register', '/?auth=login', '/about', '/contact', '#latest-tests', '/dashboard/practice/games']).toContain(href)
   })
 
   it('has exactly one h1 (the intro slide); the other slide titles are h2', async () => {

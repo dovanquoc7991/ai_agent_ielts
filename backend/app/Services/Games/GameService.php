@@ -12,6 +12,7 @@ use App\Exceptions\ReasonedValidationException;
 use App\Models\GameRound;
 use App\Models\GameSession;
 use App\Models\User;
+use App\Models\UserWord;
 use App\Services\Entitlements\PlanService;
 use App\Services\Games\Generators\ClozeGenerator;
 use App\Services\Games\Generators\MatchPairsGenerator;
@@ -21,10 +22,12 @@ use App\Services\Games\Generators\TypeWordGenerator;
 use App\Services\Gamification\BadgeService;
 use App\Services\Gamification\QuestService;
 use App\Services\Gamification\XpService;
+use App\Services\Vocabulary\ReviewService;
 use App\Services\Vocabulary\SrsScheduler;
 use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Vocabulary games (VOC architecture 1.5, 6). The server builds the rounds from a seed, keeps the answer key in
@@ -35,7 +38,7 @@ use Illuminate\Support\Facades\DB;
 class GameService
 {
     public function __construct(private readonly GameWordPool $pool, private readonly XpService $xp, private readonly PlanService $plans,
-        private readonly QuestService $quests, private readonly BadgeService $badges) {}
+        private readonly QuestService $quests, private readonly BadgeService $badges, private readonly ReviewService $reviews) {}
 
     public function generator(GameType $game): RoundGenerator
     {
@@ -51,22 +54,20 @@ class GameService
      * @param  array{game: string, source_kind: string, source_ref?: ?string, difficulty?: ?string, round_count?: ?int}  $data
      * @return array<string, mixed> session with the public part of every round
      *
-     * @throws ApiProblemException 403 daily_limit, 422 not_enough_words
+     * @throws ApiProblemException 422 not_enough_words
      */
     public function create(User $user, array $data): array
     {
+        $this->plans->assertHasHearts($user);
         $game = GameType::from($data['game']);
         $kind = GameSourceKind::from($data['source_kind']);
         $difficulty = GameDifficulty::tryFrom((string) ($data['difficulty'] ?? '')) ?? GameDifficulty::NORMAL;
-        $ref = $kind === GameSourceKind::MY_WORDS ? null : ($data['source_ref'] ?? null);
+        $ref = in_array($kind, [GameSourceKind::MY_WORDS, GameSourceKind::REVIEW], true) ? null : ($data['source_ref'] ?? null);
         $isMatch = $game === GameType::MATCH_PAIRS;
         $count = (int) ($data['round_count'] ?? config($isMatch ? 'vocabulary.games.match_rounds' : 'vocabulary.games.round_count'));
         $count = max(1, min($count, (int) config($isMatch ? 'vocabulary.games.match_rounds_max' : 'vocabulary.games.round_count_max')));
 
         $session = DB::transaction(function () use ($user, $game, $kind, $ref, $difficulty, $count, $isMatch) {
-            User::query()->whereKey($user->id)->lockForUpdate()->first(); // serialises the daily limit check
-            $this->assertWithinDailyLimit($user);
-
             $seed = random_int(1, 2147483647);
             $generator = $this->generator($game);
             $loaded = $this->pool->load($user, $kind, $ref, $seed);
@@ -105,11 +106,11 @@ class GameService
      *
      * @throws ApiProblemException 409 session_expired / session_finished
      */
-    public function answer(User $user, string $publicId, int $position, mixed $response, ?int $responseMs): array
+    public function answer(User $user, string $publicId, int $position, mixed $response, ?int $responseMs, bool $skipped = false): array
     {
         $this->abandonIfExpired($user, $publicId);
 
-        return DB::transaction(function () use ($user, $publicId, $position, $response, $responseMs) {
+        return DB::transaction(function () use ($user, $publicId, $position, $response, $responseMs, $skipped) {
             $session = $this->lockOwned($user, $publicId);
             $round = GameRound::query()->where('session_id', $session->id)->where('position', $position)->first()
                 ?? throw ReasonedValidationException::reason('unknown_round', ['position' => 'This round does not exist.']);
@@ -119,10 +120,15 @@ class GameService
                 return $this->result($generator, $round, $generator->evaluate($round->payload['key'], $round->response['value'] ?? null), true);
             }
             $this->assertActive($session);
+            $this->plans->assertHasHearts($user);
 
-            $score = $generator->evaluate($round->payload['key'], $response)
-                ?? throw ReasonedValidationException::reason('invalid_response', ['response' => 'This response does not fit the round.']);
-            $round->forceFill(['response' => ['value' => $response], 'is_correct' => $score['correct'], 'response_ms' => $responseMs])->save();
+            // Skip: counts as a wrong answer (the key is revealed, a heart is spent) without a response to validate.
+            $score = $skipped ? ['correct' => false, 'pairs_correct' => null] : ($generator->evaluate($round->payload['key'], $response)
+                ?? throw ReasonedValidationException::reason('invalid_response', ['response' => 'This response does not fit the round.']));
+            if (! $score['correct']) {
+                $this->plans->chargeHeart($user, CarbonImmutable::now());
+            }
+            $round->forceFill(['response' => ['value' => $skipped ? null : $response], 'is_correct' => $score['correct'], 'response_ms' => $responseMs])->save();
 
             return $this->result($generator, $round, $score, false);
         });
@@ -168,6 +174,8 @@ class GameService
                 }
             }
 
+            $this->reviews->applyPractice($user, $this->practiceResults($user, $good, $bad), reward: false);
+
             $points = $correct * (int) config('vocabulary.xp.game_round_correct', 2)
                 + ($answered->count() === $rounds->count() ? (int) config('vocabulary.xp.game_completion_bonus', 5) : 0);
             $now = CarbonImmutable::now();
@@ -175,7 +183,8 @@ class GameService
                 $now->setTimezone(SrsScheduler::timezone())->startOfDay(), ['game_rounds' => $answered->count()]);
 
             if ($answered->isNotEmpty()) { // an empty finish earns no quest progress
-                $this->quests->record($user, 'game', 1, $now->setTimezone(SrsScheduler::timezone())->startOfDay());
+                $this->quests->record($user, 'game', 1, $now->setTimezone(SrsScheduler::timezone())->startOfDay(),
+                    (int) floor($correct * 100 / max(1, $rounds->count())));
             }
             $session->forceFill([
                 'status' => GameSessionStatus::FINISHED, 'correct_count' => $correct,
@@ -186,7 +195,24 @@ class GameService
             $this->badges->evaluate($user, 'game');
 
             return $this->summary($session);
-        });
+        }, 3);
+    }
+
+    /**
+     * The words of a finished game as practice results: a word missed in any round needs review, a right one may leave review
+     * (the same rules as the flashcard practice, ReviewService::applyPractice). Bank words without an own copy are not listed.
+     *
+     * @param  list<int>  $good  user_words.id per right word outcome
+     * @param  list<int>  $bad  user_words.id per wrong word outcome
+     * @return list<array{client_event_id: string, user_word_id: string, correct: bool}>
+     */
+    private function practiceResults(User $user, array $good, array $bad): array
+    {
+        $ids = array_values(array_unique([...$good, ...$bad]));
+        $publicIds = UserWord::query()->where('user_id', $user->id)->whereIn('id', $ids)->pluck('public_id', 'id');
+        $missed = array_flip($bad);
+
+        return $publicIds->map(fn ($public, $id) => ['client_event_id' => (string) Str::ulid(), 'user_word_id' => (string) $public, 'correct' => ! isset($missed[$id])])->values()->all();
     }
 
     /** Resume / review: public rounds, and the stored result of every answered round. @return array<string, mixed> */
@@ -209,6 +235,51 @@ class GameService
             ->update(['status' => GameSessionStatus::ABANDONED->value]);
     }
 
+    /** Mean response time over the answered rounds that have one; null when none. */
+    private function averageMs($rounds): ?int
+    {
+        $times = $rounds->whereNotNull('response_ms');
+
+        return $times->isEmpty() ? null : (int) round($times->avg('response_ms'));
+    }
+
+    /** Longest run of right rounds in position order. */
+    private function bestStreak($rounds): int
+    {
+        $best = $run = 0;
+        foreach ($rounds as $r) {
+            $run = $r->is_correct === true ? $run + 1 : 0;
+            $best = max($best, $run);
+        }
+
+        return $best;
+    }
+
+    /**
+     * One row per game for the practice list: finished sessions, best, 30-day average and last score (correct / rounds, in %).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function stats(User $user): array
+    {
+        $since = CarbonImmutable::now()->subDays(30);
+        $rows = GameSession::query()->where('user_id', $user->id)->where('status', GameSessionStatus::FINISHED->value)->get();
+        $pct = fn (GameSession $s) => $s->round_count > 0 ? (int) round((int) $s->correct_count * 100 / $s->round_count) : 0;
+        $out = [];
+        foreach (GameType::cases() as $game) {
+            $mine = $rows->filter(fn ($s) => $s->game === $game);
+            $recent = $mine->filter(fn ($s) => $s->finished_at?->gte($since));
+            $last = $mine->sortByDesc('finished_at')->first();
+            $out[] = [
+                'game' => $game->value, 'sessions' => $mine->count(), 'best_score_pct' => $mine->isEmpty() ? null : (int) $mine->map($pct)->max(),
+                'avg_score_pct_30d' => $recent->isEmpty() ? null : (int) round($recent->map($pct)->avg()),
+                'last_score_pct' => $last ? $pct($last) : null, 'last_played_at' => $last?->finished_at?->toIso8601String(),
+            ];
+        }
+
+        return $out;
+    }
+
     /** @return array{plan: string, games_per_day: ?int, used_today: int, remaining: ?int, resets_at: string} */
     public function quota(User $user): array
     {
@@ -220,16 +291,6 @@ class GameService
 
         return ['plan' => $tier->value, 'games_per_day' => $limit, 'used_today' => $used,
             'remaining' => $limit === null ? null : max(0, $limit - $used), 'resets_at' => $end->setTimezone(SrsScheduler::timezone())->toIso8601String()];
-    }
-
-    private function assertWithinDailyLimit(User $user): void
-    {
-        $quota = $this->quota($user);
-        if ($quota['remaining'] === 0) {
-            throw new ApiProblemException(403, 'You have reached today\'s game limit on your plan.', 'daily_limit', [
-                'quota' => $quota, 'links' => ['pricing' => '/pricing'],
-            ]);
-        }
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} the learner's local day as [start, end) in UTC */
@@ -317,7 +378,8 @@ class GameService
         return $this->head($s) + [
             'answered' => $rounds->whereNotNull('is_correct')->count(), 'correct_count' => $s->correct_count,
             'accuracy' => $s->round_count > 0 ? round((int) $s->correct_count / $s->round_count, 4) : null,
-            'score' => $s->score, 'duration_ms' => $s->duration_ms, 'xp_awarded' => $s->xp_awarded,
+            'score' => $s->score, 'duration_ms' => $s->duration_ms, 'avg_response_ms' => $this->averageMs($rounds), 'best_streak' => $this->bestStreak($rounds),
+            'xp_awarded' => $s->xp_awarded,
             'xp' => $this->xp->levelInfo($s->user ?? User::query()->findOrFail($s->user_id)), 'missed' => $missed,
         ];
     }

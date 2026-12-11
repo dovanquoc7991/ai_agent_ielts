@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Check } from 'lucide-react'
-import { QUOTA_KINDS } from '../../api'
+import { useState, type ReactNode } from 'react'
+import { Check, ClipboardCheck, Infinity as InfinityIcon, ListChecks, Target } from 'lucide-react'
+import { QUOTA_KINDS, type QuotaKind } from '../../api'
 import { Button } from '../../components/ui/Button'
 import { useT } from '../../i18n'
 import { useMyPlan } from '../plan/usePlan'
@@ -8,6 +8,12 @@ import { currencyFromBrowser, formatPlanPrice, PLAN_KEYS, PLAN_QUOTAS, planCopyK
 import '../../pages/pricing.css'
 
 type BillingPeriod = 'monthly' | 'yearly'
+
+const QUOTA_ICONS: Record<QuotaKind, ReactNode> = {
+  FULL_MOCK: <ClipboardCheck size={18} aria-hidden="true" />,
+  SKILL_TEST: <Target size={18} aria-hidden="true" />,
+  PART_TEST: <ListChecks size={18} aria-hidden="true" />,
+}
 
 export function PricingPlans() {
   const { t } = useT()
@@ -41,17 +47,26 @@ export function PricingPlans() {
           return (
             <article
               key={planKey}
-              className={`pricing-card${featured ? ' pricing-card--featured' : ''}`}
+              className={`pricing-card pricing-card--${planKey}${featured ? ' pricing-card--featured' : ''}${isCurrent ? ' pricing-card--current' : ''}`}
               aria-labelledby={`pricing-${planKey}-title`}
             >
-              {/* Only the learner's current plan is flagged; the purple "Most popular" pill was removed. */}
-              {isCurrent && <span className="pricing-card__badge pricing-card__badge--current">{t('plan.currentPlan')}</span>}
+              {isCurrent ? (
+                <span className="pricing-card__badge pricing-card__badge--current">
+                  <Check size={14} aria-hidden="true" />
+                  {t('plan.currentPlan')}
+                </span>
+              ) : (
+                featured && <span className="pricing-card__badge">{t('pricing.mostPopular')}</span>
+              )}
               <header className="pricing-card__head">
-                <h2 id={`pricing-${planKey}-title`}>{t(planCopyKeys[planKey].name)}</h2>
-                <p>{t(planCopyKeys[planKey].description)}</p>
+                <div>
+                  <h2 id={`pricing-${planKey}-title`}>{t(planCopyKeys[planKey].name)}</h2>
+                  <p>{t(planCopyKeys[planKey].description)}</p>
+                </div>
               </header>
               <div className="pricing-card__price">
-                <strong>{formatPlanPrice(price, currency)}</strong>
+                {/* Keyed by period so the price re-animates when the billing toggle changes. */}
+                <strong key={billingPeriod}>{formatPlanPrice(price, currency)}</strong>
                 <span>
                   {isFree
                     ? t('pricing.freeForever')
@@ -60,31 +75,43 @@ export function PricingPlans() {
                       : t('pricing.perYear')}
                 </span>
               </div>
-              {!isFree && billingPeriod === 'yearly' && (
-                <p className="pricing-card__billing-note">{t('pricing.billedYearly')}</p>
-              )}
+              <p className="pricing-card__billing-note">
+                {isFree ? null : billingPeriod === 'yearly' ? (
+                  <>
+                    <span className="pricing-card__saving">{t('pricing.yearlySaving')}</span>
+                    {t('pricing.billedYearly')}
+                  </>
+                ) : null}
+              </p>
               <ul className="pricing-card__features">
                 {QUOTA_KINDS.map((kind) => {
                   const limit = PLAN_QUOTAS[planKey][kind]
                   return (
                     <li key={kind}>
-                      <Check size={18} aria-hidden="true" />
+                      {limit === null ? <InfinityIcon size={18} aria-hidden="true" /> : QUOTA_ICONS[kind]}
                       <span>{limit === null ? t(`plan.unlimited.${kind}`) : t(`plan.perMonth.${kind}`, { count: limit })}</span>
                     </li>
                   )
                 })}
+                {!isFree && (
+                  <li>
+                    <InfinityIcon size={18} aria-hidden="true" />
+                    <span>{t('pricing.features.plusVocabularyUpgrade')}</span>
+                  </li>
+                )}
               </ul>
               {isCurrent ? (
                 <Button type="button" disabled fullWidth className="pricing-card__action">
                   {t('plan.currentPlan')}
                 </Button>
               ) : isFree ? (
-                <Button to="/register" fullWidth className="pricing-card__action">
+                <Button to="/register" variant="secondary" fullWidth className="pricing-card__action">
                   {t('pricing.startFree')}
                 </Button>
               ) : (
-                <Button type="button" disabled fullWidth className="pricing-card__action">
-                  {t('pricing.comingSoon')}
+                // No payment method exists yet: a fully styled button that deliberately does nothing.
+                <Button type="button" size="lg" fullWidth className="pricing-card__action pricing-card__action--trial">
+                  {t('pricing.trialButton')}
                 </Button>
               )}
             </article>

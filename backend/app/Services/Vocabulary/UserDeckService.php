@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  */
 class UserDeckService
 {
-    public function __construct(private readonly WordBankService $bank) {}
+    public function __construct(private readonly WordBankService $bank, private readonly DeckCoverService $covers) {}
 
     private function visible(User $user): Builder
     {
@@ -31,16 +31,40 @@ class UserDeckService
             ->orWhere('owner_user_id', $user->id));
     }
 
-    public function paginate(User $user, int $perPage, string $sort = 'position'): LengthAwarePaginator
+    /**
+     * `$sort`: position (default order), newest (created_at desc within system/personal groups), alpha (title, id) or
+     * words (visible word count desc, title). `$scope` mine = own decks only. `$word` is a bank-word or own-word public
+     * id: each deck then gets `has_word`.
+     */
+    public function paginate(User $user, int $perPage, string $sort = 'position', string $scope = 'all', ?string $word = null): LengthAwarePaginator
     {
-        $query = $this->visible($user)->with('topic')->orderByRaw('owner_user_id is not null');
-        if ($sort === 'newest') {
-            $query->orderByDesc('created_at')->orderBy('position');
-        } else {
-            $query->orderBy('position');
+        $query = $this->visible($user)->with('topic');
+        if ($scope === 'mine') {
+            $query->where('owner_user_id', $user->id);
         }
-        $page = $query->orderBy('title')->orderBy('id')->paginate($perPage)->withQueryString();
+        if ($sort === 'alpha') {
+            $query->orderBy('title');
+        } elseif ($sort === 'words') {
+            $published = VocabWordStatus::PUBLISHED->value;
+            $query->orderByRaw(
+                '((select count(*) from vocab_deck_words dw join vocab_words w on w.id = dw.word_id where dw.deck_id = vocab_decks.id and w.status = ?)'
+                .' + (select count(*) from vocab_deck_words dw join user_words uw on uw.id = dw.user_word_id where dw.deck_id = vocab_decks.id and uw.deleted_at is null)) desc',
+                [$published],
+            )->orderBy('title');
+        } else {
+            $query->orderByRaw('owner_user_id is not null');
+            if ($sort === 'newest') {
+                $query->orderByDesc('created_at')->orderBy('position');
+            } else {
+                $query->orderBy('position');
+            }
+            $query->orderBy('title');
+        }
+        $page = $query->orderBy('id')->paginate($perPage)->withQueryString();
         $this->countWords($page->getCollection());
+        if ($word !== null) {
+            $this->flagWord($user, $page->getCollection(), $word);
+        }
 
         return $page;
     }
@@ -67,29 +91,91 @@ class UserDeckService
 
     public function create(User $user, array $data): VocabDeck
     {
-        $deck = DB::transaction(function () use ($user, $data) {
+        $cover = $data['cover'] ?? null;
+        $clean = $cover ? $this->covers->clean($cover) : null;
+        unset($data['cover'], $data['remove_cover']);
+
+        $result = [];
+        $deck = $this->covers->finish(function () use ($user, $data, $clean, &$result) {
+            return DB::transaction(function () use ($user, $data, $clean, &$result) {
+                User::query()->whereKey($user->id)->lockForUpdate()->first(); // serialise so the cap cannot be overshot
+                $max = (int) config('vocabulary.limits.decks');
+                if (VocabDeck::query()->where('owner_user_id', $user->id)->count() >= $max) {
+                    throw ReasonedValidationException::reason('limit_reached', ['title' => "You can keep at most {$max} decks."]);
+                }
+
+                $deck = VocabDeck::create($data + ['owner_user_id' => $user->id, 'status' => VocabDeckStatus::PUBLISHED]);
+                $result = $this->covers->apply($deck, $clean, false);
+
+                return $deck;
+            });
+        }, $result);
+
+        return $deck->refresh()->load('topic')->setAttribute('word_count', 0)->syncOriginalAttribute('word_count');
+    }
+
+    /**
+     * Copies a visible deck (system or own) into a new personal deck holding the same visible words, in order. The cover
+     * is not copied. Subject to the deck and deck-word caps (a longer source is cut at the cap).
+     */
+    public function cloneDeck(User $user, VocabDeck $source, ?string $title): VocabDeck
+    {
+        $items = $this->items($user, $source)->take((int) config('vocabulary.limits.deck_words'));
+
+        $deck = DB::transaction(function () use ($user, $source, $title, $items) {
             User::query()->whereKey($user->id)->lockForUpdate()->first(); // serialise so the cap cannot be overshot
             $max = (int) config('vocabulary.limits.decks');
             if (VocabDeck::query()->where('owner_user_id', $user->id)->count() >= $max) {
                 throw ReasonedValidationException::reason('limit_reached', ['title' => "You can keep at most {$max} decks."]);
             }
 
-            return VocabDeck::create($data + ['owner_user_id' => $user->id, 'status' => VocabDeckStatus::PUBLISHED]);
+            $deck = VocabDeck::create([
+                'title' => $title ?? $source->title,
+                'description' => $source->description,
+                'owner_user_id' => $user->id,
+                'status' => VocabDeckStatus::PUBLISHED,
+            ]);
+            foreach ($items->values() as $i => $item) {
+                $own = $item['user_word'];
+                VocabDeckWord::create([
+                    'deck_id' => $deck->id,
+                    ($own ? 'user_word_id' : 'word_id') => ($own ?? $item['word'])->id,
+                    'position' => $i + 1,
+                ]);
+            }
+
+            return $deck;
         });
 
-        return $deck->refresh()->load('topic')->setAttribute('word_count', 0)->syncOriginalAttribute('word_count');
+        return $deck->refresh()->load('topic')->setAttribute('word_count', $items->count())->syncOriginalAttribute('word_count');
     }
 
     public function update(VocabDeck $deck, array $data): VocabDeck
     {
-        $deck->fill($data)->save();
+        $cover = $data['cover'] ?? null;
+        $clean = $cover ? $this->covers->clean($cover) : null;
+        $remove = (bool) ($data['remove_cover'] ?? false);
+        unset($data['cover'], $data['remove_cover']);
+
+        $result = [];
+        $this->covers->finish(function () use ($deck, $data, $clean, $remove, &$result) {
+            return DB::transaction(function () use ($deck, $data, $clean, $remove, &$result) {
+                $deck->fill($data)->save();
+                $result = $this->covers->apply($deck, $clean, $remove);
+            });
+        }, $result);
 
         return $deck;
     }
 
     public function delete(VocabDeck $deck): void
     {
-        $deck->delete();
+        $old = $deck->cover_path;
+        DB::transaction(function () use ($deck) {
+            $deck->forceFill(['cover_path' => null])->save();
+            $deck->delete();
+        });
+        $this->covers->delete($old);
     }
 
     /**
@@ -153,6 +239,21 @@ class UserDeckService
         }
 
         return [$query->firstOrFail(), null];
+    }
+
+    /** Sets `has_word` on each deck with one query; an unknown or foreign `$ref` yields false everywhere. */
+    private function flagWord(User $user, Collection $decks, string $ref): void
+    {
+        $own = UserWord::query()->where('user_id', $user->id)->where('public_id', $ref)->value('id');
+        $bank = $own ? null : VocabWord::query()->where('public_id', $ref)->where('status', VocabWordStatus::PUBLISHED->value)->value('id');
+        $has = ($own || $bank)
+            ? VocabDeckWord::query()->whereIn('deck_id', $decks->pluck('id'))
+                ->where($own ? 'user_word_id' : 'word_id', $own ?? $bank)->pluck('deck_id')->flip()
+            : collect();
+        foreach ($decks as $deck) {
+            $deck->setAttribute('has_word', $has->has($deck->id));
+            $deck->syncOriginalAttribute('has_word');
+        }
     }
 
     /** Sets `word_count` (visible words) on each deck with two grouped queries. */

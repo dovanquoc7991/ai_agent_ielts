@@ -73,6 +73,7 @@ export function ProfileDialog({ open, onClose, onShowUsage }: { open: boolean; o
       <Modal
         open={open}
         onClose={requestClose}
+        restoreFocus={false}
         title={editing ? t('profile.editTitle') : t('profile.title')}
         titleRef={titleRef}
         onBack={editing ? state.requestBack : undefined}

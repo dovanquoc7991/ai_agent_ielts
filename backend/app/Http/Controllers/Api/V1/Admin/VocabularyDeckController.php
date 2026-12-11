@@ -12,6 +12,7 @@ use App\Http\Resources\Api\V1\Admin\AdminVocabDeckResource;
 use App\Models\VocabDeck;
 use App\Models\VocabWord;
 use App\Services\Vocabulary\DeckAdminService;
+use App\Services\Vocabulary\DeckCoverService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -52,6 +53,11 @@ class VocabularyDeckController extends Controller
     public function show(string $publicId): AdminVocabDeckResource
     {
         return $this->resource($this->find($publicId), true);
+    }
+
+    public function cover(string $publicId, DeckCoverService $covers)
+    {
+        return $covers->response($this->find($publicId), 'no-store, private');
     }
 
     public function store(VocabularyDeckRequest $request): JsonResponse

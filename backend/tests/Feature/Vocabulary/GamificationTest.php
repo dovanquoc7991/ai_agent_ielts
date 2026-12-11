@@ -52,7 +52,7 @@ class GamificationTest extends VocabularyTestCase
         $this->assertSame(2, XpService::levelFor(50));
     }
 
-    public function test_award_is_idempotent_capped_and_updates_the_summaries(): void
+    public function test_award_is_idempotent_uncapped_and_updates_the_summaries(): void
     {
         $xp = app(XpService::class);
         $this->assertSame(5, $xp->award($this->learner, XpEventType::GAME_ROUND, 'ref', 5, 'game:a', $this->day(), ['game_rounds' => 3]));
@@ -61,22 +61,16 @@ class GamificationTest extends VocabularyTestCase
         $row = DB::table('daily_activity')->first();
         $this->assertSame([5, 3], [(int) $row->xp, (int) $row->game_rounds], 'counters of a duplicate are not added');
 
-        config(['vocabulary.xp.game_daily_cap' => 8]);
-        $this->assertSame(3, $xp->award($this->learner, XpEventType::GAME_ROUND, 'ref', 10, 'game:b', $this->day()), 'only what is left of the cap');
-        $this->assertSame(0, $xp->award($this->learner, XpEventType::GAME_ROUND, 'ref', 10, 'game:c', $this->day()), 'cap reached');
-        $this->assertSame(2, XpLedgerEntry::query()->count(), 'no zero rows');
-        $this->assertSame(8, $xp->award($this->learner, XpEventType::GAME_ROUND, 'ref', 8, 'game:d', $this->day('2026-12-09')), 'the cap is per local day');
-
-        $this->assertSame(16, (int) DB::table('user_gamification')->where('user_id', $this->learner->id)->value('xp_total'));
-        $this->assertSame(0, XpLedgerEntry::query()->where('delta', '<=', 0)->count());
+        $this->assertSame(500, $xp->award($this->learner, XpEventType::GAME_ROUND, 'ref', 500, 'game:b', $this->day()), 'there is no daily limit');
+        $this->assertSame(505, (int) DB::table('user_gamification')->where('user_id', $this->learner->id)->value('xp_total'));
         $this->assertSame(0, $xp->award($this->learner, XpEventType::GAME_ROUND, 'ref', -5, 'game:neg', $this->day('2026-12-10')), 'never negative');
-        $this->assertSame(16, $xp->levelInfo($this->learner)['xp_total']);
+        $this->assertSame(0, XpLedgerEntry::query()->where('delta', '<=', 0)->count());
+        $this->assertSame(505, $xp->levelInfo($this->learner)['xp_total']);
     }
 
     public function test_level_up_is_written_with_the_total(): void
     {
-        app(XpService::class)->award($this->learner, XpEventType::GAME_ROUND, 'r', 150, 'game:big', $this->day());
-        config(['vocabulary.xp.game_daily_cap' => 1000]);
+        app(XpService::class)->award($this->learner, XpEventType::GAME_ROUND, 'r', 100, 'game:big', $this->day());
         app(XpService::class)->award($this->learner, XpEventType::GAME_ROUND, 'r', 150, 'game:big2', $this->day());
         $this->assertSame(2, (int) DB::table('user_gamification')->value('level'));
         $this->getJson(self::GAMIFICATION)->assertOk()->assertJsonPath('data.level', 2)->assertJsonPath('data.xp_to_next', 300 - 250);
@@ -98,18 +92,6 @@ class GamificationTest extends VocabularyTestCase
         $this->assertSame(1, $ledger[0]->delta);
         $this->assertSame(1, (int) DB::table('daily_activity')->value('reviews'));
         $this->assertSame(1, VocabReview::query()->count());
-    }
-
-    public function test_review_xp_respects_the_daily_cap_but_every_review_counts(): void
-    {
-        config(['vocabulary.xp.review_daily_cap' => 2]);
-        UserWord::factory()->count(12)->create(['user_id' => $this->learner->id]); // unmet goal: no bonus in this test
-        foreach ([1, 2, 3] as $i) {
-            $this->review($this->dueCard())->assertOk()->assertJsonPath('data.0.ok', true);
-        }
-        $this->assertSame(2, (int) XpLedgerEntry::query()->sum('delta'));
-        $this->assertSame(3, (int) DB::table('daily_activity')->value('reviews'));
-        $this->getJson(self::GAMIFICATION)->assertJsonPath('data.today.caps.review.earned', 2)->assertJsonPath('data.today.caps.review.cap', 2);
     }
 
     public function test_daily_goal_bonus_is_paid_once_and_goal_met_is_stored(): void
@@ -146,9 +128,8 @@ class GamificationTest extends VocabularyTestCase
         $this->getJson(self::GAMIFICATION)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('data.xp_total', 0)->assertJsonPath('data.level', 1)->assertJsonPath('data.xp_to_next', 100)
             ->assertJsonPath('data.today.date', '2026-12-08')->assertJsonPath('data.today.goal_met', false)
-            ->assertJsonPath('data.today.caps.game.cap', 100)
             ->assertJsonPath('data.streak', ['current' => 0, 'longest' => 0, 'freezes_available' => 0])
-            ->assertJsonPath('data.games.games_per_day', 5)->assertJsonPath('data.games.remaining', 5);
+            ->assertJsonPath('data.games.games_per_day', null)->assertJsonPath('data.games.remaining', null);
 
         $this->review($this->dueCard())->assertOk();
         $other = User::factory()->create();

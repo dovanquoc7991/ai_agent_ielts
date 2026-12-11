@@ -21,7 +21,7 @@ class AchievementController extends Controller
 
         return response()->json(['data' => [
             'badges' => $this->badges->list($user),
-            'quests' => ['date' => CarbonImmutable::now(SrsScheduler::timezone())->toDateString(), 'items' => $this->quests->today($user)],
+            'quests' => ['date' => CarbonImmutable::now(SrsScheduler::timezone())->toDateString(), 'items' => $this->quests->current($user, 'day')],
         ]]);
     }
 }

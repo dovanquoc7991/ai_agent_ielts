@@ -135,7 +135,7 @@ function TodayTaskRow({ task, timeZone }: { task: TodayTask; timeZone: string })
         <Button
           size="sm"
           variant="accent"
-          to="/dashboard/vocabulary/review"
+          to="/practice/flashcards"
         >
           {t('dashboardHome.plan.reviewAction')}
         </Button>
@@ -155,7 +155,7 @@ function TodayTaskRow({ task, timeZone }: { task: TodayTask; timeZone: string })
               goal: formatNumber(task.goal),
             })}
           </span>
-          <Button size="sm" variant="accent" to="/dashboard/vocabulary/learn">
+          <Button size="sm" variant="accent" to="/practice/flashcards?mode=learn">
             {t('dashboardHome.plan.learnAction')}
           </Button>
         </>

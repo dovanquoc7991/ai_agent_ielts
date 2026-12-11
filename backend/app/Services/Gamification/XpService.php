@@ -27,17 +27,17 @@ class XpService
      * @param  array{reviews?: int, game_rounds?: int, lab_sessions?: int}  $counters  added to daily_activity (only when the key is new)
      * @param  Closure|null  $goalCheck  evaluated only while the day's goal is not yet met; true marks it met and pays the
      *                                   once-per-day goal bonus (the rule itself lives in ReviewService::goalMet)
-     * @return int XP actually granted (0 for a duplicate key or when the daily cap is reached)
+     * @return int XP actually granted (0 for a duplicate key); there is no daily limit
      */
     public function award(User $user, XpEventType $type, string $sourceRef, int $points, string $dedupeKey, CarbonImmutable $day, array $counters = [], ?Closure $goalCheck = null): int
     {
         return DB::transaction(function () use ($user, $type, $sourceRef, $points, $dedupeKey, $day, $counters, $goalCheck) {
             $this->lockSummary($user);
-            if (XpLedgerEntry::query()->where('user_id', $user->id)->where('dedupe_key', $dedupeKey)->exists()) {
+            if (XpLedgerEntry::query()->where('user_id', $user->id)->where('dedupe_key', $dedupeKey)->lockForUpdate()->exists()) {
                 return 0;
             }
 
-            $granted = max(0, min($points, $this->capLeft($user, $type, $day)));
+            $granted = max(0, $points);
             if ($granted > 0) {
                 XpLedgerEntry::query()->create([
                     'user_id' => $user->id, 'event_type' => $type, 'source_ref' => $sourceRef, 'delta' => $granted,
@@ -52,7 +52,7 @@ class XpService
             }
 
             if ($granted > 0) {
-                $xp = (int) DB::table('user_gamification')->where('user_id', $user->id)->value('xp_total') + $granted;
+                $xp = (int) DB::table('user_gamification')->where('user_id', $user->id)->lockForUpdate()->value('xp_total') + $granted;
                 DB::table('user_gamification')->where('user_id', $user->id)->update(['xp_total' => $xp, 'level' => self::levelFor($xp), 'updated_at' => now()]);
             }
 
@@ -93,8 +93,6 @@ class XpService
         $tz = SrsScheduler::timezone();
         $today = CarbonImmutable::now($tz)->startOfDay();
         $row = DB::table('daily_activity')->where('user_id', $user->id)->where('day_key', $today->toDateString())->first();
-        $earned = fn (XpEventType $t) => (int) XpLedgerEntry::query()->where('user_id', $user->id)->where('day_key', $today->toDateString())
-            ->where('event_type', $t->value)->sum('delta');
 
         return $this->levelInfo($user) + [
             'today' => [
@@ -104,11 +102,6 @@ class XpService
                 'game_rounds' => (int) ($row->game_rounds ?? 0),
                 'lab_sessions' => (int) ($row->lab_sessions ?? 0),
                 'goal_met' => (bool) ($row->goal_met ?? false),
-                'caps' => [
-                    'review' => ['earned' => $earned(XpEventType::REVIEW), 'cap' => $this->cap(XpEventType::REVIEW)],
-                    'game' => ['earned' => $earned(XpEventType::GAME_ROUND), 'cap' => $this->cap(XpEventType::GAME_ROUND)],
-                    'lab' => ['earned' => $earned(XpEventType::LAB_SESSION), 'cap' => $this->cap(XpEventType::LAB_SESSION)],
-                ],
             ],
             'streak' => $this->exams->streak($user, $today, $tz),
         ];
@@ -118,28 +111,6 @@ class XpService
     {
         DB::table('user_gamification')->insertOrIgnore(['user_id' => $user->id, 'xp_total' => 0, 'level' => 1]);
         DB::table('user_gamification')->where('user_id', $user->id)->lockForUpdate()->first();
-    }
-
-    private function cap(XpEventType $type): ?int
-    {
-        return match ($type) {
-            XpEventType::REVIEW => (int) config('vocabulary.xp.review_daily_cap', 100),
-            XpEventType::GAME_ROUND => (int) config('vocabulary.xp.game_daily_cap', 100),
-            XpEventType::LAB_SESSION => (int) config('vocabulary.xp.lab_daily_cap', 100),
-            default => null, // DAILY_GOAL is once per day by its dedupe key
-        };
-    }
-
-    private function capLeft(User $user, XpEventType $type, CarbonImmutable $day): int
-    {
-        $cap = $this->cap($type);
-        if ($cap === null) {
-            return PHP_INT_MAX;
-        }
-        $used = (int) XpLedgerEntry::query()->where('user_id', $user->id)->where('day_key', $day->toDateString())
-            ->where('event_type', $type->value)->sum('delta');
-
-        return max(0, $cap - $used);
     }
 
     /** @param array{reviews?: int, game_rounds?: int, lab_sessions?: int} $counters */

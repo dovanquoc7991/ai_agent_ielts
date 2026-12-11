@@ -76,12 +76,13 @@ export default function AdminUsersPage() {
         emptyState={
           filtering ? (
             <EmptyState
+              art="search"
               title="No results"
               description="Try changing or clearing your filters."
               action={<Button onClick={() => set({ q: null, role: null, status: null, verified: null, from: null, to: null })}>Clear filters</Button>}
             />
           ) : (
-            <EmptyState title="No users yet" description="Accounts appear here once people register." />
+            <EmptyState art="users" title="No users yet" description="Accounts appear here once people register." />
           )
         }
       />

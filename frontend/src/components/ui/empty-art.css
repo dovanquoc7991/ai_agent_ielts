@@ -1,0 +1,16 @@
+/* Pictures for empty pages (EmptyArt): flat shapes in theme colours so they follow light and dark. */
+.ea { width: min(180px, 60vw); height: auto; }
+.ea__shadow { fill: var(--border); opacity: 0.7; }
+.ea__blob { fill: var(--accent-soft); }
+.ea__paper { fill: var(--surface); stroke: var(--border-strong, var(--border)); stroke-width: 2.5; stroke-linejoin: round; }
+.ea__paper--back { fill: var(--bg-subtle); }
+.ea__soft { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; opacity: 0.9; }
+.ea__fill { fill: var(--accent); }
+.ea__badge { fill: #ff4d55; }
+.ea__line { fill: none; stroke: var(--border-strong, var(--border)); stroke-width: 4; stroke-linecap: round; }
+.ea__stroke { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ea__stroke--thick { stroke-width: 10; }
+.ea__ring { fill: none; stroke: var(--accent); stroke-width: 6; }
+.ea__white { fill: #fff; }
+.ea__white-stroke { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ea__white-ring { fill: none; stroke: #fff; stroke-width: 3; }

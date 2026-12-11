@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { ChartPie, ChevronDown, LayoutDashboard, LogOut, Shield, User as UserIcon } from 'lucide-react'
 import { displayName, greetingName, type User } from '../api'
-import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { Menu, MenuItem, MenuSeparator } from '../components/ui/Menu'
 import { AccountActionDialogs, type AccountActionDialog } from './AccountActionDialogs'
 import { ADMIN_AREA_AVAILABLE } from '../features/auth/redirect'
 import { useLogout } from '../features/auth/useLogout'
 import { useT } from '../i18n/i18nContext'
+import { UserAvatar } from '../features/quests/UserAvatar'
 import './usermenu.css'
 
 interface UserMenuProps {
@@ -26,7 +26,7 @@ export function UserMenu({ user }: UserMenuProps) {
         placement="bottom-end"
         trigger={
           <Button variant="ghost" size="sm" className="usermenu__trigger">
-            <Avatar name={user.name} emoji={user.avatar_emoji} avatarId={user.avatar_id} imageUrl={user.avatar_image_url} size={32} />
+            <UserAvatar size={32} />
             {/* WCAG 2.5.3 Label in Name: no aria-label. The name is built from the content, so it
                 always starts with the visible first name ("Ann, account menu"). Below 1024px the
                 first name is only visually hidden, so the control still names the user. */}

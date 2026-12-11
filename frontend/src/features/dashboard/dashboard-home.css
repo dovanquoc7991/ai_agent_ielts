@@ -1018,16 +1018,10 @@
   min-height: 108px;
   border-radius: 0;
 }
-.dh-library__cover .lib-resource-thumb__art {
-  width: auto;
+.dh-library__cover .lib-resource-thumb__logo {
+  width: 58%;
+  max-width: 220px;
   height: auto;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.dh-library__cover .lib-resource-thumb__art svg {
-  width: 40px;
-  height: 40px;
 }
 .dh-library__exam-link {
   display: grid;
@@ -1096,12 +1090,11 @@
   height: 42px;
   place-items: center;
   border-radius: var(--r-lg);
-  background: #fbf0df;
-  color: #bb842c;
+  background: var(--bg-subtle);
 }
-.dh-library__course[data-index='1'] .dh-library__course-icon {
-  background: #e3f2eb;
-  color: #34866b;
+.dh-library__course-logo {
+  width: 22px;
+  height: 22px;
 }
 .dh-library__course-copy {
   display: grid;
@@ -1143,9 +1136,10 @@
   place-items: center;
   color: #fff;
 }
-.dh-vocab__cover svg {
-  width: 34px;
-  height: 34px;
+.dh-vocab__logo {
+  width: 58%;
+  max-width: 220px;
+  height: auto;
 }
 .dh-vocab__deck-copy {
   display: grid;
@@ -1345,11 +1339,6 @@
   height: 88px;
   min-height: 88px;
 }
-.dh .dh-card.card .dh-library__cover .lib-resource-thumb__art svg,
-.dh .dh-card.card .dh-vocab__cover svg {
-  width: 32px;
-  height: 32px;
-}
 .dh .dh-card.card .dh-library__exam-copy,
 .dh .dh-card.card .dh-vocab__deck-copy {
   gap: 2px;
@@ -1365,6 +1354,10 @@
   width: 36px;
   height: 36px;
   border-radius: var(--r-md);
+}
+.dh .dh-card.card .dh-library__course-logo {
+  width: 20px;
+  height: 20px;
 }
 .dh .dh-card.card .dh-vocab__summary {
   gap: var(--space-3);

@@ -138,6 +138,7 @@ export function PassagesTab() {
         pagination={pagerOf(query.data?.meta.last_page, list)}
         emptyState={
           <EmptyState
+            art={filtering ? 'search' : 'passages'}
             title={filtering ? t('bank.list.noResults') : t('bank.list.noPassages')}
             description={filtering ? t('bank.list.noResultsHint') : t('bank.list.noPassagesHint')}
             action={!filtering ? <Button to="/admin/question-bank/passages/new">{t('bank.list.createPassage')}</Button> : undefined}
@@ -266,6 +267,7 @@ export function GroupsTab() {
         pagination={pagerOf(query.data?.meta.last_page, list)}
         emptyState={
           <EmptyState
+            art={filtering ? 'search' : 'groups'}
             title={filtering ? t('bank.list.noResults') : t('bank.list.noGroups')}
             description={filtering ? t('bank.list.noResultsHint') : t('bank.list.noGroupsHint')}
             action={!filtering ? <Button to="/admin/question-bank/groups/new">{t('bank.list.createGroup')}</Button> : undefined}
@@ -346,6 +348,7 @@ export function MediaTab() {
         pagination={pagerOf(query.data?.meta.last_page, list)}
         emptyState={
           <EmptyState
+            art={filtering ? 'search' : 'media'}
             title={filtering ? t('bank.list.noResults') : t('bank.list.noMedia')}
             description={filtering ? t('bank.list.noResultsHint') : t('bank.list.noMediaHint')}
           />
