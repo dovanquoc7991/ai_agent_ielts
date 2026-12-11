@@ -19,7 +19,7 @@ class ErrorEnvelopeTest extends TestCase
 
     public function test_wrong_method_is_405_envelope(): void
     {
-        $this->postJson('/api/v1/packages')->assertStatus(405)->assertJsonPath('code', 'method_not_allowed');
+        $this->postJson('/api/v1/settings/public')->assertStatus(405)->assertJsonPath('code', 'method_not_allowed');
     }
 
     public function test_inbound_request_id_is_echoed_and_unsafe_one_replaced(): void

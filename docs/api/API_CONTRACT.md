@@ -1,13 +1,15 @@
 # API Contract (as-built)
 
-Status: DRAFT (as-built record of the implemented Phase 1 API)
-Source: migrated from the former `docs/api-contract.md` (Sprints 1–5), re-checked on 2026-11-29 against `php artisan route:list --path=api` (82 routes; every route is described below).
+Status: DRAFT (as-built record; historical sprint contracts are explicitly marked)
+Source: route descriptions must match `backend/routes/api.php`; current route list is authoritative.
 Owner: backend-engineer. Keep this document synchronized with `backend/routes/api.php`. Sprint 7 (Phase 2) adds 35 admin routes (sections "Media" to "Exam versions"); Sprint 8 adds the student exam API (last section, "Student exam API (Sprint 8)").
 
 Related decisions: `docs/decisions/ADR-002-auth-sanctum-spa-cookie.md`, `ADR-003-api-v1-and-error-envelope.md`, `ADR-004-money-minor-units-single-currency.md`, `ADR-006-payment-providers-manual-test.md`.
 Future Mobile note: the API is cookie/SPA only; bearer-token auth for a mobile client is NOT implemented (see `.claude/context/knowledge/KNOWN_ISSUES.md`).
 
 ---
+
+> **Current commerce status:** the one-time package/cart/order/coupon/payment API has been retired. The corresponding legacy routes return 404 and must not be used as current API documentation. The pricing page is frontend-only. The implemented plan/quota endpoints are `GET /api/v1/me/plan` and the account overview.
 
 
 Base URL (dev): `http://localhost:8000` (`php artisan serve`). Frontend reads it from `VITE_API_URL` (no trailing slash). Vite dev origin: `http://localhost:5173`.
@@ -39,56 +41,13 @@ Versioning: all product endpoints live under `/api/v1`. `/api/health` stays unve
 - 200: `{ "status": "ok", "time": "2026-11-28T10:15:30+00:00" }` (ISO 8601).
 - 405 for non-GET methods (error envelope).
 
-## GET /api/v1/packages
+## Retired package API (historical)
 
-Public. Returns only packages with status ACTIVE and not archived (DRAFT, INACTIVE, soft-deleted never appear).
-
-Query params (all optional, validated; invalid -> 422):
-
-| param | values |
-|---|---|
-| `type` | `TEST_QUANTITY`, `MONTHLY`, `YEARLY`, `HYBRID` |
-| `validity_unit` | `DAY`, `MONTH`, `YEAR` |
-| `validity_value` | integer 1..65535 (combine with `validity_unit`) |
-| `unlimited` | boolean; `1` unlimited-tests only, `0` limited only |
-| `tests_min`, `tests_max` | integer range on `tests_total` (unlimited packages have null and never match a range) |
-| `featured` | `1` featured only |
-| `q` | search in name and short description, max 100 chars |
-| `sort` | `display_order` (default), `price_asc`, `price_desc`, `popularity` (paid order count, then display order), `newest` |
-| `page`, `per_page` | default 12, max 50 |
-
-200 item shape (list and detail):
-
-```json
-{
-  "id": 1, "slug": "sample-20-tests", "name": "20 Tests Pack", "short_description": "...",
-  "type": "TEST_QUANTITY", "tier": null,
-  "price": { "amount": 5900, "currency": "USD" },
-  "original_price": { "amount": 7900, "currency": "USD" },
-  "discount_percent": 25,
-  "tests_total": 20, "unlimited_tests": false,
-  "validity": { "value": 1, "unit": "MONTH" },
-  "expires_with_duration": true,
-  "is_featured": true, "max_quantity_per_order": 5,
-  "features": [ { "label": "...", "feature_key": null, "is_highlight": true } ]
-}
-```
-
-`original_price`, `discount_percent` (derived, integer %), `validity`, `tests_total` are `null` when not applicable. `validity: null` = no expiry. `tier` (ADR-018, proposed): `PLUS` or `PREMIUM` for a subscription package, `null` for a legacy credit or hybrid package (those are INACTIVE and no longer sold).
-
-## GET /api/v1/packages/{slug}
-
-Public. Same item plus `description`, `usage_restrictions`, `meta_title`, `meta_description`, `updated_at` inside `data`, and a top-level `related` array (up to 3 active packages of the same type, same item shape without the detail fields):
-
-```json
-{ "data": { ... }, "related": [ ... ] }
-```
-
-404 `not_found` for unknown, DRAFT, INACTIVE or archived slugs.
+`GET /api/v1/packages` and `GET /api/v1/packages/{slug}` are not implemented. The frontend `/packages` route is a pricing page and does not fetch these endpoints.
 
 ## GET /api/v1/settings/public
 
-Public. `{ "data": { "<key>": <value>, ... } }`, a flat object of settings flagged public (empty settings serialize as `{}`). Values may be string, boolean, null, array. Seeded keys: `site_name`, `site_tagline`, `logo_path`, `currency`, `tax_rate` (null = off), `email_verification_required_for_checkout`, `contact_email`, `phone`, `address`, `social_facebook|instagram|youtube|x`, `hero_title`, `hero_subtitle`, `faq` (array), `seo_title`, `seo_description`, `og_image`. Empty string/null/[] means "not configured": the UI must hide the element, never invent content. Private keys (e.g. bank transfer instructions) are never returned. Server-cached; updated when a setting changes.
+Public. `{ "data": { "<key>": <value>, ... } }`, a flat object of settings flagged public (empty settings serialize as `{}`). Values may be string, boolean, null, array. Seeded keys include `site_name`, `site_tagline`, `logo_path`, `currency`, `contact_email`, `phone`, `address`, `social_facebook|instagram|youtube|x`, `hero_title`, `hero_subtitle`, `faq` (array), `seo_title`, `seo_description`, `og_image`. Empty string/null/[] means "not configured": the UI must hide the element, never invent content. Server-cached; updated when a setting changes.
 
 Sprint 5: when `logo_path` exists the response also carries `logo_url` (absolute URL of the uploaded logo, or `null`); see "Website settings" in the Admin API section. Private keys can never be returned, even if a row is wrongly flagged public.
 
@@ -118,11 +77,11 @@ Public. Optional `scope=home|packages` (else 422). Returns active entries ordere
 
 ## GET /api/v1/sitemap-data
 
-Public. `{ "data": { "static_routes": ["/", "/packages", "/faq", "/contact"], "packages": [ { "slug", "updated_at" } ] } }`, only ACTIVE non-archived packages. Frontend route for a package: `/packages/{slug}`.
+Public. Returns static routes only; it does not include package records or package-detail URLs.
 
 ## GET /sitemap.xml
 
-Not under `/api`. `application/xml` sitemap with absolute URLs built from env `FRONTEND_URL` (default `http://localhost:5173`): static routes plus `/packages/{slug}` with `lastmod`, only ACTIVE non-archived packages. Stateless: no session/cookies (no `Set-Cookie`), sent with `Cache-Control: public, max-age=3600`.
+Not under `/api`. `application/xml` sitemap with absolute URLs built from env `FRONTEND_URL` (default `http://localhost:5173`): static routes only. Stateless: no session/cookies (no `Set-Cookie`), sent with `Cache-Control: public, max-age=3600`.
 
 ## CORS and cookies (Sanctum SPA mode)
 
@@ -197,13 +156,13 @@ Mail link (queued; log mailer in dev, `php artisan queue:work` must run with the
 
 `POST /api/v1/auth/email/resend` (auth). Always 202 `{ "message": "..." }` (nothing is sent when already verified). Throttle `resend`: 3/min per user.
 
-Server-side gating for later sprints: middleware `ensure.verified` returns 403 `forbidden` ("Your email address must be verified to continue.") for unverified users unless the public setting `email_verification_required_for_checkout` is `false`.
+`POST /api/v1/billing/checkout` specifically returns 403 `email_verification_required` for an unverified user. This check is enforced in the backend regardless of the public email-verification display setting.
 
 ## GET /api/v1/me (auth)
 200 `{ "data": User }`.
 
 ## GET /api/v1/me/plan (auth + `account.active`; onboarding NOT required)
-The learner's subscription plan and monthly exam quotas (ADR-018, proposed). 200:
+The learner's subscription plan and monthly exam quotas (ADR-018). 200:
 ```json
 { "data": { "tier": "FREE", "resets_at": "2026-12-31T17:00:00+00:00", "timezone": "Asia/Ho_Chi_Minh",
   "quotas": {
@@ -211,11 +170,28 @@ The learner's subscription plan and monthly exam quotas (ADR-018, proposed). 200
     "SKILL_TEST": { "limit": 3, "used": 2, "open": 1, "remaining": 0 },
     "PART_TEST":  { "limit": 5, "used": 1, "open": 0, "remaining": 4 } } } }
 ```
-- `tier`: the highest tier among the user's usable (ACTIVE, started, not expired) non-trial `PURCHASE` / `ADMIN_GRANT` entitlements: the entitlement's tier snapshot, else (entitlements granted before ADR-018) its package's current tier; `FREE` without one. Test credits are irrelevant to the plan.
+- `tier`: `PREMIUM` for Admin accounts; otherwise, the highest tier among the user's current (ACTIVE or CANCELED, started, not expired) subscriptions, or `FREE` without one.
 - Limits (`config('exam.plan_quotas')`, user decision): FREE 1 / 3 / 5, PLUS 30 / 50 / 70, PREMIUM unlimited (FULL_MOCK / SKILL_TEST / PART_TEST). The `SKILL_TEST` key was `PRACTICE` until 2026-12-08 (breaking rename; existing attempts were migrated, so used counts carry over). `limit` and `remaining` are `null` for unlimited.
 - `used`: attempts of the mode whose `counted_at` falls in the current calendar month of `timezone` (any status, a VOIDED attempt still counts). `open`: IN_PROGRESS attempts of the mode not counted yet whose deadline (if any) plus 120 s has not passed. `remaining = max(0, limit - used - open)`.
 - `resets_at`: start of the next month in `timezone` (00:00 on the 1st), as UTC ISO 8601.
 - An attempt counts once (`counted_at` set once, never moved) when answers exist for at least `ceil(exam.quota_count_threshold (0.10) x questions)` questions (minimum 1; a flag or a cleared value is not an answer), or when the learner submits it, whichever comes first. An attempt that expires or is abandoned below the threshold never counts.
+
+## Billing foundation (auth + `account.active`, onboarding not required)
+
+Paid checkout is intentionally unavailable until a payment provider is configured. No route in this section reports a successful purchase unless a future provider adapter has verified it.
+
+- `POST /api/v1/billing/checkout` body: `plan_code` (active paid plan code), `payment_method` (`MOMO_WALLET` or `BANK_CARD`), and required `Idempotency-Key` header (max 80 chars). Unverified email: 403 `email_verification_required`; Admin: 409 `admin_premium_default`; active subscription: 409 `subscription_already_active`; unavailable provider: 503 `payment_provider_unavailable`. The unavailable gateway creates no transaction. `MOMO_WALLET` and `BANK_CARD` are accepted request values only; no provider or payment channel is integrated.
+- `GET /api/v1/me/subscription` returns the effective `tier` and a current subscription summary (`plan`, billing interval, price/currency, period bounds, cancellation flag), or `subscription: null`.
+- `POST /api/v1/me/subscription/cancel` schedules a local/manual subscription to end at its current period end and returns `service_until`. Access remains active until that date. A provider-backed subscription returns 503 `payment_provider_unavailable`; cancellation is not falsely reported as complete.
+- `GET /api/v1/me/payment-transactions` and `GET /api/v1/me/refund-requests` return caller-owned records, newest first, 20 per page, with `meta.current_page`, `meta.per_page`, and `meta.total`. Payment transactions expose the public ULID as `id`; numeric database IDs are not exposed.
+- `POST /api/v1/me/payment-transactions/{publicId}/refund-requests` body: `reason` (5..1000 chars), optional integer `amount` (defaults to the remaining refundable balance). Only successful or partially-refunded owner payments qualify; one REQUESTED/APPROVED request per payment is allowed. Other users' payments return 404. Amounts above the remaining balance return 409 `refund_amount_invalid`.
+- `GET /api/v1/admin/refund-requests?status=REQUESTED&per_page=25` lists requests (status optional; page size 1..100). Admin only.
+- `POST /api/v1/admin/refund-requests` creates a request on a customer's behalf; body: `payment_id` (public payment ULID), `reason`, optional integer `amount`.
+- `POST /api/v1/admin/refund-requests/{publicId}/approve` body: optional `amount` (cannot exceed the requested or remaining amount) and optional `note`.
+- `POST /api/v1/admin/refund-requests/{publicId}/reject` body: required `note` (3..1000 chars).
+- `POST /api/v1/admin/refund-requests/{publicId}/complete` body: `provider_refund_reference`. This records an already-executed external refund; it does not call a payment provider. Refund completion does not revoke service before the current subscription period ends.
+
+Refund creation/review/completion and local cancellation are audited. MoMo checkout, card processing, callback/webhook verification, recurring renewal, provider-backed cancellation/refunds, and billing UI are not implemented. Seeded prices are indicative, not a payment offer.
 
 ## PATCH /api/v1/me (auth)
 Body (all optional, `sometimes`): `name` (2..120), `nickname` (DRAFT 2026-12-08; nullable string, trimmed and tags stripped like `name`, max 60 characters counted after cleaning; `null`, `""`, whitespace or a tags-only value clear it to null; errors: `"The nickname field must not be greater than 60 characters."`, `"The nickname field must be a string."`), `phone` (nullable, 6..32 chars of digits, `+()-. ` and spaces), `locale` (nullable, `en` or `en-US` form), the profile fields of `POST /me/onboarding` with the same rules except that each is optional (`date_of_birth`, avatar choice, `target_band`, `study_purpose`, `current_level` cannot be cleared once onboarding is complete), `avatar_image` (PNG/JPEG, 64–2048 px each side, max 2 MB), study goals `daily_study_minutes` (nullable integer 5..720), `weekly_study_minutes` (5..5040), `monthly_study_minutes` (5..21600) (DRAFT 2026-12-07; null clears a value; after merging with the stored values `weekly >= daily` and `monthly >= weekly` whenever both are non-null, otherwise 422 `validation_failed` with the message on the field being sent, the longer period when both are sent, e.g. `weekly_study_minutes`: "The weekly study minutes must be at least the daily study minutes."; omitted fields keep their stored value; not part of onboarding), `email`, `current_password`. A photo upload is sent as multipart POST with `_method=PATCH`; it replaces any preset/legacy avatar. Changing `email` requires `current_password` (422 `errors.current_password` if missing/wrong), resets `email_verified` to false and queues a new verification email. 200 `{ "data": User }`. Throttle `profile`: 20/min per user.
@@ -223,7 +199,7 @@ Body (all optional, `sometimes`): `name` (2..120), `nickname` (DRAFT 2026-12-08;
 ## POST /api/v1/me/onboarding (auth)
 Completes the five-page post-sign-up survey (preferred name; avatar, date of birth and gender; study purpose; current level; target band and exam date). Body: `nickname` (DRAFT 2026-12-08: the "What should we call you?" answer; nullable string, trimmed and tags stripped, max 60, an empty or tags-only value counts as missing; stored in `nickname`, the full `name` from sign-up is kept), `name` (legacy, 2..120, tags stripped: older clients send the answer here and it overwrites the full name as before; a null `name` is ignored, never cleared). At least one of `nickname` / `name` is required, otherwise 422 with `errors.nickname = ["The nickname field is required when name is not present."]` and `errors.name = ["The name field is required when nickname is not present."]`; when both are sent both are validated and written. `date_of_birth` (required, `YYYY-MM-DD`, on or before today minus 10 years and after today minus 101 years), `gender` (optional, nullable, enum above), one of `avatar_id` (`portrait-01` through `portrait-10`), `avatar_image` (PNG/JPEG, 64–2048 px each side, max 2 MB), or a legacy `avatar_emoji` allow-list value, `target_band` (required, number 4–9, multiple of 0.5, written as one digit with an optional single decimal: `7`, `7.5`, `"9.0"`; `"7.50"` or `"7e0"` are 422), `exam_date` (optional, nullable, `YYYY-MM-DD`, today .. today + 3 years), `study_purpose` (required, enum), `current_level` (required, enum). Uploaded files are sanitized and stored privately; their path is never returned. Saves the values, sets the completion time on the first success and writes audit `user.onboarded` with `after = {"first": true|false}` only (no field values). Re-submitting updates the values (idempotent). 200 `{ "data": User }`. 422 `validation_failed`. Throttle `profile`: 20/min per user.
 
-Gate: for every non-admin account with `onboarding_completed: false`, the `account/*`, `cart`, `checkout` and `payments/{publicId}/test-complete` endpoints answer 403 `{ "message": "Please complete your profile to continue.", "code": "onboarding_required" }`. `/auth/*`, `GET/PATCH /me`, `/me/onboarding`, `/me/password`, `/me/sessions` and public endpoints are not gated; `ADMIN` accounts are never gated.
+Gate: for every non-admin account with `onboarding_completed: false`, `/account/overview` and exam/attempt endpoints answer 403 `{ "message": "Please complete your profile to continue.", "code": "onboarding_required" }`. Former cart, checkout, and `payments/{publicId}/test-complete` routes are retired. The current `/billing/checkout` and `/me/*` routes are not onboarding-gated; `/auth/*`, `/me/onboarding`, and public endpoints are also not gated. `ADMIN` accounts are never gated.
 
 ## PUT or PATCH /api/v1/me/password (auth)
 Body: `current_password`, `password`, `password_confirmation`. 200 `{ "message": "..." }`. 422 `errors.current_password` when wrong. Every other session of the user is revoked; the current one stays. Throttle `password-change`: 5/min per user.
@@ -277,40 +253,9 @@ Body: `current_password`, `password`, `password_confirmation`. 200 `{ "message":
 ## GET /api/v1/admin/ping (auth + ADMIN)
 Authorization-matrix probe. Guest 401, customer 403 (audited as `authz.denied`), admin 200 `{ "data": { "status": "ok" } }`. All future admin routes live under `/api/v1/admin/*` with `auth:sanctum`, `account.active`, `role:ADMIN`.
 
-## Customer dashboard (auth, strictly owner-scoped)
-Another user's data is never returned; foreign ids give 404. Paginated lists use `page` and `per_page` (default 15, max 50, 422 above) and return `{ data, links, meta }`. Money uses the `{amount, currency}` shape.
+## Customer dashboard (auth)
 
-`GET /api/v1/account/overview` ->
-```json
-{ "data": { "active_packages_count": 0, "active_package": null,
-  "tests_remaining": { "limited": 0, "has_unlimited": false },
-  "nearest_expiry": null, "total_orders": 0, "recent_transactions": [ Payment ],
-  "plan": Plan } }
-```
-`plan` is the same object as `GET /api/v1/me/plan` `data` (ADR-018).
-`active_package` is the usable entitlement (Entitlement shape) with the earliest expiry (no expiry last). `tests_remaining.limited` sums remaining tests of usable limited entitlements. `nearest_expiry` is the earliest `expires_at` among usable entitlements. `recent_transactions`: latest 5 payments.
-
-`GET /api/v1/account/packages?status=active|expired` (omit for all; other value 422). `active` = held (ACTIVE or SUSPENDED, not past `expires_at`, tests remaining or unlimited; includes scheduled), ordered by expiry; `expired` = everything else (EXPIRED, EXHAUSTED, REVOKED, or lapsed by date/usage), newest first. Entitlement shape:
-```json
-{ "id": 1, "package_name": "20 Tests Pack", "package_slug": "sample-20-tests", "kind": "TEST_CREDITS", "source": "PURCHASE",
-  "state": "ACTIVE", "tests_total": 20, "tests_used": 4, "tests_remaining": 16, "unlimited_tests": false,
-  "starts_at": "ISO|null", "expires_at": "ISO|null" }
-```
-`state` is computed: `ACTIVE`, `SCHEDULED`, `SUSPENDED`, `EXPIRED`, `EXHAUSTED`, `REVOKED`. `tests_total`/`tests_remaining` are null when unlimited.
-
-`GET /api/v1/account/orders?status=PENDING|CONFIRMED|CANCELLED|REFUNDED&page&per_page`, newest first (`status` optional, other value 422). Order shape (`items` are immutable purchase-time snapshots; see "Order payload (Sprint 4)" below for the complete shape incl. `number`, `payment`, `refunded_at`):
-```json
-{ "id": "<ULID public id>", "number": "ORD-7K3M9QXA", "status": "PENDING", "payment_status": "PENDING",
-  "subtotal": Money, "discount": Money, "total": Money, "coupon_code": null,
-  "created_at": "ISO", "fulfilled_at": null, "cancelled_at": null, "refunded_at": null,
-  "items": [ { "package_name": "...", "package_type": "TEST_QUANTITY", "quantity": 1, "unit_price": Money,
-    "original_unit_price": Money|null, "line_total": Money, "tests_total": 10, "unlimited_tests": false,
-    "validity": { "value": 1, "unit": "MONTH" } | null } ],
-  "payment": Payment-in-order|null }
-```
-`GET /api/v1/account/orders/{id}` -> `{ "data": Order }` plus `payments[]` (all payment attempts, incl. `instructions` while PENDING) and `timeline[]`; 404 when not the caller's. `POST /api/v1/account/orders/{id}/cancel`: see Sprint 4.
-
-`GET /api/v1/account/payments`, newest first. Payment shape: `{ "id": "<ULID>", "order_id": "<order ULID>", "provider": "manual", "method": "bank_transfer", "status": "PENDING", "amount": Money, "is_test": false, "paid_at": "ISO|null", "created_at": "ISO" }` (no provider payloads or references).
+`GET /api/v1/account/overview` returns `{ "data": { "plan": Plan, "vocabulary": VocabularySummary } }`. `plan` has the same shape as `GET /api/v1/me/plan`; vocabulary counters are the caller's own dashboard summary. The former account package, order, and payment endpoints are retired and return 404.
 
 ## Audit log (internal)
 `audit_logs` records: `auth.registered`, `auth.login`, `auth.login_failed` (keyed hash of the email, never the raw password), `auth.login_locked_out`, `auth.login_blocked_suspended`, `auth.password_changed`, `auth.password_change_failed`, `auth.password_reset`, `auth.email_changed`, `auth.email_change_failed`, `auth.session_revoked`, `auth.sessions_revoked_others`, `authz.denied`. No secrets, passwords or session ids.
@@ -319,21 +264,11 @@ ADR-012 adds: `auth.registered`, `auth.login` and `auth.login_blocked_suspended`
 ## Environment variables
 `FRONTEND_URL` (mail links), `SESSION_DRIVER=database`, `SANCTUM_STATEFUL_DOMAINS`, `CORS_ALLOWED_ORIGINS`, `MAIL_MAILER=log` (dev), `QUEUE_CONNECTION`, `ADMIN_EMAIL`/`ADMIN_PASSWORD`, optional local-only `DEMO_CUSTOMER_EMAIL`/`DEMO_CUSTOMER_PASSWORD` (seeder skips silently when unset).
 
-Sprint 4 additions (agents cannot edit `.env.example`; whoever owns it must copy these in). Read through `config/payments.php`, so they work with a cached config:
+Operations: the scheduler must run (`php artisan schedule:work` in dev, `* * * * * php artisan schedule:run` in production). Access checks never depend on an expiry sweep.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `PAYMENTS_DEFAULT_PROVIDER` | `manual` | Provider used when an order has nothing to pay (100% coupon) and the preferred one in `GET /payment-methods` ordering. |
-| `PAYMENTS_MANUAL_ENABLED` | `true` | Enable the bank-transfer provider (admin confirms). |
-| `PAYMENTS_TEST_PROVIDER_ENABLED` | `false` | Enable the clearly labelled test provider. IGNORED (always off) when `APP_ENV=production`. |
-| `PAYMENTS_TEST_WEBHOOK_SECRET` | unset | HMAC secret for `POST /webhooks/payments/test`. Unset = that webhook endpoint answers 404 (disabled). Never commit a real value; use a long random string. |
-| `PAYMENTS_WEBHOOK_TOLERANCE` | `300` | Allowed clock skew in seconds for `X-Webhook-Timestamp`. |
+# Retired commerce contract (historical Sprint 4; not implemented)
 
-Private website settings (Admin, S5; `is_public=false`, never returned by `/settings/public`): `payment_manual_instructions` (free text bank-transfer instructions, falls back to the older `bank_transfer_instructions`), `payment_manual_instruction_fields` (optional JSON list `[{ "label": "IBAN", "value": "..." }]`). Public settings used by commerce: `currency` (ISO code, default `USD`), `email_verification_required_for_checkout`.
-
-Operations: the scheduler must run (`php artisan schedule:work` in dev, `* * * * * php artisan schedule:run` in production) for `entitlements:expire` (every 5 minutes). Access checks never depend on it.
-
-# Commerce (Sprint 4)
+Everything in this historical section describes endpoints and services that have been removed. The former commerce routes return 404. Do not treat the following material as a current API contract.
 
 Everything below is under `/api/v1`, uses the standard error envelope and `Money = { "amount": int minor units, "currency": "USD" }`. All commerce endpoints except `GET /payment-methods` and the webhook require a session (401 `unauthenticated` otherwise). Every price, discount and total is computed on the server from live packages: the client only ever sends package ids, quantities, a coupon code and a payment method. Unknown/extra body keys (prices, totals, items...) are ignored.
 
@@ -493,6 +428,8 @@ No HTTP endpoint is needed by the SPA: `GET /account/overview` and `GET /account
 
 Everything under `/api/v1/admin/*` is ONE route group with `auth:sanctum`, `account.active`, `role:ADMIN` (the admin Form Requests re-check the `admin-access` gate). Guest 401 `unauthenticated`, customer 403 `forbidden` (audited `authz.denied`), suspended admin 403. An automated test iterates every `api/v1/admin` route in the router and asserts these four outcomes plus the middleware stack, so a new unprotected admin route fails the build. The standard error envelope applies. State-changing calls need the Sanctum CSRF header as usual.
 
+Current admin overview and user-detail payloads contain no commerce metrics or order/entitlement summaries. The Packages, Orders, Payments, and Coupons subsections below are retained only as historical Sprint 5 notes; those endpoints are retired and return 404.
+
 Lists are paginated `{ data, links, meta }` (`page`, `per_page` default 15, max 50; audit log default 25, max 100) and invalid filter values give 422. `q` searches are `LIKE %term%` (the characters `%`, `_` and `\` are removed from the term). Dates `from`/`to` are `YYYY-MM-DD`, inclusive, applied to `created_at` (`to` must be >= `from`). Money is `{amount, currency}`. Every mutation below writes an `audit_logs` row (actor id and role, action, subject type and id, `before`, `after`, IP, user agent, request id). Keys named like `password|secret|token|authorization|api_key|remember|cookie` are replaced by `[redacted]`, and values of PRIVATE settings are never stored. A no-op (nothing changed) writes no row.
 
 Additional error `reason` values (409 unless noted): `cannot_suspend_self`, `last_admin`, `cannot_change_own_role`, `role_requires_verified_active`, `order_not_cancellable`, `order_not_refundable`, `refund_requires_decision`, `partial_refund_unsupported`, `coupon_in_use`, `coupon_redeemed`, `currency_locked`, `not_confirmable`, plus the Sprint 4 confirmation reasons (`invalid_transition`, ...).
@@ -500,15 +437,11 @@ Additional error `reason` values (409 unless noted): `cannot_suspend_self`, `las
 ## GET /admin/overview?range=today|7d|30d|90d|all (default 30d)
 ```json
 { "data": { "range": "30d", "from": "ISO|null", "to": "ISO",
-  "users": { "total": 12, "new_in_range": 3 }, "packages": { "active": 5, "total": 9 },
-  "orders": { "total": 7, "by_status": { "PENDING": 1, "CONFIRMED": 5, "CANCELLED": 0, "REFUNDED": 1 } },
-  "revenue": { "gross": Money, "refunded": Money, "net": Money },
-  "pending_payments": { "count": 2, "amount": Money },
-  "recent_transactions": [ AdminPayment ] } }
+  "users": { "total": 12, "new_in_range": 3 } } }
 ```
-`gross` = real payments whose `paid_at` is in range, `refunded` = REFUNDED payments whose `refunded_at` is in range, `net = gross - refunded`, in the `currency` setting. TEST-provider payments (`is_test`) never count as revenue. `users.total`, `packages` and `pending_payments` are current totals (not range-bound); `orders` counts orders created in range. `recent_transactions`: latest 10 payments.
+`users.total` is the current user count; `new_in_range` counts users created since the requested range start.
 
-## Packages
+## Packages (retired; historical)
 | Method + path | Notes |
 |---|---|
 | `GET /admin/packages` | Filters `status`, `type`, `q` (name, slug, short description), `featured` (0/1), `archived=none` (default) / `with` / `only`, `sort=display_order` (default) / `newest` / `price_asc` / `price_desc` / `name`. |
@@ -531,19 +464,19 @@ AdminPackage: the public package item fields (including `tier`) plus `descriptio
 - `PATCH /admin/users/{id}/role` body `{ role: CUSTOMER|ADMIN, current_password }`: re-authenticates the acting admin (422 `errors.current_password`). 409 `cannot_change_own_role`, `last_admin` (demotion), `role_requires_verified_active` (promotion needs an ACTIVE user with a verified email). Throttle `admin-sensitive` 5/min. Audit `user.role_changed`.
 - There is no other user write endpoint: roles and statuses can never be set through mass assignment.
 
-## Orders
+## Orders (retired; historical)
 - `GET /admin/orders` filters `status`, `payment_status`, `user_id`, `from`/`to`, `q` (order number, public id, billing email, customer name or email), newest first. Item = the Order shape plus `user {id, name, email}`, `billing_email`, `cancel_reason`.
 - `GET /admin/orders/{id}` ({id} = order ULID): detailed order payload (payments, timeline) plus `ip_address`, `entitlements[]` and `refund { refundable, tests_consumed, amount }`.
 - `POST /admin/orders/{id}/cancel` body `{ reason? }`: PENDING only; payment becomes CANCELLED, order CANCELLED (`cancel_reason: admin_cancelled`). Idempotent for CANCELLED; 409 `order_not_cancellable` for paid/refunded orders. Audit `order.cancelled` (+ `payment.cancelled`).
 - `POST /admin/orders/{id}/refund` body `{ reason?, amount?, allow_consumed? }`, throttle `admin-sensitive`. Decision #7 through `PaymentConfirmationService::refund()`. A FULL refund (omit `amount` or send the paid amount) of an order whose tests were not consumed revokes its entitlements (`revoke_reason: refund`), sets payment and order REFUNDED and releases the coupon redemption: 200 `{ data: Order, meta: { outcome: "processed", entitlements_revoked } }`. Consumed tests: 409 `refund_requires_decision` (`data.tests_consumed: true`, audit `payment.refund_needs_review`) until the admin resends with `allow_consumed: true`. `amount` below the paid amount (partial): 409 `partial_refund_unsupported` (`data.paid_amount`; Phase 1 has no partial state, nothing changes). `amount` above the paid amount or `< 1`: 422. Already REFUNDED: 200 with `outcome: "ignored"`. Not paid: 409 `order_not_refundable`. Audit `order.refunded` (`after.reason`, `allow_consumed`, `tests_consumed`) + `payment.refunded`.
 
-## Payments
+## Payments (retired; historical)
 - `GET /admin/payments` filters `status` (use `FAILED` to review failed payments), `provider`, `is_test`, `from`/`to`, `q` (payment id, provider reference, order number, customer email). Item: `{ id, order_id, order_number, order_status, user, provider, method, status, amount, provider_reference, is_test, failure_reason, paid_at, failed_at, refunded_at, created_at }`.
 - `GET /admin/payments/{id}`: item plus `confirmed_by` and `events[]` (`type, result, signature_valid, processed_at, created_at`; no payloads).
 - `POST /admin/payments/{id}/confirm`: unchanged from Sprint 4 (idempotent; replays grant nothing and return `meta.already_confirmed: true`). Throttle `admin-confirm`.
 - `POST /admin/payments/{id}/fail` body `{ reason }` (required, 3..255): marks a PENDING manual payment FAILED (order stays PENDING, can still be verified later). Idempotent; 409 `invalid_transition` once PAID/REFUNDED/CANCELLED, 409 `not_confirmable` for providers without manual control. Returns `{ data: AdminOrder (detailed), meta: { outcome } }`. Audit `payment.failed`.
 
-## Coupons
+## Coupons (retired; historical)
 `GET /admin/coupons` (filters `state=active|disabled|scheduled|expired|exhausted`, `discount_type`, `q`), `POST /admin/coupons` (201), `GET|PUT|PATCH|DELETE /admin/coupons/{id}`.
 
 Body: `code` (3..64, `A-Z0-9_-`, uppercased, unique including deleted), `description`, `discount_type` `PERCENT|FIXED`, `discount_value` (PERCENT 1..100; FIXED minor units >= 1), `max_discount_amount` (PERCENT only; switching a coupon to FIXED clears it), `min_order_amount`, `starts_at`, `ends_at` (> `starts_at`; both between 1970-01-02 and 2038-01-18), `usage_limit_total`, `usage_limit_per_user` (1..4294967295), `is_active` (enable/disable with a PATCH), `applies_to_package_ids` (existing package ids). Item adds `state` and `usage { times_redeemed, remaining, unique_users, total_discount_amount, redemptions_total }`. DELETE: 204 for a never-used coupon; 409 `coupon_in_use` once it was redeemed or an order references it (disable instead); the `code` of a redeemed coupon cannot change (409 `coupon_redeemed`). Audit `coupon.created|updated|enabled|disabled|deleted`.
@@ -814,6 +747,11 @@ Body `client_id`. Claims the attempt for this tab/device (`active_client_id`) an
 No body. Tells the server the learner is actively working on the attempt, so study time counts active time only. Response 204 (no body). Errors: 404 (not the owner's), 409 `attempt_closed` / `attempt_expired` (not `IN_PROGRESS`), 429. It never changes the active client and is not subject to the quota or plan checks. Suggested client cadence: every 30-60 s while the tab is visible and the learner is interacting.
 
 `active_seconds` semantics (`exam_attempts.active_seconds`, not exposed in any response): under the attempt row lock the server adds `elapsed = now - last_activity_at` only when `elapsed <= exam.attempt.heartbeat_gap_seconds` (default 90); a longer gap is idle or browsing and adds 0. In both cases `last_activity_at = now`. The same single rule runs on attempt start (`active_seconds = 0`), resume, answers save, heartbeat and submit (final segment); an expiry adds nothing. Only attempts started after this change are tracked (`active_seconds_tracked = true`); older attempts keep the wall-clock estimate in the progress summary.
+
+## POST /api/v1/progress/heartbeat (auth, onboarded learner; throttle `study-heartbeat` 30/min per user)
+Body: `{ "active": true|false }`. The student website sends `active: true` immediately and every 30 seconds while its page is visible. It sends `active: false` when the page is hidden or the learner enters the full-screen exam player. A true heartbeat adds the elapsed gap since the prior heartbeat to `daily_activity.study_seconds` only when the gap is at most `exam.attempt.heartbeat_gap_seconds` (default 90); false flushes that final visible segment and clears the active marker. Counts are assigned to the local date in `exam.quota_timezone` (default `Asia/Ho_Chi_Minh`). Response 204; invalid/missing `active` is 422, unauthenticated is 401, and throttled is 429.
+
+The progress summary adds website time to active attempt time. The full-screen exam player keeps using its attempt heartbeat, and the website heartbeat pauses there to avoid double counting. Legacy untracked attempts keep their prior wall-clock estimate.
 
 ### Plan lapse and quota (ADR-018)
 Starting a new attempt is the only plan check. A running attempt can always be resumed (also by a start that resumes), its audio and images granted, answers saved, submitted and its result read, even when the month's quota is used up or the subscription lapsed since the start. Idle no-deadline attempts are closed by the sweep (see the scheduler section).

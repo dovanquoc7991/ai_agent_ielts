@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, LayoutDashboard, LogOut, Shield, User as UserIcon } from 'lucide-react'
+import { ChartPie, ChevronDown, LayoutDashboard, LogOut, Shield, User as UserIcon } from 'lucide-react'
 import { displayName, greetingName, type User } from '../api'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
@@ -47,6 +47,9 @@ export function UserMenu({ user }: UserMenuProps) {
         <MenuItem onSelect={() => setActiveDialog('profile')} icon={<UserIcon size={18} />}>
           {t('nav.profile')}
         </MenuItem>
+        <MenuItem onSelect={() => setActiveDialog('usage')} icon={<ChartPie size={18} />}>
+          {t('nav.usageLimits')}
+        </MenuItem>
         {user.role === 'ADMIN' && ADMIN_AREA_AVAILABLE && (
           <MenuItem to="/admin" icon={<Shield size={18} />}>
             {t('nav.admin')}
@@ -57,7 +60,11 @@ export function UserMenu({ user }: UserMenuProps) {
           {t('nav.logout')}
         </MenuItem>
       </Menu>
-      <AccountActionDialogs active={activeDialog} onClose={() => setActiveDialog(null)} />
+      <AccountActionDialogs
+        active={activeDialog}
+        onClose={() => setActiveDialog(null)}
+        onShowUsage={() => setActiveDialog('usage')}
+      />
     </>
   )
 }

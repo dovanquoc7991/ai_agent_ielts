@@ -1,27 +1,24 @@
-# Database Schema (as-built)
+# Database Schema (as-built with historical design reference)
 
-Status: DRAFT (as-built record)
-Source: migrated from the former `docs/DATABASE_DESIGN.md` (Sprint 0 design). The design below was implemented almost exactly; the differences verified on 2026-11-29 against `backend/database/migrations/` are listed first.
+Status: DRAFT (current migrations are authoritative)
+Source: `backend/database/migrations/`. Sections describing packages, carts, orders, one-time payments, coupons, and purchase entitlements below are the original design reference, not the current schema.
 Owner: database-engineer. Keep consistent with migrations.
 
 ## As-built deltas (code is authoritative)
 
 - Engine: MySQL 8.4 in every environment (`docs/decisions/ADR-007-database-engine.md`); SQLite was removed on 2026-11-29. Mentions of SQLite in the original design below are historical. Enums stay string-stored (no DB ENUM types).
-- Migrations (9 project migrations after the framework `0001_*` ones): `2026_11_28_100000` users additions, `100100` packages/package_features/package_entitlement_rules, `100200` coupons/carts/orders/payments/payment_events/coupon_redemptions, `100300` user_entitlements/entitlement_features/entitlement_usages, `100400` contact_messages/website_settings/audit_logs, `110000` faqs, `120000` orders.number, refunded_at, order idempotency_key + fingerprint (unique per user), payment_events.result and read indexes. `2026_11_30_100000` contact_messages.phone (nullable). `2026_11_30_110000` social_accounts (Google/Facebook sign-in identities; forward-only).
+- The forward-only `2026_12_10_160000_remove_legacy_purchase_tables` migration removes the one-time commerce tables and the old entitlement references from `exam_attempts`. It is destructive to those legacy records and must be applied explicitly.
+- `2026_12_14_100000_create_subscription_plans_and_subscriptions_tables` creates `subscription_plans` and `subscriptions`; `2026_12_16_100000_create_payment_transaction_tables` adds provider-neutral payment and refund-request records. Checkout remains unavailable until a provider is configured.
 - Sprint 7 (Phase 2) added 11 content-side tables in `2026_12_02_110000` (question bank) and `2026_12_02_120000` (exam management); see section 11. Both are forward-only. No Phase 1 table was altered.
 - Sprint 8 (Phase 2) added the attempt-engine tables `exam_attempts`, `attempt_answers`, `scoring_records` (`2026_12_03_100000`) and `attempt_media_plays` (`2026_12_03_110000`); see section 12. Forward-only. No Phase 1 or Sprint 7 table was altered.
 - Project migrations up to `2026_11_28_120000` are forward-only (`down()` is empty). `2026_11_30_100000` has a reversible `down()` that drops `contact_messages.phone` (discarding stored phones). Never edit an applied migration; add a new one.
-- `package_entitlement_rules` shipped (described below as optional).
-- Added after the design: `user_entitlements.sequence` (unique with order_item), `orders.number`, order-level idempotency columns, the `faqs` table.
-- Order number format is `ORD-` + 8 characters (not `ORD-2027-000123`).
-- No `subscriptions` table: time-based access is modelled by `user_entitlements` (no recurring billing).
 - Admin seeding uses `ADMIN_*` env vars through the seeder; there is no `app:create-admin` command and no `SEED_ADMIN_*` variables.
 - The legacy `faq` row in `website_settings` is superseded by the `faqs` table (deprecated, still seeded).
 
 ---
 
 
-Status: proposal, no migrations written yet. All schema changes will be NEW additive migrations on top of the existing `0001_01_01_000000..02` (users, cache, jobs). Existing `users` table gets an additive migration (role, status, phone, soft deletes), never an edit.
+Historical proposal only: its former commerce tables have been retired as noted above. Do not use this design section to infer the current database schema.
 
 Baseline observed: Laravel ^13.17, PHP ^8.3, SQLite dev, no Sanctum/Pest yet in composer.json, only the health route.
 
@@ -391,6 +388,8 @@ The attempt row is the idempotency owner of a start. Charge link: `exam_attempts
 
 Added by `2026_12_06_100000_add_plans_quotas_thumbnails_bands` (forward-only, empty `down()`). Additive only: every new column is nullable, no existing column or row is removed. This supersedes the "band conversion tables do not exist yet" notes in sections 11 and 12 for `band_conversions` and `scoring_records.band`; the other later-sprint tables there are still absent.
 
+Historical note: the `packages.tier` and `user_entitlements.tier` columns introduced by that migration were dropped with the retired purchase tables in `2026_12_10_160000_remove_legacy_purchase_tables`. The active plan schema is in section 22.
+
 | table | new columns | constraints and indexes |
 |---|---|---|
 | `packages` | `tier` string(16) null after `type` (`App\Enums\PlanTier`: PLUS/PREMIUM; null = no plan tier) | none (catalogue is small; no query filters by tier yet) |
@@ -400,6 +399,8 @@ Added by `2026_12_06_100000_add_plans_quotas_thumbnails_bands` (forward-only, em
 | `scoring_records` | `band` decimal(2,1) null after `raw_max` | none |
 
 Active study time, added by `2026_12_07_100000_add_active_seconds_to_exam_attempts` (forward-only, empty `down()`, DRAFT): `exam_attempts.active_seconds` unsigned integer NOT NULL default 0 and `exam_attempts.active_seconds_tracked` boolean NOT NULL default false (after `last_activity_at`; no index). `active_seconds` accumulates the gaps between activity signals (start, heartbeat, answers save, resume, submit) that are at most `exam.attempt.heartbeat_gap_seconds` (default 90); longer gaps add 0. `active_seconds_tracked` is true only for attempts started after this change; legacy rows stay false and keep the wall-clock estimate in the progress summary.
+
+Website study time, added by `2026_12_15_100000_add_website_study_time_tracking` (forward-only): `users.study_time_last_seen_at` timestamp nullable is the serialized active-page heartbeat marker; `daily_activity.study_seconds` unsigned integer NOT NULL default 0 stores the counted visible website seconds by local `day_key`. The authenticated student website heartbeat adds only gaps up to `exam.attempt.heartbeat_gap_seconds`; it pauses outside the visible student site, including the full-screen exam player, whose time remains stored on `exam_attempts`.
 | `band_conversions` (new) | `skill` string(16) (`App\Enums\Skill`); `module` string(24) null (`App\Enums\Module` ACADEMIC/GENERAL_TRAINING; null = any module); `raw_min` tinyint unsigned (0..40, raw out of 40); `band` decimal(2,1); timestamps | unique(skill, module, raw_min) (also serves the lookup) |
 
 Notes:
@@ -575,3 +576,25 @@ User decision 2026-12-08. Added by `2026_12_12_100000_add_nickname_to_users` (fo
 - Meaning: the optional name the learner wants to be called; null = not set and clients fall back to `name`, which stays the full name given at sign-up.
 - Written by `PATCH /me` and `POST /me/onboarding` (the "What should we call you?" answer) from validated, trimmed, tag-stripped input; an empty value is stored as null. The 60-character limit is enforced by validation as well as the column.
 - `nickname` is mass assignable on `User` (like `name`). It is reset to null with the other onboarding answers when a Google sign-in claims an unverified local account.
+
+## 22. Subscription plans and subscriptions (as built)
+
+Added by `2026_12_14_100000_create_subscription_plans_and_subscriptions_tables` (forward-only). Plans and quotas are implemented; provider-backed checkout and billing are not.
+
+| table | columns and constraints |
+|---|---|
+| `subscription_plans` | `id`, unique `code`, `tier`, `name`, nullable `billing_interval` (`MONTHLY`/`YEARLY`, null for FREE), `price_amount` (integer: USD cents or whole VND), `currency`, `status`, `display_order`, timestamps; index(`status`,`display_order`). |
+| `subscriptions` | `id`, `user_id` cascade FK, `plan_id` restrict FK, `tier` snapshot, `status` (`ACTIVE`, `CANCELED`, `EXPIRED`), `current_period_start`, `current_period_end`, `cancel_at_period_end`, nullable `canceled_at`, nullable `provider` and `provider_ref`, timestamps; indexes for user/status/period end and status/period end; unique(`provider`,`provider_ref`). |
+
+`FREE` is represented by a `subscription_plans` row and is not stored as a subscription. `PlanService` uses the highest current subscription tier when present and otherwise resolves the FREE plan; exam quota usage is derived from exam attempts, not purchase entitlements. Admin accounts resolve to PREMIUM by role. Provider-backed subscriptions are not created because checkout is disabled.
+
+## 23. Payment transactions and refund requests (provider-neutral groundwork)
+
+Added by `2026_12_16_100000_create_payment_transaction_tables` (forward-only). These records do not mean a payment succeeded: the checkout gateway currently returns `503 payment_provider_unavailable` and creates no transaction. A future adapter must verify provider notifications and atomically enforce idempotency.
+
+| table | columns and constraints |
+|---|---|
+| `payment_transactions` | `id`, unique public ULID, `user_id` cascade FK, `subscription_plan_id` restrict FK, nullable `subscription_id` null FK, `provider`, `provider_method`, `status`, integer `amount`, `currency`, unique `merchant_order_id`, nullable `provider_transaction_id` (unique with provider), unique `idempotency_key`, nullable `checkout_url`, `expires_at`, `paid_at`, `refunded_amount` (default 0), timestamps; indexes on(`user_id`,`created_at`) and (`status`,`expires_at`). |
+| `refund_requests` | `id`, unique public ULID, `payment_transaction_id` restrict FK, `user_id` cascade FK, nullable `requested_by` null FK, `source`, `status`, `reason`, `requested_amount`, nullable `approved_amount`, nullable `reviewed_by` null FK, `reviewed_at`, `admin_note`, nullable unique `provider_refund_reference`, `refunded_at`, timestamps; indexes on(`status`,`created_at`) and (`payment_transaction_id`,`status`). |
+
+Customer payment/refund history is owner-scoped. Refund requests are serialized on the payment row, so duplicate pending requests and amounts above the refundable balance are rejected. Admin approval is required. Marking a refund complete only records an externally executed refund and reference; it does not call a provider or revoke current-period access. Manual subscriptions can be scheduled for cancellation through period end; provider-backed cancellation remains unavailable until an adapter is configured.

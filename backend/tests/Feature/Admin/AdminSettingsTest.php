@@ -3,7 +3,6 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\AuditLog;
-use App\Models\Package;
 use App\Models\WebsiteSetting;
 use App\Services\Admin\LogoService;
 use Database\Seeders\WebsiteSettingsSeeder;
@@ -24,7 +23,6 @@ class AdminSettingsTest extends AdminTestCase
     public function test_index_shows_private_settings_to_admins_only_with_metadata(): void
     {
         $data = collect($this->asAdmin()->getJson(self::URL)->assertOk()->json('data'))->keyBy('key');
-        $this->assertFalse($data['payment_manual_instructions']['is_public']);
         $this->assertTrue($data['site_name']['is_public']);
         $this->assertFalse($data['logo_path']['editable']);
         $this->assertTrue($data['site_name']['editable']);
@@ -37,20 +35,20 @@ class AdminSettingsTest extends AdminTestCase
     {
         $this->asAdmin()->patchJson(self::URL, ['settings' => [
             'site_name' => '  Acme <b>Prep</b> ', 'contact_email' => 'help@example.test', 'social_facebook' => 'https://facebook.com/acme',
-            'tax_rate' => 8.5, 'email_verification_required_for_checkout' => false, 'phone' => '+1 (555) 010-2000',
-        ]])->assertOk()->assertJsonCount(6, 'data.changed');
+            'phone' => '+1 (555) 010-2000',
+        ]])->assertOk()->assertJsonCount(4, 'data.changed');
 
         $this->getJson('/api/v1/settings/public')->assertJsonPath('data.site_name', 'Acme Prep')
-            ->assertJsonPath('data.contact_email', 'help@example.test')->assertJsonPath('data.tax_rate', 8.5)
-            ->assertJsonPath('data.email_verification_required_for_checkout', false);
+            ->assertJsonPath('data.contact_email', 'help@example.test')
+            ->assertJsonMissingPath('data.email_verification_required_for_checkout');
         $log = $this->audit('settings.updated', WebsiteSetting::where('key', 'site_name')->value('id'));
         $this->assertSame('The Test Room Platform', $log->before['value']);
         $this->assertSame('Acme Prep', $log->after['value']);
-        $this->assertSame(6, AuditLog::where('action', 'settings.updated')->count());
+        $this->assertSame(4, AuditLog::where('action', 'settings.updated')->count());
 
         // Unchanged values are not audited again.
         $this->patchJson(self::URL, ['settings' => ['site_name' => 'Acme Prep']])->assertOk()->assertJsonCount(0, 'data.changed');
-        $this->assertSame(6, AuditLog::where('action', 'settings.updated')->count());
+        $this->assertSame(4, AuditLog::where('action', 'settings.updated')->count());
 
         $this->putJson(self::URL.'/hero_title', ['value' => 'Practice like it is exam day'])->assertOk()->assertJsonPath('data.value', 'Practice like it is exam day');
         $this->deleteJson(self::URL.'/hero_title')->assertOk()->assertJsonPath('data.value', '');
@@ -62,10 +60,9 @@ class AdminSettingsTest extends AdminTestCase
         $bad = [
             ['unknown_key', 'x'], ['logo_path', 'x.png'], ['faq', []], ['site_name', ''], ['site_name', str_repeat('a', 121)],
             ['contact_email', 'not-an-email'], ['social_x', 'javascript:alert(1)'], ['social_x', 'ftp://example.test/x'],
-            ['social_youtube', '//example.test'], ['og_image', 'data:text/html;base64,AAAA'], ['currency', 'usd'], ['currency', 'ZZZ'], ['currency', 'US'],
-            ['tax_rate', 101], ['tax_rate', 'abc'], ['phone', 'call me'], ['email_verification_required_for_checkout', 'maybe'],
-            ['payment_manual_instruction_fields', [['label' => 'IBAN']]], ['payment_manual_instruction_fields', 'text'],
-            ['payment_manual_instructions', str_repeat('x', 2001)],
+            ['social_youtube', '//example.test'], ['og_image', 'data:text/html;base64,AAAA'],
+            ['currency', 'USD'], ['email_verification_required_for_checkout', true],
+            ['payment_manual_instructions', 'removed'],
         ];
         foreach ($bad as [$key, $value]) {
             $res = $this->patchJson(self::URL, ['settings' => [$key => $value]])->assertStatus(422);
@@ -80,56 +77,25 @@ class AdminSettingsTest extends AdminTestCase
         $this->patchJson(self::URL, ['settings' => ['site_name' => 'Changed', 'contact_email' => 'bad']])->assertStatus(422);
         $this->assertSame('The Test Room Platform', WebsiteSetting::where('key', 'site_name')->value('value'));
 
-        foreach ([['social_x', 'https://x.com/acme'], ['currency', 'EUR'], ['og_image', 'http://cdn.example.test/og.png'], ['tax_rate', null]] as [$key, $value]) {
+        foreach ([['social_x', 'https://x.com/acme'], ['og_image', 'http://cdn.example.test/og.png'], ['phone', null]] as [$key, $value]) {
             $this->patchJson(self::URL, ['settings' => [$key => $value]])->assertOk();
         }
     }
 
-    public function test_private_settings_never_leak_through_public_endpoints(): void
+    public function test_removed_commerce_settings_and_endpoints_are_unavailable(): void
     {
         $this->asAdmin()->patchJson(self::URL, ['settings' => [
-            'payment_manual_instructions' => 'IBAN DE00 1234 SECRET-BANK',
-            'payment_manual_instruction_fields' => [['label' => 'IBAN', 'value' => 'DE00 1234']],
-        ]])->assertOk();
+            'payment_manual_instructions' => 'removed',
+            'currency' => 'USD',
+        ]])->assertStatus(422);
 
-        $this->assertFalse((bool) WebsiteSetting::where('key', 'payment_manual_instructions')->value('is_public'));
-        $this->getJson(self::URL.'/payment_manual_instructions')->assertJsonPath('data.value', 'IBAN DE00 1234 SECRET-BANK')->assertJsonPath('data.is_public', false);
-
-        foreach (['/api/v1/settings/public', '/api/v1/payment-methods', '/api/v1/packages', '/api/v1/faqs', '/api/v1/sitemap-data'] as $url) {
+        foreach (['/api/v1/payment-methods', '/api/v1/packages'] as $url) {
+            $this->getJson($url)->assertNotFound();
+        }
+        foreach (['/api/v1/settings/public', '/api/v1/faqs', '/api/v1/sitemap-data'] as $url) {
             $body = $this->getJson($url)->getContent();
-            $this->assertStringNotContainsString('SECRET-BANK', $body, $url);
             $this->assertStringNotContainsString('payment_manual', $body, $url);
         }
-
-        // Defence in depth: even a row wrongly flagged public is filtered by the private-key list.
-        WebsiteSetting::where('key', 'payment_manual_instructions')->update(['is_public' => true]);
-        Cache::forget(WebsiteSetting::PUBLIC_CACHE_KEY);
-        $this->assertArrayNotHasKey('payment_manual_instructions', $this->getJson('/api/v1/settings/public')->json('data'));
-        // ...and the next admin write restores the flag.
-        $this->actingAs($this->admin)->patchJson(self::URL, ['settings' => ['payment_manual_instructions' => 'New text']])->assertOk();
-        $this->assertFalse((bool) WebsiteSetting::where('key', 'payment_manual_instructions')->value('is_public'));
-    }
-
-    public function test_private_values_are_redacted_in_the_audit_trail(): void
-    {
-        $this->asAdmin()->patchJson(self::URL, ['settings' => ['payment_manual_instructions' => 'IBAN DE00 SUPERSECRET']])->assertOk();
-        $log = $this->audit('settings.updated');
-        $this->assertSame('payment_manual_instructions', $log->after['key']);
-        $this->assertStringNotContainsString('SUPERSECRET', json_encode($log->toArray()));
-        $this->assertFalse($log->after['is_public']);
-    }
-
-    public function test_currency_is_locked_after_orders_and_syncs_packages_before(): void
-    {
-        $pkg = $this->pkg(['currency' => 'USD']);
-        $this->asAdmin()->patchJson(self::URL, ['settings' => ['currency' => 'EUR']])->assertOk();
-        $this->assertSame('EUR', Package::find($pkg->id)->currency);
-        $this->postJson('/api/v1/admin/packages', $this->validPackage())->assertCreated()->assertJsonPath('data.price.currency', 'EUR');
-
-        $this->setSetting('currency', 'EUR');
-        $this->placeOrder($this->customer(), [$pkg->fresh()]);
-        $this->patchJson(self::URL, ['settings' => ['currency' => 'GBP']])->assertStatus(409)->assertJsonPath('reason', 'currency_locked');
-        $this->assertSame('EUR', WebsiteSetting::where('key', 'currency')->value('value'));
     }
 
     // ---- logo ----

@@ -5,7 +5,6 @@ namespace Tests\Feature\Api;
 use App\Mail\ContactMessageReceived;
 use App\Models\ContactMessage;
 use App\Models\Faq;
-use App\Models\Package;
 use App\Models\WebsiteSetting;
 use Database\Seeders\FaqSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -109,18 +108,12 @@ class SprintTwoPublicTest extends TestCase
         $this->assertSame(6, Faq::count());
     }
 
-    public function test_sitemap_data_and_xml_only_active_packages(): void
+    public function test_sitemap_contains_only_static_routes(): void
     {
         config(['site.frontend_url' => 'https://app.example.test']);
-        Package::factory()->active()->create(['slug' => 'live-pack']);
-        Package::factory()->draft()->create(['slug' => 'draft-pack']);
-        Package::factory()->inactive()->create(['slug' => 'off-pack']);
-        Package::factory()->active()->create(['slug' => 'gone-pack'])->delete();
 
         $this->getJson('/api/v1/sitemap-data')->assertOk()
-            ->assertJsonCount(1, 'data.packages')
-            ->assertJsonPath('data.packages.0.slug', 'live-pack')
-            ->assertJsonStructure(['data' => ['static_routes', 'packages' => [['slug', 'updated_at']]]]);
+            ->assertExactJson(['data' => ['static_routes' => ['/', '/packages', '/faq', '/contact']]]);
 
         $res = $this->get('/sitemap.xml')->assertOk();
         $this->assertStringContainsString('application/xml', $res->headers->get('Content-Type'));
@@ -129,10 +122,7 @@ class SprintTwoPublicTest extends TestCase
         $this->assertStringContainsString('public', $res->headers->get('Cache-Control'));
         $this->assertStringContainsString('max-age=3600', $res->headers->get('Cache-Control'));
         $body = $res->getContent();
-        $this->assertStringContainsString('<loc>https://app.example.test/packages/live-pack</loc>', $body);
         $this->assertStringContainsString('<loc>https://app.example.test/packages</loc>', $body);
-        foreach (['draft-pack', 'off-pack', 'gone-pack'] as $slug) {
-            $this->assertStringNotContainsString($slug, $body);
-        }
+        $this->assertStringNotContainsString('/packages/', $body);
     }
 }

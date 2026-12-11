@@ -10,10 +10,9 @@ export const adminKeys = {
   settings: ['admin', 'settings'] as const,
 }
 
-/** After package/settings/FAQ mutations the storefront must show the new data on its next render. */
+/** After settings/FAQ mutations the storefront must show the new data on its next render. */
 export function invalidatePublic(qc: QueryClient) {
   return Promise.all([
-    qc.invalidateQueries({ queryKey: queryKeys.packages.all }),
     qc.invalidateQueries({ queryKey: queryKeys.settings.public }),
     qc.invalidateQueries({ queryKey: ['faqs'] }),
   ])

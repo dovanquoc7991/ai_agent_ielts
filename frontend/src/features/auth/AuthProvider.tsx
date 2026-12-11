@@ -8,7 +8,6 @@ import {
   isApiError,
   login as apiLogin,
   logout as apiLogout,
-  queryKeys,
   register as apiRegister,
   setOnboardingRequiredHandler,
   setUnauthorizedHandler,
@@ -16,10 +15,10 @@ import {
   type RegisterPayload,
   type User,
 } from '../../api'
-import { clearIdempotencyKey } from '../checkout/idempotency'
 import { clearContactDraft } from '../contact/schema'
 import { AuthContext, type AuthContextValue, type AuthStatus, type SessionProblem } from './authContext'
 import { SessionCheckBanner } from './SessionCheckBanner'
+import { StudyTimeTracker } from '../progress/StudyTimeTracker'
 import { clearUserStorage } from './userStorage'
 import { isProtectedPath, SessionExpiredDialog } from './SessionExpiredDialog'
 
@@ -116,7 +115,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear()
     // Same shared-device hygiene as logout.
     clearContactDraft()
-    clearIdempotencyKey()
     clearUserStorage()
     setSessionExpired(true)
   }, [apply, queryClient])
@@ -131,7 +129,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearAccountCache = useCallback(() => {
     queryClient.removeQueries({ queryKey: ['account'] })
     queryClient.removeQueries({ queryKey: ['me'] })
-    queryClient.removeQueries({ queryKey: queryKeys.cart.server })
   }, [queryClient])
 
   const login = useCallback(
@@ -170,7 +167,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear()
     // Per-session drafts must not survive into the next user's session on a shared device.
     clearContactDraft()
-    clearIdempotencyKey()
     clearUserStorage()
     setSessionExpired(false)
     setFailure(null)
@@ -237,6 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={value}>
       {children}
+      <StudyTimeTracker />
       <SessionCheckBanner />
       <SessionExpiredDialog />
     </AuthContext.Provider>

@@ -66,7 +66,6 @@ class AttemptMediaTest extends AttemptTestCase
     {
         $this->makeExam(ExamMode::SKILL_TEST, ['SKILL_TEST' => ['audio' => ['replay' => true, 'pausable' => true]]], slug: 'replay-skill');
         $user = User::factory()->create();
-        $this->grant($user, ['skill']);
         $id = $this->begin($user);
 
         foreach (range(1, 3) as $_) {
@@ -79,7 +78,6 @@ class AttemptMediaTest extends AttemptTestCase
     {
         $this->makeExam(ExamMode::SKILL_TEST, slug: 'strict-skill');
         $user = User::factory()->create();
-        $this->grant($user, ['skill']);
         $id = $this->begin($user);
 
         $this->grantMedia($user, $id, $this->audio->public_id)->assertOk()->assertJsonPath('data.replay_allowed', false)->assertJsonPath('data.pausable', false);

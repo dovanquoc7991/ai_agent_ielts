@@ -2,18 +2,14 @@ import {
   CalendarDays,
   ChartNoAxesColumnIncreasing,
   ClipboardList,
-  CreditCard,
   HelpCircle,
   House,
   Inbox,
   LibraryBig,
   LayoutDashboard,
   Library,
-  Package,
-  Receipt,
   ScrollText,
   Settings,
-  Ticket,
   Users,
   BookA,
 } from 'lucide-react'
@@ -69,8 +65,7 @@ export function mainNav(user: Pick<ApiUser, 'role'> | null | undefined): MainNav
 /**
  * Signed-in customer sidebar. Schedule, Library, Vocabulary, Progress, Help and Settings are live. Tests are
  * opened from the Library: the exam catalog and summary routes (/dashboard/exams, /dashboard/exams/:slug) remain without
- * a tab. My packages, Orders, Payments and Profile are not tabs either; their routes remain. Profile is in the user
- * panel menu; the overview links to My packages and Payments.
+ * a tab. Profile stays in the user panel menu; plan details are available from the pricing page.
  */
 export function customerNav(base = '/dashboard'): NavGroupDef[] {
   return [
@@ -96,8 +91,6 @@ export function adminNav(base = '/admin'): NavGroupDef[] {
       items: [
         { to: base, labelKey: 'nav.adminArea.overview', icon: LayoutDashboard, end: true },
         { to: `${base}/users`, labelKey: 'nav.adminArea.users', icon: Users },
-        { to: `${base}/orders`, labelKey: 'nav.adminArea.orders', icon: Receipt },
-        { to: `${base}/payments`, labelKey: 'nav.adminArea.payments', icon: CreditCard },
       ],
     },
     {
@@ -107,8 +100,6 @@ export function adminNav(base = '/admin'): NavGroupDef[] {
         { to: `${base}/vocabulary`, labelKey: 'nav.adminArea.vocabulary', icon: BookA },
         { to: `${base}/exam-sets`, labelKey: 'nav.adminArea.examSets', icon: ClipboardList },
         { to: `${base}/schedule`, labelKey: 'nav.adminArea.schedule', icon: CalendarDays },
-        { to: `${base}/packages`, labelKey: 'nav.adminArea.packages', icon: Package },
-        { to: `${base}/coupons`, labelKey: 'nav.adminArea.coupons', icon: Ticket },
         { to: `${base}/messages`, labelKey: 'nav.adminArea.messages', icon: Inbox },
         { to: `${base}/faq`, labelKey: 'nav.adminArea.faq', icon: HelpCircle },
         { to: `${base}/settings`, labelKey: 'nav.adminArea.settings', icon: Settings },

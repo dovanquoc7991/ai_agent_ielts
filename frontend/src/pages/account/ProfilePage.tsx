@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useBlocker } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { EditProfileButton } from '../../features/account/profile/ProfileHeader'
 import { ProfileDiscardDialog, ProfileSections } from '../../features/account/profile/ProfileSections'
+import { UsageDialog } from '../../features/plan/UsageDialog'
 import { useProfileState } from '../../features/account/profile/useProfileState'
 import { useT } from '../../i18n/i18nContext'
 import { Seo } from '../../seo'
@@ -12,6 +13,7 @@ import '../pages.css'
 export default function ProfilePage() {
   const { t } = useT()
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const [usageOpen, setUsageOpen] = useState(false)
   const state = useProfileState()
   const { editing, setEditing, anyDirty, dirtySection, confirm, setConfirm } = state
 
@@ -69,8 +71,10 @@ export default function ProfilePage() {
           onBack={state.requestBack}
           onSaved={() => setEditing(null)}
           onDirtyChange={state.onDirtyChange}
+          onShowUsage={() => setUsageOpen(true)}
         />
       </div>
+      <UsageDialog open={usageOpen} onClose={() => setUsageOpen(false)} />
       <ProfileDiscardDialog
         open={confirm !== null || blocker.state === 'blocked'}
         section={confirm === 'back' ? 'info' : (dirtySection ?? 'info')}

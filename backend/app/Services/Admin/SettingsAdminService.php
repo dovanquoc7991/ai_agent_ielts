@@ -2,9 +2,6 @@
 
 namespace App\Services\Admin;
 
-use App\Exceptions\ApiProblemException;
-use App\Models\Order;
-use App\Models\Package;
 use App\Models\User;
 use App\Models\WebsiteSetting;
 use App\Support\AuditLogger;
@@ -38,10 +35,6 @@ class SettingsAdminService
                 if ($row && $old === $value && $row->is_public === $def['public']) {
                     continue;
                 }
-                if ($key === 'currency' && $old !== null && $old !== $value) {
-                    $this->guardCurrencyChange((string) $value);
-                }
-
                 $row ??= new WebsiteSetting(['key' => $key]);
                 $row->fill(['group' => $def['group'], 'value' => $value, 'is_public' => $def['public'], 'updated_by' => $actor->id])->save();
                 $changed[] = $key;
@@ -59,15 +52,6 @@ class SettingsAdminService
     public function reset(User $actor, string $key, ?Request $request = null): void
     {
         $this->update($actor, [$key => SettingDefinitions::find($key)['default']], $request);
-    }
-
-    /** Currency is locked once orders exist (no silent re-pricing); before that, packages follow the setting. */
-    private function guardCurrencyChange(string $new): void
-    {
-        if (Order::query()->exists()) {
-            throw ApiProblemException::conflict('currency_locked', 'The currency cannot change after orders exist.');
-        }
-        Package::withTrashed()->update(['currency' => $new]);
     }
 
     /** @return array<string, mixed> */

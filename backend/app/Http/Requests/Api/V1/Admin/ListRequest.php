@@ -11,10 +11,6 @@ use App\Enums\ExamMode;
 use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
 use App\Enums\Module;
-use App\Enums\OrderStatus;
-use App\Enums\PackageStatus;
-use App\Enums\PackageType;
-use App\Enums\PaymentStatus;
 use App\Enums\PublicationStatus;
 use App\Enums\QuestionType;
 use App\Enums\Role;
@@ -42,31 +38,10 @@ class ListRequest extends AdminRequest
         $dates = ['from' => ['sometimes', 'nullable', 'date'], 'to' => ['sometimes', 'nullable', 'date', 'after_or_equal:from']];
 
         return $common + match ($kind) {
-            'packages' => [
-                'status' => ['sometimes', $enum(PackageStatus::class)],
-                'type' => ['sometimes', $enum(PackageType::class)],
-                'archived' => ['sometimes', 'in:none,with,only'],
-                'featured' => ['sometimes', 'boolean'],
-                'sort' => ['sometimes', 'in:display_order,newest,price_asc,price_desc,name'],
-            ],
             'users' => $dates + [
                 'role' => ['sometimes', $enum(Role::class)],
                 'status' => ['sometimes', $enum(UserStatus::class)],
                 'verified' => ['sometimes', 'boolean'],
-            ],
-            'orders' => $dates + [
-                'status' => ['sometimes', $enum(OrderStatus::class)],
-                'payment_status' => ['sometimes', $enum(PaymentStatus::class)],
-                'user_id' => ['sometimes', 'integer', 'min:1'],
-            ],
-            'payments' => $dates + [
-                'status' => ['sometimes', $enum(PaymentStatus::class)],
-                'provider' => ['sometimes', 'string', 'max:32'],
-                'is_test' => ['sometimes', 'boolean'],
-            ],
-            'coupons' => [
-                'state' => ['sometimes', 'in:active,disabled,scheduled,expired,exhausted'],
-                'discount_type' => ['sometimes', 'in:PERCENT,FIXED'],
             ],
             'faqs' => [
                 'scope' => ['sometimes', Rule::in(Faq::SCOPES)],

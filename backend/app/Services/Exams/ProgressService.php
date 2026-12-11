@@ -13,6 +13,7 @@ use App\Services\Gamification\StreakCalculator;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Basic learner progress (ADR-018, available to every signed-in learner): own attempts only, VOIDED excluded. Days are
@@ -60,7 +61,7 @@ class ProgressService
             'tests_taken' => ['count' => $ended->count(), 'previous' => $previousCount],
             'latest_band' => $this->latestBand($user, $ended),
             'skills' => $this->skills($ended, $tz),
-            'study' => $this->study($user, $attempts, $byDayFrom, $today, $now, $tz),
+            'study' => $this->study($user, $attempts, $from, $byDayFrom, $today, $now, $tz),
             'history' => $attempts->take(self::HISTORY_SIZE)->map(fn (ExamAttempt $a) => $this->historyRow($a))->values()->all(),
         ];
     }
@@ -175,7 +176,7 @@ class ProgressService
     }
 
     /** @return array{total_seconds: int, streak: array{current: int, longest: int, freezes_available: int}, by_day: list<array{date: string, seconds: int, attempts: int}>} */
-    private function study(User $user, Collection $attempts, CarbonImmutable $byDayFrom, CarbonImmutable $today, CarbonImmutable $now, string $tz): array
+    private function study(User $user, Collection $attempts, ?CarbonImmutable $from, CarbonImmutable $byDayFrom, CarbonImmutable $today, CarbonImmutable $now, string $tz): array
     {
         $byDay = [];
         for ($d = $byDayFrom; $d->lessThanOrEqualTo($today); $d = $d->addDay()) {
@@ -189,6 +190,18 @@ class ProgressService
             if (isset($byDay[$date])) {
                 $byDay[$date]['seconds'] += $seconds;
                 $byDay[$date]['attempts']++;
+            }
+        }
+        $websiteActivity = DB::table('daily_activity')->where('user_id', $user->id)
+            ->when($from !== null, fn ($q) => $q->where('day_key', '>=', $from->toDateString()))
+            ->where('day_key', '<=', $today->toDateString())
+            ->get(['day_key', 'study_seconds']);
+        foreach ($websiteActivity as $activity) {
+            $seconds = (int) $activity->study_seconds;
+            $total += $seconds;
+            $date = (string) $activity->day_key;
+            if (isset($byDay[$date])) {
+                $byDay[$date]['seconds'] += $seconds;
             }
         }
 

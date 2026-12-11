@@ -15,7 +15,6 @@ import {
   Menu,
   MenuItem,
   Modal,
-  PackageCard,
   PasswordField,
   Skeleton,
   SkeletonRegion,
@@ -27,7 +26,6 @@ import {
   formatMoney,
   useToast,
 } from './index'
-import type { ApiPackage } from '../../api'
 import UiGallery from './dev/UiGallery'
 
 beforeAll(() => {
@@ -325,63 +323,7 @@ describe('Toast', () => {
   })
 })
 
-const feat = (labels: string[]) => labels.map((label) => ({ label, feature_key: null, is_highlight: false }))
-const pkg: ApiPackage = {
-  id: 1,
-  slug: 'x',
-  name: 'Name from props',
-  short_description: 'Desc from props',
-  type: 'HYBRID',
-  price: { amount: 4900, currency: 'USD' },
-  original_price: { amount: 5900, currency: 'USD' },
-  discount_percent: 17,
-  tests_total: null,
-  unlimited_tests: true,
-  validity: { value: 1, unit: 'MONTH' },
-  expires_with_duration: true,
-  is_featured: true,
-  max_quantity_per_order: null,
-  features: feat(['a', 'b', 'c', 'd', 'e', 'f']),
-}
-
-describe('PackageCard', () => {
-  it('renders from the API shape with accessible price, unlimited tests and feature cap', async () => {
-    const onBuy = vi.fn()
-    wrap(<PackageCard pkg={pkg} purchaseEnabled onBuyNow={onBuy} />)
-    const card = screen.getByRole('article', { name: 'Name from props' })
-    expect(within(card).getByRole('group', { name: 'Price: $49.00, was $59.00' })).toBeInTheDocument()
-    expect(within(card).getByText('Unlimited tests')).toBeInTheDocument()
-    expect(within(card).getByText('Valid for 1 month')).toBeInTheDocument()
-    expect(within(card).getByText('Recommended')).toBeInTheDocument()
-    expect(within(card).getAllByRole('listitem')).toHaveLength(5)
-    expect(within(card).getByRole('link', { name: '+2 more' })).toBeInTheDocument()
-    await userEvent.click(within(card).getByRole('button', { name: 'Buy now' }))
-    expect(onBuy).toHaveBeenCalledWith(pkg)
-    // Buy now is the only purchase action (no cart).
-    expect(within(card).getAllByRole('button')).toHaveLength(1)
-    expect(within(card).getByRole('link', { name: 'View details' })).toHaveAttribute('href', '/packages/x')
-  })
-
-  it('purchase disabled (default): one View details link, no buy or cart actions', () => {
-    wrap(<PackageCard pkg={pkg} />)
-    const card = screen.getByRole('article', { name: 'Name from props' })
-    expect(within(card).getAllByRole('link', { name: 'View details' })).toHaveLength(1)
-    expect(within(card).getByRole('link', { name: 'View details' })).toHaveAttribute('href', '/packages/x')
-    expect(within(card).queryByRole('button')).toBeNull()
-  })
-
-  it('compact density shows at most 3 features and highlight forces the badge', () => {
-    wrap(<PackageCard pkg={{ ...pkg, is_featured: false }} density="compact" highlight />)
-    const card = screen.getByRole('article', { name: 'Name from props' })
-    expect(within(card).getAllByRole('listitem')).toHaveLength(4)
-    expect(within(card).getByText('Recommended')).toBeInTheDocument()
-  })
-
-  it('no-expiry copy for null validity', () => {
-    wrap(<PackageCard pkg={{ ...pkg, validity: null }} purchaseEnabled />)
-    expect(screen.getByText('No expiry')).toBeInTheDocument()
-  })
-
+describe('money formatting', () => {
   it('formats minor units for zero-decimal currencies', () => {
     expect(formatMoney(5000, 'JPY', 'en-US')).toContain('5,000')
     expect(formatMoney(4900, 'USD', 'en-US')).toBe('$49.00')

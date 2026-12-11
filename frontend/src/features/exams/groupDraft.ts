@@ -9,7 +9,7 @@ import type {
   QuestionType,
 } from '../../api'
 import type { Translate } from '../../i18n/types'
-import { newUid } from '../admin/packageForm'
+import { newUid } from './uid'
 import { list, rec, str } from './json'
 import { LIMITS, TRUE_FALSE_ANSWERS, TYPES_BY_SKILL, familyOf, hasPassage } from './families'
 

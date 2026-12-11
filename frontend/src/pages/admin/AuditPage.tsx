@@ -10,7 +10,7 @@ import '../pages.css'
 import '../../features/account/account.css'
 
 const FAMILIES = ['package', 'order', 'payment', 'user', 'coupon', 'settings', 'faq', 'contact_message', 'auth', 'authz']
-const SUBJECTS = ['Package', 'Order', 'Payment', 'User', 'CouponCode', 'WebsiteSetting', 'Faq', 'ContactMessage']
+const SUBJECTS = ['User', 'WebsiteSetting', 'Faq', 'ContactMessage']
 
 export default function AdminAuditPage() {
   const { page, get, set, setPage } = useListParams()

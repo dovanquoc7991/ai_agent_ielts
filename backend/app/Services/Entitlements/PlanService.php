@@ -3,20 +3,18 @@
 namespace App\Services\Entitlements;
 
 use App\Enums\AttemptStatus;
-use App\Enums\EntitlementSource;
-use App\Enums\EntitlementStatus;
 use App\Enums\ExamMode;
 use App\Enums\PlanTier;
 use App\Exceptions\ApiProblemException;
 use App\Models\ExamAttempt;
+use App\Models\Subscription;
 use App\Models\User;
-use App\Models\UserEntitlement;
 use Illuminate\Support\Carbon;
 
 /**
- * Subscription plan and monthly exam quotas (ADR-018). The plan is the highest tier among the user's usable,
- * non-trial PURCHASE / ADMIN_GRANT entitlements (FREE without one). Usage is read from exam_attempts.counted_at
- * within the calendar month in `exam.quota_timezone`; there is no counter table.
+ * Subscription plan and monthly exam quotas (ADR-018). Admins use PREMIUM; other users get the highest tier among
+ * their current subscriptions (FREE without one). Usage is read from exam_attempts.counted_at within the calendar
+ * month in `exam.quota_timezone`; there is no counter table.
  */
 class PlanService
 {
@@ -25,24 +23,15 @@ class PlanService
 
     public function tierFor(User $user, ?Carbon $now = null): PlanTier
     {
+        if ($user->isAdmin()) {
+            return PlanTier::PREMIUM;
+        }
+
         $now = $this->appTime($now);
 
-        // Time-boxed or not, credits are irrelevant to the plan (exams no longer consume them), so the credit
-        // condition of scopeUsable is deliberately not applied here.
-        $tiers = UserEntitlement::query()
-            ->where('user_entitlements.user_id', $user->id)
-            ->whereIn('user_entitlements.source', [EntitlementSource::PURCHASE->value, EntitlementSource::ADMIN_GRANT->value])
-            ->where('user_entitlements.status', EntitlementStatus::ACTIVE->value)
-            ->where(fn ($w) => $w->whereNull('user_entitlements.starts_at')->orWhere('user_entitlements.starts_at', '<=', $now))
-            ->where(fn ($w) => $w->whereNull('user_entitlements.expires_at')->orWhere('user_entitlements.expires_at', '>', $now))
-            ->excludingTrials()
-            // Snapshot tier first; entitlements granted before ADR-018 fall back to the package's current tier.
-            ->selectRaw('COALESCE(user_entitlements.tier, (SELECT packages.tier FROM packages WHERE packages.id = user_entitlements.package_id)) as plan_tier')
-            ->pluck('plan_tier');
-
         $best = PlanTier::FREE;
-        foreach ($tiers as $value) {
-            $tier = PlanTier::tryFrom((string) $value);
+        foreach (Subscription::query()->where('user_id', $user->id)->current($now)->pluck('tier') as $value) {
+            $tier = $value instanceof PlanTier ? $value : PlanTier::tryFrom((string) $value);
             if ($tier !== null && $tier->rank() > $best->rank()) {
                 $best = $tier;
             }

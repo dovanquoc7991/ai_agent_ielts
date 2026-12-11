@@ -6,7 +6,6 @@ use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\SocialAccount;
 use App\Models\User;
-use App\Models\UserEntitlement;
 use App\Services\Auth\SocialSignInService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -135,7 +134,6 @@ class SocialSignInTest extends AuthTestCase
 
         // ADR-018: free trials are retired; a new learner is simply on the FREE plan.
         $user = User::where('email', 'trial.user@example.test')->firstOrFail();
-        $this->assertSame(0, UserEntitlement::where('user_id', $user->id)->count());
     }
 
     public function test_new_user_is_created_verified_signed_in_and_audited(): void

@@ -304,20 +304,16 @@ class OnboardingTest extends AuthTestCase
 
     // --- Gate ------------------------------------------------------------------------------------------------------
 
-    public function test_not_onboarded_customer_is_gated_on_account_cart_and_checkout(): void
+    public function test_not_onboarded_customer_is_gated_from_account_overview(): void
     {
         $this->actingAs($this->newCustomer());
 
-        foreach ([
-            $this->getJson('/api/v1/account/overview'),
-            $this->getJson('/api/v1/account/orders'),
-            $this->getJson('/api/v1/cart'),
-            $this->postJson('/api/v1/cart/items', ['package_id' => 1, 'quantity' => 1]),
-            $this->postJson('/api/v1/checkout', []),
-            $this->postJson('/api/v1/payments/01JAAAAAAAAAAAAAAAAAAAAAAA/test-complete'),
-        ] as $response) {
-            $this->assertEnvelope($response, 403, 'onboarding_required');
-            $response->assertJsonPath('message', 'Please complete your profile to continue.');
+        $response = $this->getJson('/api/v1/account/overview');
+        $this->assertEnvelope($response, 403, 'onboarding_required');
+        $response->assertJsonPath('message', 'Please complete your profile to continue.');
+
+        foreach (['/api/v1/account/orders', '/api/v1/cart', '/api/v1/checkout'] as $url) {
+            $this->getJson($url)->assertNotFound();
         }
     }
 
@@ -329,12 +325,12 @@ class OnboardingTest extends AuthTestCase
         $this->patchJson('/api/v1/me', ['name' => 'Still Fine'])->assertOk();
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.onboarding_completed', false);
         $this->getJson('/api/v1/me/sessions')->assertOk();
-        $this->getJson('/api/v1/packages')->assertOk();
+        $this->getJson('/api/v1/settings/public')->assertOk();
         $this->postJson('/api/v1/me/onboarding', $this->payload())->assertOk();
 
         // Unlocked right after the survey.
         $this->getJson('/api/v1/account/overview')->assertOk();
-        $this->getJson('/api/v1/cart')->assertOk();
+        $this->getJson('/api/v1/account/overview')->assertOk();
     }
 
     public function test_onboarded_customer_and_admins_are_never_gated(): void
@@ -343,7 +339,7 @@ class OnboardingTest extends AuthTestCase
 
         $admin = User::factory()->admin()->notOnboarded()->create();
         $this->actingAs($admin)->getJson('/api/v1/account/overview')->assertOk();
-        $this->getJson('/api/v1/cart')->assertOk();
+        $this->getJson('/api/v1/account/overview')->assertOk();
         $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.onboarding_completed', true);
     }
 

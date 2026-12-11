@@ -10,8 +10,6 @@ import { homeAuthHref, withoutAuthParams } from './authDialogUrl'
 export function isProtectedPath(pathname: string, search = ''): boolean {
   if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) return true
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return true
-  // Also under RequireAuth (src/router/routes.tsx).
-  if (pathname === '/checkout' || pathname.startsWith('/orders/')) return true
   if (pathname === '/verify-email') return !new URLSearchParams(search).has('signature')
   return false
 }

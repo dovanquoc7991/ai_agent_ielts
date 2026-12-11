@@ -23,7 +23,7 @@ function devRoutes(): RouteObject[] {
     element: <DashboardLayout variant={variant} basePath={`/dev/ui/shell/${variant}`} />,
     errorElement: <RouteErrorBoundary />,
     children: [
-      // The customer preview shows the real dashboard home (works signed out: the package card errors).
+      // The customer preview shows the real dashboard home, including its guest state.
       {
         index: true,
         lazy: variant === 'customer' ? page(() => import('../pages/account/OverviewPage')) : dashboardSection,
@@ -57,23 +57,22 @@ export const routes: RouteObject[] = [
                 children: [{ index: true, lazy: page(() => import('../pages/OverviewPage')) }],
               },
               { path: 'packages', lazy: page(() => import('../pages/PackagesPage')) },
-              { path: 'packages/:slug', lazy: page(() => import('../pages/PackageDetailPage')) },
+              { path: 'packages/:slug', element: <Navigate to="/packages" replace /> },
               // The API links plan upgrades to /pricing (ADR-018); the plans are on the packages page.
               { path: 'pricing', element: <Navigate to="/packages" replace /> },
-              // The cart page was replaced by single-package Buy now: old links land on the catalog.
+              // Legacy purchase links return to the subscription plans.
               { path: 'cart', element: <Navigate to="/packages" replace /> },
+              { path: 'checkout', lazy: page(() => import('../pages/commerce/CheckoutPage')) },
               {
                 element: <RequireAuth />,
                 children: [
-                  { path: 'checkout', lazy: page(() => import('../pages/commerce/CheckoutPage')) },
-                  {
-                    path: 'orders/:orderId/confirmation',
-                    lazy: page(() => import('../pages/commerce/OrderConfirmationPage')),
-                  },
+                  { path: 'orders/:orderId/confirmation', element: <Navigate to="/dashboard" replace /> },
                 ],
               },
               { path: 'about', lazy: page(() => import('../pages/AboutPage')) },
               { path: 'contact', lazy: page(() => import('../pages/ContactPage')) },
+              { path: 'payment-methods', lazy: page(() => import('../pages/PaymentMethodsPage')) },
+              { path: 'refund-policy', lazy: page(() => import('../pages/RefundPolicyPage')) },
               { path: '*', lazy: notFound },
             ],
           },
@@ -126,10 +125,9 @@ export const routes: RouteObject[] = [
               { path: 'exams/:slug', lazy: page(() => import('../features/exam-player/ExamDetailPage')) },
               { path: 'attempts/:attemptId/result', lazy: page(() => import('../features/exam-player/AttemptResultPage')) },
               { path: 'help', lazy: page(() => import('../features/help/HelpPage')) },
-              { path: 'packages', lazy: page(() => import('../pages/account/MyPackagesPage')) },
-              { path: 'orders', lazy: page(() => import('../pages/account/OrdersPage')) },
-              { path: 'orders/:orderId', lazy: page(() => import('../pages/commerce/OrderDetailPage')) },
-              { path: 'payments', lazy: page(() => import('../pages/account/PaymentsPage')) },
+              { path: 'packages', element: <Navigate to="/packages" replace /> },
+              { path: 'orders/*', element: <Navigate to="/dashboard" replace /> },
+              { path: 'payments', element: <Navigate to="/dashboard" replace /> },
               { path: 'profile', lazy: page(() => import('../pages/account/ProfilePage')) },
               { path: 'settings', lazy: page(() => import('../pages/account/SettingsPage')) },
               { path: '*', lazy: notFound },
@@ -159,17 +157,12 @@ export const routes: RouteObject[] = [
             errorElement: <RouteErrorBoundary />,
             children: [
               { index: true, lazy: page(() => import('../pages/admin/OverviewPage')) },
-              { path: 'packages', lazy: page(() => import('../pages/admin/PackagesPage')) },
-              { path: 'packages/new', lazy: page(() => import('../pages/admin/PackageFormPage')) },
-              { path: 'packages/:id', lazy: page(() => import('../pages/admin/PackageFormPage')) },
               { path: 'users', lazy: page(() => import('../pages/admin/UsersPage')) },
               { path: 'users/:id', lazy: page(() => import('../pages/admin/UserDetailPage')) },
-              { path: 'orders', lazy: page(() => import('../pages/admin/OrdersPage')) },
-              { path: 'orders/:orderId', lazy: page(() => import('../pages/admin/OrderDetailPage')) },
-              { path: 'payments', lazy: page(() => import('../pages/admin/PaymentsPage')) },
-              { path: 'coupons', lazy: page(() => import('../pages/admin/CouponsPage')) },
-              { path: 'coupons/new', lazy: page(() => import('../pages/admin/CouponFormPage')) },
-              { path: 'coupons/:id', lazy: page(() => import('../pages/admin/CouponFormPage')) },
+              { path: 'packages/*', element: <Navigate to="/admin" replace /> },
+              { path: 'orders/*', element: <Navigate to="/admin" replace /> },
+              { path: 'payments/*', element: <Navigate to="/admin" replace /> },
+              { path: 'coupons/*', element: <Navigate to="/admin" replace /> },
               { path: 'schedule', lazy: page(() => import('../pages/admin/SchedulePage')) },
               { path: 'schedule/new', lazy: page(() => import('../pages/admin/ScheduleFormPage')) },
               { path: 'schedule/:type/:id', lazy: page(() => import('../pages/admin/ScheduleFormPage')) },

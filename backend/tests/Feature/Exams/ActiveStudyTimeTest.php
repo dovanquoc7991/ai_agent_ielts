@@ -7,6 +7,7 @@ use App\Enums\ExamMode;
 use App\Enums\ResultStatus;
 use App\Models\ExamAttempt;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /** Active study time: heartbeat, the shared gap rule, and the progress summary reading active_seconds. */
 class ActiveStudyTimeTest extends AttemptTestCase
@@ -26,6 +27,11 @@ class ActiveStudyTimeTest extends AttemptTestCase
     private function beat(?User $user = null, ?string $id = null)
     {
         return $this->actingAs($user ?? $this->user)->postJson('/api/v1/attempts/'.($id ?? $this->id).'/heartbeat');
+    }
+
+    private function websiteBeat(bool $active = true)
+    {
+        return $this->actingAs($this->user)->postJson('/api/v1/progress/heartbeat', ['active' => $active]);
     }
 
     private function active(): int
@@ -106,5 +112,42 @@ class ActiveStudyTimeTest extends AttemptTestCase
         ]);
         $d = $this->actingAs($other)->getJson('/api/v1/progress/summary?range=all')->assertOk()->json('data');
         $this->assertSame(1200, $d['study']['total_seconds']);
+    }
+
+    public function test_visible_website_heartbeats_count_and_hidden_periods_pause_study_time(): void
+    {
+        $this->websiteBeat()->assertNoContent(); // establish the visible session
+        $this->travel(30)->seconds();
+        $this->websiteBeat()->assertNoContent();
+        $this->travel(20)->seconds();
+        $this->websiteBeat(false)->assertNoContent(); // flush the visible segment and pause
+
+        $this->travel(300)->seconds();
+        $this->websiteBeat()->assertNoContent(); // resume without counting the hidden gap
+        $this->travel(15)->seconds();
+        $this->websiteBeat()->assertNoContent();
+
+        $this->assertSame(65, (int) DB::table('daily_activity')->where('user_id', $this->user->id)->value('study_seconds'));
+        $summary = $this->actingAs($this->user)->getJson('/api/v1/progress/summary?range=all')->assertOk()->json('data');
+        $this->assertSame(65, $summary['study']['total_seconds']);
+    }
+
+    public function test_visible_website_time_is_split_at_the_local_day_boundary(): void
+    {
+        $this->travelTo(now()->setTimezone('UTC')->setTime(16, 59, 50));
+        $this->websiteBeat()->assertNoContent();
+        $this->travel(20)->seconds();
+        $this->websiteBeat()->assertNoContent();
+
+        $this->assertSame(10, (int) DB::table('daily_activity')->where('user_id', $this->user->id)
+            ->where('day_key', '2026-12-10')->value('study_seconds'));
+        $this->assertSame(10, (int) DB::table('daily_activity')->where('user_id', $this->user->id)
+            ->where('day_key', '2026-12-11')->value('study_seconds'));
+    }
+
+    public function test_website_heartbeat_requires_an_active_flag(): void
+    {
+        $this->actingAs($this->user)->postJson('/api/v1/progress/heartbeat')->assertUnprocessable()
+            ->assertJsonValidationErrors('active');
     }
 }

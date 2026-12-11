@@ -33,21 +33,13 @@ class AdminUserTest extends AdminTestCase
         $this->assertArrayNotHasKey('password', $this->getJson(self::URL)->json('data.0'));
     }
 
-    public function test_detail_shows_entitlements_and_orders_summary(): void
+    public function test_detail_returns_only_account_information(): void
     {
         $customer = $this->customer();
-        $paid = $this->placeOrder($customer, [$this->pkg(['price_amount' => 5000])]);
-        $this->pay($paid);
-        $this->placeOrder($customer, [$this->pkg(['price_amount' => 3000])]); // stays PENDING
 
         $this->asAdmin()->getJson(self::URL.'/'.$customer->id)->assertOk()
-            ->assertJsonPath('data.orders_summary.count', 2)
-            ->assertJsonPath('data.orders_summary.by_status.CONFIRMED', 1)
-            ->assertJsonPath('data.orders_summary.by_status.PENDING', 1)
-            ->assertJsonPath('data.orders_summary.total_paid.amount', 5000)
-            ->assertJsonCount(1, 'data.entitlements')
-            ->assertJsonPath('data.entitlements.0.state', 'ACTIVE')
-            ->assertJsonCount(2, 'data.recent_orders')
+            ->assertJsonPath('data.id', $customer->id)
+            ->assertJsonPath('data.email', $customer->email)
             ->assertJsonMissingPath('data.password');
         $this->getJson(self::URL.'/999999')->assertNotFound();
     }

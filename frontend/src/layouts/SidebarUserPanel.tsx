@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Crown, LayoutDashboard, LogOut, Package, Settings, Shield, User as UserIcon } from 'lucide-react'
+import { ChartPie, Crown, LayoutDashboard, LogOut, Package, Settings, Shield, User as UserIcon } from 'lucide-react'
 import { displayName } from '../api'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
@@ -92,6 +92,9 @@ export function SidebarUserPanel({ variant, collapsed = false }: { variant: Dash
           <MenuItem onSelect={() => setActiveDialog('profile')} icon={<UserIcon size={18} />}>
             {t('nav.profile')}
           </MenuItem>
+          <MenuItem onSelect={() => setActiveDialog('usage')} icon={<ChartPie size={18} />}>
+            {t('nav.usageLimits')}
+          </MenuItem>
           <MenuItem to={PRICING_PATH} icon={<Package size={18} />}>
             {t('nav.browsePackages')}
           </MenuItem>
@@ -113,7 +116,11 @@ export function SidebarUserPanel({ variant, collapsed = false }: { variant: Dash
           </MenuItem>
         </Menu>
       </div>
-      <AccountActionDialogs active={activeDialog} onClose={() => setActiveDialog(null)} />
+      <AccountActionDialogs
+        active={activeDialog}
+        onClose={() => setActiveDialog(null)}
+        onShowUsage={() => setActiveDialog('usage')}
+      />
     </div>
   )
 }

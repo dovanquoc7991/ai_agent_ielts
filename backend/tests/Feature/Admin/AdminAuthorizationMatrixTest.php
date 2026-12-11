@@ -47,7 +47,9 @@ class AdminAuthorizationMatrixTest extends AdminTestCase
         $this->assertGreaterThanOrEqual(45, count($routes), 'matrix would be vacuous');
         $uris = array_map(fn ($r) => $r[0].' '.$r[1], $routes);
         $this->assertContains('GET /api/v1/admin/ping', $uris);
-        $this->assertContains('POST /api/v1/admin/payments/'.str_repeat('A', 26).'/confirm', $uris);
+        $this->assertNotContains('GET /api/v1/admin/packages', $uris);
+        $this->assertNotContains('GET /api/v1/admin/orders', $uris);
+        $this->assertNotContains('GET /api/v1/admin/payments', $uris);
     }
 
     public function test_every_admin_route_declares_the_full_middleware_stack(): void

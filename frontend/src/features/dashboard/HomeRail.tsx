@@ -1,46 +1,18 @@
 import { useMemo, useState } from 'react'
-import { CalendarClock, CreditCard, Flame } from 'lucide-react'
-import type { MyPlan } from '../../api'
-import { Button } from '../../components/ui/Button'
-import { useT } from '../../i18n/i18nContext'
+import { CalendarClock, Flame } from 'lucide-react'
 import { RailDockItem } from '../../layouts/RailDockItem'
+import { useT } from '../../i18n/i18nContext'
 import { TodayGoalRail } from '../goals/TodayGoalRail'
-import { nextTier, QUOTA_TIMEZONE } from '../plan/quota'
-import { QuotaUsageList } from '../plan/QuotaUsageList'
-import { useMyPlan } from '../plan/usePlan'
-import { PRICING_PATH } from '../pricing/plans'
 import { StreakCard } from '../progress/ProgressRail'
 import { useProgressSummary } from '../progress/useProgressSummary'
-import { RailCard } from '../schedule/RailCard'
 import { UpNextCard } from '../schedule/ScheduleRail'
 import { futureItems, lookahead, UP_NEXT_LIMIT } from '../schedule/scheduleData'
 import { useScheduleItems } from '../schedule/useSchedule'
 import './home-rail.css'
 
-/** The plan with this month's quota use per limited kind and, below the top tier, the way to upgrade. */
-function PlanCard({ plan }: { plan: MyPlan }) {
-  const { t, formatDate } = useT()
-  return (
-    <RailCard id="home-plan-title" variant="plan" title={t('dashboardHome.planCard.title')}>
-      <div className="home-plan">
-        <p className="home-plan__period">
-          {t('settings.rail.planPeriod', { date: formatDate(plan.resets_at, { dateStyle: 'medium', timeZone: plan.timezone ?? QUOTA_TIMEZONE }) })}
-        </p>
-        <QuotaUsageList plan={plan} bars className="home-plan__quota" />
-        {nextTier(plan.tier) && (
-          <Button to={PRICING_PATH} variant="accent" size="sm" className="home-plan__upgrade">
-            {t('pricing.upgrade')}
-          </Button>
-        )}
-      </div>
-    </RailCard>
-  )
-}
-
 /**
  * Right rail of the learner home: the study streak (the Progress rail card), "Up next" (the Schedule rail card),
- * today's goal (with the last 7 days) and the plan; the last two use the Up next card frame. Collapsed, each card is
- * a dock entry that shows it in a popover.
+ * and today's goal (with the last 7 days). Collapsed, each card is a dock entry that shows it in a popover.
  */
 export function HomeRail({ collapsed = false }: { collapsed?: boolean }) {
   const { t } = useT()
@@ -50,15 +22,10 @@ export function HomeRail({ collapsed = false }: { collapsed?: boolean }) {
   const upcoming = useScheduleItems(ahead.from, ahead.to)
   const upNext = futureItems(upcoming.data ?? [], now).slice(0, UP_NEXT_LIMIT)
   const streak = useProgressSummary('week').data?.study.streak
-  const plan = useMyPlan().data
-
   const streakCard = streak && <StreakCard streak={streak} />
   const upNextCard = <UpNextCard items={upNext} now={now} />
-  const planCard = plan && <PlanCard plan={plan} />
 
   if (collapsed) {
-    // Tests left this month across the limited kinds; no count when every kind is unlimited.
-    const remaining = plan ? Object.values(plan.quotas).reduce((sum, q) => sum + (q?.remaining ?? 0), 0) : 0
     return (
       <>
         {streakCard && (
@@ -70,11 +37,6 @@ export function HomeRail({ collapsed = false }: { collapsed?: boolean }) {
           {upNextCard}
         </RailDockItem>
         <TodayGoalRail collapsed />
-        {planCard && (
-          <RailDockItem label={t('settings.rail.planTitle')} icon={<CreditCard size={20} />} count={remaining}>
-            {planCard}
-          </RailDockItem>
-        )}
       </>
     )
   }
@@ -83,7 +45,6 @@ export function HomeRail({ collapsed = false }: { collapsed?: boolean }) {
       {streakCard}
       {upNextCard}
       <TodayGoalRail />
-      {planCard}
     </div>
   )
 }

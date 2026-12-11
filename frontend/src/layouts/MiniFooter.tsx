@@ -17,6 +17,12 @@ export function MiniFooter() {
         <li>
           <Link to="/contact">{t('footer.contact')}</Link>
         </li>
+        <li>
+          <Link to="/payment-methods">{t('footer.paymentMethods')}</Link>
+        </li>
+        <li>
+          <Link to="/refund-policy">{t('footer.refundPolicy')}</Link>
+        </li>
       </ul>
       <p className="minifooter__copy">{t('footer.copyright', { year, siteName })}</p>
     </footer>

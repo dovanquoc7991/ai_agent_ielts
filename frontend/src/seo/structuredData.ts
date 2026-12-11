@@ -1,7 +1,6 @@
-import type { ApiPackage, ApiPackageDetail, PublicSettings } from '../api'
+import type { PublicSettings } from '../api'
 import { settingString, settingUrl } from '../api'
-import { typeLabel } from '../components/ui/packageFormat'
-import { absoluteUrl, minorToDecimal } from './utils'
+import { absoluteUrl } from './utils'
 
 export type JsonLdObject = Record<string, unknown>
 
@@ -50,48 +49,6 @@ export function breadcrumbLd(crumbs: { name: string; path: string }[]): JsonLdOb
       name: c.name,
       item: absoluteUrl(c.path),
     })),
-  }
-}
-
-export function itemListLd(items: ApiPackage[]): JsonLdObject | null {
-  if (items.length === 0) return null
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    itemListElement: items.slice(0, 12).map((p, i) => ({
-      '@type': 'ListItem',
-      position: i + 1,
-      url: absoluteUrl(`/packages/${p.slug}`),
-      name: p.name,
-    })),
-  }
-}
-
-/** Package detail responses only contain ACTIVE packages, so a loaded package is InStock. */
-export function productLd(pkg: ApiPackageDetail, siteName: string | undefined): JsonLdObject {
-  const url = absoluteUrl(`/packages/${pkg.slug}`)
-  const price = minorToDecimal(pkg.price.amount, pkg.price.currency)
-  const description = pkg.short_description?.trim() || pkg.description?.trim()
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: pkg.name,
-    ...(description ? { description } : {}),
-    sku: pkg.slug,
-    url,
-    category: typeLabel(pkg.type),
-    ...(siteName ? { brand: { '@type': 'Organization', name: siteName } } : {}),
-    ...(price
-      ? {
-          offers: {
-            '@type': 'Offer',
-            price,
-            priceCurrency: pkg.price.currency,
-            availability: 'https://schema.org/InStock',
-            url,
-          },
-        }
-      : {}),
   }
 }
 

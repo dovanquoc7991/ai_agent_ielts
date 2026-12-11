@@ -64,6 +64,17 @@ export function Footer() {
               </li>
             </ul>
           </nav>
+          <nav aria-label={t('footer.legal')} className="ftr__group">
+            <h2 className="ftr__heading">{t('footer.legal')}</h2>
+            <ul>
+              <li>
+                <Link to="/payment-methods">{t('footer.paymentMethods')}</Link>
+              </li>
+              <li>
+                <Link to="/refund-policy">{t('footer.refundPolicy')}</Link>
+              </li>
+            </ul>
+          </nav>
         </div>
         <div className="ftr__bottom">
           <p className="ftr__copy">

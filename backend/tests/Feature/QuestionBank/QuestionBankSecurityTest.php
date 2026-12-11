@@ -5,15 +5,13 @@ namespace Tests\Feature\QuestionBank;
 use App\Enums\QuestionType;
 use App\Http\Resources\Api\V1\Exam\StudentPassageResource;
 use App\Http\Resources\Api\V1\Exam\StudentQuestionGroupResource;
-use App\Models\EntitlementUsage;
 use App\Models\ExamItem;
 use App\Models\ExamSet;
 use App\Models\Passage;
 use App\Models\Question;
 use App\Models\QuestionExplanation;
+use App\Models\Subscription;
 use App\Models\User;
-use App\Models\UserEntitlement;
-use App\Services\Entitlements\EntitlementService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -132,20 +130,14 @@ class QuestionBankSecurityTest extends QuestionBankTestCase
         $this->assertSame('no-store, private', $keys->headers->get('Cache-Control'));
     }
 
-    public function test_preview_creates_no_attempt_or_usage_and_never_touches_the_entitlement_service(): void
+    public function test_preview_creates_no_attempt_or_subscription(): void
     {
-        $entitlement = UserEntitlement::factory()->create(['user_id' => $this->admin->id, 'tests_total' => 5]);
         $set = $this->publishableSet();
         $this->publish($set)->assertOk();
 
-        // A strict mock: any call to the entitlement service during preview fails the test.
-        $this->mock(EntitlementService::class);
-        $usages = EntitlementUsage::count();
-        $tables = fn () => [
-            DB::table('entitlement_usages')->count(), DB::table('user_entitlements')->sum('tests_used'),
-        ];
+        $attempts = DB::table('exam_attempts')->count();
+        $subscriptions = Subscription::count();
         $previewAudits = fn () => DB::table('audit_logs')->where('action', 'like', '%preview%')->count();
-        $before = $tables();
 
         foreach (['SKILL_TEST', 'PART_TEST'] as $mode) {
             $this->getJson(self::SETS."/{$set->public_id}/versions/1/preview?mode=$mode")->assertOk();
@@ -153,11 +145,8 @@ class QuestionBankSecurityTest extends QuestionBankTestCase
         $this->assertSame(0, $previewAudits(), 'a student-safe preview is not audited');
         $this->getJson(self::SETS."/{$set->public_id}/versions/1/preview?include_keys=1")->assertOk();
 
-        $this->assertSame($before, $tables());
-        $this->assertSame($usages, EntitlementUsage::count());
-        $this->assertSame(0, $entitlement->fresh()->tests_used);
-        // Preview cannot have written an attempt anywhere (the Sprint 8 table exists but must stay empty).
-        $this->assertSame(0, DB::table('exam_attempts')->count());
+        $this->assertSame($attempts, DB::table('exam_attempts')->count());
+        $this->assertSame($subscriptions, Subscription::count());
     }
 
     public function test_preview_resolves_configuration_per_mode_version_override_and_section_override(): void

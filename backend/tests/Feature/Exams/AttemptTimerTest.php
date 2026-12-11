@@ -115,7 +115,6 @@ class AttemptTimerTest extends AttemptTestCase
         // No mode is untimed by default: the version makes this Skill Test's timer advisory.
         $skill = $this->makeExam(ExamMode::SKILL_TEST, ['SKILL_TEST' => ['timer' => ['scope' => 'none', 'enforced' => false]]], slug: 'skill-advisory');
         $u = User::factory()->create();
-        $this->grant($u, ['practice']);
         $advisory = $this->startAttempt($u, $skill->slug, ExamMode::SKILL_TEST)->assertCreated()->json('data.id');
         $this->submitAttempt($this->user, $this->id)->assertOk();
 

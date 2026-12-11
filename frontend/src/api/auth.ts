@@ -1,6 +1,5 @@
 import { api, buildUrl } from './client'
 import type { MyPlan } from './plan'
-import type { Money, Paginated, ValidityUnit } from './types'
 
 /** Types and calls for the Sprint 3 auth and account endpoints (docs/api-contract.md). */
 
@@ -189,104 +188,11 @@ export interface SocialAccount {
   linked_at: string
 }
 
-export type EntitlementState = 'ACTIVE' | 'SCHEDULED' | 'SUSPENDED' | 'EXPIRED' | 'EXHAUSTED' | 'REVOKED'
-
-export interface Entitlement {
-  id: number
-  package_name: string
-  package_slug: string | null
-  kind: string
-  source: string
-  state: EntitlementState
-  tests_total: number | null
-  tests_used: number
-  tests_remaining: number | null
-  unlimited_tests: boolean
-  starts_at: string | null
-  expires_at: string | null
-}
-
-export interface Payment {
-  id: string
-  order_id: string
-  provider: string
-  method: string
-  status: string
-  amount: Money
-  is_test: boolean
-  paid_at: string | null
-  created_at: string
-}
-
-export interface OrderItem {
-  package_name: string
-  package_type: string
-  quantity: number
-  unit_price: Money
-  original_unit_price: Money | null
-  line_total: Money
-  tests_total: number | null
-  unlimited_tests: boolean
-  validity: { value: number; unit: ValidityUnit } | null
-}
-
-export interface OrderPayment {
-  id: string
-  provider: string
-  method: string
-  status: string
-  is_test: boolean
-  reference: string | null
-  amount: Money
-  paid_at: string | null
-  refunded_at: string | null
-  created_at: string
-  /** Detailed payloads only. */
-  failure_reason?: string | null
-  /** Detailed payloads only; non-null while PENDING when configured. Plain text, never HTML. */
-  instructions?: { text?: string | null; fields?: { label: string; value: string }[] | null } | null
-}
-
-export interface Order {
-  id: string
-  number: string
-  status: string
-  payment_status: string
-  subtotal: Money
-  discount: Money
-  total: Money
-  coupon_code: string | null
-  created_at: string
-  fulfilled_at: string | null
-  cancelled_at: string | null
-  refunded_at: string | null
-  items: OrderItem[]
-  payment?: OrderPayment | null
-}
-
-export interface OrderDetail extends Order {
-  payments: OrderPayment[]
-  timeline: { event: string; at: string }[]
-}
-
-export type OrderStatusFilter = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'REFUNDED'
-
 export interface AccountOverview {
-  active_packages_count: number
-  active_package: Entitlement | null
-  tests_remaining: { limited: number; has_unlimited: boolean }
-  nearest_expiry: string | null
-  total_orders: number
-  recent_transactions: Payment[]
   /** The learner's plan and monthly quotas (ADR-018); absent in older responses. */
   plan?: MyPlan
   /** Vocabulary word counts by state (VT-2); absent in older responses. */
   vocabulary?: { due_today: number; new: number; learning: number; reviewing: number; mastered: number; total: number }
-}
-
-export interface PageParams {
-  page?: number
-  per_page?: number
 }
 
 /* ---------- auth ---------- */
@@ -382,17 +288,3 @@ export const unlinkSocialAccount = (provider: SocialProvider, signal?: AbortSign
 
 export const getOverview = (signal?: AbortSignal) =>
   api.get<{ data: AccountOverview }>('/api/v1/account/overview', { signal })
-
-export const getAccountPackages = (status?: 'active' | 'expired', signal?: AbortSignal) =>
-  api.get<Paginated<Entitlement>>('/api/v1/account/packages', { signal, query: { status, per_page: 50 } })
-
-export const getAccountOrders = (
-  params: PageParams & { status?: OrderStatusFilter } = {},
-  signal?: AbortSignal,
-) => api.get<Paginated<Order>>('/api/v1/account/orders', { signal, query: { ...params } })
-
-export const getAccountOrder = (id: string, signal?: AbortSignal) =>
-  api.get<{ data: OrderDetail }>(`/api/v1/account/orders/${encodeURIComponent(id)}`, { signal })
-
-export const getAccountPayments = (params: PageParams = {}, signal?: AbortSignal) =>
-  api.get<Paginated<Payment>>('/api/v1/account/payments', { signal, query: { ...params } })

@@ -62,7 +62,7 @@ afterEach(() => {
 })
 
 describe('Home right rail', () => {
-  it("shows today's goal, the streak, up next and the plan from the server data", async () => {
+  it("shows today's goal, the streak and up next, without a usage card in the rail", async () => {
     server()
     renderApp('/dashboard')
 
@@ -79,35 +79,16 @@ describe('Home right rail', () => {
     // Future items only, nearest first.
     expect(titles).toEqual(['Listening mock', 'Full mock #6'])
 
-    const plan = await findRegion('Usage & Limits')
-    expect(plan.querySelectorAll('.quota-usage__bar').length).toBeGreaterThan(0)
-    expect(within(plan).getByRole('link', { name: 'Upgrade' })).toHaveAttribute('href', '/packages')
-    // Streak and Up next sit above Today's goal; the plan comes last.
-    expect([...rail().querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['Study streak', 'Up next', "Today's goal", 'Usage & Limits'])
-  })
-
-  it('hides Upgrade on the top plan', async () => {
-    server({ 'GET /api/v1/me/plan': planReply(makePlan('PREMIUM')) })
-    renderApp('/dashboard')
-    const plan = await findRegion('Usage & Limits')
-    expect(within(plan).queryByRole('link', { name: 'Upgrade' })).toBeNull()
-  })
-
-  it('labels the Vietnamese status card Usage & Limits', async () => {
-    window.localStorage.setItem('locale', 'vi')
-    server()
-    renderApp('/dashboard')
-    const plan = await findRegion('Mức sử dụng & Giới hạn')
-    expect(plan).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Usage & Limits' })).toBeNull()
+    expect([...rail().querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['Study streak', 'Up next', "Today's goal"])
   })
 
   it('shows one dock entry per card when the rail is collapsed', async () => {
     window.localStorage.setItem('dash.railCollapsed', '1')
     server()
     renderApp('/dashboard')
-    // FREE with one full test used: 0 + 3 + 5 tests left.
-    expect(await within(await findRail()).findByRole('button', { name: 'Usage & Limits (8)' }, wait)).toBeInTheDocument()
-    expect(within(rail()).getByRole('button', { name: 'Study streak (3)' })).toBeInTheDocument()
+    expect(within(await findRail()).queryByRole('button', { name: /Usage & Limits/ })).toBeNull()
+    expect(await within(rail()).findByRole('button', { name: 'Study streak (3)' }, wait)).toBeInTheDocument()
     expect(within(rail()).getByRole('button', { name: 'Up next (2)' })).toBeInTheDocument()
     expect(within(rail()).getByRole('button', { name: "Today's goal" })).toBeInTheDocument()
   })

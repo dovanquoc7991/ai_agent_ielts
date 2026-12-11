@@ -2,24 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockApi, renderApp } from '../test/renderApp'
-
-const pkg = {
-  id: 1,
-  slug: 'api-pack',
-  name: 'API Pack',
-  short_description: 'From the API',
-  type: 'TEST_QUANTITY',
-  price: { amount: 5900, currency: 'USD' },
-  original_price: null,
-  discount_percent: null,
-  tests_total: 20,
-  unlimited_tests: false,
-  validity: { value: 1, unit: 'MONTH' },
-  expires_with_duration: true,
-  is_featured: false,
-  max_quantity_per_order: 5,
-  features: [{ label: 'Feature from API', feature_key: null, is_highlight: false }],
-}
+import { makePlan, planReply } from '../test/planHelpers'
 
 const settings = { data: { site_name: 'Test Site' } }
 const signedInUser = {
@@ -32,13 +15,9 @@ const signedInUser = {
   email_verified_at: '2026-11-28T10:00:00+00:00',
   created_at: '2026-11-28T10:00:00+00:00',
 }
-const list = { data: [pkg], links: {}, meta: { current_page: 1, per_page: 12, total: 1, last_page: 1 } }
-
 beforeEach(() => {
   mockApi({
     '/api/v1/settings/public': { body: settings },
-    '/api/v1/packages': { body: list },
-    '/api/v1/packages/api-pack': { body: { data: { ...pkg, description: 'Long text', usage_restrictions: null, meta_title: null, meta_description: null, updated_at: '2026-11-28T00:00:00+00:00' }, related: [] } },
   })
 })
 afterEach(() => {
@@ -76,13 +55,12 @@ describe('router', () => {
     expect(screen.queryByText('req-legacy-catalog')).toBeNull()
   })
 
-  it('renders package detail and a not-found state for unknown slugs', async () => {
+  it('redirects legacy package detail URLs to the pricing page', async () => {
     const { unmount } = renderApp('/packages/api-pack')
-    expect(await screen.findByRole('heading', { level: 1, name: 'API Pack' })).toBeInTheDocument()
-    expect(screen.getByText('Long text')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Choose the plan that fits your IELTS journey' })).toBeInTheDocument()
     unmount()
     renderApp('/packages/missing')
-    expect(await screen.findByRole('heading', { name: 'Package not found' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Choose the plan that fits your IELTS journey' })).toBeInTheDocument()
   })
 
   it('renders the 404 page for unknown routes', async () => {
@@ -91,8 +69,8 @@ describe('router', () => {
     expect(screen.getByRole('link', { name: 'Browse plans' })).toBeInTheDocument()
   })
 
-  it('renders the dashboard shell for a signed-in user', async () => {
-    mockApi({
+  it('redirects legacy order URLs to the dashboard without commerce requests', async () => {
+    const api = mockApi({
       '/api/v1/settings/public': { body: settings },
       '/api/v1/me': {
         body: {
@@ -109,26 +87,23 @@ describe('router', () => {
           },
         },
       },
-      '/api/v1/account/orders': {
-        body: { data: [], links: {}, meta: { current_page: 1, per_page: 15, total: 0, last_page: 1 } },
-      },
+      '/api/v1/account/overview': { body: { data: { plan: {}, vocabulary: {} } } },
+      '/api/v1/me/plan': planReply(makePlan('FREE')),
     })
     renderApp('/dashboard/orders')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Orders' })).toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: 'Dashboard navigation' })).toBeInTheDocument()
-    expect(await screen.findByText('No orders yet')).toBeInTheDocument()
+    expect(await screen.findByRole('navigation', { name: 'Dashboard navigation' })).toBeInTheDocument()
+    expect(api.mock.calls.map(([url]) => String(url)).some((url) => /\/api\/v1\/(cart|checkout|account\/orders|account\/payments)/.test(url))).toBe(false)
   })
 
   it('from the dashboard account menu, "Billing & subscription" goes to the pricing page', async () => {
     mockApi({
       '/api/v1/settings/public': { body: settings },
       '/api/v1/me': { body: { data: { ...signedInUser, role: 'CUSTOMER' } } },
-      '/api/v1/account/orders': {
-        body: { data: [], links: {}, meta: { current_page: 1, per_page: 15, total: 0, last_page: 1 } },
-      },
+      '/api/v1/account/overview': { body: { data: { plan: {}, vocabulary: {} } } },
+      '/api/v1/me/plan': planReply(makePlan('FREE')),
     })
-    const app = renderApp('/dashboard/orders')
-    await screen.findByRole('heading', { level: 1, name: 'Orders' })
+    const app = renderApp('/dashboard')
+    await screen.findByRole('navigation', { name: 'Dashboard navigation' })
     // jsdom has no matchMedia, so the shell is in drawer mode: open the sidebar first.
     await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
     const drawer = await screen.findByRole('dialog', { name: 'Dashboard navigation' })

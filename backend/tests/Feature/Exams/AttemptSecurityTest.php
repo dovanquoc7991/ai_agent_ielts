@@ -267,7 +267,6 @@ class AttemptSecurityTest extends AttemptTestCase
             ->assertJsonPath('data.config.audio.replay', false)->assertJsonPath('data.config.timer.seconds', 1500)
             ->assertJsonPath('data.sections.0.parts.0.label', 'Part 1')->assertJsonPath('data.sections.0.parts.0.question_count', 11)
             ->assertJsonPath('data.sections.0.parts.0.instruction', 'Listen and answer.')->assertJsonPath('data.active_attempt_id', null);
-        $this->assertArrayNotHasKey('entitlement', $res->json('data.config'));
         $this->assertNoLeak($res, 'detail');
         $this->assertStringNotContainsString('Opens at', $res->getContent());
         $this->assertStringNotContainsString($this->audio->public_id, $res->getContent());

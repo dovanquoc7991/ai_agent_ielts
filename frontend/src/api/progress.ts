@@ -58,3 +58,6 @@ export interface ProgressSummary {
 
 export const getProgressSummary = (range: ProgressRange, signal?: AbortSignal) =>
   api.get<{ data: ProgressSummary }>('/api/v1/progress/summary', { query: { range }, signal }).then((r) => r.data)
+
+/** Records whether the authenticated learner is actively viewing the student website. */
+export const heartbeatStudyTime = (active: boolean) => api.post<void>('/api/v1/progress/heartbeat', { active })

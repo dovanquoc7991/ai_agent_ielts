@@ -4,6 +4,8 @@ import { Avatar } from '../../../components/ui/Avatar'
 import { Button } from '../../../components/ui/Button'
 import { useT } from '../../../i18n/i18nContext'
 import { useAuth } from '../../auth/authContext'
+import { useMyPlan } from '../../plan/usePlan'
+import { planCopyKeys, planKeyOf } from '../../pricing/plans'
 
 /**
  * Top of the profile overview, on the warm band: the avatar (opens the Edit view), the name the app
@@ -12,6 +14,7 @@ import { useAuth } from '../../auth/authContext'
 export function ProfileHeader({ onEdit }: { onEdit: () => void }) {
   const { t } = useT()
   const { user } = useAuth()
+  const plan = useMyPlan().data
   if (!user) return null
   const shown = displayName(user)
   return (
@@ -30,6 +33,7 @@ export function ProfileHeader({ onEdit }: { onEdit: () => void }) {
       </button>
       <p className="profile-hero__name">{shown}</p>
       {shown !== user.name && <p className="profile-hero__fullname">{user.name}</p>}
+      {plan && <p className="profile-hero__plan">{t(planCopyKeys[planKeyOf(plan.tier)].name)}</p>}
     </section>
   )
 }

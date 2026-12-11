@@ -11,7 +11,6 @@ export {
   Switch,
 } from './fields'
 export { Card, type CardProps } from './Card'
-export { PackageCard, type PackageCardProps } from './PackageCard'
 export { formatMoney } from './money'
 export { Modal, ConfirmDialog, type ModalProps, type ConfirmDialogProps } from './Modal'
 export { Menu, MenuItem, MenuSeparator, type MenuProps, type MenuItemProps } from './Menu'

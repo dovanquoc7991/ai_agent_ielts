@@ -71,10 +71,7 @@ export function SettingsSection({ title, description, fields, settings, isPrivat
         const mapped: Record<string, string> = {}
         for (const [k, m] of Object.entries(fieldErrors(err))) mapped[k.replace(/^settings\./, '')] = m
         setErrors(mapped)
-        if (isApiError(err) && err.reason === 'currency_locked') {
-          setErrors({ currency: reasonText(err) ?? '' })
-          setFormError(reasonText(err) ?? null)
-        } else if (isApiError(err) && err.status === 409) setFormError(reasonText(err) ?? null)
+        if (isApiError(err) && err.status === 409) setFormError(reasonText(err) ?? null)
         else if (isApiError(err) && err.status === 422) setFormError('Could not save. Check the highlighted fields.')
       },
     },

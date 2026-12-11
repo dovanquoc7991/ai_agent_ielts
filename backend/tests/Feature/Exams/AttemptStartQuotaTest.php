@@ -2,32 +2,26 @@
 
 namespace Tests\Feature\Exams;
 
-use App\Enums\EntitlementKind;
-use App\Enums\EntitlementSource;
 use App\Enums\ExamMode;
 use App\Enums\PlanTier;
 use App\Enums\Skill;
-use App\Models\EntitlementUsage;
 use App\Models\ExamAttempt;
 use App\Models\ExamPart;
 use App\Models\ExamSection;
-use App\Models\Package;
+use App\Models\Subscription;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
-use App\Models\UserEntitlement;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 
 /** Attempt start against the monthly plan quota (ADR-018), plus the start mechanics (idempotency, snapshot, timer). */
 class AttemptStartQuotaTest extends AttemptTestCase
 {
-    /** A time-boxed subscription (PURCHASE, unlimited, inside its window) carrying the given tier snapshot. */
-    private function subscribe(User $user, ?PlanTier $tier, array $attrs = []): UserEntitlement
+    private function subscribe(User $user, PlanTier $tier, array $attrs = []): Subscription
     {
-        return UserEntitlement::factory()->create($attrs + [
-            'user_id' => $user->id, 'source' => EntitlementSource::PURCHASE, 'kind' => EntitlementKind::TIME_ACCESS,
-            'tier' => $tier, 'tests_total' => null, 'is_unlimited_tests' => true,
-            'starts_at' => now()->subDay(), 'expires_at' => now()->addMonth(),
-        ]);
+        $plan = SubscriptionPlan::factory()->create(['tier' => $tier]);
+
+        return Subscription::factory()->create($attrs + ['user_id' => $user->id, 'plan_id' => $plan->id, 'tier' => $tier]);
     }
 
     /** Attempts already counted this month (finished), created directly. */
@@ -80,7 +74,7 @@ class AttemptStartQuotaTest extends AttemptTestCase
         $this->startAttempt($mock, 'skill-a', ExamMode::SKILL_TEST, key: 'mock-user-skill')->assertCreated();
     }
 
-    public function test_plus_via_a_time_boxed_purchase_raises_the_limits(): void
+    public function test_plus_subscription_raises_the_limits(): void
     {
         $this->makeExam(ExamMode::PART_TEST);
         $user = User::factory()->create();
@@ -95,21 +89,11 @@ class AttemptStartQuotaTest extends AttemptTestCase
             ->assertJsonPath('quota.tier', 'PLUS')->assertJsonPath('quota.limit', 70)->assertJsonPath('quota.used', 69)->assertJsonPath('quota.open', 1);
     }
 
-    public function test_a_used_up_credit_counter_does_not_drop_a_time_boxed_subscription(): void
-    {
-        $this->makeExam(ExamMode::PART_TEST);
-        $user = User::factory()->create();
-        $this->subscribe($user, PlanTier::PLUS, ['is_unlimited_tests' => false, 'tests_total' => 1, 'tests_used' => 1, 'kind' => EntitlementKind::HYBRID]);
-        $this->counted($user, ExamMode::PART_TEST, 5);
-
-        $this->startAttempt($user)->assertCreated();
-    }
-
     public function test_premium_is_unlimited(): void
     {
         $this->makeExam(ExamMode::PART_TEST);
         $user = User::factory()->create();
-        $this->grant($user, [], unlimited: true, tier: PlanTier::PREMIUM); // ADMIN_GRANT, no expiry
+        $this->subscribe($user, PlanTier::PREMIUM);
         $this->counted($user, ExamMode::PART_TEST, 200);
 
         $this->startAttempt($user)->assertCreated();
@@ -126,34 +110,16 @@ class AttemptStartQuotaTest extends AttemptTestCase
         $this->startAttempt($user)->assertCreated();
     }
 
-    public function test_an_expired_scheduled_suspended_or_promo_entitlement_leaves_the_user_on_free(): void
+    public function test_expired_or_not_yet_started_subscriptions_leave_the_user_on_free(): void
     {
         $this->makeExam(ExamMode::PART_TEST);
         $user = User::factory()->create();
-        $this->subscribe($user, PlanTier::PREMIUM, ['starts_at' => now()->subMonths(2), 'expires_at' => now()->subMinute()]);
-        $this->subscribe($user, PlanTier::PREMIUM, ['starts_at' => now()->addDay(), 'expires_at' => now()->addMonth()]);
-        $this->subscribe($user, PlanTier::PREMIUM, ['status' => 'SUSPENDED']);
-        $this->subscribe($user, PlanTier::PREMIUM, ['source' => EntitlementSource::PROMO]);
+        $this->subscribe($user, PlanTier::PREMIUM, ['current_period_start' => now()->subMonths(2), 'current_period_end' => now()->subMinute()]);
+        $this->subscribe($user, PlanTier::PREMIUM, ['current_period_start' => now()->addDay(), 'current_period_end' => now()->addMonth()]);
+        $this->subscribe($user, PlanTier::PREMIUM, ['status' => 'EXPIRED']);
         $this->counted($user, ExamMode::PART_TEST, 5);
 
         $this->startAttempt($user)->assertForbidden()->assertJsonPath('quota.tier', 'FREE');
-    }
-
-    public function test_a_legacy_entitlement_without_a_tier_falls_back_to_the_package_tier(): void
-    {
-        $this->makeExam(ExamMode::PART_TEST);
-        $package = Package::factory()->monthly()->create(['tier' => PlanTier::PREMIUM]);
-        $user = User::factory()->create();
-        $this->subscribe($user, null, ['package_id' => $package->id]);
-        $this->counted($user, ExamMode::PART_TEST, 80);
-
-        $this->startAttempt($user)->assertCreated();
-
-        // A legacy credit pack (no tier anywhere) does not give a plan.
-        $credits = User::factory()->create();
-        $this->grant($credits, [], 50);
-        $this->counted($credits, ExamMode::PART_TEST, 5);
-        $this->startAttempt($credits)->assertForbidden()->assertJsonPath('quota.tier', 'FREE');
     }
 
     // ---- Open attempts, replay, resume ---------------------------------------------------------------------------
@@ -220,19 +186,14 @@ class AttemptStartQuotaTest extends AttemptTestCase
         $this->assertSame('2026-12-31 16:59:58', $this->attemptModel(ExamAttempt::query()->oldest('id')->value('public_id'))->counted_at->utc()->format('Y-m-d H:i:s'));
     }
 
-    public function test_starting_writes_no_entitlement_usage_and_links_no_entitlement(): void
+    public function test_starting_an_attempt_does_not_count_it_as_used_yet(): void
     {
-        $this->makeExam(ExamMode::PART_TEST, ['PART_TEST' => ['entitlement' => ['cost' => 2]]]);
+        $this->makeExam(ExamMode::PART_TEST);
         $user = User::factory()->create();
-        $e = $this->grant($user, ['listening'], 3);
 
         $this->startAttempt($user, key: 'no-usage-1')->assertCreated()->assertJsonPath('data.status', 'IN_PROGRESS');
         $attempt = ExamAttempt::firstOrFail();
-        $this->assertNull($attempt->entitlement_id);
-        $this->assertNull($attempt->entitlement_usage_id);
         $this->assertNull($attempt->counted_at, 'starting alone never counts');
-        $this->assertSame(0, EntitlementUsage::count());
-        $this->assertSame(0, $e->fresh()->tests_used);
     }
 
     // ---- Start mechanics -----------------------------------------------------------------------------------------
@@ -381,12 +342,12 @@ class AttemptStartQuotaTest extends AttemptTestCase
         $this->assertSame(1800 + 3600, (int) $attempt->started_at->diffInSeconds($attempt->deadline_at));
     }
 
-    public function test_admins_get_the_same_free_quota_as_everyone_else(): void
+    public function test_admins_have_unlimited_premium_quota_by_default(): void
     {
         $this->makeExam(ExamMode::PART_TEST);
         $admin = User::factory()->admin()->create();
         $this->counted($admin, ExamMode::PART_TEST, 5);
 
-        $this->startAttempt($admin)->assertForbidden()->assertJsonPath('reason', 'quota_exceeded');
+        $this->startAttempt($admin)->assertCreated();
     }
 }

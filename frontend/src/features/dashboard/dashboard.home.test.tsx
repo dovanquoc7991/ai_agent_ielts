@@ -446,7 +446,7 @@ describe('Sidebar line icons', () => {
     renderApp('/admin')
     await screen.findByRole('heading', { level: 1, name: 'Overview' }, { timeout: 5000 })
     const items = navItems()
-    expect(items).toHaveLength(14)
+    expect(items).toHaveLength(10)
     expectDecorativeIcon(items)
   })
 })
