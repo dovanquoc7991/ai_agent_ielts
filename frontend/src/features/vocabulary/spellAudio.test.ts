@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { SpellUtterance } from '../../api'
-import { playUtterances, scaledPause, slowRate, transcriptOf } from './spellAudio'
+import { mergeFastRuns, playUtterances, scaledPause, slowRate, transcriptOf } from './spellAudio'
 import type { SpeechRequest, SpeechSource, SpeechState } from './speech'
 
 const utterances: SpellUtterance[] = [
-  { text: 'double seven', pause_ms: 300 },
-  { text: 'oh', pause_ms: 200 },
+  { text: 'double seven', pause_ms: 600 },
+  { text: 'oh', pause_ms: 500 },
   { text: 'nine', pause_ms: 100 },
 ]
 
@@ -33,7 +33,7 @@ describe('spellAudio', () => {
     expect(await p.done).toBe('done')
     expect(calls.map((c) => c.text)).toEqual(['double seven', 'oh', 'nine'])
     expect(calls.every((c) => c.accent === 'en-AU' && c.rate === 1)).toBe(true)
-    expect(waits).toEqual([300, 200])
+    expect(waits).toEqual([600, 500])
     expect(states).toEqual(['playing', 'ended'])
   })
 
@@ -42,7 +42,7 @@ describe('spellAudio', () => {
     const waits: number[] = []
     await playUtterances(source, utterances, { accent: 'en-GB', rate: 1, slow: true, wait: async (ms) => void waits.push(ms) }).done
     expect(calls[0].rate).toBeCloseTo(0.7)
-    expect(waits).toEqual([480, 320])
+    expect(waits).toEqual([960, 800])
     expect(slowRate(0.5)).toBe(0.5)
     expect(scaledPause(100, true)).toBe(160)
   })
@@ -63,5 +63,31 @@ describe('spellAudio', () => {
 
   it('the transcript is the spoken texts in order', () => {
     expect(transcriptOf(utterances)).toBe('double seven · oh · nine')
+  })
+})
+
+describe('mergeFastRuns', () => {
+  it('speaks letters separated by short pauses as one phrase and keeps long pauses as breaks', () => {
+    expect(
+      mergeFastRuns([
+        { text: 'tee', pause_ms: 260 },
+        { text: 'aitch', pause_ms: 260 },
+        { text: 'oh', pause_ms: 800 },
+        { text: 'em', pause_ms: 260 },
+      ]),
+    ).toEqual([
+      { text: 'tee, aitch, oh', pause_ms: 800 },
+      { text: 'em', pause_ms: 260 },
+    ])
+  })
+
+  it('plays fast runs in one utterance at normal speed but keeps one per letter when slow', async () => {
+    const fast = [{ text: 'a', pause_ms: 260 }, { text: 'b', pause_ms: 260 }, { text: 'c', pause_ms: 0 }]
+    const normal = fakeSource()
+    await playUtterances(normal.source, fast, { accent: 'en-GB', rate: 1, slow: false, wait: async () => undefined }).done
+    expect(normal.calls.map((c) => c.text)).toEqual(['a, b, c'])
+    const slow = fakeSource()
+    await playUtterances(slow.source, fast, { accent: 'en-GB', rate: 1, slow: true, wait: async () => undefined }).done
+    expect(slow.calls.map((c) => c.text)).toEqual(['a', 'b', 'c'])
   })
 })

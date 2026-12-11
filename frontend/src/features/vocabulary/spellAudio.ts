@@ -39,7 +39,29 @@ export const scaledPause = (ms: number, slow: boolean): number => Math.round(Mat
 /** The transcript shown by "Show transcript": the spoken texts in order. */
 export const transcriptOf = (utterances: readonly SpellUtterance[]): string => utterances.map((u) => u.text).join(' · ')
 
-export function playUtterances(source: SpeechSource, utterances: readonly SpellUtterance[], opts: SpellPlayOptions): SpellPlayback {
+/**
+ * Utterances separated by less than this are spoken as ONE phrase ("T, H, O, M, S, O, N"). Every SpeechSynthesis
+ * utterance has its own start-up latency (often 150-400 ms, more with online voices), which made the fast levels 4-5
+ * (260-380 ms gaps) sound slow. A comma keeps a natural short pause inside a single utterance.
+ */
+export const MERGE_BELOW_MS = 400
+
+export function mergeFastRuns(utterances: readonly SpellUtterance[]): SpellUtterance[] {
+  const out: SpellUtterance[] = []
+  for (const u of utterances) {
+    const prev = out[out.length - 1]
+    if (prev && prev.pause_ms < MERGE_BELOW_MS) {
+      out[out.length - 1] = { text: `${prev.text}, ${u.text}`, pause_ms: u.pause_ms }
+    } else {
+      out.push({ ...u })
+    }
+  }
+  return out
+}
+
+export function playUtterances(source: SpeechSource, rawUtterances: readonly SpellUtterance[], opts: SpellPlayOptions): SpellPlayback {
+  // Slow playback keeps one letter per utterance with the long pauses; only normal speed merges fast runs.
+  const utterances = opts.slow ? rawUtterances : mergeFastRuns(rawUtterances)
   const wait = opts.wait ?? defaultWait
   let cancelled = false
   let release: (() => void) | null = null

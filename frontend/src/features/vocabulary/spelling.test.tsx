@@ -68,8 +68,8 @@ const item = (position: number, over: Partial<SpellItem> = {}): SpellItem => ({
   max_plays: null,
   script: { v: 1, locale: 'en-AU', tokens: [] },
   utterances: [
-    { text: 'double seven', pause_ms: 1 },
-    { text: 'oh', pause_ms: 1 },
+    { text: 'double seven', pause_ms: 500 },
+    { text: 'oh', pause_ms: 500 },
   ],
   answered: false,
   ...over,
