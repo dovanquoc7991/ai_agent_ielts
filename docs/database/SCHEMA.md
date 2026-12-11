@@ -9,6 +9,7 @@ Owner: database-engineer. Keep consistent with migrations.
 - Engine: MySQL 8.4 in every environment (`docs/decisions/ADR-007-database-engine.md`); SQLite was removed on 2026-11-29. Mentions of SQLite in the original design below are historical. Enums stay string-stored (no DB ENUM types).
 - The forward-only `2026_12_10_160000_remove_legacy_purchase_tables` migration removes the one-time commerce tables and the old entitlement references from `exam_attempts`. It is destructive to those legacy records and must be applied explicitly.
 - `2026_12_14_100000_create_subscription_plans_and_subscriptions_tables` creates `subscription_plans` and `subscriptions`; `2026_12_16_100000_create_payment_transaction_tables` adds provider-neutral payment and refund-request records. Checkout remains unavailable until a provider is configured.
+- The next migration sequence, `2026_12_17_100000_create_daily_heart_usages_table`, adds the vocabulary daily-heart usage table (section 18.5).
 - Sprint 7 (Phase 2) added 11 content-side tables in `2026_12_02_110000` (question bank) and `2026_12_02_120000` (exam management); see section 11. Both are forward-only. No Phase 1 table was altered.
 - Sprint 8 (Phase 2) added the attempt-engine tables `exam_attempts`, `attempt_answers`, `scoring_records` (`2026_12_03_100000`) and `attempt_media_plays` (`2026_12_03_110000`); see section 12. Forward-only. No Phase 1 or Sprint 7 table was altered.
 - Project migrations up to `2026_11_28_120000` are forward-only (`down()` is empty). `2026_11_30_100000` has a reversible `down()` that drops `contact_messages.phone` (discarding stored phones). Never edit an applied migration; add a new one.
@@ -551,6 +552,10 @@ Added by `2026_12_15_100000_create_badges_and_quests_tables` (forward-only, empt
 - `user_quests`: `id`, `user_id` (FK users, cascade), `quest_key` string(40), `period_key` string(10) (learner-local day `2026-12-08`; an ISO week key fits the column but only daily quests exist), `progress` smallint unsigned default 0, `target` smallint unsigned (copied from config when the row is created), `completed_at` timestamp null. unique(`user_id`,`quest_key`,`period_key`). A row is created by the first event of the day; progress only goes up and stops at `target`.
 - Enum change without a schema change: `XpEventType::QUEST` (`xp_ledger.event_type` is string(24)); ledger key `quest:{quest_key}:{day}`. `SpellCategory` gains `DATE_TIME`, `EMAIL_WEB` (lab categories) and `WEAK_SPOTS` (adaptive session category); all fit the existing string(16) columns. An adaptive session stores `WEAK_SPOTS` on `spell_sessions.category`, while each `spell_items.category` keeps the category of its own item (the weak flag lives in the server-only `answer_key` JSON as `weak: true`). No other column changed.
 - Models: none added (the tables are written with the query builder, like `spell_levels`). Test `tests/Feature/VocabularyAchievementSchemaTest.php`.
+
+### 18.5 Daily vocabulary-heart usage
+
+Added by `2026_12_17_100000_create_daily_heart_usages_table` (forward-only, empty `down()`). The schema inventory is `daily_heart_usages`: `id`, `user_id` (FK to `users`, cascade on account deletion), `usage_date` (DATE for the Vietnam-local usage day), `used_count` (unsigned tiny integer, default 0); unique(`user_id`,`usage_date`) ensures at most one row per account and usage date. The application supplies the Vietnam-local date. The composite unique index also serves lookups by `user_id`; no additional index is needed. This is separate from exam quota accounting and does not change exam quotas.
 
 ## 19. Schedule change time (DRAFT 2026-12-10)
 

@@ -64,6 +64,18 @@ export function PricingPlans() {
                 <p className="pricing-card__billing-note">{t('pricing.billedYearly')}</p>
               )}
               <ul className="pricing-card__features">
+                {planKey === 'plus' && (
+                  <li className="pricing-card__feature--upgrade">
+                    <Check size={18} aria-hidden="true" />
+                    <span>{t('pricing.features.includesBasic')}</span>
+                  </li>
+                )}
+                {planKey === 'premium' && (
+                  <li className="pricing-card__feature--upgrade">
+                    <Check size={18} aria-hidden="true" />
+                    <span>{t('pricing.features.includesPlus')}</span>
+                  </li>
+                )}
                 {QUOTA_KINDS.map((kind) => {
                   const limit = PLAN_QUOTAS[planKey][kind]
                   return (
@@ -73,7 +85,32 @@ export function PricingPlans() {
                     </li>
                   )
                 })}
+                {planKey === 'plus' && (
+                  <li className="pricing-card__feature--upgrade">
+                    <Check size={18} aria-hidden="true" />
+                    <span>{t('pricing.features.plusVocabularyUpgrade')}</span>
+                  </li>
+                )}
+                {planKey === 'premium' && (
+                  <li className="pricing-card__feature--upgrade">
+                    <Check size={18} aria-hidden="true" />
+                    <span>{t('pricing.features.premiumExamUpgrade')}</span>
+                  </li>
+                )}
+                {planKey === 'premium' && (
+                  <li className="pricing-card__feature--upgrade">
+                    <Check size={18} aria-hidden="true" />
+                    <span>{t('pricing.features.premiumVocabularyUpgrade')}</span>
+                  </li>
+                )}
               </ul>
+              {!isFree && (
+                <div className="pricing-card__trial">
+                  <strong>{t('pricing.trialIncluded')}</strong>
+                  <span>{t('pricing.trialRule')}</span>
+                  <span>{t('pricing.cancellationNotice')}</span>
+                </div>
+              )}
               {isCurrent ? (
                 <Button type="button" disabled fullWidth className="pricing-card__action">
                   {t('plan.currentPlan')}

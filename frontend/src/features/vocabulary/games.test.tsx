@@ -4,13 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Gamification, GameListItem, GameRound, GameSession, GameSummary, RoundResult, VocabSettings } from '../../api'
 import { makeUser, mockServer, setXsrfCookie } from '../../test/authHelpers'
 import { polyfillDialog, resetViewport, setViewport } from '../../test/helpers'
+import { makePlan, planReply } from '../../test/planHelpers'
 import { renderApp } from '../../test/renderApp'
 
 const wait = { timeout: 5000 }
 const V = '/api/v1/vocabulary'
 const me = { 'GET /api/v1/me': { body: { data: makeUser() } } }
 const settings: VocabSettings = { daily_new_cards: 10, accent: 'en-GB', show_vi: true, sound: false, speech_rate: 1 }
-const base = { ...me, [`GET ${V}/settings`]: { body: { data: settings } } }
+const base = { ...me, 'GET /api/v1/me/plan': planReply(makePlan('FREE')), [`GET ${V}/settings`]: { body: { data: settings } } }
 
 const gamification = (over: Partial<Gamification> = {}): { body: { data: Gamification } } => ({
   body: {
@@ -355,6 +356,19 @@ describe('Play: CHOICE', () => {
     let calls = 0
     const server = playServer([choiceRound(1)], {
       [`POST ${V}/games/G1/answer`]: () => (++calls === 1 ? failure(500, { code: 'server_error' }) : { body: { data: graded(1, true, { duplicate: true }) } }),
+    })
+
+    it('surfaces hearts_exhausted without retrying and preserves the unanswered round', async () => {
+      const server = playServer([choiceRound(1), choiceRound(2)], {
+        [`POST ${V}/games/G1/answer`]: failure(403, { code: 'forbidden', reason: 'hearts_exhausted', message: 'No hearts remain' }),
+      })
+      const user = userEvent.setup()
+      renderApp('/dashboard/vocabulary/games/G1')
+      await user.click(await screen.findByRole('button', { name: /opt C/ }, wait))
+      expect(await screen.findByRole('alert')).toHaveTextContent('No hearts remain today')
+      expect(screen.getByText('Round 1 of 2')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+      expect(answerBody(server)).toHaveLength(1)
     })
     const user = userEvent.setup()
     renderApp('/dashboard/vocabulary/games/G1')

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Bell, BellRing, Monitor } from 'lucide-react'
+import { Monitor } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import type { AppNotification } from '../../api'
 import { Button } from '../../components/ui/Button'
 import { cx } from '../../components/ui/cx'
+import { Emoji } from '../../components/ui/Emoji'
 import { computePosition } from '../../components/ui/position'
 import { relativeText } from '../../components/ui/RelativeTime'
 import { useT } from '../../i18n/i18nContext'
@@ -255,7 +256,7 @@ export function NotificationBell() {
           }
         }}
       >
-        {unread > 0 ? <BellRing size={18} aria-hidden="true" /> : <Bell size={18} aria-hidden="true" />}
+        <Emoji name="bell" size={20} />
         {unread > 0 && (
           <span className="notif-bell__badge" aria-hidden="true">
             {unread > 9 ? '9+' : unread}

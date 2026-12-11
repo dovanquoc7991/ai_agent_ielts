@@ -35,6 +35,8 @@ export interface SpellState {
   shownAt: number
   /** The server ended the session without a score (409 session_expired or status EXPIRED). */
   expired: boolean
+  /** Answer refused because the daily heart allowance is exhausted; keep the unanswered item in place. */
+  heartsExhausted: boolean
   finish: FinishPhase
   summary: SpellSummary | null
 }
@@ -56,6 +58,7 @@ export function startSpellSession(session: SpellSession, now: number): SpellStat
     pending: null,
     shownAt: now,
     expired: session.status === 'EXPIRED',
+    heartsExhausted: false,
     finish: 'idle',
     summary: null,
   }
@@ -69,7 +72,7 @@ export const currentResult = (s: SpellState): SpellResult | null => {
 export const answeredCount = (s: SpellState): number => s.items.filter((i) => s.results[i.position] || i.answered).length
 export const allAnswered = (s: SpellState): boolean => s.items.length > 0 && answeredCount(s) === s.items.length
 /** True while the learner may still answer the current item. */
-export const canAnswer = (s: SpellState): boolean => !s.expired && !!itemOf(s) && !currentResult(s) && !s.pending
+export const canAnswer = (s: SpellState): boolean => !s.expired && !s.heartsExhausted && !!itemOf(s) && !currentResult(s) && !s.pending
 export const isLastItem = (s: SpellState): boolean => s.index >= s.items.length - 1
 export const correctCount = (s: SpellState): number => Object.values(s.results).filter((r) => r.correct).length
 export const playsOf = (s: SpellState): number => {
@@ -133,6 +136,11 @@ export function retryRequest(s: SpellState): { state: SpellState; request: Spell
 /** 409 session_expired: no score and no XP. */
 export function markExpired(s: SpellState): SpellState {
   return { ...s, expired: true, pending: null }
+}
+
+/** A refused answer is not retried; the session and unanswered item stay available for later. */
+export function markHeartsExhausted(s: SpellState): SpellState {
+  return { ...s, heartsExhausted: true, pending: null }
 }
 
 /** Moves on to the next item once the current one has its result. */

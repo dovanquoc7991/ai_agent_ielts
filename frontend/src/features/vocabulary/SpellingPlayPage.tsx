@@ -42,6 +42,7 @@ import {
   isLastItem,
   markAssisted,
   markExpired,
+  markHeartsExhausted,
   nextItem,
   playsOf,
   recordPlay,
@@ -156,9 +157,14 @@ function SpellRunner({ session }: { session: SpellSession }) {
     try {
       const result = await answerSpelling(session.id, request)
       update((s) => answerAccepted(s, result))
+      void qc.invalidateQueries({ queryKey: queryKeys.me.plan })
     } catch (error) {
       const failure = spellFailure(error)
       if (failure.kind === 'expired') update(markExpired)
+      else if (failure.kind === 'hearts_exhausted') {
+        update(markHeartsExhausted)
+        void qc.invalidateQueries({ queryKey: queryKeys.me.plan })
+      }
       else if (failure.kind === 'finished') void doFinish()
       else update(answerFailed)
     } finally {
@@ -259,6 +265,11 @@ function SpellRunner({ session }: { session: SpellSession }) {
             }
           />
         </div>
+        {state.heartsExhausted && (
+          <Alert tone="error">
+            <p>{t('vocabulary.spelling.play.heartsExhausted')}</p>
+          </Alert>
+        )}
         {state.pending?.failed && (
           <Alert tone="error">
             <p>{t('vocabulary.spelling.play.saveFailed')}</p>

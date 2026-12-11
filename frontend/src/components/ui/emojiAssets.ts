@@ -5,6 +5,7 @@
  */
 import type { AvatarEmoji } from '../../api'
 import barChart from '../../assets/fluent-emoji/bar-chart.svg?no-inline'
+import bell from '../../assets/fluent-emoji/bell.svg?no-inline'
 import books from '../../assets/fluent-emoji/books.svg?no-inline'
 import brain from '../../assets/fluent-emoji/brain.svg?no-inline'
 import bullseye from '../../assets/fluent-emoji/bullseye.svg?no-inline'
@@ -37,6 +38,7 @@ import writingHand from '../../assets/fluent-emoji/writing-hand.svg?no-inline'
 
 export const EMOJI = {
   'bar-chart': barChart,
+  bell,
   books,
   brain,
   bullseye,

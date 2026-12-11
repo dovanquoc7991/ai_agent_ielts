@@ -496,8 +496,10 @@ describe('Dashboard shell: structure', () => {
     expect(body).toContainElement(footer)
     expect(bar.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(main.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(bar).getByRole('button', { name: /Language/ })).toBeInTheDocument()
-    expect(within(bar).getByRole('button', { name: /^Theme:/ })).toBeInTheDocument()
+    expect(within(footer).getByRole('button', { name: /Language/ })).toBeInTheDocument()
+    expect(within(footer).getByRole('button', { name: /^Theme:/ })).toBeInTheDocument()
+    expect(within(bar).queryByRole('button', { name: /Language/ })).toBeNull()
+    expect(within(bar).queryByRole('button', { name: /^Theme:/ })).toBeNull()
     expect(within(bar).queryByRole('button', { name: 'Open navigation' })).toBeNull()
     expect(within(sidebar()).queryByRole('button', { name: 'Close navigation' })).toBeNull()
   })
@@ -634,7 +636,7 @@ describe('Dashboard shell: language switch', () => {
 })
 
 describe('Notifications bell in the right rail', () => {
-  it('sits next to the language and theme buttons on every dashboard page', async () => {
+  it('stays in the rail top while language and theme controls live in the mini footer', async () => {
     setViewport(1440)
     customerShell()
     renderApp('/dashboard')
@@ -642,6 +644,87 @@ describe('Notifications bell in the right rail', () => {
     const bell = await screen.findByRole('button', { name: 'Notifications' })
     expect(bell).toHaveAttribute('aria-expanded', 'false')
     expect(bell.closest('.dash__rail-top')).not.toBeNull()
+  })
+})
+
+describe('Heart balance in the customer right rail', () => {
+  it('shows the heart status popover on hover and focus in expanded and collapsed modes', async () => {
+    setViewport(1440)
+    customerShell()
+    const user = userEvent.setup()
+    renderApp('/dashboard')
+    await welcome()
+
+    const rail = screen.getByRole('complementary')
+    const balance = within(rail).getByRole('group', { name: '5 of 5 hearts remaining' })
+    expect(balance).toHaveTextContent('5')
+    expect(balance.querySelector('.dash__hearts-icon img')).toBeInTheDocument()
+    const popover = rail.querySelector<HTMLElement>('.dash__hearts-popover')!
+    expect(popover.querySelector('[role="region"]')).toHaveTextContent('Hearts')
+    expect(popover.querySelectorAll('.dash__hearts-lives img')).toHaveLength(5)
+    expect(popover).toHaveTextContent('You have full hearts (5 of 5 remaining)')
+    expect(popover).toHaveTextContent('Refills at midnight Vietnam time')
+    expect(popover).toHaveTextContent('Keep learning')
+    expect(popover).toHaveTextContent('Practice to restore hearts')
+    const unlimitedHearts = within(popover).getByRole('link', { name: 'Unlimited hearts' })
+    expect(unlimitedHearts).toHaveAttribute('href', '/packages')
+    expect(unlimitedHearts.querySelector('.dash__hearts-unlimited-icon')).toBeInTheDocument()
+    expect(popover).not.toHaveTextContent(/gems|try free/i)
+    await user.hover(balance)
+    expect(balance.parentElement).toHaveClass('is-open')
+    await user.unhover(balance)
+    expect(balance.parentElement).not.toHaveClass('is-open')
+
+    await user.click(within(rail).getByRole('button', { name: 'Collapse side panel' }))
+    expect(document.querySelector('.dash')).toHaveClass('is-rail-collapsed')
+    const collapsedBalance = within(rail).getByRole('group', { name: '5 of 5 hearts remaining' })
+    await user.tab()
+    expect(collapsedBalance).toHaveFocus()
+    expect(collapsedBalance.parentElement).toHaveClass('is-open')
+    await user.keyboard('{Escape}')
+    expect(collapsedBalance.parentElement).not.toHaveClass('is-open')
+  })
+
+  it('shows live partial, zero and unlimited heart states without inventing a fallback', async () => {
+    const partial = makePlan('FREE')
+    partial.hearts = { ...partial.hearts, used_today: 2, remaining: 3 }
+    customerShell({}, overviewWith(null), planReply(partial))
+    renderApp('/dashboard')
+    const rail = screen.getByRole('complementary')
+    const partialBalance = await within(rail).findByRole('group', { name: '3 of 5 hearts remaining' }, wait)
+    expect(partialBalance).toHaveTextContent('3')
+    const partialPopover = rail.querySelector<HTMLElement>('.dash__hearts-popover')!
+    expect(partialPopover.querySelectorAll('.dash__hearts-lives img')).toHaveLength(5)
+    expect(partialPopover.querySelectorAll('.dash__hearts-life--empty')).toHaveLength(2)
+    expect(partialPopover).toHaveTextContent('3 of 5 hearts remaining')
+
+    cleanup()
+    const empty = makePlan('FREE')
+    empty.hearts = { ...empty.hearts, used_today: 5, remaining: 0 }
+    customerShell({}, overviewWith(null), planReply(empty))
+    renderApp('/dashboard')
+    const zeroBalance = await within(screen.getByRole('complementary')).findByRole('group', { name: '0 of 5 hearts remaining' }, wait)
+    expect(zeroBalance).toHaveTextContent('0')
+    expect(screen.getByText('No hearts remaining today')).toBeInTheDocument()
+
+    cleanup()
+    customerShell({}, overviewWith(null), planReply(makePlan('PLUS')))
+    renderApp('/dashboard')
+    const unlimited = await within(screen.getByRole('complementary')).findByRole('group', { name: 'Unlimited hearts' }, wait)
+    expect(unlimited).toHaveTextContent('∞')
+    expect(screen.getByText('Unlimited hearts')).toBeInTheDocument()
+    expect(document.querySelector('.dash__hearts-lives .dash__hearts-infinity')).toBeInTheDocument()
+  })
+
+  it('shows a localized unavailable state on plan failure rather than a hard-coded balance', async () => {
+    window.localStorage.setItem('locale', 'vi')
+    customerShell({}, overviewWith(null), { status: 500, body: { message: 'Unavailable', code: 'server_error' } })
+    renderApp('/dashboard')
+    const rail = screen.getByRole('complementary')
+    expect(await within(rail).findByRole('group', { name: 'Không thể tải số tim của bạn.' }, wait)).toHaveTextContent('—')
+    expect(within(rail).getByRole('alert')).toHaveTextContent('Không thể tải số tim của bạn.')
+    expect(within(rail).getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+    expect(within(rail).queryByText('5')).toBeNull()
   })
 })
 
@@ -955,6 +1038,21 @@ describe('Dashboard shell: admin variant', () => {
       ['Audit log', '/admin/audit'],
     ])
     expect(within(sideNav()).queryAllByRole('button')).toHaveLength(0) // no coming-soon tabs, no disclosure
+  })
+
+  it('places language and theme controls in the admin mini footer', async () => {
+    setViewport(1280)
+    adminShell()
+    renderApp('/admin')
+    await screen.findByRole('heading', { level: 1, name: 'Overview' }, { timeout: 5000 })
+
+    const rail = screen.getByRole('complementary')
+    const footer = within(rail).getByRole('contentinfo')
+    const top = rail.querySelector<HTMLElement>('.dash__rail-top')!
+    expect(within(footer).getByRole('button', { name: /Language/ })).toBeInTheDocument()
+    expect(within(footer).getByRole('button', { name: /^Theme:/ })).toBeInTheDocument()
+    expect(within(top).queryByRole('button', { name: /Language/ })).toBeNull()
+    expect(within(top).queryByRole('button', { name: /^Theme:/ })).toBeNull()
   })
 
   it('admin "Account actions" menu: Profile, Usage & Limits, Billing & subscription, Dashboard, Log out', async () => {
@@ -1335,7 +1433,7 @@ describe('Dashboard shell: collapsible sidebar and rail', () => {
     expect(within(sidebar()).queryByRole('button', { name: /sidebar/ })).toBeNull()
   })
 
-  it('collapses the rail to stacked icon controls without widgets or footer, and the bell still opens', async () => {
+  it('collapses the rail and keeps language and theme controls in a compact footer', async () => {
     setViewport(1440)
     customerShell()
     const user = userEvent.setup()
@@ -1352,10 +1450,11 @@ describe('Dashboard shell: collapsible sidebar and rail', () => {
     expect(shell()).not.toHaveClass('is-sidebar-collapsed')
     expect(window.localStorage.getItem('dash.railCollapsed')).toBe('1')
     expect(within(rail).getByRole('button', { name: 'Expand side panel' })).toHaveAttribute('aria-expanded', 'false')
-    expect(within(rail).queryByRole('contentinfo')).toBeNull()
+    const footer = within(rail).getByRole('contentinfo')
+    expect(footer).toHaveClass('minifooter--compact')
     expect(rail.querySelector('.dash__rail-body')).toBeNull()
-    expect(within(rail).getByRole('button', { name: /Language/ })).toBeInTheDocument()
-    expect(within(rail).getByRole('button', { name: /^Theme:/ })).toBeInTheDocument()
+    expect(within(footer).getByRole('button', { name: /Language/ })).toBeInTheDocument()
+    expect(within(footer).getByRole('button', { name: /^Theme:/ })).toBeInTheDocument()
     const bell = within(rail).getByRole('button', { name: 'Notifications' })
     await user.click(bell)
     expect(bell).toHaveAttribute('aria-expanded', 'true')
@@ -1556,7 +1655,7 @@ describe('Dashboard shell: "Happening now" and the collapsed rail dock', () => {
     expect(within(dock).queryByRole('button', { name: /Happening now/ })).toBeNull()
   })
 
-  it('collapsed on Library and Progress: new tests count, a small ring of today\'s goal, the streak count', async () => {
+  it('collapsed on Library and Progress: new tests count, a small ring of today\'s goal, and a header streak', async () => {
     window.localStorage.setItem('dash.railCollapsed', '1')
     setViewport(1440)
     const pages = {
@@ -1578,12 +1677,19 @@ describe('Dashboard shell: "Happening now" and the collapsed rail dock', () => {
 
     customerShell({}, overviewWith(null), planReply(makePlan('FREE')), pages)
     renderApp('/dashboard/progress')
+    await waitFor(() => {
+      const header = rail().querySelector<HTMLElement>('.dash__rail-top')!
+      const streak = within(header).getByRole('button', { name: 'Study streak (4)' })
+      expect(streak).toHaveClass('rail-dock__trigger--inline-count')
+      expect(streak.querySelector('.rail-dock__count')).toBeInTheDocument()
+      expect(streak.querySelector('.rail-dock__inline-count')).toHaveTextContent('4')
+    }, { timeout: 5000 })
     const progressDock = await waitFor(() => {
       const el = rail().querySelector<HTMLElement>('.dash__rail-dock')!
-      expect(within(el).getByRole('button', { name: 'Study streak (4)' })).toBeInTheDocument()
+      expect(within(el).getByRole('button', { name: 'My goal' })).toBeInTheDocument()
       return el
     }, { timeout: 5000 })
-    expect(within(progressDock).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Study streak (4)', 'My goal'])
+    expect(within(progressDock).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['My goal'])
     expect(within(progressDock).getByRole('progressbar', { name: 'Daily study goal progress' })).toHaveAttribute('aria-valuenow', '50')
   })
 })

@@ -190,6 +190,7 @@ describe('notification bell and panel', () => {
     dashboard({ 'GET /api/v1/me/notifications': feed([note()], 12) })
     renderApp('/dashboard')
     const button = await screen.findByRole('button', { name: 'Notifications, 12 unread' }, wait)
+    expect(button.querySelector('img.emoji')).toBeInTheDocument()
     expect(within(button).getByText('9+')).toHaveClass('notif-bell__badge')
   })
 

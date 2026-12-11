@@ -82,6 +82,18 @@ export default function PackagesPage() {
                     })}
                   </tr>
                 ))}
+                <tr>
+                  <th scope="row">{t('pricing.compare.vocabularyFeature')}</th>
+                  <td>{t('pricing.compare.basicVocabulary')}</td>
+                  <td>{t('pricing.compare.vocabularyUnlimited')}</td>
+                  <td>{t('pricing.compare.vocabularyUnlimited')}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{t('pricing.compare.planInheritance')}</th>
+                  <td>{t('pricing.compare.basicBenefits')}</td>
+                  <td>{t('pricing.compare.plusBenefits')}</td>
+                  <td>{t('pricing.compare.premiumBenefits')}</td>
+                </tr>
               </tbody>
             </table>
           </div>

@@ -9,6 +9,7 @@ use App\Models\UserWord;
 use App\Models\VocabReview;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
@@ -156,6 +157,34 @@ class ReviewTest extends VocabularyTestCase
         $w->refresh();
         $this->assertSame([1, 1, 0], [$w->box, $w->reps, $w->lapses]);
         $this->assertSame(1, VocabReview::query()->count());
+    }
+
+    public function test_again_reviews_spend_shared_hearts_using_server_day_and_reject_only_exhausted_batch_event(): void
+    {
+        $this->actingAs($this->learner);
+        DB::table('daily_heart_usages')->insert([
+            'user_id' => $this->learner->id, 'usage_date' => '2026-12-08', 'used_count' => 4,
+        ]);
+        $backdatedAgain = $this->event($this->newCard(), 'AGAIN', [
+            'client_reviewed_at' => '2026-12-07T23:59:00+07:00',
+        ]);
+        $exhaustedAgain = $this->event($this->newCard(), 'AGAIN');
+        $correct = $this->event($this->newCard(), 'GOOD');
+
+        $response = $this->send([$backdatedAgain, $exhaustedAgain, $correct])->assertOk()
+            ->assertJsonPath('data.0.ok', true)
+            ->assertJsonPath('data.1.ok', false)
+            ->assertJsonPath('data.1.error.reason', 'hearts_exhausted')
+            ->assertJsonPath('data.1.error.hearts.daily_limit', 5)
+            ->assertJsonPath('data.1.error.hearts.used_today', 5)
+            ->assertJsonPath('data.1.error.hearts.remaining', 0)
+            ->assertJsonPath('data.2.ok', true);
+
+        $this->assertSame('2026-12-07', VocabReview::query()->where('client_event_id', $backdatedAgain['client_event_id'])->firstOrFail()->day_key->toDateString());
+        $this->assertSame(5, (int) DB::table('daily_heart_usages')->where('user_id', $this->learner->id)->where('usage_date', '2026-12-08')->value('used_count'));
+        $this->assertDatabaseMissing('daily_heart_usages', ['user_id' => $this->learner->id, 'usage_date' => '2026-12-07']);
+        $this->assertSame(2, VocabReview::query()->count(), 'the exhausted Again event is not persisted; the later correct event still applies');
+        $this->assertFalse($response->json('data.1.ok'));
     }
 
     public function test_two_sequential_events_on_the_same_word_apply_in_order(): void

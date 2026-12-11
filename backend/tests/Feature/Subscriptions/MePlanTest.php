@@ -35,6 +35,10 @@ class MePlanTest extends AuthTestCase
 
         $this->actingAs($user)->getJson('/api/v1/me/plan')->assertOk()->assertExactJson(['data' => [
             'tier' => 'FREE', 'resets_at' => '2026-12-31T17:00:00+00:00', 'timezone' => 'Asia/Ho_Chi_Minh',
+            'hearts' => [
+                'daily_limit' => 5, 'used_today' => 0, 'remaining' => 5,
+                'resets_at' => '2026-12-11T00:00:00+07:00', 'timezone' => 'Asia/Ho_Chi_Minh',
+            ],
             'quotas' => [
                 'SKILL_TEST' => ['limit' => 3, 'used' => 2, 'open' => 1, 'remaining' => 0],
                 'PART_TEST' => ['limit' => 5, 'used' => 1, 'open' => 0, 'remaining' => 4],
@@ -55,6 +59,9 @@ class MePlanTest extends AuthTestCase
 
         $this->actingAs($user)->getJson('/api/v1/me/plan')->assertOk()
             ->assertJsonPath('data.tier', 'PLUS')
+            ->assertJsonPath('data.hearts.daily_limit', null)
+            ->assertJsonPath('data.hearts.remaining', null)
+            ->assertJsonPath('data.hearts.resets_at', null)
             ->assertJsonPath('data.quotas.FULL_MOCK.limit', 30)
             ->assertJsonPath('data.quotas.SKILL_TEST.limit', 50)
             ->assertJsonPath('data.quotas.PART_TEST.limit', 70);
@@ -75,6 +82,9 @@ class MePlanTest extends AuthTestCase
 
         $planData = $this->actingAs($user)->getJson('/api/v1/me/plan')->assertOk()->json('data');
         $this->assertSame('PREMIUM', $planData['tier']);
+        $this->assertSame([
+            'daily_limit' => null, 'used_today' => 0, 'remaining' => null, 'resets_at' => null, 'timezone' => 'Asia/Ho_Chi_Minh',
+        ], $planData['hearts']);
         $this->assertSame(['limit' => null, 'used' => 0, 'open' => 0, 'remaining' => null], $planData['quotas']['FULL_MOCK']);
         $this->getJson('/api/v1/account/overview')->assertOk()->assertJsonPath('data.plan', $planData);
     }
@@ -85,6 +95,7 @@ class MePlanTest extends AuthTestCase
 
         $planData = $this->actingAs($admin)->getJson('/api/v1/me/plan')->assertOk()->json('data');
         $this->assertSame('PREMIUM', $planData['tier']);
+        $this->assertNull($planData['hearts']['daily_limit']);
         $this->assertSame(['limit' => null, 'used' => 0, 'open' => 0, 'remaining' => null], $planData['quotas']['FULL_MOCK']);
         $this->getJson('/api/v1/account/overview')->assertOk()->assertJsonPath('data.plan.tier', 'PREMIUM');
     }

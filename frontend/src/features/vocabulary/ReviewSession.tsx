@@ -14,6 +14,7 @@ import {
   type ReviewRating,
   type VocabSettings,
 } from '../../api'
+import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -96,6 +97,8 @@ export function ReviewSession({
   const [waiting, setWaiting] = useState(() => outbox.all().length)
   const [syncFailed, setSyncFailed] = useState(false)
   const [syncing, setSyncing] = useState(false)
+  const [heartsExhausted, setHeartsExhausted] = useState(false)
+  const heartsExhaustedRef = useRef(false)
   const flushing = useRef(false)
   const again = useRef(false)
   const interacted = useRef(false)
@@ -131,11 +134,17 @@ export function ReviewSession({
           setResults((r) => [...r, ...outcome.accepted])
           void qc.invalidateQueries({ queryKey: queryKeys.vocab.all })
           void qc.invalidateQueries({ queryKey: queryKeys.account.overview })
+          void qc.invalidateQueries({ queryKey: queryKeys.me.plan })
           void questsDone()
+        }
+        if (outcome.heartsExhausted) {
+          heartsExhaustedRef.current = true
+          setHeartsExhausted(true)
+          void qc.invalidateQueries({ queryKey: queryKeys.me.plan })
         }
         setWaiting(outcome.remaining)
         setSyncFailed(outcome.failed)
-      } while (again.current)
+      } while (again.current && !heartsExhaustedRef.current)
     } finally {
       flushing.current = false
       setSyncing(false)
@@ -152,6 +161,7 @@ export function ReviewSession({
 
   const rateWith = useCallback(
     (rating: ReviewRating) => {
+      if (heartsExhaustedRef.current) return
       const before = currentItem(state)
       if (!before) return
       const out = rate(state, rating, clock)
@@ -172,7 +182,7 @@ export function ReviewSession({
     [state, outbox, flush, daysText, t],
   )
 
-  const swipe = useSwipe(rateWith, state.flipped && !isDone(state))
+  const swipe = useSwipe(rateWith, state.flipped && !isDone(state) && !heartsExhausted)
 
   const doFlip = useCallback(() => {
     setState((s) => flip(s))
@@ -323,11 +333,16 @@ export function ReviewSession({
             {t('vocabulary.review.summary.goalMet')}
           </p>
         )}
+        {heartsExhausted && (
+          <Alert tone="error">
+            <p>{t('vocabulary.review.heartsExhausted')}</p>
+          </Alert>
+        )}
         {xp && <p className="vocab-card__note vocab-summary__xp">{t('vocabulary.xp.reviewToday', { xp: formatNumber(xp.today.xp), level: formatNumber(xp.level) })}</p>}
         <SyncNotice waiting={waiting} failed={syncFailed} syncing={syncing} onRetry={() => void flush()} />
         <div className="vocab-card__actions vocab-summary__actions">
           {meta.has_more && (
-            <Button size="lg" variant="accent" onClick={onMore}>
+            <Button size="lg" variant="accent" disabled={heartsExhausted} onClick={onMore}>
               {t('vocabulary.review.summary.more')}
             </Button>
           )}
@@ -510,6 +525,7 @@ export function ReviewSession({
                       key={r}
                       variant={suggested === r ? 'primary' : 'secondary'}
                       aria-keyshortcuts={String(i + 1)}
+                      disabled={heartsExhausted}
                       onClick={() => rateWith(r)}
                       className={`vocab-review__rate vocab-rate vocab-rate--${r}`}
                       data-suggested={suggested === r ? 'true' : undefined}
@@ -551,6 +567,11 @@ export function ReviewSession({
       <p className="visually-hidden" role="status" aria-live="polite">
         {announce}
       </p>
+      {heartsExhausted && (
+        <Alert tone="error">
+          <p>{t('vocabulary.review.heartsExhausted')}</p>
+        </Alert>
+      )}
       <SyncNotice waiting={waiting} failed={syncFailed} syncing={syncing} onRetry={() => void flush()} />
       <details className="vocab-review__help">
         <summary>{t('vocabulary.review.shortcuts.title')}</summary>

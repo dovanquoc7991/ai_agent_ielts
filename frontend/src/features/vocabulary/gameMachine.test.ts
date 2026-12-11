@@ -13,6 +13,7 @@ import {
   finishFailed,
   finishSucceeded,
   markExpired,
+  markHeartsExhausted,
   matchComplete,
   nextRound,
   pairedLeft,
@@ -77,6 +78,17 @@ describe('starting and resuming', () => {
     expect(s.index).toBe(1)
     expect(allAnswered(s)).toBe(true)
     expect(startGameSession(session([choice(1)], { status: 'ABANDONED' }), 0).expired).toBe(true)
+  })
+
+  it('keeps the unanswered round in place and blocks retries when hearts are exhausted', () => {
+    const s0 = startGameSession(session([choice(1), choice(2)]), 0)
+    const pending = submitAnswer(s0, 1, 100).state
+    const blocked = markHeartsExhausted(pending)
+    expect(blocked.pending).toBeNull()
+    expect(blocked.heartsExhausted).toBe(true)
+    expect(currentRound(blocked)?.position).toBe(1)
+    expect(canAnswer(blocked)).toBe(false)
+    expect(retryRequest(blocked).request).toBeNull()
   })
 })
 

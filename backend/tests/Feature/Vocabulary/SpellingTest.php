@@ -6,8 +6,8 @@ use App\Models\SpellConfusion;
 use App\Models\SpellConfusionStat;
 use App\Models\SpellItem;
 use App\Models\SpellSession;
+use App\Models\Subscription;
 use App\Models\User;
-use App\Models\UserEntitlement;
 use App\Models\XpLedgerEntry;
 use Carbon\CarbonImmutable;
 use Database\Seeders\SpellPoolSeeder;
@@ -113,6 +113,28 @@ class SpellingTest extends VocabularyTestCase
 
         $this->getJson(self::URL."/$id")->assertJsonPath('data.items.0.answered', true)->assertJsonPath('data.items.0.result.correct', true)
             ->assertJsonPath('data.items.2.answered', false)->assertJsonMissingPath('data.items.2.result');
+    }
+
+    public function test_zero_hearts_allow_session_start_and_correct_answer_but_reject_wrong_answer_before_persisting(): void
+    {
+        DB::table('daily_heart_usages')->insert([
+            'user_id' => $this->learner->id, 'usage_date' => '2026-12-08', 'used_count' => 5,
+        ]);
+        $id = $this->start()->assertCreated()->json('data.id');
+        $canonical = $this->key($id, 1)['canonical'];
+        $wrong = $canonical === 'ZZZZZ' ? 'YYYYY' : 'ZZZZZ';
+
+        $this->answer($id, 1, $wrong)->assertForbidden()
+            ->assertJsonPath('reason', 'hearts_exhausted')
+            ->assertJsonPath('hearts.daily_limit', 5)
+            ->assertJsonPath('hearts.used_today', 5)
+            ->assertJsonPath('hearts.remaining', 0);
+        $item = SpellItem::query()->whereHas('session', fn ($q) => $q->where('public_id', $id))->where('position', 1)->firstOrFail();
+        $this->assertNull($item->is_correct);
+        $this->assertNull($item->answer_given);
+
+        $this->answer($id, 1, $canonical)->assertOk()->assertJsonPath('data.correct', true);
+        $this->assertSame(5, (int) DB::table('daily_heart_usages')->where('user_id', $this->learner->id)->where('usage_date', '2026-12-08')->value('used_count'));
     }
 
     public function test_unknown_position_and_bad_input_are_rejected(): void
@@ -225,21 +247,18 @@ class SpellingTest extends VocabularyTestCase
         $this->assertNull(SpellItem::query()->where('position', 1)->first()->answer_given);
     }
 
-    public function test_free_cap_blocks_the_next_session_and_paid_is_unlimited(): void
+    public function test_free_lab_sessions_are_not_capped_and_paid_plans_remain_unlimited(): void
     {
-        config(['vocabulary.plans.FREE.lab_sessions_per_day' => 2]);
-        $this->start()->assertCreated();
-        $this->start()->assertCreated();
-        $this->start()->assertStatus(403)->assertJsonPath('reason', 'daily_limit')->assertJsonPath('quota.lab_sessions_per_day', 2)
-            ->assertJsonPath('quota.remaining', 0)->assertJsonPath('links.pricing', '/pricing');
-        $this->assertSame(2, SpellSession::query()->count());
+        for ($i = 0; $i < 7; $i++) {
+            $this->start()->assertCreated();
+        }
+        $this->getJson('/api/v1/vocabulary/gamification')->assertOk()->assertJsonPath('data.lab.plan', 'FREE')
+            ->assertJsonPath('data.lab.used_today', 7)->assertJsonPath('data.lab.lab_sessions_per_day', null)->assertJsonPath('data.lab.remaining', null);
+        $this->assertSame(7, SpellSession::query()->count());
         $this->getJson('/api/v1/vocabulary/review/queue')->assertOk();
 
-        $this->travel(1)->days();
-        $this->start()->assertCreated();
-
         $paid = User::factory()->create(['password' => self::PASSWORD]);
-        UserEntitlement::factory()->create(['user_id' => $paid->id, 'tier' => 'PLUS']);
+        Subscription::factory()->create(['user_id' => $paid->id, 'tier' => 'PLUS']);
         $this->actingAs($paid);
         RateLimiter::clear('spell-write');
         for ($i = 0; $i < 4; $i++) {

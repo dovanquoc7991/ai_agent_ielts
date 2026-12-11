@@ -4,13 +4,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Gamification, SpellItem, SpellListItem, SpellResult, SpellSession, SpellSummary, SpellWeakSpots, VocabSettings } from '../../api'
 import { makeUser, mockServer, setXsrfCookie } from '../../test/authHelpers'
 import { polyfillDialog, resetViewport, setViewport } from '../../test/helpers'
+import { makePlan, planReply } from '../../test/planHelpers'
 import { renderApp } from '../../test/renderApp'
 
 const wait = { timeout: 5000 }
 const V = '/api/v1/vocabulary'
 const S = `${V}/spelling`
 const settings: VocabSettings = { daily_new_cards: 10, accent: 'en-AU', show_vi: true, sound: false, speech_rate: 1 }
-const base = { 'GET /api/v1/me': { body: { data: makeUser() } }, [`GET ${V}/settings`]: { body: { data: settings } } }
+const base = {
+  'GET /api/v1/me': { body: { data: makeUser() } },
+  'GET /api/v1/me/plan': planReply(makePlan('FREE')),
+  [`GET ${V}/settings`]: { body: { data: settings } },
+}
 
 const gamification = (lab: Gamification['lab']): { body: { data: Gamification } } => ({
   body: {
@@ -417,6 +422,21 @@ describe('Spelling lab play', () => {
     let n = 0
     const server = playServer(session([item(1)]), {
       [`POST ${S}/sessions/L1/answer`]: () => (++n === 1 ? failure(500, { code: 'server_error' }) : ok(1)),
+    })
+
+    it('surfaces hearts_exhausted without retrying and preserves the unanswered item', async () => {
+      stubSpeech()
+      const server = playServer(session([item(1), item(2)]), {
+        [`POST ${S}/sessions/L1/answer`]: failure(403, { code: 'forbidden', reason: 'hearts_exhausted', message: 'No hearts remain' }),
+      })
+      const user = userEvent.setup()
+      renderApp('/dashboard/vocabulary/spelling/L1')
+      const field = await screen.findByRole('textbox', { name: /Phone number/ }, wait)
+      await user.type(field, '770{Enter}')
+      expect(await screen.findByRole('alert')).toHaveTextContent('No hearts remain today')
+      expect(screen.getByText('Item 1 of 2')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+      expect(posted(server, `${S}/sessions/L1/answer`)).toHaveLength(1)
     })
     const user = userEvent.setup()
     renderApp('/dashboard/vocabulary/spelling/L1')

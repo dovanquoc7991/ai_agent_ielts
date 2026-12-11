@@ -19,6 +19,13 @@ export function makePlan(tier: PlanTier = 'FREE', usage: Partial<Record<QuotaKin
     resets_at: '2027-01-01T00:00:00+07:00',
     timezone: 'Asia/Ho_Chi_Minh',
     quotas: { FULL_MOCK: quota('FULL_MOCK'), SKILL_TEST: quota('SKILL_TEST'), PART_TEST: quota('PART_TEST') },
+    hearts: {
+      daily_limit: tier === 'FREE' ? 5 : null,
+      used_today: 0,
+      remaining: tier === 'FREE' ? 5 : null,
+      resets_at: tier === 'FREE' ? '2027-01-01T00:00:00+07:00' : null,
+      timezone: 'Asia/Ho_Chi_Minh',
+    },
   }
 }
 

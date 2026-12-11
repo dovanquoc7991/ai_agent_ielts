@@ -67,9 +67,9 @@ return [
         'freeze_max' => 2,
     ],
 
-    /* VT-3: limits per plan tier (PO decision #4), PLACEHOLDERS. null = unlimited. Reviewing is never limited. */
+    /* Session starts are not heart spends and are unlimited; chargeable answers are governed by the shared heart quota. */
     'plans' => [
-        'FREE' => ['games_per_day' => 5, 'lab_sessions_per_day' => 5],
+        'FREE' => ['games_per_day' => null, 'lab_sessions_per_day' => null],
         'PLUS' => ['games_per_day' => null, 'lab_sessions_per_day' => null],
         'PREMIUM' => ['games_per_day' => null, 'lab_sessions_per_day' => null],
     ],

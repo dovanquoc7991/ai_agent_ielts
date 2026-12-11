@@ -1,8 +1,12 @@
-import { PanelRight } from 'lucide-react'
-import { useLocation } from 'react-router'
+import { useId, useState } from 'react'
+import { Flame, Heart, PanelRight } from 'lucide-react'
+import { Link, useLocation } from 'react-router'
+import heartIcon from '../assets/dashboard/heart.svg'
+import heartInfinityIcon from '../assets/dashboard/heart-infinity.svg'
 import { useT } from '../i18n/i18nContext'
-import { LanguageSwitcher } from '../i18n/LanguageSwitcher'
-import { ThemeToggle } from '../theme'
+import { PRICING_PATH } from '../features/pricing/plans'
+import { StreakCard } from '../features/progress/ProgressRail'
+import { useProgressSummary } from '../features/progress/useProgressSummary'
 import { ScheduleRail } from '../features/schedule/ScheduleRail'
 import { NotificationBell } from '../features/notifications/NotificationBell'
 import { LibraryRail } from '../features/library/LibraryRail'
@@ -11,19 +15,167 @@ import { HelpRail } from '../features/help/HelpRail'
 import { SettingsRail } from '../features/settings/SettingsRail'
 import { OngoingCard } from '../features/schedule/OngoingCard'
 import { HomeRail } from '../features/dashboard/HomeRail'
+import { useMyPlan } from '../features/plan/usePlan'
 import { useDashboard } from './dashboardContext'
 import { MiniFooter } from './MiniFooter'
+import { RailDockItem } from './RailDockItem'
 import './rail-cards.css'
 
 interface RightRailProps {
-  /** Slim bar: the toggle and the icon controls (stacked), then one dock entry per widget card; no mini footer. */
+  /** Slim bar: header controls, one dock entry per page widget, and a compact footer. */
   collapsed: boolean
   onToggle: () => void
 }
 
+function HeartBalance() {
+  const { t, formatNumber, formatDate } = useT()
+  const [open, setOpen] = useState(false)
+  const tooltipId = useId()
+  const plan = useMyPlan()
+  const balance = plan.data?.hearts
+  const validUnlimited =
+    balance?.daily_limit === null &&
+    balance.remaining === null &&
+    balance.resets_at === null
+  const validLimited =
+    typeof balance?.daily_limit === 'number' &&
+    balance.daily_limit >= 0 &&
+    Number.isInteger(balance.daily_limit) &&
+    typeof balance.remaining === 'number' &&
+    Number.isInteger(balance.remaining) &&
+    balance.remaining >= 0 &&
+    balance.remaining <= balance.daily_limit &&
+    typeof balance.resets_at === 'string' &&
+    !Number.isNaN(Date.parse(balance.resets_at)) &&
+    balance.timezone === 'Asia/Ho_Chi_Minh'
+  const loading = plan.isPending
+  const error = !loading && (!balance || (!validLimited && !validUnlimited))
+  const remaining = validLimited ? balance.remaining : null
+  const limit = validLimited ? balance.daily_limit : null
+  const unlimited = validUnlimited
+  const resetTime = validLimited
+    ? formatDate(balance.resets_at, { hour: 'numeric', minute: '2-digit', timeZone: balance.timezone })
+    : ''
+  const triggerValue = loading ? '…' : error ? '—' : unlimited ? '∞' : formatNumber(remaining!)
+  const accessibleBalance = loading
+    ? t('nav.heartsLoading')
+    : error
+      ? t('nav.heartsUnavailable')
+      : unlimited
+        ? t('nav.heartsUnlimited')
+        : t('nav.heartsRemaining', { remaining: formatNumber(remaining!), limit: formatNumber(limit!) })
+
+  return (
+    <div
+      className={`dash__hearts${open ? ' is-open' : ''}`}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={(event) => {
+        const next = event.relatedTarget
+        if (!(next instanceof Node) || !event.currentTarget.contains(next)) setOpen(false)
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setOpen(false)
+      }}
+    >
+      <div
+        className="dash__hearts-trigger"
+        role="group"
+        tabIndex={0}
+        aria-label={accessibleBalance}
+        aria-describedby={tooltipId}
+        aria-controls={tooltipId}
+        aria-expanded={open}
+      >
+        <span className="dash__hearts-icon" aria-hidden="true">
+          <img src={heartIcon} alt="" draggable={false} />
+        </span>
+        <span className="dash__hearts-value" aria-hidden="true">{triggerValue}</span>
+      </div>
+      <div className="dash__hearts-popover">
+        <div id={tooltipId} className="dash__hearts-content" role="region" aria-labelledby={`${tooltipId}-title`}>
+          <strong id={`${tooltipId}-title`} className="dash__hearts-title">{t('nav.heartBalance')}</strong>
+          {loading ? (
+            <p className="dash__hearts-status" role="status">{t('nav.heartsLoading')}</p>
+          ) : error ? (
+            <>
+              <p className="dash__hearts-status" role="alert">{t('nav.heartsUnavailable')}</p>
+              <button type="button" className="dash__hearts-retry" onClick={() => void plan.refetch()}>
+                {t('nav.heartsRetry')}
+              </button>
+            </>
+          ) : unlimited ? (
+            <>
+              <div className="dash__hearts-lives" aria-hidden="true">
+                <img className="dash__hearts-infinity" src={heartInfinityIcon} alt="" draggable={false} />
+              </div>
+              <strong className="dash__hearts-status">{t('nav.heartsUnlimited')}</strong>
+              <p className="dash__hearts-continue">{t('nav.heartsContinue')}</p>
+            </>
+          ) : (
+            <>
+              <div className="dash__hearts-lives" aria-hidden="true">
+                {Array.from({ length: limit! }, (_, index) => (
+                  <img
+                    key={index}
+                    className={index >= remaining! ? 'dash__hearts-life--empty' : undefined}
+                    src={heartIcon}
+                    alt=""
+                    draggable={false}
+                  />
+                ))}
+              </div>
+              <strong className="dash__hearts-status">
+                {remaining === 0
+                  ? t('nav.heartsZero')
+                  : t(remaining === limit ? 'nav.heartsFullCount' : 'nav.heartsRemaining', {
+                      remaining: formatNumber(remaining!),
+                      limit: formatNumber(limit!),
+                    })}
+              </strong>
+              {remaining! > 0 && <p className="dash__hearts-continue">{t('nav.heartsContinue')}</p>}
+              <p className="dash__hearts-reset">
+                {t('nav.heartsRefillAtMidnight', { time: resetTime })}
+              </p>
+            </>
+          )}
+        </div>
+        <div className="dash__hearts-practice">
+          <Heart size={20} fill="currentColor" aria-hidden="true" />
+          <span>{t('nav.heartsPractice')}</span>
+        </div>
+        <Link className="dash__hearts-unlimited" to={PRICING_PATH}>
+          <img className="dash__hearts-unlimited-icon" src={heartInfinityIcon} alt="" draggable={false} />
+          <span>{t('nav.heartsUnlimited')}</span>
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+function StreakHeaderItem({ collapsed }: { collapsed: boolean }) {
+  const { t } = useT()
+  const summary = useProgressSummary('week')
+  const streak = summary.data?.study.streak
+  if (!streak) return null
+
+  return (
+    <RailDockItem
+      label={t('progressPage.rail.streakTitle')}
+      icon={<Flame size={20} fill="currentColor" className="pr-dock-flame" />}
+      count={streak.current}
+      countVariant="inline"
+      placement={collapsed ? 'side' : 'bottom-end'}
+    >
+      <StreakCard streak={streak} />
+    </RailDockItem>
+  )
+}
+
 /**
- * Right column of the signed-in shell: the collapse toggle, language, theme and the notification bell, then (learners
- * only) "Happening now" and the page's own widgets. Collapsed, the widgets become icon entries with a popover each.
+ * Right column of the signed-in shell: header controls, then (learners only) "Happening now" and the page's widgets.
+ * The streak stays in the header; collapsed page widgets become icon entries with a popover each.
  */
 export function RightRail({ collapsed, onToggle }: RightRailProps) {
   const { t } = useT()
@@ -52,19 +204,22 @@ export function RightRail({ collapsed, onToggle }: RightRailProps) {
         >
           <PanelRight size={18} aria-hidden="true" />
         </button>
-        <LanguageSwitcher />
-        <ThemeToggle />
+        {variant === 'customer' && <StreakHeaderItem collapsed={collapsed} />}
+        {variant === 'customer' && <HeartBalance />}
         <NotificationBell />
       </div>
       {collapsed ? (
-        <div className="dash__rail-dock">
-          {variant === 'customer' && <OngoingCard collapsed />}
-          {isHomePage && <HomeRail collapsed />}
-          {isSchedulePage && <ScheduleRail collapsed />}
-          {isLibraryPage && <LibraryRail collapsed />}
-          {isProgressPage && <ProgressRail collapsed />}
-          {isSettingsPage && <SettingsRail collapsed />}
-        </div>
+        <>
+          <div className="dash__rail-dock">
+            {variant === 'customer' && <OngoingCard collapsed />}
+            {isHomePage && <HomeRail collapsed />}
+            {isSchedulePage && <ScheduleRail collapsed />}
+            {isLibraryPage && <LibraryRail collapsed />}
+            {isProgressPage && <ProgressRail collapsed />}
+            {isSettingsPage && <SettingsRail collapsed />}
+          </div>
+          <MiniFooter compact />
+        </>
       ) : (
         <>
           <div className="dash__rail-body">

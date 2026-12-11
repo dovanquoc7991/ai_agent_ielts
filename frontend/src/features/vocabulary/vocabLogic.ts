@@ -172,6 +172,7 @@ export function localDate(iso: string): Date {
 export type GameFailure =
   | { kind: 'not_enough_words'; minimum: number | null; available: number | null }
   | { kind: 'daily_limit'; limit: number | null }
+  | { kind: 'hearts_exhausted' }
   | { kind: 'expired' }
   | { kind: 'other' }
 
@@ -181,6 +182,7 @@ const num = (v: unknown): number | null => (typeof v === 'number' ? v : null)
 export function gameFailure(error: unknown): GameFailure {
   if (isApiError(error)) {
     const data = (error.data ?? {}) as { minimum?: unknown; available?: unknown; quota?: { games_per_day?: unknown } }
+    if (error.status === 403 && error.reason === 'hearts_exhausted') return { kind: 'hearts_exhausted' }
     if (error.status === 422 && error.reason === 'not_enough_words') return { kind: 'not_enough_words', minimum: num(data.minimum), available: num(data.available) }
     if (error.status === 403 && error.reason === 'daily_limit') return { kind: 'daily_limit', limit: num(data.quota?.games_per_day) }
     if (error.status === 409 && error.reason === 'session_expired') return { kind: 'expired' }

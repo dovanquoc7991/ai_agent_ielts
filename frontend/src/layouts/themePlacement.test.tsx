@@ -6,7 +6,7 @@ import { polyfillDialog, resetViewport, setViewport } from '../test/helpers'
 import { renderApp } from '../test/renderApp'
 import { resetThrottlesForTests } from '../features/auth/throttle'
 
-/** Where the theme control lives: public header, auth layout header, dashboard right rail / compact bar. */
+/** Where the theme control lives: public/auth headers and the signed-in mini footer. */
 
 const SESSION = 'GET /api/v1/auth/session'
 const overview = {
@@ -125,17 +125,19 @@ describe('theme toggle placement: dashboard', () => {
   const sidebar = () => document.querySelector<HTMLElement>('.dash__sidebar')!
   const main = () => screen.getByRole('main')
 
-  it('is the same cycle button in the right rail at >=1280, after the language switcher; not in the sidebar or main', async () => {
+  it('is in the mini footer at >=1280, not in the rail top, sidebar or main', async () => {
     setViewport(1280)
     signedIn()
     renderApp('/dashboard')
     await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })
     const rail = screen.getByRole('complementary')
     const top = rail.querySelector<HTMLElement>('.dash__rail-top')!
-    const btn = themeButton(top)
+    const footer = within(rail).getByRole('contentinfo')
+    const btn = themeButton(footer)
     expect(btn).toHaveAccessibleName('Theme: Auto. Switch to Light')
-    const lang = within(top).getByRole('button', { name: /Language/ })
-    expect(lang.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(footer).getByRole('button', { name: /Language/ })).toBeInTheDocument()
+    expect(within(top).queryByRole('button', { name: /Language/ })).toBeNull()
+    expect(within(top).queryByRole('button', { name: /^Theme:/ })).toBeNull()
     // exactly one theme control in the shell, and no compact bar at this width
     expect(screen.getAllByRole('button', { name: /^Theme:/ })).toHaveLength(1)
     expect(document.querySelector('.dash__bar')).toBeNull()
@@ -143,7 +145,7 @@ describe('theme toggle placement: dashboard', () => {
     expect(within(main()).queryByRole('button', { name: /^Theme:/ })).toBeNull()
   })
 
-  it('is the icon-only cycle button in the compact bar below 1280 and changes the theme', async () => {
+  it('is in the mini footer below 1280 and changes the theme', async () => {
     setViewport(1024)
     signedIn()
     const user = userEvent.setup()
@@ -151,7 +153,11 @@ describe('theme toggle placement: dashboard', () => {
     await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })
     expect(screen.queryByRole('complementary')).toBeNull()
     const bar = document.querySelector<HTMLElement>('.dash__bar')!
-    const btn = themeButton(bar)
+    const footer = screen.getByRole('contentinfo')
+    const btn = themeButton(footer)
+    expect(within(footer).getByRole('button', { name: /Language/ })).toBeInTheDocument()
+    expect(within(bar).queryByRole('button', { name: /Language/ })).toBeNull()
+    expect(within(bar).queryByRole('button', { name: /^Theme:/ })).toBeNull()
     expect(screen.getAllByRole('button', { name: /^Theme:/ })).toHaveLength(1)
     expect(btn.textContent).toBe('') // icon only, no visible label
     await user.click(btn)
@@ -159,19 +165,21 @@ describe('theme toggle placement: dashboard', () => {
     expect(btn).toHaveAccessibleName('Theme: Light. Switch to Dark')
   })
 
-  it('stays in the compact bar on phones (drawer mode), outside the drawer, and works with the keyboard', async () => {
+  it('stays in the mini footer on phones (drawer mode), outside the drawer, and works with the keyboard', async () => {
     setViewport(375)
     signedIn()
     const user = userEvent.setup()
     renderApp('/dashboard')
     await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })
-    const bar = document.querySelector<HTMLElement>('.dash__bar')!
-    themeButton(bar).focus()
+    const footer = screen.getByRole('contentinfo')
+    const button = themeButton(footer)
+    button.focus()
     await user.keyboard('{Enter}')
     expect(root).toHaveAttribute('data-theme-mode', 'light')
     await user.keyboard(' ')
     expect(root).toHaveAttribute('data-theme-mode', 'dark')
     expect(within(sidebar()).queryByRole('button', { name: /^Theme:/ })).toBeNull()
+    expect(within(document.querySelector<HTMLElement>('.dash__bar')!).queryByRole('button', { name: /^Theme:/ })).toBeNull()
   })
 
   it.each([1280, 800, 375])('offers no theme items in the account actions menu at %ipx', async (width) => {

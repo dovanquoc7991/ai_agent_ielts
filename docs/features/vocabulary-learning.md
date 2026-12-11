@@ -189,11 +189,17 @@ Purpose: train what IELTS Listening Part 1 typically tests: spelled names, addre
 - SPL-53 Minimum browser/device: audio must work in current Chrome, Edge, Safari (macOS and iOS) and Firefox **[ASM]**; iOS requires a user tap before first playback (the UI must have an explicit "Play" button, no autoplay).
 - Accessibility for deaf/hard-of-hearing: listening drills are inherently audio; provide a "show transcript after answering" always, and a setting to practise spelling via text-only mode (counts toward vocabulary goals but not toward the Listening lab skill statistics) **[REC]**.
 
-## 7. Monetization and access (recommendation only)
+## 7. Monetization and access
 
-- ADR-018 gates exams by monthly quotas; nothing in it covers vocabulary. This track proposes **no new quota counters in MVP**. **[REC]** FREE: full core loop (flashcards, daily review with a daily cap e.g. 30 cards, up to N new words/day, 2 games, 3 lab categories at limited items/day, e.g. 3 sessions/day); PLUS/PREMIUM: unlimited reviews, all games, all lab categories, adaptive weak-spot practice, personal decks beyond a limit. Nothing may block the basic review of words the learner already saved. **[PO]** Whether vocabulary is a new feature key under the existing entitlement mechanism (`access-feature` gate) or fully free for launch.
-- Server-side enforcement of any limit (security rules); limits are configuration, not hard-coded.
-- Acceptance: a FREE learner reaching the cap sees a clear message and a link to pricing, can still review due saved words (core loop), and the limit resets at 00:00 Vietnam time **[ASM]**.
+The following user decisions were recorded on 2026-12-11. This feature document remains DRAFT pending its formal approval process.
+
+- Monthly IELTS exam quotas remain as defined in ADR-018.
+- FREE receives five shared hearts per Vietnam-local day, with no rollover. Spend one heart for an SRS review rated “Again” or an incorrect vocabulary practice/game answer; do not spend hearts when starting a session, answering correctly, or taking an IELTS exam.
+- PLUS and PREMIUM have unlimited hearts for vocabulary review, practice, and games.
+- The new shared heart quota replaces the prior proposed FREE game and spelling-lab session-start caps; it does not add another daily session-start limit.
+- Enforce heart spending server-side and atomically with the review or answer it applies to. Show the remaining balance and reset time, and provide clear feedback when a chargeable action cannot proceed.
+
+Implementation assumptions pending confirmation: when a FREE learner has no hearts remaining, reject the next chargeable “Again” or incorrect-answer event without persisting it; an active session may continue, and correct answers remain available. A Match Pairs board submitted with any incorrect pair counts as one incorrect answer event, consistent with the current server-side round model.
 
 ## 8. Analytics, privacy, accessibility, i18n, offline
 
@@ -306,7 +312,7 @@ Shared/public decks, AI drafting, FSRS, offline/PWA, mobile app, native speech r
 | 1 | Content source and licensing (AWL, dictionaries) | Original authored plus openly licensed only; verify AWL/Wiktionary terms before use | Slower start, no legal risk; copying lists risks takedown |
 | 2 | SRS algorithm | Leitner boxes first, SM-2 acceptable, FSRS later | Simple, testable; less efficient than FSRS |
 | 3 | Audio approach and accents | Pre-generated audio, British default plus AU/US; browser speech only as fallback | Cost and storage; consistent quality; fixed pool |
-| 4 | Free vs paid limits and feature key | Daily review/lab caps for FREE, nothing blocking saved-word review; no new quota counters in MVP | Needs enforcement; PO to confirm vocabulary is not fully free |
+| 4 | Free vs paid vocabulary limits | FREE has five shared hearts per Vietnam-local day; PLUS/PREMIUM have unlimited hearts. Exam quotas remain unchanged. | The heart policy was decided by the user; zero-balance handling and the Match Pairs board event assumption still need confirmation. |
 | 5 | User-created content and sharing | Private only in MVP; sharing later | No moderation burden now |
 | 6 | AI-assisted drafting (Gemini) | Optional, [Later], human review, only word content | Saves authoring time; privacy safe if limited |
 | 7 | Leaderboards | Opt-in, weekly, later, after XP caps; reconsider the promise on the home page | Avoids fairness/privacy issues |

@@ -5,8 +5,8 @@ namespace Tests\Feature\Vocabulary;
 use App\Enums\VocabDeckStatus;
 use App\Models\GameRound;
 use App\Models\GameSession;
-use App\Models\User;
 use App\Models\Subscription;
+use App\Models\User;
 use App\Models\UserWord;
 use App\Models\VocabDeck;
 use App\Models\VocabDeckWord;
@@ -142,12 +142,52 @@ class GamesTest extends VocabularyTestCase
 
         $k2 = $this->key($id, 2);
         $this->answer($id, 2, ($k2['answer'] + 1) % 4)->assertOk()->assertJsonPath('data.correct', false)->assertJsonPath('data.correct_answer.index', $k2['answer']);
+        $this->answer($id, 2, $k2['answer'])->assertOk()->assertJsonPath('data.duplicate', true);
+        $this->assertSame(1, (int) DB::table('daily_heart_usages')->where('user_id', $this->learner->id)->where('usage_date', '2026-12-08')->value('used_count'));
 
         // Only answered rounds reveal their result when the session is read again.
         $show = $this->getJson(self::GAMES."/$id")->assertOk();
         $this->assertTrue($show->json('data.rounds.0.answered'));
         $this->assertSame($key['text'], $show->json('data.rounds.0.result.correct_answer.text'));
         $this->assertArrayNotHasKey('result', $show->json('data.rounds.2'));
+    }
+
+    public function test_zero_hearts_do_not_block_game_start_or_correct_answer_but_reject_wrong_answer_before_persisting(): void
+    {
+        DB::table('daily_heart_usages')->insert([
+            'user_id' => $this->learner->id, 'usage_date' => '2026-12-08', 'used_count' => 5,
+        ]);
+        $this->myWords();
+        $id = $this->create()->assertCreated()->json('data.id');
+        $first = $this->key($id, 1);
+        $this->answer($id, 1, $first['answer'])->assertOk()->assertJsonPath('data.correct', true);
+
+        $second = $this->key($id, 2);
+        $this->answer($id, 2, ($second['answer'] + 1) % 4)->assertForbidden()
+            ->assertJsonPath('reason', 'hearts_exhausted')
+            ->assertJsonPath('hearts.daily_limit', 5)
+            ->assertJsonPath('hearts.used_today', 5)
+            ->assertJsonPath('hearts.remaining', 0);
+        $this->assertNull(GameRound::query()->where('session_id', GameSession::query()->where('public_id', $id)->value('id'))->where('position', 2)->value('is_correct'));
+        $this->assertSame(5, (int) DB::table('daily_heart_usages')->where('user_id', $this->learner->id)->where('usage_date', '2026-12-08')->value('used_count'));
+    }
+
+    public function test_active_plus_subscription_has_unlimited_incorrect_answers(): void
+    {
+        $paid = User::factory()->create();
+        Subscription::factory()->create(['user_id' => $paid->id, 'tier' => 'PLUS']);
+        DB::table('daily_heart_usages')->insert([
+            'user_id' => $paid->id, 'usage_date' => '2026-12-08', 'used_count' => 255,
+        ]);
+        $this->myWords(6, $paid);
+        $this->actingAs($paid);
+        $id = $this->create()->assertCreated()->json('data.id');
+        $key = $this->key($id, 1);
+
+        $this->answer($id, 1, ($key['answer'] + 1) % 4)->assertOk()->assertJsonPath('data.correct', false);
+        $this->assertSame(255, (int) DB::table('daily_heart_usages')->where('user_id', $paid->id)->where('usage_date', '2026-12-08')->value('used_count'));
+        $this->getJson('/api/v1/me/plan')->assertOk()->assertJsonPath('data.tier', 'PLUS')
+            ->assertJsonPath('data.hearts.daily_limit', null)->assertJsonPath('data.hearts.remaining', null);
     }
 
     public function test_answer_validation_and_ownership(): void
@@ -249,6 +289,8 @@ class GamesTest extends VocabularyTestCase
         $bad = $this->key($mid, 2)['mapping'];
         [$bad[0], $bad[1]] = [$bad[1], $bad[0]];
         $this->answer($mid, 2, $bad)->assertJsonPath('data.correct', false)->assertJsonPath('data.pairs_correct', 4);
+        $this->assertSame(2, (int) DB::table('daily_heart_usages')->where('user_id', $this->learner->id)->where('usage_date', '2026-12-08')->value('used_count'),
+            'the incorrect Match Pairs board is one answer event, regardless of the two missed pairs');
         $this->answer($mid, 3, [0, 1])->assertStatus(422)->assertJsonPath('reason', 'invalid_response');
         $fin = $this->postJson(self::GAMES."/$mid/finish")->assertOk()->assertJsonPath('data.correct_count', 1);
         $this->assertCount(2, $fin->json('data.missed'), 'the two swapped pairs are missed');
@@ -305,23 +347,17 @@ class GamesTest extends VocabularyTestCase
         $this->getJson(self::GAMES.'?per_page=500')->assertStatus(422);
     }
 
-    public function test_free_plan_daily_cap_resets_next_day_and_paid_is_unlimited(): void
+    public function test_free_game_sessions_are_not_capped_and_paid_plans_remain_unlimited(): void
     {
-        config(['vocabulary.plans.FREE.games_per_day' => 2]);
         $this->myWords();
-        $this->create()->assertCreated();
-        $this->create()->assertCreated();
-        $this->getJson('/api/v1/vocabulary/gamification')->assertJsonPath('data.games.remaining', 0)->assertJsonPath('data.games.used_today', 2)
-            ->assertJsonPath('data.games.plan', 'FREE')->assertJsonPath('data.games.games_per_day', 2);
-
-        $this->create()->assertStatus(403)->assertJsonPath('reason', 'daily_limit')->assertJsonPath('quota.games_per_day', 2)
-            ->assertJsonPath('quota.remaining', 0)->assertJsonPath('links.pricing', '/pricing');
-        $this->assertSame(2, GameSession::query()->count());
-        // Reviewing is never blocked by the game limit.
+        for ($i = 0; $i < 7; $i++) {
+            $this->create()->assertCreated();
+        }
+        $this->getJson('/api/v1/vocabulary/gamification')->assertJsonPath('data.games.remaining', null)->assertJsonPath('data.games.used_today', 7)
+            ->assertJsonPath('data.games.plan', 'FREE')->assertJsonPath('data.games.games_per_day', null);
+        $this->assertSame(7, GameSession::query()->count());
+        // Zero daily hearts never block session starts or correct answers.
         $this->getJson('/api/v1/vocabulary/review/queue')->assertOk();
-
-        $this->travel(1)->days();
-        $this->create()->assertCreated();
 
         $paid = User::factory()->create();
         Subscription::factory()->create(['user_id' => $paid->id]);

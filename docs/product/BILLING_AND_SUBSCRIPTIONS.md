@@ -21,6 +21,16 @@ Status: DRAFT
 - The pricing page may display the approved plans and prices, but plan actions remain unavailable until a payment provider and subscription purchase flow are implemented.
 - The current FREE, PLUS, and PREMIUM monthly exam quotas are defined by ADR-018 and enforced server-side.
 
+### User decisions recorded on 2026-12-11
+
+These decisions were confirmed in conversation; this document remains DRAFT pending its formal approval process.
+
+- Each account may use one seven-day trial total, for either Plus or Premium (the learner selects one plan). The trial is available with either monthly or yearly billing.
+- Starting a trial requires a payment method. Unless the learner cancels before the trial ends, the selected plan is charged automatically after seven days.
+- Cancellation during the trial prevents the charge and keeps access until the trial ends. Cancellation after a paid charge keeps access until the current paid period ends.
+- Free accounts receive five hearts per Vietnam-local day, without rollover. Plus and Premium have unlimited hearts for vocabulary review, practice, and games. Hearts are spent on an SRS “Again” review or an incorrect vocabulary practice/game answer, not on starting a session, answering correctly, or taking an IELTS exam. Monthly exam quotas remain unchanged.
+- Trial enrollment and recurring charges are not implemented. A payment provider must support payment-method authorization, off-session charges, and cancellation before these rules can operate. Failed-charge behavior remains undecided.
+
 ## Deferred / Not Implemented
 
 - Integrate MoMo after merchant documentation, sandbox access, and supported card/currency/recurring capabilities are verified. No TLS verification was bypassed to retrieve provider documentation.

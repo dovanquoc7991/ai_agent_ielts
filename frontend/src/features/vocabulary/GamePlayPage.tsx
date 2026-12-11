@@ -23,6 +23,7 @@ import {
   finishSucceeded,
   isLastRound,
   markExpired,
+  markHeartsExhausted,
   nextRound,
   retryRequest,
   startGameSession,
@@ -109,9 +110,14 @@ function GameRunner({ session }: { session: GameSession }) {
     try {
       const result = await answerGameRound(session.id, request)
       update((s) => answerAccepted(s, result))
+      void qc.invalidateQueries({ queryKey: queryKeys.me.plan })
     } catch (error) {
-      if (gameFailure(error).kind === 'expired') update(markExpired)
-      else if (isApiError(error) && error.status === 409 && error.reason === 'session_finished') void doFinish()
+      const failure = gameFailure(error)
+      if (failure.kind === 'expired') update(markExpired)
+      else if (failure.kind === 'hearts_exhausted') {
+        update(markHeartsExhausted)
+        void qc.invalidateQueries({ queryKey: queryKeys.me.plan })
+      } else if (isApiError(error) && error.status === 409 && error.reason === 'session_finished') void doFinish()
       else update(answerFailed)
     } finally {
       sending.current = false
@@ -193,6 +199,11 @@ function GameRunner({ session }: { session: GameSession }) {
           {state.pending && !state.pending.failed && <p className="vocab-card__note">{t('vocabulary.games.play.saving')}</p>}
           {result && <Feedback round={round} result={result} />}
         </div>
+        {state.heartsExhausted && (
+          <Alert tone="error">
+            <p>{t('vocabulary.games.play.heartsExhausted')}</p>
+          </Alert>
+        )}
         {state.pending?.failed && (
           <Alert tone="error">
             <p>{t('vocabulary.games.play.saveFailed')}</p>

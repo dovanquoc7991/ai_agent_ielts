@@ -18,6 +18,7 @@ export const SPELL_THEME: Record<SpellSessionCategory, { hue: VocabHue; emoji: E
 
 export type SpellFailure =
   | { kind: 'daily_limit'; limit: number | null }
+  | { kind: 'hearts_exhausted' }
   | { kind: 'not_available' }
   | { kind: 'expired' }
   | { kind: 'finished' }
@@ -28,6 +29,7 @@ export function spellFailure(error: unknown): SpellFailure {
   if (isApiError(error)) {
     const data = (error.data ?? {}) as { quota?: { lab_sessions_per_day?: unknown } }
     const limit = data.quota?.lab_sessions_per_day
+    if (error.status === 403 && error.reason === 'hearts_exhausted') return { kind: 'hearts_exhausted' }
     if (error.status === 403 && error.reason === 'daily_limit') return { kind: 'daily_limit', limit: typeof limit === 'number' ? limit : null }
     if (error.status === 422 && error.reason === 'not_available') return { kind: 'not_available' }
     if (error.status === 409 && error.reason === 'session_expired') return { kind: 'expired' }

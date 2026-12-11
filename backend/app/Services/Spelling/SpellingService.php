@@ -67,7 +67,7 @@ class SpellingService
      * @param  array{category: string, level: int, accent: string, item_count?: ?int, mode?: ?string}  $data
      * @return array<string, mixed>
      *
-     * @throws ApiProblemException 403 daily_limit; 422 not_available
+     * @throws ApiProblemException 422 not_available
      */
     public function create(User $user, array $data): array
     {
@@ -81,14 +81,6 @@ class SpellingService
         $count = max((int) config('vocabulary.lab.item_count_min', 5), min($count, (int) config('vocabulary.lab.item_count_max', 20)));
 
         $session = DB::transaction(function () use ($user, $mode, $category, $generator, $count, $data) {
-            User::query()->whereKey($user->id)->lockForUpdate()->first(); // serialises the daily limit check
-            $quota = $this->quota($user);
-            if ($quota['remaining'] === 0) {
-                throw new ApiProblemException(403, 'You have reached today\'s lab limit on your plan.', 'daily_limit', [
-                    'quota' => $quota, 'links' => ['pricing' => '/pricing'],
-                ]);
-            }
-
             $seed = random_int(1, 2147483647);
             $level = (int) $data['level'];
             $items = $generator->generate($level, $data['accent'], $seed, $count, $this->pools());
@@ -131,6 +123,9 @@ class SpellingService
             $this->assertActive($session);
 
             $check = $this->checker->check($item->answer_key, $answer);
+            if (! $check['correct']) {
+                $this->plans->chargeHeart($user, CarbonImmutable::now());
+            }
             $item->forceFill([
                 'answer_given' => mb_substr($answer, 0, 300), 'is_correct' => $check['correct'], 'diff' => $check['diff'],
                 'error_tags' => $check['error_tags'], 'plays' => min(255, max(0, (int) $plays)), 'response_ms' => $responseMs,

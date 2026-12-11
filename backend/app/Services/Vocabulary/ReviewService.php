@@ -7,9 +7,11 @@ use App\Enums\VocabRating;
 use App\Enums\VocabReviewSource;
 use App\Enums\VocabWordStatus;
 use App\Enums\XpEventType;
+use App\Exceptions\ApiProblemException;
 use App\Models\User;
 use App\Models\UserWord;
 use App\Models\VocabReview;
+use App\Services\Entitlements\PlanService;
 use App\Services\Gamification\BadgeService;
 use App\Services\Gamification\QuestService;
 use App\Services\Gamification\XpService;
@@ -29,7 +31,7 @@ class ReviewService
     private const INTERLEAVE = 3;
 
     public function __construct(private readonly SrsScheduler $scheduler, private readonly UserWordService $words, private readonly XpService $xp,
-        private readonly QuestService $quests, private readonly BadgeService $badges) {}
+        private readonly QuestService $quests, private readonly BadgeService $badges, private readonly PlanService $plans) {}
 
     public function today(?CarbonImmutable $now = null): CarbonImmutable
     {
@@ -146,6 +148,9 @@ class ReviewService
                 $effective = $this->effectiveTime($e['client_reviewed_at'] ?? null, $received, $word->last_reviewed_at);
                 $day = $effective->setTimezone(SrsScheduler::timezone())->startOfDay();
                 $rating = VocabRating::from($e['rating']);
+                if ($rating === VocabRating::AGAIN) {
+                    $this->plans->chargeHeart($user, $received);
+                }
                 $boxBefore = (int) $word->box;
 
                 $next = $this->scheduler->review([
@@ -185,6 +190,14 @@ class ReviewService
             }
 
             return $this->rejected($e, 'event_failed', 'This review could not be saved; please retry.');
+        } catch (ApiProblemException $ex) {
+            if ($ex->apiReason() !== 'hearts_exhausted') {
+                throw $ex;
+            }
+
+            return $this->rejected($e, 'hearts_exhausted', $ex->getMessage(), [
+                'hearts' => $ex->apiExtra()['hearts'] ?? null,
+            ]);
         }
     }
 
@@ -219,9 +232,12 @@ class ReviewService
         ];
     }
 
-    private function rejected(array $e, string $reason, string $message): array
+    private function rejected(array $e, string $reason, string $message, array $metadata = []): array
     {
-        return ['client_event_id' => $e['client_event_id'], 'user_word_id' => $e['user_word_id'], 'ok' => false, 'error' => ['reason' => $reason, 'message' => $message]];
+        return [
+            'client_event_id' => $e['client_event_id'], 'user_word_id' => $e['user_word_id'], 'ok' => false,
+            'error' => ['reason' => $reason, 'message' => $message] + $metadata,
+        ];
     }
 
     /** @return array<int, int> due card ids, oldest due date first, deterministic interleave inside one date */

@@ -14,6 +14,7 @@ import {
   isAssisted,
   markAssisted,
   markExpired,
+  markHeartsExhausted,
   nextItem,
   playsOf,
   recordPlay,
@@ -132,5 +133,15 @@ describe('spellMachine', () => {
     expect(canAnswer(s)).toBe(false)
     expect(canPlay(s)).toBe(false)
     expect(beginFinish(s).call).toBe(false)
+  })
+
+  it('keeps the unanswered item in place and blocks retries when hearts are exhausted', () => {
+    const pending = submitSpellAnswer(startSpellSession(session([item(1), item(2)]), 0), 'answer', 10).state
+    const blocked = markHeartsExhausted(pending)
+    expect(blocked.pending).toBeNull()
+    expect(blocked.heartsExhausted).toBe(true)
+    expect(currentItem(blocked)?.position).toBe(1)
+    expect(canAnswer(blocked)).toBe(false)
+    expect(retryRequest(blocked).request).toBeNull()
   })
 })

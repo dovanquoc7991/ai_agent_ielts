@@ -232,6 +232,8 @@ describe('Progress page (progress summary API)', () => {
   it('shows the streak rail from the summary: current, longest and this week\'s days', async () => {
     mockServer({ 'GET /api/v1/me': { body: { data: makeUser() } }, 'GET /api/v1/progress/summary': { body: { data: summary() } } })
     renderApp('/dashboard/progress')
+    const streakTrigger = await screen.findByRole('button', { name: 'Study streak (2)' }, wait)
+    await userEvent.setup().hover(streakTrigger)
     const streak = await screen.findByRole('region', { name: 'Study streak' }, wait)
     expect(within(streak).getByText('2-day streak')).toBeInTheDocument()
     expect(within(streak).getByText('Best: 5 days')).toBeInTheDocument()
@@ -286,7 +288,9 @@ describe('Progress page (progress summary API)', () => {
     renderApp('/dashboard/progress')
     await screen.findByText('No band yet', undefined, wait)
     const rail = document.querySelector<HTMLElement>('.dash__rail')!
-    const streak = await within(rail).findByRole('region', { name: 'Study streak' }, wait)
+    const streakTrigger = await within(rail).findByRole('button', { name: 'Study streak' }, wait)
+    await userEvent.setup().hover(streakTrigger)
+    const streak = await screen.findByRole('region', { name: 'Study streak' }, wait)
     expect(within(streak).getByText('0-day streak')).toBeInTheDocument()
     const goal = within(rail).getByRole('region', { name: 'My goal' })
     expect(within(goal).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')

@@ -51,7 +51,7 @@ class GameService
      * @param  array{game: string, source_kind: string, source_ref?: ?string, difficulty?: ?string, round_count?: ?int}  $data
      * @return array<string, mixed> session with the public part of every round
      *
-     * @throws ApiProblemException 403 daily_limit, 422 not_enough_words
+     * @throws ApiProblemException 422 not_enough_words
      */
     public function create(User $user, array $data): array
     {
@@ -64,9 +64,6 @@ class GameService
         $count = max(1, min($count, (int) config($isMatch ? 'vocabulary.games.match_rounds_max' : 'vocabulary.games.round_count_max')));
 
         $session = DB::transaction(function () use ($user, $game, $kind, $ref, $difficulty, $count, $isMatch) {
-            User::query()->whereKey($user->id)->lockForUpdate()->first(); // serialises the daily limit check
-            $this->assertWithinDailyLimit($user);
-
             $seed = random_int(1, 2147483647);
             $generator = $this->generator($game);
             $loaded = $this->pool->load($user, $kind, $ref, $seed);
@@ -122,6 +119,9 @@ class GameService
 
             $score = $generator->evaluate($round->payload['key'], $response)
                 ?? throw ReasonedValidationException::reason('invalid_response', ['response' => 'This response does not fit the round.']);
+            if (! $score['correct']) {
+                $this->plans->chargeHeart($user, CarbonImmutable::now());
+            }
             $round->forceFill(['response' => ['value' => $response], 'is_correct' => $score['correct'], 'response_ms' => $responseMs])->save();
 
             return $this->result($generator, $round, $score, false);
@@ -220,16 +220,6 @@ class GameService
 
         return ['plan' => $tier->value, 'games_per_day' => $limit, 'used_today' => $used,
             'remaining' => $limit === null ? null : max(0, $limit - $used), 'resets_at' => $end->setTimezone(SrsScheduler::timezone())->toIso8601String()];
-    }
-
-    private function assertWithinDailyLimit(User $user): void
-    {
-        $quota = $this->quota($user);
-        if ($quota['remaining'] === 0) {
-            throw new ApiProblemException(403, 'You have reached today\'s game limit on your plan.', 'daily_limit', [
-                'quota' => $quota, 'links' => ['pricing' => '/pricing'],
-            ]);
-        }
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} the learner's local day as [start, end) in UTC */

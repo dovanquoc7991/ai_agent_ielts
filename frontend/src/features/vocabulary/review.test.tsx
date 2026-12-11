@@ -5,6 +5,7 @@ import type { ReviewCard, ReviewEvent, ReviewQueue, VocabSettings } from '../../
 import { makeUser, mockServer, setXsrfCookie } from '../../test/authHelpers'
 import { polyfillDialog, resetViewport, setViewport } from '../../test/helpers'
 import { renderApp } from '../../test/renderApp'
+import { makePlan, planReply } from '../../test/planHelpers'
 import { OUTBOX_KEY } from './reviewOutbox'
 
 const wait = { timeout: 5000 }
@@ -51,6 +52,7 @@ type Table = Parameters<typeof mockServer>[0]
 function reviewServer(cards: ReviewCard[], extra: Table = {}) {
   return mockServer({
     ...me,
+    'GET /api/v1/me/plan': planReply(makePlan('FREE')),
     ...settingsReply,
     [`GET ${V}/review/queue`]: queue(cards),
     [`POST ${V}/reviews`]: (_u, init) => ({ body: { data: accept(sentEvents(init)), meta: { counts } } }),
@@ -118,6 +120,32 @@ describe('Daily review', () => {
     expect(event).toMatchObject({ user_word_id: '1', rating: 'GOOD' })
     expect(event.client_event_id).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/)
     await waitFor(() => expect(window.localStorage.getItem(OUTBOX_KEY)).toBe('[]'))
+    await waitFor(() => expect(server.count('GET', '/api/v1/me/plan')).toBeGreaterThan(1))
+  })
+
+  it('surfaces hearts_exhausted, drops the rejected event, and pauses further ratings', async () => {
+    const server = reviewServer([card('1'), card('2')], {
+      [`POST ${V}/reviews`]: (_url, init) => {
+        const [event] = sentEvents(init)
+        return {
+          body: {
+            data: [{ client_event_id: event.client_event_id, user_word_id: event.user_word_id, ok: false, error: { reason: 'hearts_exhausted', message: 'No hearts remain' } }],
+            meta: { counts },
+          },
+        }
+      },
+    })
+    const user = userEvent.setup()
+    renderApp('/dashboard/vocabulary/review')
+    await user.click(await screen.findByRole('button', { name: 'Show answer' }, wait))
+    await user.click(screen.getByRole('button', { name: /Good/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('You ran out of hearts today')
+    expect(screen.getByRole('heading', { level: 2, name: 'word2' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show answer' }))
+    expect(screen.getByRole('button', { name: /Good/ })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: /Good/ }))
+    expect(postedEvents(server)).toHaveLength(1)
+    expect(window.localStorage.getItem(OUTBOX_KEY)).toBe('[]')
   })
 
   it('supports keyboard shortcuts (Space flips, 1-4 rate) and documents them', async () => {

@@ -148,7 +148,7 @@ class GamificationTest extends VocabularyTestCase
             ->assertJsonPath('data.today.date', '2026-12-08')->assertJsonPath('data.today.goal_met', false)
             ->assertJsonPath('data.today.caps.game.cap', 100)
             ->assertJsonPath('data.streak', ['current' => 0, 'longest' => 0, 'freezes_available' => 0])
-            ->assertJsonPath('data.games.games_per_day', 5)->assertJsonPath('data.games.remaining', 5);
+            ->assertJsonPath('data.games.games_per_day', null)->assertJsonPath('data.games.remaining', null);
 
         $this->review($this->dueCard())->assertOk();
         $other = User::factory()->create();

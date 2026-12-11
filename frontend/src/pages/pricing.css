@@ -168,6 +168,24 @@
   margin-top: 2px;
   color: var(--success);
 }
+.pricing-card__feature--upgrade {
+  color: var(--text) !important;
+  font-weight: 650;
+}
+.pricing-card__trial {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: calc(-1 * var(--space-2));
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.pricing-card__trial strong {
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
 .pricing-card__action {
   margin-top: auto;
 }

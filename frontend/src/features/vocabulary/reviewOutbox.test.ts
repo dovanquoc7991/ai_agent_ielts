@@ -99,6 +99,21 @@ describe('flushOutbox', () => {
     expect(box.all().map((e) => e.client_event_id)).toEqual([c.client_event_id])
   })
 
+  it('settles hearts_exhausted rejections without retrying them and reports the exhausted balance', async () => {
+    const box = new ReviewOutbox(memory())
+    const [a, b] = [ev(1), ev(2)]
+    box.add(a)
+    box.add(b)
+    const post = async (batch: ReviewEvent[]): Promise<ReviewEventResult[]> => [
+      ok(batch[0]),
+      { client_event_id: batch[1].client_event_id, user_word_id: batch[1].user_word_id, ok: false, error: { reason: 'hearts_exhausted', message: 'No hearts' } },
+    ]
+    const out = await flushOutbox(box, post)
+    expect(out).toMatchObject({ heartsExhausted: true, remaining: 0, failed: false })
+    expect(out.accepted).toHaveLength(1)
+    expect(box.all()).toEqual([])
+  })
+
   it('sends batches of at most 100 and drops a batch the server rejects as invalid (422)', async () => {
     const box = new ReviewOutbox(memory())
     for (let i = 0; i < 130; i++) box.add(ev(i))
