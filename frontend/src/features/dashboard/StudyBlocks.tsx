@@ -1,14 +1,14 @@
-import { BookOpen, Briefcase, ChevronRight, Cpu, Leaf, type LucideIcon } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import type { VocabDeck } from '../../api'
 import { Button } from '../../components/ui/Button'
 import { Emoji } from '../../components/ui/Emoji'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Skeleton } from '../../components/ui/Skeleton'
+import { SiteLogo } from '../../components/ui/SiteLogo'
 import { useT } from '../../i18n/i18nContext'
 import { useOverview } from '../account/hooks'
 import { useVocabDecks } from '../vocabulary/hooks'
-import { DECK_HUES, type VocabHue } from '../vocabulary/vocabLogic'
 import { DonutChart } from './charts/DonutChart'
 import { DashboardCard, SoonButton } from './DashboardCard'
 import { CONTINUE_LEARNING, SKILL_EMOJI } from './sampleData'
@@ -50,33 +50,13 @@ export function ContinueLearningBlock() {
   )
 }
 
-type CoverTone = 'violet' | 'mint' | 'peach' | 'sky' | 'rose' | 'amber'
-
-const DECK_COVER_TONE: Record<VocabHue, CoverTone> = {
-  violet: 'violet',
-  teal: 'mint',
-  amber: 'peach',
-  rose: 'rose',
-  sky: 'sky',
-}
-
-const DECK_ART: Record<string, { hue: VocabHue; tone: CoverTone; icon: LucideIcon }> = {
-  environment: { hue: 'teal', tone: 'mint', icon: Leaf },
-  'work-career': { hue: 'amber', tone: 'peach', icon: Briefcase },
-  technology: { hue: 'sky', tone: 'sky', icon: Cpu },
-}
-
-function VocabularyDeck({ deck, index }: { deck: VocabDeck; index: number }) {
+function VocabularyDeck({ deck }: { deck: VocabDeck }) {
   const { t, formatNumber } = useT()
-  const art = deck.topic ? DECK_ART[deck.topic] : undefined
-  const Icon = art?.icon ?? BookOpen
-  const hue = art?.hue ?? DECK_HUES[index % DECK_HUES.length]
-  const tone = art?.tone ?? DECK_COVER_TONE[hue]
   return (
     <li className="dh-vocab__deck">
-      <Link to={`/dashboard/vocabulary/decks/${encodeURIComponent(deck.id)}`} className="dh-vocab__deck-link">
-        <span className={`dh-vocab__cover lib-card__cover lib-card__cover--${tone}`} data-hue={hue} aria-hidden="true">
-          <Icon size={28} strokeWidth={1.6} />
+      <Link to={`/dashboard/practice/vocabulary/decks/${encodeURIComponent(deck.id)}`} className="dh-vocab__deck-link">
+        <span className="dh-vocab__cover lib-card__cover" aria-hidden="true">
+          {deck.cover_url ? <img className="lib-card__image" src={deck.cover_url} alt="" loading="lazy" crossOrigin="use-credentials" /> : <SiteLogo variant="full" className="dh-vocab__logo" />}
         </span>
         <span className="dh-vocab__deck-copy">
           <span className="dh-vocab__deck-title">{deck.title}</span>
@@ -140,8 +120,8 @@ export function VocabularyBlock() {
   } else {
     deckContent = (
       <ul className="dh-vocab__decks">
-        {decks.map((deck, index) => (
-          <VocabularyDeck key={deck.id} deck={deck} index={index} />
+        {decks.map((deck) => (
+          <VocabularyDeck key={deck.id} deck={deck} />
         ))}
       </ul>
     )
@@ -203,11 +183,11 @@ export function VocabularyBlock() {
           </ul>
         </div>
         {progress.due_today > 0 ? (
-          <Button className="dh-vocab__button" to="/dashboard/vocabulary/review">
+          <Button className="dh-vocab__button" to="/practice/flashcards">
             {t('dashboardHome.vocabulary.reviewCount', { count: formatNumber(progress.due_today) })}
           </Button>
         ) : (
-          <Button className="dh-vocab__button" variant="secondary" to="/dashboard/vocabulary/learn">
+          <Button className="dh-vocab__button" variant="secondary" to="/practice/flashcards?mode=learn">
             {t('dashboardHome.vocabulary.learn')}
           </Button>
         )}
@@ -220,7 +200,7 @@ export function VocabularyBlock() {
       id="vocab"
       title={t('dashboardHome.vocabulary.title')}
       action={
-        <Link to="/dashboard/vocabulary" className="dh-card__action-link">
+        <Link to="/dashboard/practice/vocabulary" className="dh-card__action-link">
           {t('dashboardHome.vocabulary.browse')}
           <ChevronRight size={16} aria-hidden="true" />
         </Link>

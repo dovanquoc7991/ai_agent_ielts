@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { isApiError, resumeAttempt } from '../../api'
+import { AfterLoader } from '../practice/loading/AfterLoader'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Skeleton } from '../../components/ui/Skeleton'
@@ -20,8 +21,11 @@ import { attemptResultPath, EXAMS_PATH } from './paths'
  * its outcome instead of the exam.
  */
 export default function ExamPlayerPage() {
-  const { t } = useT()
   const { attemptId = '' } = useParams()
+  return <ExamAttempt key={attemptId} attemptId={attemptId} />
+}
+
+function ExamAttempt({ attemptId }: { attemptId: string }) {
   const [clientId] = useState(newClientId)
   const query = useQuery({
     queryKey: ['exam-player', 'attempt', attemptId],
@@ -33,6 +37,15 @@ export default function ExamPlayerPage() {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })
+  return (
+    <AfterLoader pending={query.isPending}>
+      <ExamAttemptView query={query} clientId={clientId} />
+    </AfterLoader>
+  )
+}
+
+function ExamAttemptView({ query, clientId }: { query: UseQueryResult<Awaited<ReturnType<typeof resumeAttempt>>>; clientId: string }) {
+  const { t } = useT()
   const attempt = query.data
 
   const seo = <Seo title={t('exam.player.seoTitle')} noindex canonicalPath={false} />

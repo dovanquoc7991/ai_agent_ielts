@@ -1,0 +1,266 @@
+/* Quests page: the Practice page's banner and groups, with white quest rows and badge cards. */
+.level-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 520px;
+}
+
+.level-bar p {
+  margin: 0;
+}
+
+.level-bar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.level-bar__row strong {
+  font-size: 18px;
+}
+
+.level-bar__next {
+  font-size: 13px;
+}
+
+.level-bar__bar,
+.quest-bar {
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--edge);
+}
+
+.level-bar__bar::-webkit-progress-bar,
+.quest-bar::-webkit-progress-bar {
+  background: var(--edge);
+}
+
+.level-bar__bar::-webkit-progress-value,
+.quest-bar::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.level-bar__bar::-moz-progress-bar,
+.quest-bar::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+/* On the fixed brand gradient the bar is white and amber in both themes. */
+.quest-banner__level {
+  color: #ffffff;
+  --edge: rgba(255, 255, 255, 0.28);
+  --primary: #ffd166;
+}
+
+.quest-banner__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quest-banner__stats li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.quest-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.quest-group__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.quest-group__more {
+  align-self: center;
+}
+
+.quest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quest-row,
+.badge-card {
+  border: 2px solid var(--edge);
+  background: var(--surface);
+}
+
+.quests-page [data-hue='sky'] { --fill: #2f74d0; }
+.quests-page [data-hue='rose'] { --fill: #c93a62; }
+.quests-page [data-hue='violet'] { --fill: #6d3df2; }
+.quests-page [data-hue='amber'] { --fill: #c98a12; }
+.quests-page [data-hue='teal'] { --fill: #14907c; }
+
+.quest-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 16px;
+}
+
+.quest-row:has(.quest-row__link):hover {
+  background: color-mix(in srgb, var(--edge) 18%, var(--surface));
+}
+
+.quest-row__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--edge);
+  border-radius: 12px;
+}
+
+.quest-row__icon svg {
+  width: 34px;
+  height: 34px;
+}
+
+.quest-row__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.quest-row__title,
+.badge-card__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* The whole row opens the activity. */
+.quest-row__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.quest-row__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.quest-row__progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.quest-row__progress .quest-bar {
+  flex: 1;
+  max-width: 260px;
+  height: 7px;
+  --edge: color-mix(in srgb, var(--text) 10%, transparent);
+  --primary: var(--fill);
+}
+
+.quest-row__reward {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.quest-row[data-done] .quest-row__reward {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.quest-row[data-done] .quest-row__reward::before {
+  content: '✓ ';
+}
+
+.badge-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 14px;
+}
+
+.badge-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.badge-card__text {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.badge-card .quest-row__progress {
+  margin-top: 4px;
+}
+
+.badge-card__art {
+  flex: none;
+}
+
+.badge-card__art svg {
+  display: block;
+  width: 72px;
+  height: 76px;
+}
+
+/* No medal won yet: the text carries the target, so grey is not the only sign. */
+.badge-card__art[data-locked] svg {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+/* The medal in a reward pop-up. */
+.reward-medal {
+  flex: none;
+  width: 56px;
+  height: 60px;
+}
+
+/* A title and the medal it belongs to. */
+.worn-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.worn-title__medal {
+  flex: none;
+  width: 40px;
+  height: 42px;
+}

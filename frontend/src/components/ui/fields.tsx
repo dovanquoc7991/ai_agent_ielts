@@ -537,9 +537,11 @@ export interface SwitchProps {
   onChange: (checked: boolean) => void
   disabled?: boolean
   id?: string
+  /** The "On"/"Off" words beside the label. */
+  showState?: boolean
 }
 
-export function Switch({ label, checked, onChange, disabled, id }: SwitchProps) {
+export function Switch({ label, checked, onChange, disabled, id, showState = true }: SwitchProps) {
   const { t } = useT()
   const auto = useId()
   const sid = id ?? `s${auto}`
@@ -559,9 +561,11 @@ export function Switch({ label, checked, onChange, disabled, id }: SwitchProps) 
       </button>
       <label id={`${sid}-label`} htmlFor={sid} className="switch__label">
         {label}
-        <span className="switch__state" aria-hidden="true">
-          {checked ? t('common.on') : t('common.off')}
-        </span>
+        {showState && (
+          <span className="switch__state" aria-hidden="true">
+            {checked ? t('common.on') : t('common.off')}
+          </span>
+        )}
       </label>
     </div>
   )

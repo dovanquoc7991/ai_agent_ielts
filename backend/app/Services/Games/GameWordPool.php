@@ -10,6 +10,7 @@ use App\Models\VocabDeckWord;
 use App\Models\VocabTopic;
 use App\Models\VocabWord;
 use App\Services\Vocabulary\UserDeckService;
+use App\Services\Vocabulary\UserWordService;
 use App\Services\Vocabulary\VocabularyText;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  */
 class GameWordPool
 {
-    public function __construct(private readonly UserDeckService $decks) {}
+    public function __construct(private readonly UserDeckService $decks, private readonly UserWordService $words) {}
 
     /**
      * 404 for an unknown deck/topic (or another learner's deck).
@@ -31,6 +32,8 @@ class GameWordPool
     {
         $refs = match ($kind) {
             GameSourceKind::MY_WORDS => UserWord::query()->where('user_id', $user->id)->where('suspended', false)->orderBy('id')->pluck('id')
+                ->map(fn ($id) => ['uw' => $id, 'w' => null])->all(),
+            GameSourceKind::REVIEW => $this->words->whereNeedsReview(UserWord::query()->where('user_id', $user->id))->orderBy('id')->pluck('id')
                 ->map(fn ($id) => ['uw' => $id, 'w' => null])->all(),
             GameSourceKind::TOPIC => $this->topicRefs((string) $ref),
             GameSourceKind::DECK => $this->deckRefs($user, (string) $ref),

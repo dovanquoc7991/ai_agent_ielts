@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { Badge } from '../components/ui/Badge'
-import { computeSidePosition } from '../components/ui/position'
+import { computePosition, computeSidePosition, type Placement } from '../components/ui/position'
 
 const CLOSE_DELAY_MS = 150
 
@@ -11,20 +11,23 @@ interface RailDockItemProps {
   /** The card's icon, or a `visual` such as a MiniRing in its place. */
   icon?: ReactNode
   visual?: ReactNode
-  /** A small count on the trigger; hidden when 0 or absent. */
+  /** A small count on the trigger; hidden when 0 unless shown inline. */
   count?: number
-  /** The full card, shown in a popover beside the collapsed rail. */
+  /** Inline beside the icon when expanded, as a badge when collapsed. */
+  countVariant?: 'badge' | 'inline'
+  /** Position relative to the trigger; defaults to the side for collapsed dock entries. */
+  placement?: Placement | 'side'
+  /** The full card, shown in a popover near the trigger. */
   children: ReactNode
 }
 
 /**
- * One entry of the collapsed right rail: an icon button that shows its card in a popover to the left of the rail on
- * hover or keyboard focus. The popover is fixed (never clipped by the rail) but stays next to the trigger in the DOM,
- * so Tab moves from the trigger into the card. It closes shortly after the pointer leaves (time to reach it), when focus
- * moves to something outside the entry, on a press outside, on Escape (focus returns to the trigger if it was inside),
- * after following a link in the card and on navigation. While a dialog opened from the card is open, it stays.
+ * A rail trigger that shows its card in a fixed popover on hover or keyboard focus. The popover stays next to the trigger
+ * in the DOM, so Tab moves from the trigger into the card. It closes shortly after the pointer leaves (time to reach it),
+ * when focus moves outside, on a press outside, on Escape (focus returns to the trigger if it was inside), after following
+ * a link in the card and on navigation. While a dialog opened from the card is open, it stays.
  */
-export function RailDockItem({ label, icon, visual, count, children }: RailDockItemProps) {
+export function RailDockItem({ label, icon, visual, count, countVariant = 'badge', placement = 'side', children }: RailDockItemProps) {
   const { pathname } = useLocation()
   // The page the popover was opened on: navigating closes it.
   const [openOn, setOpenOn] = useState<string | null>(null)
@@ -57,13 +60,14 @@ export function RailDockItem({ label, icon, visual, count, children }: RailDockI
     if (!triggerRef.current || !popoverRef.current) return
     const t = triggerRef.current.getBoundingClientRect()
     const p = popoverRef.current.getBoundingClientRect()
-    const next = computeSidePosition(
-      { top: t.top, left: t.left, width: t.width, height: t.height },
-      { width: p.width, height: p.height },
-      { width: window.innerWidth, height: window.innerHeight },
-    )
+    const trigger = { top: t.top, left: t.left, width: t.width, height: t.height }
+    const panel = { width: p.width, height: p.height }
+    const viewport = { width: window.innerWidth, height: window.innerHeight }
+    const next = placement === 'side'
+      ? computeSidePosition(trigger, panel, viewport)
+      : computePosition(trigger, panel, placement, viewport)
     setPos((current) => (current && current.top === next.top && current.left === next.left ? current : next))
-  }, [])
+  }, [placement])
   // Measured again whenever the card changes (it can grow).
   useLayoutEffect(() => {
     if (open) place()
@@ -125,8 +129,8 @@ export function RailDockItem({ label, icon, visual, count, children }: RailDockI
       <button
         ref={triggerRef}
         type="button"
-        className="rail-dock__trigger"
-        aria-label={count ? `${label} (${count})` : label}
+        className={`rail-dock__trigger${countVariant === 'inline' ? ' rail-dock__trigger--inline-count' : ''}`}
+        aria-label={count !== undefined && (count > 0 || countVariant === 'inline') ? `${label} (${count})` : label}
         title={label}
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
@@ -141,9 +145,12 @@ export function RailDockItem({ label, icon, visual, count, children }: RailDockI
             {icon}
           </span>
         )}
-        {count ? (
+        {count !== undefined && countVariant === 'inline' ? (
+          <span className="rail-dock__inline-count" aria-hidden="true">{count}</span>
+        ) : null}
+        {count !== undefined && (count > 0 || countVariant === 'inline') ? (
           <span className="rail-dock__count" aria-hidden="true">
-            <Badge tone="accent">{count > 9 ? '9+' : count}</Badge>
+            <Badge tone={countVariant === 'inline' ? 'warning' : 'accent'}>{count > 9 ? '9+' : count}</Badge>
           </span>
         ) : null}
       </button>

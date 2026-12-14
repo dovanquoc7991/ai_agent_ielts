@@ -1,6 +1,8 @@
 import { Outlet, ScrollRestoration } from 'react-router'
 import { AuthDialog } from '../features/auth/AuthDialog'
 import { AuthProvider } from '../features/auth/AuthProvider'
+import { RewardNotifier } from '../features/quests/RewardNotifier'
+import { PracticeLoaderProvider } from '../features/practice/loading/PracticeLoaderProvider'
 import { LocaleSync } from '../i18n/LocaleSync'
 import { useT } from '../i18n/i18nContext'
 import { useRouteFocus } from './useRouteFocus'
@@ -18,9 +20,12 @@ export function RootLayout() {
       <a className="skip-link" href="#main">
         {t('shell.skipToContent')}
       </a>
-      <Outlet />
+      <PracticeLoaderProvider>
+        <Outlet />
+      </PracticeLoaderProvider>
       <AuthDialog />
       <ScrollRestoration />
+      <RewardNotifier />
     </AuthProvider>
   )
 }

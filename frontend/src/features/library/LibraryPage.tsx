@@ -6,6 +6,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Modal } from '../../components/ui/Modal'
+import { SiteLogo } from '../../components/ui/SiteLogo'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { useT } from '../../i18n/i18nContext'
 import type { MessageKey } from '../../i18n/types'
@@ -17,7 +18,7 @@ import { LastResultNote } from '../exam-player/LastResultNote'
 import { quotaFromPlan } from '../exam-player/startProblems'
 import { QuotaExceededNotice } from '../plan/QuotaExceededNotice'
 import { useMyPlan } from '../plan/usePlan'
-import { coverOf, formatDuration } from './libraryUtils'
+import { formatDuration } from './libraryUtils'
 import './library.css'
 
 type LibraryFilter = 'all' | 'full' | 'skill' | 'part'
@@ -36,15 +37,12 @@ const FILTERS: { value: LibraryFilter; labelKey: MessageKey; kind: StudentExamKi
 function ExamCover({ exam }: { exam: StudentExam }) {
   const { t } = useT()
   const [failed, setFailed] = useState(false)
-  const { tone, icon: Icon } = coverOf(exam.skill, exam.kind)
   return (
-    <div className={`lib-card__cover lib-card__cover--${tone}`}>
+    <div className="lib-card__cover">
       {exam.thumbnail_url && !failed ? (
         <img className="lib-card__image" src={exam.thumbnail_url} alt="" loading="lazy" onError={() => setFailed(true)} />
       ) : (
-        <span className="lib-card__art" aria-hidden="true">
-          <Icon size={42} strokeWidth={1.6} />
-        </span>
+        <SiteLogo variant="full" className="lib-card__logo" />
       )}
       {exam.is_new && (
         <div className="lib-card__cover-badges">

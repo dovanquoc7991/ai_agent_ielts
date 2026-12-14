@@ -1,5 +1,6 @@
-import { isApiError, SPELL_CATEGORIES, SPELL_LEVELS, type SpellCategory, type SpellConfusion, type SpellDiffOp, type SpellInputHint, type SpellSessionCategory } from '../../api'
+import { isApiError, type SpellCategory, type SpellConfusion, type SpellDiffOp, type SpellInputHint, type SpellSessionCategory } from '../../api'
 import type { EmojiName } from '../../components/ui/emojiAssets'
+import { gamePath } from '../practice/spelling/spellingGames'
 import type { Translate } from '../../i18n/types'
 import type { VocabHue } from './vocabLogic'
 
@@ -18,6 +19,7 @@ export const SPELL_THEME: Record<SpellSessionCategory, { hue: VocabHue; emoji: E
 
 export type SpellFailure =
   | { kind: 'daily_limit'; limit: number | null }
+  | { kind: 'hearts_exhausted' }
   | { kind: 'not_available' }
   | { kind: 'expired' }
   | { kind: 'finished' }
@@ -28,6 +30,7 @@ export function spellFailure(error: unknown): SpellFailure {
   if (isApiError(error)) {
     const data = (error.data ?? {}) as { quota?: { lab_sessions_per_day?: unknown } }
     const limit = data.quota?.lab_sessions_per_day
+    if (error.status === 403 && error.reason === 'hearts_exhausted') return { kind: 'hearts_exhausted' }
     if (error.status === 403 && error.reason === 'daily_limit') return { kind: 'daily_limit', limit: typeof limit === 'number' ? limit : null }
     if (error.status === 422 && error.reason === 'not_available') return { kind: 'not_available' }
     if (error.status === 409 && error.reason === 'session_expired') return { kind: 'expired' }
@@ -55,22 +58,13 @@ export function inputPropsFor(hint: SpellInputHint, category?: SpellCategory): S
   return { inputMode: 'text', autoCapitalize: 'words', upper: false }
 }
 
-export const SPELL_PAGE = '/dashboard/vocabulary/spelling'
-
-/** `?category=NAME&level=2` (from the Listening result recommendation) selects a hub category; anything else is ignored. */
-export function prefillFromQuery(params: URLSearchParams): { category: SpellCategory; level: number | null } | null {
-  const category = SPELL_CATEGORIES.find((c) => c === params.get('category'))
-  if (!category) return null
-  const level = Number(params.get('level'))
-  return { category, level: (SPELL_LEVELS as readonly number[]).includes(level) ? level : null }
-}
 
 /** Which hint sentence goes under the field: the two VT-5 categories have their own, the others follow `input_hint`. */
 export const inputHintKey = (hint: SpellInputHint, category?: SpellCategory) =>
   category === 'DATE_TIME' || category === 'EMAIL_WEB' ? (`vocabulary.spelling.input.${category}` as const) : (`vocabulary.spelling.input.${hint}` as const)
 
-/** The hub link of a recommendation. */
-export const spellLink = (category: SpellCategory, level: number) => `${SPELL_PAGE}?category=${category}&level=${level}`
+/** Where a recommendation leads: the category's practice page with the level preselected. */
+export const spellLink = (category: SpellCategory, level: number) => `${gamePath(category)}?level=${level}`
 
 /** One aligned cell of the character diff. */
 export interface DiffCell {

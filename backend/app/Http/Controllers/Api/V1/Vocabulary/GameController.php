@@ -36,12 +36,18 @@ class GameController extends Controller
     public function answer(AnswerGameRequest $request, string $id): JsonResponse
     {
         return response()->json(['data' => $this->games->answer($request->user(), $id, (int) $request->validated('position'),
-            $request->validated('response'), $request->validated('response_ms'))]);
+            $request->validated('response'), $request->validated('response_ms'), (bool) $request->validated('skipped'))]);
     }
 
     public function finish(Request $request, string $id): JsonResponse
     {
         return response()->json(['data' => $this->games->finish($request->user(), $id)]);
+    }
+
+    /** Per-game numbers for the practice list. */
+    public function stats(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->games->stats($request->user())]);
     }
 
     public function gamification(Request $request): JsonResponse

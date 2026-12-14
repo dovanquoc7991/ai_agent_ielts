@@ -1,0 +1,66 @@
+/* Above dialogs, below toasts, so an error message stays readable. */
+.pl { position: fixed; inset: 0; z-index: calc(var(--z-modal) + 50); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: var(--bg); color: var(--text); }
+.pl__logo { position: relative; flex: none; width: 220px; aspect-ratio: 1003 / 160; animation: pl-finish 0.5s ease-out 2.3s both; }
+/* Only the part of the logo right of the mark (from 22%): the mark itself is the animated drawing. */
+.pl__word { display: block; width: 100%; height: 100%; clip-path: inset(0 0 0 22%); animation: pl-word 0.5s ease-out 1.75s both; }
+.pl__art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* The letters meet in the middle of the logo, then slide left to where the mark belongs. */
+.pl__mark { animation: pl-slide 0.5s ease-in-out 1.55s both; }
+.pl__bar { width: 240px; max-width: 80vw; height: 4px; margin-top: 16px; border-radius: 999px; overflow: hidden; background: var(--border); }
+.pl__bar span { display: block; width: 40%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0b67f7, #7154b8, #c4318f); animation: pl-run 1.2s ease-in-out infinite; }
+.pl__title { margin: 18px 0 0; padding: 0 var(--space-4); font-size: var(--fs-sm); font-weight: 600; text-align: center; }
+
+.pl__letter { transform-box: fill-box; transform-origin: 50% 100%; fill-rule: evenodd; animation: 2.1s linear both; }
+.pl__letter--left { animation-name: pl-left; }
+.pl__letter--middle { animation-name: pl-middle; }
+.pl__letter--right { animation-name: pl-right; }
+.pl__pop { transform-box: fill-box; transform-origin: center; animation: pl-pop 2.1s ease-in-out both; }
+.pl__shine { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.9) 50%, transparent 60%) no-repeat; background-size: 300% 100%; background-position: 100% 0; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; animation: pl-shine 0.65s ease-in-out 2.3s both; }
+.pl__spark { position: absolute; width: 10px; height: 10px; background: #7154b8; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: pl-spark 0.6s ease-out 2.35s both; }
+.pl__spark--1 { left: -10px; top: -8px; background: #0b67f7; }
+.pl__spark--2 { left: 38%; top: -16px; width: 8px; height: 8px; animation-delay: 2.45s; }
+.pl__spark--3 { right: -10px; top: -6px; width: 14px; height: 14px; background: #c4318f; animation-delay: 2.4s; }
+.pl__spark--4 { right: 18%; bottom: -14px; width: 8px; height: 8px; background: #c4318f; animation-delay: 2.5s; }
+/* motion.css shortens the animations; the delays have to go as well. */
+@media (prefers-reduced-motion: reduce) { .pl__word, .pl__mark, .pl__logo, .pl__shine, .pl__spark { animation-delay: 0s !important; } }
+
+@keyframes pl-slide { from { transform: translateX(395px); } to { transform: none; } }
+@keyframes pl-word { from { clip-path: inset(0 78% 0 22%); } to { clip-path: inset(0 0 0 22%); } }
+@keyframes pl-finish { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.1); } }
+@keyframes pl-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes pl-spark { 0% { opacity: 0; transform: scale(0.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1.2) rotate(45deg); } 100% { opacity: 0; transform: scale(0.4) rotate(90deg); } }
+@keyframes pl-run { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@keyframes pl-pop { 0%, 68% { transform: scale(1); } 74% { transform: scale(1.09); } 80%, 100% { transform: scale(1); } }
+@keyframes pl-left {
+  0% { transform: translate(-1674px, 0); opacity: 0; animation-timing-function: ease-out; }
+  4% { opacity: 1; }
+  8% { transform: translate(-1395px, -396px) rotate(12deg); animation-timing-function: ease-in; }
+  16% { transform: translate(-1116px, 0) scale(1.18, 0.82); animation-timing-function: ease-out; }
+  23% { transform: translate(-837px, -342px) rotate(12deg) scale(0.94, 1.08); animation-timing-function: ease-in; }
+  30% { transform: translate(-558px, 0) scale(1.18, 0.82); animation-timing-function: ease-out; }
+  37% { transform: translate(-279px, -270px) rotate(10deg) scale(0.95, 1.06); animation-timing-function: ease-in; }
+  44% { transform: translate(0, 0) scale(1.2, 0.8); animation-timing-function: ease-out; }
+  51% { transform: translate(0, -99px) scale(0.95, 1.06); animation-timing-function: ease-in; }
+  58%, 100% { transform: none; opacity: 1; }
+}
+@keyframes pl-right {
+  0%, 6% { transform: translate(1674px, 0); opacity: 0; animation-timing-function: ease-out; }
+  10% { opacity: 1; }
+  14% { transform: translate(1395px, -396px) rotate(-12deg); animation-timing-function: ease-in; }
+  22% { transform: translate(1116px, 0) scale(1.18, 0.82); animation-timing-function: ease-out; }
+  29% { transform: translate(837px, -342px) rotate(-12deg) scale(0.94, 1.08); animation-timing-function: ease-in; }
+  36% { transform: translate(558px, 0) scale(1.18, 0.82); animation-timing-function: ease-out; }
+  43% { transform: translate(279px, -270px) rotate(-10deg) scale(0.95, 1.06); animation-timing-function: ease-in; }
+  50% { transform: translate(0, 0) scale(1.2, 0.8); animation-timing-function: ease-out; }
+  57% { transform: translate(0, -99px) scale(0.95, 1.06); animation-timing-function: ease-in; }
+  64%, 100% { transform: none; opacity: 1; }
+}
+@keyframes pl-middle {
+  0%, 24% { transform: translate(0, -1080px); opacity: 0; animation-timing-function: ease-in; }
+  28% { opacity: 1; }
+  42% { transform: translate(0, 0) scale(1.2, 0.8); animation-timing-function: ease-out; }
+  50% { transform: translate(0, -306px) scale(0.94, 1.08); animation-timing-function: ease-in; }
+  58% { transform: translate(0, 0) scale(1.14, 0.86); animation-timing-function: ease-out; }
+  63% { transform: translate(0, -99px) scale(0.97, 1.04); animation-timing-function: ease-in; }
+  68%, 100% { transform: none; opacity: 1; }
+}

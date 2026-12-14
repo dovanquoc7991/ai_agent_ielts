@@ -21,6 +21,8 @@ class DeckResource extends JsonResource
             'topic' => $d->topic?->slug,
             'level' => $d->level,
             'word_count' => (int) $d->getAttribute('word_count'),
+            'cover_url' => $d->cover_path ? route('vocab.deck.cover', ['id' => $d->public_id, 'v' => $d->updated_at?->timestamp]) : null,
+            'has_word' => $this->when(array_key_exists('has_word', $d->getAttributes()), fn () => (bool) $d->getAttribute('has_word')),
             'created_at' => $d->created_at?->toIso8601String(),
         ];
     }

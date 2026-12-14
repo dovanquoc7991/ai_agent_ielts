@@ -25,6 +25,8 @@ import type { MessageKey } from '../../../i18n/types'
 import { adminKeys } from '../keys'
 import { fieldErrors, useAdminMutation } from '../useAdminMutation'
 import { AdminPageHeader, AdminSeo, FormAlert } from '../ui'
+import { DeckCoverField } from '../../vocabulary/DeckCoverField'
+import { coverBody, NO_COVER_CHANGE, type CoverChoice } from '../../vocabulary/deckCoverLogic'
 import { DeckFields } from './AdminDecksPage'
 import { VocabAdminNav, VocabStatusBadge } from './VocabAdminShared'
 import '../../../pages/pages.css'
@@ -118,6 +120,7 @@ function DeckEditor({ deck }: { deck: AdminDeck }) {
     topic: deck.topic ?? '',
     level: deck.level ?? '',
   })
+  const [cover, setCover] = useState<CoverChoice>(NO_COVER_CHANGE)
   const [submitted, setSubmitted] = useState(false)
   const [server, setServer] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -148,7 +151,7 @@ function DeckEditor({ deck }: { deck: AdminDeck }) {
     setSubmitted(true)
     setFormError(null)
     if (!v.title.trim()) return
-    save.mutate({ title: v.title.trim(), description: v.description.trim() || null, topic: v.topic || null, level: v.level || null })
+    save.mutate({ title: v.title.trim(), description: v.description.trim() || null, topic: v.topic || null, level: v.level || null, ...coverBody(cover) })
   }
   return (
     <div className="stack">
@@ -180,6 +183,7 @@ function DeckEditor({ deck }: { deck: AdminDeck }) {
           <fieldset className="adm-fieldset">
             <legend>{t('admin.vocabulary.decks.details')}</legend>
             <DeckFields v={v} onChange={(p) => { setServer({}); setV((cur) => ({ ...cur, ...p })) }} errors={{ ...server, title: titleError }} />
+            <DeckCoverField current={deck.cover_url} value={cover} onChange={setCover} serverError={server.cover} />
             <div>
               <Button type="submit" loading={save.isPending} disabled={save.throttle.locked}>
                 {t('admin.vocabulary.decks.save')}
@@ -220,5 +224,5 @@ export default function AdminDeckPage() {
       />
     )
   }
-  return <DeckEditor key={`${query.data.id}-${query.data.status}-${query.data.title}`} deck={query.data} />
+  return <DeckEditor key={`${query.data.id}-${query.data.status}-${query.data.title}-${query.data.cover_url}`} deck={query.data} />
 }

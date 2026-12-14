@@ -1,0 +1,256 @@
+/* Practice page (/dashboard/practice). Hue tints: [tint, edge] per theme, set on the page and picked by data-hue. */
+.practice-page {
+  --sky-t: #e6f2ff;
+  --sky-e: #c9e1fb;
+  --rose-t: #ffe9ef;
+  --rose-e: #fbcbd8;
+  --violet-t: #efeafe;
+  --violet-e: #d9cffc;
+  --amber-t: #fff3d9;
+  --amber-e: #f6dca0;
+  --teal-t: #dff5f0;
+  --teal-e: #b5e3d9;
+  --practice-art-shadow: rgba(11, 16, 48, 0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  width: 100%;
+  min-width: 0;
+}
+
+[data-theme='dark'] .practice-page {
+  --sky-t: #14274a;
+  --sky-e: #24407a;
+  --rose-t: #3a1830;
+  --rose-e: #5c2a4a;
+  --violet-t: #251d5c;
+  --violet-e: #3b3085;
+  --amber-t: #352a14;
+  --amber-e: #5a4720;
+  --teal-t: #12332f;
+  --teal-e: #1f5a52;
+  --practice-art-shadow: rgba(0, 0, 0, 0.5);
+}
+
+.practice-page [data-hue='sky'] { --tint: var(--sky-t); --edge: var(--sky-e); }
+.practice-page [data-hue='rose'] { --tint: var(--rose-t); --edge: var(--rose-e); }
+.practice-page [data-hue='violet'] { --tint: var(--violet-t); --edge: var(--violet-e); }
+.practice-page [data-hue='amber'] { --tint: var(--amber-t); --edge: var(--amber-e); }
+.practice-page [data-hue='teal'] { --tint: var(--teal-t); --edge: var(--teal-e); }
+
+/* Banner: fixed brand gradient in both themes. */
+.practice-banner {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 880px;
+  min-height: 190px;
+  padding: 32px 220px 32px 36px;
+  border-radius: 24px;
+  background: linear-gradient(120deg, #2b2f8f 0%, #6d3df2 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 20px 40px -16px rgba(43, 47, 143, 0.5);
+}
+
+.practice-banner__title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.2;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.practice-banner__lead {
+  margin: 0;
+  max-width: 520px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #e6e8ff;
+}
+
+.practice-banner .practice-banner__art {
+  position: absolute;
+  right: 44px;
+  bottom: 14px;
+  width: 150px;
+  height: 150px;
+  transform: rotate(-6deg);
+  filter: drop-shadow(0 14px 16px rgba(5, 8, 40, 0.4));
+  pointer-events: none;
+}
+
+.practice-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 880px;
+}
+
+.practice-group__label {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.practice-group__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.practice-card {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 132px;
+  padding: 24px 150px 24px 28px;
+  border-radius: 18px;
+  border: 2px solid var(--edge);
+  background: linear-gradient(135deg, var(--tint), var(--surface) 78%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 4px 0 var(--edge);
+  cursor: default;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s;
+}
+
+.practice-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--edge);
+}
+
+.practice-card__title {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.25;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.practice-card__text {
+  margin: 0;
+  max-width: 560px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.practice-card .practice-card__art {
+  position: absolute;
+  right: 20px;
+  bottom: 6px;
+  width: 104px;
+  height: 104px;
+  transform: rotate(8deg);
+  filter: drop-shadow(0 10px 12px var(--practice-art-shadow));
+  pointer-events: none;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The hand-drawn SVGs are a little larger than the emoji. */
+.practice-card svg.practice-card__art {
+  width: 112px;
+  height: 112px;
+}
+
+.practice-card:hover .practice-card__art {
+  transform: rotate(-4deg) scale(1.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .practice-card,
+  .practice-card .practice-card__art {
+    transition: none;
+  }
+  .practice-card:hover {
+    transform: none;
+  }
+  .practice-card:hover .practice-card__art {
+    transform: rotate(8deg);
+  }
+}
+
+/* Narrow screens: smaller art and less right padding so text never runs under it. */
+@media (max-width: 640px) {
+  .practice-page {
+    gap: 24px;
+  }
+  .practice-banner {
+    min-height: 0;
+    padding: 24px 112px 24px 20px;
+  }
+  .practice-banner__title {
+    font-size: 26px;
+  }
+  .practice-banner .practice-banner__art {
+    right: 14px;
+    bottom: 12px;
+    width: 88px;
+    height: 88px;
+  }
+  .practice-card {
+    padding: 20px 92px 20px 20px;
+  }
+  .practice-card .practice-card__art,
+  .practice-card svg.practice-card__art {
+    right: 12px;
+    width: 68px;
+    height: 68px;
+  }
+}
+
+@media (max-width: 380px) {
+  .practice-banner {
+    padding-right: 96px;
+  }
+  .practice-banner .practice-banner__art {
+    right: 10px;
+    width: 76px;
+    height: 76px;
+  }
+  .practice-card {
+    padding-right: 80px;
+  }
+  .practice-card .practice-card__art,
+  .practice-card svg.practice-card__art {
+    right: 8px;
+    width: 58px;
+    height: 58px;
+  }
+}
+
+/* The count of words to review, red at the card's top right corner. */
+.practice-card__badge {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 1;
+  min-width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  background: var(--error);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* A linked card: the title link stretches over the whole card. */
+.practice-card--link { cursor: pointer; }
+.practice-card__link { color: inherit; text-decoration: none; }
+.practice-card__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.practice-card--link:has(.practice-card__link:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }

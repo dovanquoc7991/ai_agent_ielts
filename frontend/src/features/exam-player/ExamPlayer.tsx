@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../../components/ui/Modal'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { useT } from '../../i18n/i18nContext'
 import { useAuth } from '../auth/authContext'
+import { useLoader, useLoaderHold } from '../practice/loading/loaderContext'
 import { SKILL_KEY } from '../exams/labels'
 import { ExamExitDialog, ExamHelpDialog, ExpiredDialog, SubmissionConfirmationDialog, EndedScreen, TakenOverDialog } from './dialogs'
 import { ExamFooter } from './ExamFooter'
@@ -71,6 +72,9 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
   const [claiming, setClaiming] = useState(false)
   const [claimFailed, setClaimFailed] = useState(false)
   const [submitTried, setSubmitTried] = useState(false)
+  const loader = useLoader()
+  const submitting = useRef(false)
+  useLoaderHold(state.phase === 'submitting')
 
   // A grant the server refuses as expired/closed ends the attempt exactly like a refused save does.
   const { settleFromError } = session
@@ -127,9 +131,17 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
     if (state.reconnected) announce('polite', t('exam.connection.restoredAnnounce'))
   }, [state.reconnected, announce, t])
 
+  /** From the confirmation straight to the result, behind the loading screen. */
   const confirmSubmit = async () => {
-    await session.submit()
+    if (submitting.current) return
+    submitting.current = true
+    loader.play()
+    const result = await session.submit()
+    submitting.current = false
     setConfirmOpen(false)
+    // Failed, or the time had already ended: stay, so the message or the "Time is up" outcome is seen.
+    if (result?.attempt.status === 'SUBMITTED') void navigate(resultHref)
+    else loader.hide()
   }
 
   const leave = async () => {

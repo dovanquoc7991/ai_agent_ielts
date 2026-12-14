@@ -1,21 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Achievements } from '../../api'
-import { prefillFromQuery, spellLink } from './spellLogic'
-import { contextSentence, newlyCompleted, selectedTerm } from './vocabLogic'
-
-const q = (key: string, completed: boolean) => ({ key, event: 'x', target: 1, progress: completed ? 1 : 0, completed, completed_at: null, xp: 10 })
-const ach = (date: string, ...items: ReturnType<typeof q>[]): Achievements => ({ badges: [], quests: { date, items } })
-
-describe('newlyCompleted', () => {
-  it('returns only quests that completed since the snapshot', () => {
-    const before = ach('2026-12-08', q('a', true), q('b', false))
-    const after = ach('2026-12-08', q('a', true), q('b', true))
-    expect(newlyCompleted(before, after).map((x) => x.key)).toEqual(['b'])
-  })
-  it('ignores a new day', () => {
-    expect(newlyCompleted(ach('2026-12-07', q('a', false)), ach('2026-12-08', q('a', true)))).toEqual([])
-  })
-})
+import { spellLink } from './spellLogic'
+import { contextSentence, selectedTerm } from './vocabLogic'
 
 describe('selectedTerm and contextSentence', () => {
   it('accepts a short phrase and collapses spaces', () => {
@@ -33,10 +18,9 @@ describe('selectedTerm and contextSentence', () => {
   })
 })
 
-describe('spelling hub link', () => {
-  it('round-trips category and level and ignores junk', () => {
-    expect(prefillFromQuery(new URLSearchParams(spellLink('NAME', 2).split('?')[1]))).toEqual({ category: 'NAME', level: 2 })
-    expect(prefillFromQuery(new URLSearchParams('category=NOPE'))).toBeNull()
-    expect(prefillFromQuery(new URLSearchParams('category=PHONE&level=9'))).toEqual({ category: 'PHONE', level: null })
+describe('spelling recommendation link', () => {
+  it('opens the practice page of the category with the level', () => {
+    expect(spellLink('NAME', 2)).toBe('/dashboard/practice/spelling/name?level=2')
+    expect(spellLink('DATE_TIME', 4)).toBe('/dashboard/practice/spelling/date-time?level=4')
   })
 })

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\VocabDeckStatus;
 use App\Models\Concerns\HasPublicId;
+use App\Services\Vocabulary\DeckCoverService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +17,11 @@ class VocabDeck extends Model
     use HasFactory, HasPublicId, SoftDeletes;
 
     protected $fillable = ['owner_user_id', 'title', 'description', 'topic_id', 'level', 'status', 'position'];
+
+    protected static function booted(): void
+    {
+        static::forceDeleted(fn (VocabDeck $deck) => app(DeckCoverService::class)->delete($deck->cover_path));
+    }
 
     protected function casts(): array
     {

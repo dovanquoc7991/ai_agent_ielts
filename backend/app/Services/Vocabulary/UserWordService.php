@@ -14,6 +14,9 @@ use App\Models\UserLearningSetting;
 use App\Models\UserWord;
 use App\Models\VocabDeckWord;
 use App\Models\VocabWord;
+use App\Services\Gamification\ActivityRewards;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -25,9 +28,9 @@ class UserWordService
     /** Defaults of an account that never saved settings (match the column defaults). */
     private const SETTING_DEFAULTS = ['daily_new_cards' => 10, 'accent' => 'en-GB', 'show_vi' => true, 'sound' => true, 'speech_rate' => 1.0];
 
-    public function __construct(private readonly UserDeckService $decks) {}
+    public function __construct(private readonly UserDeckService $decks, private readonly ActivityRewards $rewards) {}
 
-    /** @param array<string, mixed> $f validated filters: state, source, q, deck (public id) */
+    /** @param array<string, mixed> $f validated filters: state, source, q, deck (public id), due (needs review), sort (recent|alpha) */
     public function paginate(User $user, array $f, int $perPage): LengthAwarePaginator
     {
         $query = UserWord::query()->where('user_id', $user->id)->with(['word.senses', 'word.topics']);
@@ -48,7 +51,23 @@ class UserWordService
                     ->orWhereIn('word_id', (clone $memberships)->whereNotNull('word_id')->select('word_id'))));
         }
 
-        return $query->orderByDesc('id')->paginate($perPage)->withQueryString();
+        if (! empty($f['due'])) {
+            $this->whereNeedsReview($query);
+        }
+
+        $query = ! empty($f['due']) ? $query->orderBy('due_on')->orderBy('term_key')->orderBy('id') : (($f['sort'] ?? 'recent') === 'alpha'
+            ? $query->orderBy('term_key')->orderBy('id')
+            : $query->orderByDesc('id'));
+
+        return $query->paginate($perPage)->withQueryString();
+    }
+
+    /** A word needs review when it is not suspended and its due day (learner-local) has come. */
+    public function whereNeedsReview(Builder $query): Builder
+    {
+        $today = CarbonImmutable::now()->setTimezone(SrsScheduler::timezone())->toDateString();
+
+        return $query->where('suspended', false)->whereNotNull('due_on')->where('due_on', '<=', $today);
     }
 
     /** @return array<string, int> */
@@ -62,7 +81,9 @@ class UserWordService
         $flags = UserWord::query()->where('user_id', $user->id)
             ->selectRaw('coalesce(sum(leech), 0) as leech, coalesce(sum(suspended), 0) as suspended')->first();
 
-        return $out + ['total' => array_sum($out), 'leech' => (int) $flags->leech, 'suspended' => (int) $flags->suspended];
+        $due = $this->whereNeedsReview(UserWord::query()->where('user_id', $user->id))->count();
+
+        return $out + ['total' => array_sum($out), 'leech' => (int) $flags->leech, 'suspended' => (int) $flags->suspended, 'due' => $due];
     }
 
     public function find(User $user, string $publicId): UserWord
@@ -119,6 +140,10 @@ class UserWordService
             // Concurrent identical save won the unique(user_id, term_key, pos) race.
             $existing = UserWord::query()->where('user_id', $user->id)->where('term_key', $fields['term_key'])->where('pos', $fields['pos'])->first();
             throw $existing ? $this->alreadySaved($existing) : $e;
+        }
+
+        if (! $restored) { // bringing back a deleted word is not a new one
+            $this->rewards->wordSaved($user);
         }
 
         return [$row->refresh()->load(['word.senses', 'word.topics']), $restored];

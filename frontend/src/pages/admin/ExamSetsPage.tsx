@@ -86,6 +86,7 @@ export default function AdminExamSetsPage() {
         pagination={lastPage > 1 ? { page, pageCount: lastPage, onChange: setPage } : undefined}
         emptyState={
           <EmptyState
+            art={filtering ? 'search' : 'exams'}
             title={filtering ? t('bank.list.noResults') : t('exams.empty')}
             description={filtering ? t('bank.list.noResultsHint') : t('exams.emptyHint')}
             action={!filtering ? <Button to="/admin/exam-sets/new">{t('exams.create')}</Button> : undefined}

@@ -12,6 +12,7 @@ use App\Exceptions\ReasonedValidationException;
 use App\Models\ExamAttempt;
 use App\Models\SpellConfusionStat;
 use App\Models\SpellItem;
+use App\Models\SpellMistake;
 use App\Models\SpellPoolEntry;
 use App\Models\SpellSession;
 use App\Models\User;
@@ -45,6 +46,9 @@ use Illuminate\Support\Facades\DB;
  */
 class SpellingService
 {
+    /** The games of the practice list. */
+    private const GAMES = ['ALPHABET', 'NAME', 'PHONE', 'ADDRESS', 'DATE_TIME', 'EMAIL_WEB'];
+
     public function __construct(private readonly XpService $xp, private readonly PlanService $plans, private readonly SpellingAnswerChecker $checker,
         private readonly QuestService $quests, private readonly BadgeService $badges) {}
 
@@ -67,10 +71,11 @@ class SpellingService
      * @param  array{category: string, level: int, accent: string, item_count?: ?int, mode?: ?string}  $data
      * @return array<string, mixed>
      *
-     * @throws ApiProblemException 403 daily_limit; 422 not_available
+     * @throws ApiProblemException 422 not_available
      */
     public function create(User $user, array $data): array
     {
+        $this->plans->assertHasHearts($user);
         $mode = SpellMode::tryFrom((string) ($data['mode'] ?? '')) ?? SpellMode::TRAINING;
         if ($mode === SpellMode::SIMULATION && ! config('vocabulary.lab.simulation_enabled', false)) {
             throw ReasonedValidationException::reason('not_available', ['mode' => 'Simulation mode is not available yet.']);
@@ -81,14 +86,6 @@ class SpellingService
         $count = max((int) config('vocabulary.lab.item_count_min', 5), min($count, (int) config('vocabulary.lab.item_count_max', 20)));
 
         $session = DB::transaction(function () use ($user, $mode, $category, $generator, $count, $data) {
-            User::query()->whereKey($user->id)->lockForUpdate()->first(); // serialises the daily limit check
-            $quota = $this->quota($user);
-            if ($quota['remaining'] === 0) {
-                throw new ApiProblemException(403, 'You have reached today\'s lab limit on your plan.', 'daily_limit', [
-                    'quota' => $quota, 'links' => ['pricing' => '/pricing'],
-                ]);
-            }
-
             $seed = random_int(1, 2147483647);
             $level = (int) $data['level'];
             $items = $generator->generate($level, $data['accent'], $seed, $count, $this->pools());
@@ -116,28 +113,117 @@ class SpellingService
      *
      * @throws ApiProblemException 409 session_expired / session_finished
      */
-    public function answer(User $user, string $publicId, int $position, string $answer, ?int $plays, ?int $responseMs): array
+    public function answer(User $user, string $publicId, int $position, string $answer, ?int $plays, ?int $responseMs, bool $assisted = false, bool $retry = false): array
     {
         $this->expireIfDue($user, $publicId);
 
-        return DB::transaction(function () use ($user, $publicId, $position, $answer, $plays, $responseMs) {
+        return DB::transaction(function () use ($user, $publicId, $position, $answer, $plays, $responseMs, $assisted, $retry) {
             $session = $this->lockOwned($user, $publicId);
             $item = SpellItem::query()->where('session_id', $session->id)->where('position', $position)->first()
                 ?? throw ReasonedValidationException::reason('unknown_item', ['position' => 'This item does not exist.']);
 
+            if ($retry && $item->is_correct === false && $this->reveals($session)) { // practice-only second look: checked, never stored, scored or charged
+                $this->assertActive($session);
+                $check = $this->checker->check($item->answer_key, $answer);
+
+                return ['position' => $item->position, 'recorded' => false, 'correct' => $check['correct'], 'expected' => $check['expected'], 'diff' => $check['diff'],
+                    'error_tags' => $check['error_tags'], 'explanation' => $check['explanation'], 'duplicate' => false, 'retry' => true];
+            }
             if ($item->is_correct !== null) { // idempotent re-send: the stored answer wins
                 return $this->result($session, $item, true);
             }
             $this->assertActive($session);
+            $this->plans->assertHasHearts($user);
 
             $check = $this->checker->check($item->answer_key, $answer);
+            if (! $check['correct']) {
+                $this->plans->chargeHeart($user, CarbonImmutable::now());
+            }
             $item->forceFill([
                 'answer_given' => mb_substr($answer, 0, 300), 'is_correct' => $check['correct'], 'diff' => $check['diff'],
-                'error_tags' => $check['error_tags'], 'plays' => min(255, max(0, (int) $plays)), 'response_ms' => $responseMs,
+                'error_tags' => $check['error_tags'], 'plays' => min(255, max(0, (int) $plays)), 'assisted' => $assisted, 'response_ms' => $responseMs,
             ])->save();
+            $this->trackMistake($user, $session, $item, $check['expected'], $check['correct']);
 
             return $this->result($session, $item, false);
         });
+    }
+
+    /** A wrong answer files the item under the learner's mistakes (once per expected text); a right one resolves it. */
+    private function trackMistake(User $user, SpellSession $session, SpellItem $item, string $expected, bool $correct): void
+    {
+        $expected = mb_substr($expected, 0, 190);
+        $category = $item->category->value;
+        $now = CarbonImmutable::now();
+        if ($correct) {
+            SpellMistake::query()->where('user_id', $user->id)->where('category', $category)->where('expected', $expected)->whereNull('resolved_at')
+                ->update(['resolved_at' => $now]);
+
+            return;
+        }
+        $mistake = SpellMistake::query()->where('user_id', $user->id)->where('category', $category)->where('expected', $expected)->lockForUpdate()->first();
+        if ($mistake) {
+            $mistake->forceFill(['miss_count' => $mistake->miss_count + 1, 'last_missed_at' => $now, 'resolved_at' => null])->save();
+
+            return;
+        }
+        SpellMistake::query()->create(['user_id' => $user->id, 'category' => $category, 'expected' => $expected, 'level' => $session->level,
+            'script' => $item->script, 'answer_key' => $item->answer_key, 'last_missed_at' => $now]);
+    }
+
+    /**
+     * The items the learner still has to get right, newest miss first.
+     *
+     * @return array{data: list<array<string, mixed>>, count: int}
+     */
+    public function mistakes(User $user): array
+    {
+        $rows = SpellMistake::query()->where('user_id', $user->id)->whereNull('resolved_at')->orderByDesc('last_missed_at')->limit(200)->get();
+
+        return ['data' => $rows->map(fn (SpellMistake $m) => ['id' => $m->id, 'category' => $m->category->value, 'level' => $m->level, 'expected' => $m->expected,
+            'miss_count' => $m->miss_count, 'last_missed_at' => $m->last_missed_at->toIso8601String()])->all(), 'count' => $rows->count()];
+    }
+
+    /** Number of unresolved mistakes (the red badge). */
+    public function mistakeCount(User $user): int
+    {
+        return SpellMistake::query()->where('user_id', $user->id)->whereNull('resolved_at')->count();
+    }
+
+    /**
+     * Starts a session from the learner's own unresolved mistakes (stored under the WEAK_SPOTS session category: its items keep
+     * their own category and the tracked levels stay untouched).
+     *
+     * @param  array{accent: string, item_count?: ?int}  $data
+     * @return array<string, mixed>
+     *
+     * @throws ApiProblemException 422 no_mistakes
+     */
+    public function createFromMistakes(User $user, array $data): array
+    {
+        $this->plans->assertHasHearts($user);
+        $count = (int) ($data['item_count'] ?? config('vocabulary.lab.item_count', 10));
+        $count = max((int) config('vocabulary.lab.item_count_min', 5), min($count, (int) config('vocabulary.lab.item_count_max', 20)));
+        $picked = SpellMistake::query()->where('user_id', $user->id)->whereNull('resolved_at')->orderByDesc('miss_count')->orderByDesc('last_missed_at')->limit($count)->get();
+        if ($picked->isEmpty()) {
+            throw ReasonedValidationException::reason('no_mistakes', ['category' => 'There are no mistakes to practise.']);
+        }
+
+        $session = DB::transaction(function () use ($user, $picked, $data) {
+            $now = CarbonImmutable::now();
+            $session = SpellSession::query()->create([
+                'user_id' => $user->id, 'mode' => SpellMode::TRAINING, 'category' => SpellCategory::WEAK_SPOTS, 'level' => (int) round($picked->avg('level')),
+                'accent' => $data['accent'], 'seed' => random_int(1, 2147483647), 'generator_version' => SpellGenerator::VERSION, 'item_count' => $picked->count(),
+                'status' => SpellSessionStatus::ACTIVE, 'started_at' => $now, 'expires_at' => $now->addMinutes((int) config('vocabulary.lab.session_ttl_minutes', 60)),
+            ]);
+            foreach ($picked->shuffle()->values() as $i => $m) {
+                SpellItem::query()->create(['session_id' => $session->id, 'position' => $i + 1, 'category' => $m->category, 'script' => $m->script, 'answer_key' => $m->answer_key]);
+            }
+
+            return $session;
+        });
+
+        return $this->detail($session->refresh());
     }
 
     /**
@@ -178,12 +264,12 @@ class SpellingService
             $this->xp->award($user, XpEventType::LAB_SESSION, $session->public_id, $points, 'lab:'.$session->public_id,
                 $day = $now->setTimezone(SrsScheduler::timezone())->startOfDay(), ['lab_sessions' => 1]);
             if ($answered->isNotEmpty()) { // an empty finish earns no quest progress
-                $this->quests->record($user, 'spelling', 1, $day);
+                $this->quests->record($user, 'spelling', 1, $day, $session->score_pct);
             }
             $this->badges->evaluate($user, 'spelling');
 
             return $this->summary($session);
-        });
+        }, 3);
     }
 
     /** @return array<string, mixed> */
@@ -430,14 +516,63 @@ class SpellingService
             $check = $this->checker->check($i->answer_key, (string) $i->answer_given);
 
             return ['position' => $i->position, 'answered' => $i->is_correct !== null, 'correct' => (bool) $i->is_correct, 'expected' => $check['expected'],
-                'given' => $i->answer_given, 'diff' => $i->diff, 'error_tags' => $i->error_tags, 'explanation' => $i->is_correct === false ? $check['explanation'] : null];
+                'given' => $i->answer_given, 'diff' => $i->diff, 'error_tags' => $i->error_tags, 'explanation' => $i->is_correct === false ? $check['explanation'] : null,
+                'assisted' => (bool) $i->assisted, 'response_ms' => $i->response_ms];
         })->all();
 
         return $this->head($s) + [
-            'answered' => $items->whereNotNull('is_correct')->count(), 'per_category' => $perCategory, 'confusions' => $confusions,
+            'answered' => $items->whereNotNull('is_correct')->count(), 'assisted_count' => $items->where('assisted', true)->count(),
+            'duration_ms' => (int) $items->sum('response_ms'), 'avg_response_ms' => $this->averageMs($items), 'best_streak' => $this->bestStreak($items),
+            'per_category' => $perCategory, 'confusions' => $confusions,
             'xp_awarded' => (int) XpLedgerEntry::query()->where('user_id', $s->user_id)->where('dedupe_key', 'lab:'.$s->public_id)->sum('delta'),
             'xp' => $this->xp->levelInfo($user), 'results' => $results,
         ];
+    }
+
+    /** Mean response time over the answered items that have one; null when none. */
+    private function averageMs($items): ?int
+    {
+        $times = $items->whereNotNull('response_ms');
+
+        return $times->isEmpty() ? null : (int) round($times->avg('response_ms'));
+    }
+
+    /** Longest run of right answers in position order. */
+    private function bestStreak($items): int
+    {
+        $best = $run = 0;
+        foreach ($items as $i) {
+            $run = $i->is_correct === true ? $run + 1 : 0;
+            $best = max($best, $run);
+        }
+
+        return $best;
+    }
+
+    /**
+     * One row per category (and the weak-spots game) for the practice list.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function stats(User $user): array
+    {
+        $levels = DB::table('spell_levels')->where('user_id', $user->id)->pluck('level', 'category');
+        $since = CarbonImmutable::now()->subDays(30);
+        $rows = SpellSession::query()->where('user_id', $user->id)->where('status', SpellSessionStatus::SUBMITTED->value)->get();
+        $out = [];
+        foreach (self::GAMES as $category) {
+            $mine = $rows->filter(fn ($s) => $s->category->value === $category);
+            $recent = $mine->filter(fn ($s) => $s->submitted_at?->gte($since));
+            $out[] = [
+                'category' => $category, 'level' => isset($levels[$category]) ? (int) $levels[$category] : null, 'sessions' => $mine->count(),
+                'best_score_pct' => $mine->isEmpty() ? null : (int) $mine->max('score_pct'),
+                'avg_score_pct_30d' => $recent->isEmpty() ? null : (int) round($recent->avg('score_pct')),
+                'last_score_pct' => $mine->isEmpty() ? null : (int) $mine->sortByDesc('submitted_at')->first()->score_pct,
+                'last_played_at' => $mine->isEmpty() ? null : $mine->max('submitted_at')->toIso8601String(),
+            ];
+        }
+
+        return $out;
     }
 
     /** Append-only log (expected, actual) plus the summary table, in the finish transaction (idempotent because finish is). */

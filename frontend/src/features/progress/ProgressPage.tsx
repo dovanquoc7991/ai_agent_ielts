@@ -23,6 +23,8 @@ import { MODE_KEY, SKILL_KEY } from '../exams/labels'
 import { formatDuration } from '../library/libraryUtils'
 import { ResourceThumbnail } from '../library/ResourceThumbnail'
 import { useStudyGoals } from '../goals/useStudyGoals'
+import { PracticeDetailsPanel } from './PracticeDetailsPanel'
+import { PracticeSection } from './PracticeSection'
 import { mondayOf, todayIn, weekDays } from './progressWeek'
 import { useProgressSummary } from './useProgressSummary'
 import './progress.css'
@@ -496,7 +498,7 @@ function History({ data, onViewDetails }: { data: ProgressSummary; onViewDetails
                   <tr key={row.attempt_id}>
                     <td>
                       <div className="pr-history__assessment">
-                        <ResourceThumbnail imageUrl={row.exam.thumbnail_url} skill={row.exam.skill} kind={row.exam.kind} title={row.exam.title} />
+                        <ResourceThumbnail imageUrl={row.exam.thumbnail_url} title={row.exam.title} />
                         <span>
                           {row.status === 'SUBMITTED' || row.status === 'EXPIRED' ? (
                             <Link to={`/dashboard/attempts/${encodeURIComponent(row.attempt_id)}/result`}>
@@ -531,8 +533,8 @@ function History({ data, onViewDetails }: { data: ProgressSummary; onViewDetails
 
 /* ---------- Details dialog: activity, skills and the full test history ---------- */
 
-type DetailTab = 'activity' | 'skills' | 'courses' | 'history'
-const DETAIL_TABS: readonly DetailTab[] = ['activity', 'skills', 'courses', 'history']
+type DetailTab = 'activity' | 'skills' | 'courses' | 'history' | 'practice'
+const DETAIL_TABS: readonly DetailTab[] = ['activity', 'skills', 'courses', 'history', 'practice']
 type ActivityRange = 'week' | 'month' | 'quarter' | 'year'
 const ACTIVITY_RANGES: readonly ActivityRange[] = ['week', 'month', 'quarter', 'year']
 /** The summary range behind each activity option (`all` holds up to 365 days of `by_day`). */
@@ -825,7 +827,7 @@ function HistoryPanel() {
                   <tr key={a.id}>
                     <td>
                       <div className="pr-history__assessment">
-                        <ResourceThumbnail imageUrl={null} skill={a.exam.skill} kind={a.exam.kind} title={a.exam.title} />
+                        <ResourceThumbnail imageUrl={null} title={a.exam.title} />
                         <span>
                           {a.result_status === 'COMPLETE' && (a.status === 'SUBMITTED' || a.status === 'EXPIRED') ? (
                             <Link to={`/dashboard/attempts/${encodeURIComponent(a.id)}/result`}>
@@ -902,6 +904,7 @@ function ProgressDetailsDialog({
             {tab === 'skills' && <SkillDetailsPanel skills={skills} />}
             {tab === 'courses' && <CourseDetailsPanel />}
             {tab === 'history' && <HistoryPanel />}
+            {tab === 'practice' && <PracticeDetailsPanel />}
           </TabPanel>
         </>
       )}
@@ -962,6 +965,7 @@ export default function ProgressPage() {
         <>
           <PerformanceSection key={range} skills={data.skills} target={target} />
           <SkillsSection skills={data.skills} target={target} onViewDetails={() => setDetailTab('skills')} />
+          <PracticeSection onViewDetails={() => setDetailTab('practice')} />
           <div className="pr-lower-grid">
             <ActivitySection onViewDetails={() => setDetailTab('activity')} />
             <LearningSection onViewDetails={() => setDetailTab('courses')} />

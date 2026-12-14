@@ -1,0 +1,131 @@
+/* Spelling practice: the list and overview pages reuse the vocabulary review look (vr-*); the play screen reuses the flashcard shell (fcp-*, fc-*). */
+.vr-banner.sp-banner[data-hue='sky'] { border-color: var(--sky-e); box-shadow: 0 4px 0 var(--sky-e); }
+.vr-banner.sp-banner[data-hue='violet'] { border-color: var(--violet-e); box-shadow: 0 4px 0 var(--violet-e); }
+.vr-banner.sp-banner[data-hue='teal'] { border-color: var(--teal-e); box-shadow: 0 4px 0 var(--teal-e); }
+.vr-banner.sp-banner[data-hue='amber'] { border-color: var(--amber-e); box-shadow: 0 4px 0 var(--amber-e); }
+.vr-banner.sp-banner[data-hue='rose'] { border-color: var(--rose-e); box-shadow: 0 4px 0 var(--rose-e); }
+.sp-banner__emoji { position: absolute; right: 28px; bottom: 16px; line-height: 0; pointer-events: none; }
+
+.sp-games { margin: 0; }
+.sp-game { border-top: 1px solid var(--border); }
+.sp-game:first-child { border-top: 0; }
+.sp-game__link { display: flex; align-items: center; gap: 14px; padding: 14px 8px; border-radius: 10px; color: inherit; text-decoration: none; }
+.sp-game__link:hover { background: var(--tint); }
+.sp-game__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sp-game__icon { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--tint); border: 2px solid var(--edge); }
+.sp-game__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sp-game__name { font-weight: 700; font-size: 17px; }
+.sp-game__desc { font-size: 14px; color: var(--text-muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sp-game__level, .sp-game__score { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 72px; text-align: center; }
+.sp-game__level small, .sp-game__score small { font-size: 12px; color: var(--text-muted); }
+.sp-game__level b { color: var(--accent); }
+.sp-game__score b { font-size: 18px; }
+.sp-game__chev { flex: none; color: var(--text-muted); }
+.is-good { color: var(--success); }
+.is-mid { color: #e07b00; }
+.is-bad { color: var(--error); }
+@media (max-width: 639.98px) {
+  .sp-game__level { display: none; }
+  .sp-game__desc { -webkit-line-clamp: 1; }
+}
+
+.sp-section { margin-top: 18px; }
+.sp-section__title { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+.sp-section__title small { font-weight: 500; color: var(--text-muted); margin-left: 6px; }
+.sp-levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.sp-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-opt { border: 2px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.sp-opt small { font-size: 12px; font-weight: 500; color: var(--text-muted); line-height: 1.3; }
+.sp-opt--pill { padding: 10px 18px; }
+.sp-opt[aria-pressed='true'] { border-color: var(--accent); background: var(--tint); color: var(--accent); }
+.sp-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 639.98px) { .sp-levels { grid-template-columns: repeat(2, 1fr); } }
+.sp-start { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 22px; }
+.sp-start .vr-note { margin: 0; }
+.sp-pairs { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.sp-pairs small { color: var(--text-muted); }
+.sp-stats { display: flex; flex-wrap: wrap; gap: 32px; margin: 10px 0 0; }
+.sp-stats div { display: flex; flex-direction: column; }
+.sp-stats dd { order: 0; margin: 0; font-size: 28px; font-weight: 800; }
+.sp-stats dt { order: 1; font-size: 13px; color: var(--text-muted); }
+.sp-history { list-style: none; margin: 0; padding: 0; }
+.sp-history li { display: grid; grid-template-columns: 1.2fr 1fr 1.4fr auto; gap: 12px; padding: 8px 4px; border-top: 1px solid var(--border); font-size: 14px; }
+
+/* Play screen */
+.fc-q.sp-q { align-items: stretch; justify-content: flex-start; gap: 22px; padding-top: var(--space-4); }
+.fc-q.sp-q .fc-q__title { margin: 0 0 8px; }
+.sp-play { align-self: center; display: grid; place-items: center; width: 128px; height: 128px; border: 0; border-radius: 50%; background: var(--accent); color: #fff; cursor: pointer; box-shadow: 0 6px 0 color-mix(in srgb, var(--accent) 60%, #000); transition: transform 0.08s, box-shadow 0.08s; }
+.sp-play:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+.sp-play:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+.sp-play:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.sp-play.is-playing { animation: sp-pulse 1s ease-in-out infinite; }
+@keyframes sp-pulse { 50% { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .sp-play.is-playing { animation: none; } .sp-play { transition: none; } }
+.sp-tools { display: flex; flex-wrap: wrap; gap: 10px 8px; align-items: center; justify-content: center; }
+.sp-chip { display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--border); border-radius: 999px; padding: 6px 14px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.sp-chip[aria-pressed='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent); }
+.sp-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sp-plays { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text-muted); }
+.sp-transcript { margin: 0; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--amber-e, #f6dca0); background: var(--amber-t, #fff3d9); color: var(--text); font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+.sp-transcript small { color: var(--text-muted); }
+.sp-form { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.fc-q .fc-input.sp-input { width: 100%; font-size: 22px; font-weight: 600; letter-spacing: 1px; }
+.fc-input.sp-input[data-upper] { text-transform: uppercase; }
+.fc-input.sp-input.is-ok { border-color: var(--success); }
+.fc-input.sp-input.is-bad { border-color: var(--error); }
+.sp-hint { margin: 0; font-size: 13px; color: var(--text-muted); }
+.fc-bar__body.sp-feedback { min-height: 96px; justify-content: flex-start; }
+.fc-bar__body.sp-feedback > .fc-bar__message:only-child { margin-block: auto; }
+.sp-extras { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin: 0 0 var(--space-4); padding: 0; list-style: none; font-size: 14px; color: var(--text-muted); }
+.sp-extras b { color: var(--text); }
+
+/* Hub: the banner picture is the headphone emoji; each game is a practice-page card with its last result. */
+.vr-banner.sp-banner .sp-banner__art { width: 150px; height: 150px; right: 28px; bottom: 14px; transform: rotate(-6deg); filter: drop-shadow(0 10px 12px var(--practice-art-shadow)); }
+.sp-hub { align-items: stretch; }
+.sp-card__last { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.sp-card__last b { font-size: 15px; }
+@media (max-width: 639.98px) { .vr-banner.sp-banner .sp-banner__art { width: 110px; height: 110px; right: 12px; bottom: 12px; } }
+.vr-banner.sp-banner .sp-banner__art--game { width: 130px; height: 130px; transform: none; }
+
+/* Overview: banner tinted with the game's colour, compact level picker with a help panel, centred Start. */
+/* Solid colour banner like the Practice page's, one gradient per game hue (white text in both themes). */
+.vr-banner.sp-banner--tint { border: 0; box-shadow: 0 20px 40px -16px var(--sp-shadow, rgba(43, 47, 143, 0.5)); background: linear-gradient(120deg, var(--sp-from), var(--sp-to)); }
+.vr-banner.sp-banner--tint[data-hue='sky'] { --sp-from: #1f5fbf; --sp-to: #4a9df0; --sp-shadow: rgba(31, 95, 191, 0.5); }
+.vr-banner.sp-banner--tint[data-hue='violet'] { --sp-from: #2b2f8f; --sp-to: #6d3df2; --sp-shadow: rgba(43, 47, 143, 0.5); }
+.vr-banner.sp-banner--tint[data-hue='teal'] { --sp-from: #0b6a59; --sp-to: #2fb89e; --sp-shadow: rgba(11, 106, 89, 0.5); }
+.vr-banner.sp-banner--tint[data-hue='amber'] { --sp-from: #b45f08; --sp-to: #f2a93b; --sp-shadow: rgba(180, 95, 8, 0.5); }
+.vr-banner.sp-banner--tint[data-hue='rose'] { --sp-from: #a32a52; --sp-to: #ef6f91; --sp-shadow: rgba(163, 42, 82, 0.5); }
+.vr-banner.sp-banner--tint .vr-banner__title { color: #fff; }
+.vr-banner.sp-banner--tint .vr-banner__lead { color: rgba(255, 255, 255, 0.9); }
+.vr-banner.sp-banner--tint .vr-banner__art { filter: drop-shadow(0 12px 14px rgba(5, 8, 40, 0.35)); }
+/* Section titles sit above their cards, like the group labels of the Practice page. */
+.sp-label { margin: 6px 0 -8px; width: 100%; max-width: 880px; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.sp-levels { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.sp-levels .sp-opt { font-size: 18px; padding: 10px 0; }
+.sp-help { position: relative; display: inline-flex; vertical-align: middle; margin-left: 4px; }
+.sp-help__btn { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer; }
+.sp-help__btn:hover, .sp-help__btn[aria-expanded='true'] { color: var(--accent); background: var(--tint); }
+.sp-help__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sp-help__panel { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; width: min(340px, 80vw); margin: 0; padding: 12px 14px 12px 30px; list-style: disc; display: flex; flex-direction: column; gap: 6px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 8px 24px rgba(11, 16, 48, 0.18); font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--text); }
+.sp-start { justify-content: center; }
+
+/* Results card: room between the numbers, the history title and the rows. */
+.sp-stats { margin: 14px 0 0; }
+.sp-stats dt { margin-top: 2px; }
+.vr-card > .sp-section__title { margin: 28px 0 6px; }
+.sp-history li { padding: 10px 0; }
+
+/* Past mistakes: the spelling block is separate from the words block, its header sits outside the card. */
+.sp-block { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+.sp-block__title { font-size: 22px; }
+
+/* The Start button takes the game's colour (the same one as the banner). */
+.sp-start[data-hue] .btn--primary { background: var(--sp-btn); color: #fff; }
+.sp-start[data-hue] .btn--primary:not(:disabled):not([aria-disabled='true']):hover { background: color-mix(in srgb, var(--sp-btn) 85%, #000); }
+.sp-start[data-hue='sky'] { --sp-btn: #1f5fbf; }
+.sp-start[data-hue='violet'] { --sp-btn: #5a3be0; }
+.sp-start[data-hue='teal'] { --sp-btn: #0b6a59; }
+.sp-start[data-hue='amber'] { --sp-btn: #b45f08; }
+.sp-start[data-hue='rose'] { --sp-btn: #a32a52; }
+.sp-start[data-hue] .btn--primary:disabled, .sp-start[data-hue] .btn--primary[aria-disabled='true'] { opacity: 0.55; }
+

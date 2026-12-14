@@ -1,0 +1,12 @@
+/* Deck cover of the Practice page and of the create-deck dialog. Self-contained (the dialog renders outside the page). */
+.pdc {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--surface, #fff);
+}
+.pdc img:not(.site-logo) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pdc .pdc__art { width: 58%; height: auto; max-height: 50%; }

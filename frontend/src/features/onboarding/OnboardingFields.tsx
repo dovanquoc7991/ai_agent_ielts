@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { Upload } from 'lucide-react'
 import type { AvatarEmoji } from '../../api'
@@ -97,7 +97,11 @@ export function AvatarField({
   required = ALL_REQUIRED,
   imageUrl,
   legacyEmoji,
-}: FieldsProps) {
+  afterUpload,
+}: FieldsProps & {
+  /** A control under the upload button, such as the profile's aura switch. */
+  afterUpload?: ReactNode
+}) {
   const { t } = useT()
   const ids = fieldIds(idPrefix)
   const chosen = form.watch('avatar_id')
@@ -154,9 +158,11 @@ export function AvatarField({
           aria-label={t('onboarding.fields.uploadPhoto')}
           disabled={disabled}
           onChange={(event: ChangeEvent<HTMLInputElement>) => {
-            const file = event.target.files?.[0] ?? null
-            if (file) form.setValue('avatar_id', 'uploaded', { shouldDirty: true, shouldValidate: true })
+            const file = event.target.files?.[0]
+            if (!file) return // a cancelled picker keeps the current choice
+            // The file first: 'uploaded' is only valid once there is an image to go with it.
             form.setValue('avatar_image', file, { shouldDirty: true, shouldValidate: true })
+            form.setValue('avatar_id', 'uploaded', { shouldDirty: true, shouldValidate: true })
           }}
         />
         <button
@@ -179,6 +185,7 @@ export function AvatarField({
           <p className="field__error" role="alert">{form.formState.errors.avatar_image.message}</p>
         )}
       </div>
+      {afterUpload}
     </div>
   )
 }

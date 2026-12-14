@@ -99,6 +99,20 @@ class MyWordsTest extends VocabularyTestCase
         $this->getJson(self::URL.'?source=BOGUS')->assertStatus(422);
     }
 
+    public function test_list_sort_recent_is_default_and_alpha_orders_by_term(): void
+    {
+        $this->actingAs($this->learner);
+        foreach (['mango', 'apple', 'zebra'] as $term) {
+            $this->postJson(self::URL, ['term' => $term, 'meaning' => 'x']);
+        }
+
+        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.0.term', 'zebra');
+        $this->getJson(self::URL.'?sort=recent')->assertJsonPath('data.0.term', 'zebra');
+        $this->getJson(self::URL.'?sort=alpha')->assertOk()
+            ->assertJsonPath('data.0.term', 'apple')->assertJsonPath('data.2.term', 'zebra');
+        $this->getJson(self::URL.'?sort=bogus')->assertStatus(422);
+    }
+
     public function test_update_custom_and_bank_rules(): void
     {
         $w = $this->word('curriculum');

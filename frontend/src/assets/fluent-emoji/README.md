@@ -13,6 +13,7 @@ Rendered through `src/components/ui/Emoji.tsx`; the name-to-file map is `src/com
 | Original path (under `assets/`) | Local file |
 |---|---|
 | `Bar chart/Flat/bar_chart_flat.svg` | `bar-chart.svg` |
+| `Bell/Flat/bell_flat.svg` | `bell.svg` |
 | `Books/Flat/books_flat.svg` | `books.svg` |
 | `Brain/Flat/brain_flat.svg` | `brain.svg` |
 | `Bullseye/Flat/bullseye_flat.svg` | `bullseye.svg` |

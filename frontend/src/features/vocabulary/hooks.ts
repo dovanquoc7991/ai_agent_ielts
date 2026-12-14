@@ -1,8 +1,8 @@
 import { useToast } from '../../components/ui'
 import { useT } from '../../i18n/i18nContext'
-import { asQuestKey, newlyCompleted, saveFailure } from './vocabLogic'
-import { useOverview } from '../account/hooks'
-import { useCallback } from 'react'
+import { saveFailure } from './vocabLogic'
+
+import { useMyPlan } from '../plan/usePlan'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   DEFAULT_VOCAB_SETTINGS,
@@ -12,45 +12,22 @@ import {
   getSpelling,
   getSpellWeakSpots,
   listSpelling,
-  getGamification,
-  getAchievements,
   getSpellRecommendations,
   getVocabProgress,
   listGames,
   getVocabSettings,
-  getVocabWord,
   listMyWords,
   listVocabDecks,
-  listVocabTopics,
-  listVocabWords,
   deleteMyWord,
   saveMyWord,
   queryKeys,
-  type Achievements,
   type MyWordParams,
   type ReviewCard,
   type ReviewQueue,
   type VocabDeckParams,
   type VocabSettings,
   type WordItem,
-  type VocabWordParams,
 } from '../../api'
-
-export function useVocabTopics() {
-  return useQuery({ queryKey: queryKeys.vocab.topics, queryFn: ({ signal }) => listVocabTopics(signal), staleTime: 5 * 60_000 })
-}
-
-export function useVocabWords(params: VocabWordParams) {
-  return useQuery({
-    queryKey: queryKeys.vocab.words(params),
-    queryFn: ({ signal }) => listVocabWords(params, signal),
-    placeholderData: keepPreviousData,
-  })
-}
-
-export function useVocabWord(id: string) {
-  return useQuery({ queryKey: queryKeys.vocab.word(id), queryFn: ({ signal }) => getVocabWord(id, signal) })
-}
 
 export function useMyWords(params: MyWordParams) {
   return useQuery({
@@ -118,15 +95,8 @@ export function useSaveToggle() {
   return { toggle, pendingId: save.isPending ? (save.variables?.id ?? null) : remove.isPending ? (remove.variables?.id ?? null) : null }
 }
 
-
 export function useVocabProgress() {
   return useQuery({ queryKey: queryKeys.vocab.progress, queryFn: ({ signal }) => getVocabProgress(signal), staleTime: 30_000, refetchOnMount: 'always' })
-}
-
-/** Cards due today (from the dashboard overview, one shared request); null while unknown. */
-export function useDueToday(): number | null {
-  const { data } = useOverview()
-  return data?.vocabulary?.due_today ?? null
 }
 
 export type ReviewMode = 'review' | 'learn'
@@ -153,9 +123,10 @@ export async function loadReviewCards(
   }
 }
 
-/** XP, level, today's caps, streak with freezes and the free games left today (VT-3). */
-export function useGamification() {
-  return useQuery({ queryKey: queryKeys.vocab.gamification, queryFn: ({ signal }) => getGamification(signal), staleTime: 15_000, refetchOnMount: 'always' })
+/** True when the plan reports 0 hearts left today (undefined while unknown); the server stays authoritative. */
+export function useHeartsOut(): boolean | undefined {
+  const plan = useMyPlan()
+  return plan.data ? plan.data.hearts.remaining === 0 : undefined
 }
 
 export function useGameHistory(page: number) {
@@ -204,39 +175,6 @@ export function useSpellSession(id: string) {
     refetchOnReconnect: false,
     refetchOnMount: 'always',
   })
-}
-
-/** Badges and today's quests (VT-5). */
-export function useAchievements() {
-  return useQuery({ queryKey: queryKeys.vocab.achievements, queryFn: ({ signal }) => getAchievements(signal), staleTime: 15_000, refetchOnMount: 'always' })
-}
-
-/**
- * Quest notice. `watch()` snapshots today's quests (call it before the write) and returns `done()`, which refetches
- * them and shows a polite toast for each quest that has just completed. Failures are silent: it is only a nicety.
- */
-export function useQuestNotifier() {
-  const { t, formatNumber } = useT()
-  const toast = useToast()
-  const qc = useQueryClient()
-  // Keeps the snapshot warm while a session is open.
-  useQuery({ queryKey: queryKeys.vocab.achievements, queryFn: ({ signal }) => getAchievements(signal), staleTime: 60_000 })
-  const watch = useCallback(() => {
-    const before = qc.getQueryData<Achievements>(queryKeys.vocab.achievements)
-    return async () => {
-      if (!before) return
-      try {
-        const after = await qc.fetchQuery({ queryKey: queryKeys.vocab.achievements, queryFn: ({ signal }) => getAchievements(signal), staleTime: 0 })
-        for (const q of newlyCompleted(before, after)) {
-          const key = asQuestKey(q.key)
-          toast.success(t('vocabulary.achievements.questDone', { quest: key ? t(`vocabulary.achievements.quest.${key}.name`) : t('vocabulary.achievements.quest.other'), xp: formatNumber(q.xp) }))
-        }
-      } catch {
-        /* the notice is optional */
-      }
-    }
-  }, [qc, toast, t, formatNumber])
-  return { watch }
 }
 
 /** Lab advice for a finished Listening attempt (SPL-41); an error just means no card. */

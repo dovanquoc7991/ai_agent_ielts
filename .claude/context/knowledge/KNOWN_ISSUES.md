@@ -202,6 +202,16 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
 - Progress `range=all` loads every attempt into memory (fine at current volume).
 - Vietnamese strings for plans, Library and Progress need native review.
 
+### ISSUE-022 - Daily vocabulary hearts (ADR-020): open items
+
+- **Reviews are charged only on `AGAIN`:** the rating is client-chosen, so a FREE learner who never picks AGAIN is not limited by hearts. Needs a product decision (charge per review event, or a server-derived signal).
+- **Same-day downgrade:** unlimited tiers still count wrong answers (up to 255), so a PLUS learner who lapses to FREE the same Vietnam day may start with hearts already spent. Skipping the increment for unlimited tiers would fix it (tests expecting 255 would change).
+- A FREE `daily_limit` above 255 in `config/vocabulary.php` would never be reached (column is unsigned tiny integer).
+- "Practice to restore hearts" is a placeholder (future feature). Paid pricing buttons have no event until a payment provider exists; 7-day trial, recurring charge, cancellation and failed-charge behavior are not implemented.
+- Dangling i18n keys `nav.heartsFull`, `pricing.features.premiumVocabularyUpgrade`; `BASIC_VOCABULARY_DAILY` in `plans.ts` duplicates the config value (display only).
+- Not checked: pricing page in a real browser (dark mode, 320px, sticky header under a fixed site header), Vietnamese review, Playwright.
+- Unrelated backend failures seen in the full run on 2026-12-13: `AdminAuthorizationMatrixTest` x3 (404), `DatabaseFoundationTest` seeder plan codes (VND plans), `ActiveStudyTimeTest` day boundary.
+
 ### ISSUE-021 - Schedule and notifications (ADR-019): limitations
 
 - Items spanning several days are drawn only on their start day in the calendar.

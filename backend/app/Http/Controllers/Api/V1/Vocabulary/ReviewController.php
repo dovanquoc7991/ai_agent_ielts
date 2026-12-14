@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Vocabulary;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Vocabulary\PracticeResultsRequest;
 use App\Http\Requests\Api\V1\Vocabulary\ReviewQueueRequest;
 use App\Http\Requests\Api\V1\Vocabulary\SubmitReviewsRequest;
 use App\Services\Vocabulary\ReviewService;
@@ -40,6 +41,13 @@ class ReviewController extends Controller
         $results = $this->reviews->submit($user, $request->validated('events'));
 
         return response()->json(['data' => $results, 'meta' => ['counts' => $this->reviews->counts($user, $this->reviews->today())]]);
+    }
+
+    public function practiceResults(PracticeResultsRequest $request): JsonResponse
+    {
+        $due = $this->reviews->applyPractice($request->user(), $request->validated('results'));
+
+        return response()->json(['data' => ['due' => $due]]);
     }
 
     public function progress(Request $request): JsonResponse

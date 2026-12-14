@@ -177,6 +177,15 @@ export function setOnboardingRequiredHandler(handler: OnboardingRequiredHandler 
   }
 }
 
+type WriteListener = (path: string) => void
+const writeListeners = new Set<WriteListener>()
+
+/** Hears every state-changing request that succeeded. Returns an unsubscribe function. */
+export function onWriteSucceeded(listener: WriteListener): () => void {
+  writeListeners.add(listener)
+  return () => void writeListeners.delete(listener)
+}
+
 /**
  * Typed JSON request with Sanctum CSRF recovery: a 419 on a state-changing request refreshes
  * the XSRF cookie once and retries once. A 401 is reported to the global handler so the app
@@ -185,13 +194,18 @@ export function setOnboardingRequiredHandler(handler: OnboardingRequiredHandler 
  */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? 'GET'
+  const send = async () => {
+    const result = await execute<T>(path, options)
+    if (!SAFE_METHODS.has(method)) writeListeners.forEach((listener) => listener(path))
+    return result
+  }
   try {
     try {
-      return await execute<T>(path, options)
+      return await send()
     } catch (err) {
       if (err instanceof ApiError && err.status === 419 && !SAFE_METHODS.has(method) && path !== CSRF_PATH) {
         await getCsrfCookie(options.signal)
-        return await execute<T>(path, options)
+        return await send()
       }
       throw err
     }

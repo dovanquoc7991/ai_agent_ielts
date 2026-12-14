@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProgressSummary, ScheduleItem } from '../../api'
 import { makeUser, mockServer, setXsrfCookie, type ServerReply } from '../../test/authHelpers'
@@ -62,17 +63,23 @@ afterEach(() => {
 })
 
 describe('Home right rail', () => {
-  it("shows today's goal, the streak and up next, without a usage card in the rail", async () => {
+  it("shows the streak in the rail header, today's goal and up next, without a usage card", async () => {
     server()
     renderApp('/dashboard')
+
+    const streakTrigger = await within(await findRail()).findByRole('button', { name: 'Study streak (3)' }, wait)
+    expect(streakTrigger.closest('.dash__rail-top')).not.toBeNull()
+    expect(streakTrigger.querySelector('.rail-dock__inline-count')).toHaveTextContent('3')
+    vi.spyOn(streakTrigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(800, 20, 80, 44))
+    await userEvent.setup().hover(streakTrigger)
+    const streak = await findRegion('Study streak')
+    expect(within(streak).getByText('3-day streak')).toBeInTheDocument()
+    expect(streak.closest<HTMLElement>('.rail-dock__popover')).toHaveStyle({ top: '72px' })
 
     const goal = await findRegion("Today's goal")
     expect(rail()).toContainElement(goal)
     // 15 of 60 minutes.
     expect(await within(goal).findByRole('progressbar', {}, wait)).toHaveAttribute('aria-valuenow', '25')
-
-    const streak = await findRegion('Study streak')
-    expect(within(streak).getByText('3-day streak')).toBeInTheDocument()
 
     const upNext = await findRegion('Up next')
     const titles = (await within(upNext).findAllByRole('listitem', {}, wait)).map((li) => li.querySelector('strong')?.textContent)
@@ -80,16 +87,18 @@ describe('Home right rail', () => {
     expect(titles).toEqual(['Listening mock', 'Full mock #6'])
 
     expect(screen.queryByRole('region', { name: 'Usage & Limits' })).toBeNull()
-    expect([...rail().querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['Study streak', 'Up next', "Today's goal"])
+    expect([...rail().querySelectorAll('.dash__rail-body h2')].map((h) => h.textContent)).toEqual(['Up next', "Today's goal"])
   })
 
-  it('shows one dock entry per card when the rail is collapsed', async () => {
+  it('shows the home card entries in the dock when the rail is collapsed', async () => {
     window.localStorage.setItem('dash.railCollapsed', '1')
     server()
     renderApp('/dashboard')
-    expect(within(await findRail()).queryByRole('button', { name: /Usage & Limits/ })).toBeNull()
-    expect(await within(rail()).findByRole('button', { name: 'Study streak (3)' }, wait)).toBeInTheDocument()
-    expect(within(rail()).getByRole('button', { name: 'Up next (2)' })).toBeInTheDocument()
-    expect(within(rail()).getByRole('button', { name: "Today's goal" })).toBeInTheDocument()
+    const currentRail = await findRail()
+    const dock = currentRail.querySelector<HTMLElement>('.dash__rail-dock')!
+    expect(within(currentRail).queryByRole('button', { name: /Usage & Limits/ })).toBeNull()
+    expect(await within(dock).findByRole('button', { name: 'Up next (2)' }, wait)).toBeInTheDocument()
+    expect(await within(dock).findByRole('button', { name: "Today's goal" }, wait)).toBeInTheDocument()
+    expect(within(dock).queryByRole('button', { name: /Study streak/ })).toBeNull()
   })
 })

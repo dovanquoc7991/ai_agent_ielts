@@ -6,8 +6,6 @@ import type { ReviewCard, ReviewEvent, ReviewEventResult, ReviewRating } from '.
  * client only orders the cards of one session and builds the events to send.
  */
 
-/** Documented Leitner intervals (days per box 1..5), used ONLY for the "next review" preview. The server's answer corrects it. */
-export const PREVIEW_INTERVAL_DAYS = [1, 2, 4, 8, 16] as const
 /** An AGAIN card comes back this many cards later in the same session (architecture 2.2, client only). */
 export const REQUEUE_GAP = 3
 /** Passes after the first one; practice only, never sent to the server. */
@@ -64,55 +62,6 @@ export function flip(s: SessionState): SessionState {
   return s.flipped || isDone(s) ? s : { ...s, flipped: true }
 }
 
-/** The box after a rating, as documented in the API contract (preview only). */
-export function previewBox(box: number, rating: ReviewRating): number {
-  const b = Math.max(0, Math.min(5, box))
-  switch (rating) {
-    case 'AGAIN':
-      return 1
-    case 'HARD':
-      return Math.max(b, 1)
-    case 'GOOD':
-      return Math.min(b + 1, 5)
-    case 'EASY':
-      return Math.min(b + 2, 5)
-  }
-}
-
-/** Days until the next review if the card were rated now. */
-export function previewDays(box: number, rating: ReviewRating): number {
-  return PREVIEW_INTERVAL_DAYS[previewBox(box, rating) - 1]
-}
-
-/** Spaces and case are ignored; one wrong, missing or extra letter (terms of 4+ letters) is "almost". */
-export function checkTyped(input: string, term: string): TypedResult {
-  const norm = (v: string) => v.normalize('NFC').toLowerCase().replace(/\s+/g, '')
-  const a = norm(input)
-  const b = norm(term)
-  if (a === '') return 'incorrect'
-  if (a === b) return 'correct'
-  return b.length >= 4 && editDistanceAtMostOne(a, b) ? 'almost' : 'incorrect'
-}
-
-function editDistanceAtMostOne(a: string, b: string): boolean {
-  if (Math.abs(a.length - b.length) > 1) return false
-  let i = 0
-  while (i < a.length && i < b.length && a[i] === b[i]) i++
-  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1)
-  return a.length < b.length ? a.slice(i) === b.slice(i + 1) : a.slice(i + 1) === b.slice(i)
-}
-
-/** The rating offered after a typed check; the learner still confirms it. */
-export function suggestedRating(result: TypedResult): ReviewRating {
-  return result === 'correct' ? 'GOOD' : result === 'almost' ? 'HARD' : 'AGAIN'
-}
-
-export function submitTyped(s: SessionState, input: string): SessionState {
-  const item = currentItem(s)
-  if (!item || s.typed) return s
-  return { ...s, flipped: true, typed: { input, result: checkTyped(input, item.card.term) } }
-}
-
 function advance(s: SessionState, queue: QueueItem[], finishedDelta: number, now: number, ratings = s.ratings): SessionState {
   return { ...s, queue, finished: s.finished + finishedDelta, ratings, flipped: false, typed: null, shownAt: now }
 }
@@ -147,20 +96,6 @@ export function rate(s: SessionState, rating: ReviewRating, clock: SessionClock)
   return { state: advance(s, rest, 1, at, ratings), event }
 }
 
-/** Takes the current card out without an event (suspended from the session). It no longer counts in "n of m". */
-export function dropCurrent(s: SessionState, now: number): SessionState {
-  if (!currentItem(s)) return s
-  const next = advance(s, s.queue.slice(1), 0, now)
-  return { ...next, total: Math.max(0, next.total - 1) }
-}
-
-/** Marks the current card as no longer difficult in the session (the server clears it with the PATCH). */
-export function clearLeechFlag(s: SessionState): SessionState {
-  const item = currentItem(s)
-  if (!item) return s
-  return { ...s, queue: [{ ...item, card: { ...item.card, leech: false } }, ...s.queue.slice(1)] }
-}
-
 export interface SessionSummary {
   /** Distinct cards finished. */
   reviewed: number
@@ -184,7 +119,3 @@ export function nextDue(results: ReviewEventResult[]): string | null {
   return dates.length === 0 ? null : dates.reduce((a, b) => (a < b ? a : b))
 }
 
-/** Cards of the queue that have an unsent (or just rated) event are not shown again after a refresh. */
-export function withoutRated<T extends { user_word_id: string }>(cards: T[], ratedIds: ReadonlySet<string>): T[] {
-  return cards.filter((c) => !ratedIds.has(c.user_word_id))
-}

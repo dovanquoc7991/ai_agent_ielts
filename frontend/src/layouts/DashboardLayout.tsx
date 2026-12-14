@@ -7,9 +7,7 @@ import { NotificationBell } from '../features/notifications/NotificationBell'
 import { useDesktopNotifications } from '../features/notifications/useDesktopNotifications'
 import { QuotaBanner } from '../features/plan/QuotaBanner'
 import { useT } from '../i18n/i18nContext'
-import { LanguageSwitcher } from '../i18n/LanguageSwitcher'
 import type { Translate } from '../i18n/types'
-import { ThemeToggle } from '../theme'
 import { Brand } from './Brand'
 import { MiniFooter } from './MiniFooter'
 import { adminNav, customerNav, type NavItemDef } from './navItems'
@@ -63,10 +61,8 @@ function translateItem(t: Translate, { labelKey, children, ...item }: NavItemDef
 
 /**
  * Signed-in shell (customer and admin): sidebar | main | right rail.
- * - >= 1280px: three columns; the rail holds language, theme, page-specific widgets and the mini
- *   footer.
- * - 1024-1279px: no rail; a compact bar at the top of the main column holds language and theme,
- *   and the mini footer sits at the bottom of the main column.
+ * - >= 1280px: three columns; the rail holds page-specific widgets and the mini footer.
+ * - 1024-1279px: no rail; the compact bar holds notifications and the mini footer sits below main.
  * - < 1024px: the sidebar is an off-canvas drawer opened from the compact bar.
  * On desktop the sidebar (>= 1024px) and the rail (>= 1280px) can each be collapsed to a slim icon bar; the choice is
  * remembered in localStorage.
@@ -197,8 +193,6 @@ export function DashboardLayout({ variant = 'customer', basePath }: DashboardLay
                 </>
               )}
               <div className="dash__bar-right">
-                <LanguageSwitcher />
-                <ThemeToggle />
                 <NotificationBell />
               </div>
             </div>

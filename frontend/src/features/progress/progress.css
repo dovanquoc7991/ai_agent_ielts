@@ -1382,7 +1382,170 @@
   gap: var(--space-2);
 }
 
-/* Collapsed rail: the streak entry keeps the orange flame of the streak card. */
+/* Use the warm orange from the right-rail palette for the header flame. */
 .pr-dock-flame {
-  color: var(--warning);
+  color: var(--rail-peach);
+}
+
+/* Practice summary and its details tab. */
+.pr-practice__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+/* Four in a row are narrow: icon above the text, labels may wrap. */
+.pr-practice__stats .pr-stat {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+.dash .pr-practice__stats .pr-stat > * {
+  grid-column: 1;
+  grid-row: auto;
+}
+
+.pr-practice__stats .pr-stat__label {
+  white-space: normal;
+}
+
+.pr-practice__stats .pr-stat__icon svg {
+  width: 40px;
+  height: 40px;
+}
+
+.pr-stat--words {
+  --pr-stat-accent: var(--success);
+}
+
+.pr-stat--review {
+  --pr-stat-accent: var(--accent);
+}
+
+.pr-stat--spell {
+  --pr-stat-accent: var(--info);
+}
+
+.pr-stat--game {
+  --pr-stat-accent: var(--warning);
+}
+
+.pr-practice__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.dash .card.pr-card.pr-practice__card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: 16px;
+}
+
+.pr-practice__card .pr-card__head {
+  flex-wrap: wrap;
+}
+
+.pr-practice__card .pr-card__head h3 {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 750;
+}
+
+.pr-practice__toggle {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-full);
+  background: var(--neutral-soft);
+}
+
+.pr-practice__toggle button {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.pr-practice__toggle button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 650;
+}
+
+.pr-practice__chart {
+  min-width: 0;
+  height: 170px;
+}
+
+.pr-practice__bars {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-xs);
+}
+
+.pr-practice__bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pr-practice__bars strong {
+  text-align: right;
+}
+
+.pr-practice__tables {
+  display: grid;
+  gap: var(--space-4);
+  max-height: min(52vh, 520px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.pr-practice__tables h4 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.pr-practice-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-xs);
+  text-align: right;
+}
+
+.pr-practice-table th,
+.pr-practice-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pr-practice-table thead th {
+  color: var(--text-muted);
+  font-weight: 650;
+}
+
+.pr-practice-table th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+
+@container progress (max-width: 760px) {
+  .pr-practice__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pr-practice__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

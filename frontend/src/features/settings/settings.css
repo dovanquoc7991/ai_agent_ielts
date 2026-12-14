@@ -93,10 +93,22 @@
   justify-content: flex-end;
   min-width: 0;
 }
-.settings-date,
-.settings-select {
+.settings-date {
   width: auto;
   min-width: 160px;
+}
+/* Only short values such as "1.25x". Two classes so it wins over the full width of .field__input. */
+.settings-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.settings-row__control .settings-select {
+  width: 84px;
+  padding-right: 26px;
+}
+.settings-select-wrap .field__chevron {
+  right: 12px;
 }
 /* The row already names the switch: keep only its On / Off state visible. */
 .settings-row__control .switch__label {

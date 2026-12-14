@@ -12,6 +12,8 @@ import {
   Settings,
   Users,
   BookA,
+  Dumbbell,
+  Trophy,
 } from 'lucide-react'
 import type { User as ApiUser } from '../api'
 import { defaultLanding } from '../features/auth/redirect'
@@ -63,7 +65,7 @@ export function mainNav(user: Pick<ApiUser, 'role'> | null | undefined): MainNav
 }
 
 /**
- * Signed-in customer sidebar. Schedule, Library, Vocabulary, Progress, Help and Settings are live. Tests are
+ * Signed-in customer sidebar. Schedule, Library, Vocabulary, Practice, Progress, Help and Settings are live. Tests are
  * opened from the Library: the exam catalog and summary routes (/dashboard/exams, /dashboard/exams/:slug) remain without
  * a tab. Profile stays in the user panel menu; plan details are available from the pricing page.
  */
@@ -75,7 +77,8 @@ export function customerNav(base = '/dashboard'): NavGroupDef[] {
         { to: base, labelKey: 'nav.app.home', icon: House, end: true },
         { to: `${base}/schedule`, labelKey: 'nav.app.schedule', icon: CalendarDays },
         { to: `${base}/library`, labelKey: 'nav.library', icon: Library },
-        { to: `${base}/vocabulary`, labelKey: 'nav.app.vocabulary', icon: BookA },
+        { to: `${base}/practice`, labelKey: 'nav.app.practice', icon: Dumbbell },
+        { to: `${base}/quests`, labelKey: 'nav.app.quests', icon: Trophy },
         { to: `${base}/progress`, labelKey: 'nav.app.progress', icon: ChartNoAxesColumnIncreasing },
         { to: `${base}/help`, labelKey: 'nav.app.help', icon: HelpCircle },
         { to: `${base}/settings`, labelKey: 'nav.app.settings', icon: Settings },

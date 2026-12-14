@@ -57,6 +57,10 @@ class AccountAndAuthorizationTest extends AuthTestCase
                 'tier' => 'FREE',
                 'resets_at' => '2026-12-31T17:00:00+00:00',
                 'timezone' => 'Asia/Ho_Chi_Minh',
+                'hearts' => [
+                    'daily_limit' => 5, 'used_today' => 0, 'remaining' => 5,
+                    'resets_at' => '2026-12-16T00:00:00+07:00', 'timezone' => 'Asia/Ho_Chi_Minh',
+                ],
                 'quotas' => [
                     'SKILL_TEST' => ['limit' => 3, 'used' => 0, 'open' => 0, 'remaining' => 3],
                     'PART_TEST' => ['limit' => 5, 'used' => 0, 'open' => 0, 'remaining' => 5],

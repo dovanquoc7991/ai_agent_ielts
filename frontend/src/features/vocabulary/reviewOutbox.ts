@@ -94,6 +94,8 @@ export function settledIds(results: ReviewEventResult[]): Set<string> {
 
 export interface FlushOutcome {
   accepted: ReviewEventResult[]
+  /** At least one event was refused because the daily heart allowance is exhausted. */
+  heartsExhausted: boolean
   /** Events still in the outbox (network failure or event_failed). */
   remaining: number
   failed: boolean
@@ -105,6 +107,7 @@ export async function flushOutbox(
   post: (events: ReviewEvent[]) => Promise<ReviewEventResult[]>,
 ): Promise<FlushOutcome> {
   const accepted: ReviewEventResult[] = []
+  let heartsExhausted = false
   let failed = false
   let batch = outbox.all().slice(0, REVIEW_BATCH_MAX)
   const tried = new Set<string>()
@@ -113,6 +116,7 @@ export async function flushOutbox(
       const results = await post(batch)
       outbox.remove(settledIds(results))
       accepted.push(...results.filter((r) => r.ok))
+      heartsExhausted ||= results.some((r) => !r.ok && r.error.reason === 'hearts_exhausted')
       if (results.some((r) => !r.ok && r.error.reason === 'event_failed')) failed = true
     } catch (error) {
       // A 422 means the batch itself is invalid and nothing was applied: retrying it forever would block the outbox.
@@ -125,5 +129,5 @@ export async function flushOutbox(
     for (const e of batch) tried.add(e.client_event_id)
     batch = outbox.all().filter((e) => !tried.has(e.client_event_id)).slice(0, REVIEW_BATCH_MAX)
   }
-  return { accepted, remaining: outbox.all().length, failed }
+  return { accepted, heartsExhausted, remaining: outbox.all().length, failed }
 }

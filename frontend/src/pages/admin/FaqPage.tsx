@@ -161,6 +161,7 @@ export default function AdminFaqPage() {
         <Skeleton variant="card" height={160} />
       ) : faqs.length === 0 ? (
         <EmptyState
+          art="faq"
           title="No questions yet"
           description="Add the questions customers ask most."
           action={<Button onClick={() => setEditing('new')}>Add question</Button>}

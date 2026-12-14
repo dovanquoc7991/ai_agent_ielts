@@ -107,7 +107,7 @@ export default function AdminMessagesPage() {
             error={query.isError}
             onRetry={() => void query.refetch()}
             pagination={(meta?.last_page ?? 1) > 1 ? { page, pageCount: meta?.last_page ?? 1, onChange: setPage } : undefined}
-            emptyState={<EmptyState title="No messages" description="Messages from the contact form will appear here." />}
+            emptyState={<EmptyState art="messages" title="No messages" description="Messages from the contact form will appear here." />}
           />
           {selected && (
             <Card as="section" padding="lg" aria-label="Message">

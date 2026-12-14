@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+import { loaderTiming } from '../features/practice/loading/loaderContext'
 
 // A route's first lazy import (dashboard, router graph) takes 1-2.5 s cold on a slow disk, longer than the 1 s
 // default of findBy*/waitFor. Keep the wait below the 5 s test timeout so a real failure still reports an assertion.
@@ -15,3 +16,6 @@ window.scrollTo = (() => {}) as typeof window.scrollTo
 
 // Tests never depend on a Turnstile key from a local .env: no widget unless a test stubs one (ADR-011).
 vi.stubEnv('VITE_TURNSTILE_SITE_KEY', '')
+
+// The practice loading screen is off in tests; its own test turns it on.
+loaderTiming.minMs = 0

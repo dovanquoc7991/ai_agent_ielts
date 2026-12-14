@@ -50,6 +50,7 @@ function deck(id: string, title: string, kind: VocabDeck['kind'], daysAgo: numbe
     topic,
     level: 'B2',
     word_count: 30,
+    cover_url: null,
     created_at: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
   }
 }
@@ -152,7 +153,7 @@ describe('Dashboard vocabulary block', () => {
 
     const vocabulary = await screen.findByRole('region', { name: 'Vocabulary' }, wait)
     const newestDeckLink = await within(vocabulary).findByRole('link', { name: /Newest system deck/ }, wait)
-    expect(newestDeckLink).toHaveAttribute('href', '/dashboard/vocabulary/decks/newest')
+    expect(newestDeckLink).toHaveAttribute('href', '/dashboard/practice/vocabulary/decks/newest')
     const deckTitles = within(vocabulary)
       .getAllByRole('link')
       .map((link) => link.querySelector('.dh-vocab__deck-title')?.textContent)
@@ -163,15 +164,10 @@ describe('Dashboard vocabulary block', () => {
     expect(within(vocabulary).getByText('Learning 60')).toBeInTheDocument()
     expect(within(vocabulary).getByText('New 45')).toBeInTheDocument()
     expect(within(vocabulary).queryByText('Reviewing')).toBeNull()
-    const coverHues = within(vocabulary)
-      .getAllByRole('link')
-      .map((link) => link.querySelector('.dh-vocab__cover')?.getAttribute('data-hue'))
-      .filter(Boolean)
-    expect(coverHues).toEqual(['teal', 'amber', 'sky'])
     expect(newestDeckLink.querySelector('.lib-card__cover')).not.toBeNull()
     expect(within(vocabulary).getByRole('link', { name: 'Review 24 cards' })).toHaveAttribute(
       'href',
-      '/dashboard/vocabulary/review',
+      '/practice/flashcards',
     )
     expect(within(vocabulary).queryByText('Newest personal deck')).toBeNull()
     expect(within(vocabulary).queryByText('Older system deck')).toBeNull()
@@ -199,7 +195,7 @@ describe('Dashboard vocabulary block', () => {
     expect(await within(vocabulary).findByText("Couldn't load vocabulary decks", undefined, wait)).toBeInTheDocument()
     expect(within(vocabulary).getByRole('link', { name: 'Review 2 cards' })).toHaveAttribute(
       'href',
-      '/dashboard/vocabulary/review',
+      '/practice/flashcards',
     )
     expect(within(vocabulary).getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })

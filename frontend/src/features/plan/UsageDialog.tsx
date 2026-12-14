@@ -33,6 +33,7 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
       title={t('planUsage.title')}
       titleRef={titleRef}
       initialFocusRef={titleRef}
+      restoreFocus={false}
       size="lg"
       className="plan-usage-dialog"
     >

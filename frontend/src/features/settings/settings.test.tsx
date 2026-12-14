@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProgressSummary, VocabSettings } from '../../api'
@@ -95,7 +95,11 @@ beforeEach(() => {
   FakeNotification.requestPermission.mockClear()
   vi.stubGlobal('Notification', FakeNotification)
 })
-afterEach(() => {
+afterEach(async () => {
+  // Unmount first and let the study-time heartbeat send its last request while the mocks are still in place; sent
+  // later it would reach the real network and sign the next test out.
+  cleanup()
+  await new Promise((resolve) => setTimeout(resolve, 50))
   window.localStorage.clear()
   resetViewport()
   vi.unstubAllGlobals()
@@ -111,7 +115,7 @@ describe('Settings page', { timeout: 15_000 }, () => {
     await page()
     expect(router.state.location.pathname).toBe('/dashboard/settings')
     const titles = [...document.querySelectorAll('.settings-section h2')].map((h) => h.textContent)
-    expect(titles).toEqual(['Study', 'Appearance', 'Notifications', 'Vocabulary', 'Exam room', 'Account'])
+    expect(titles).toEqual(['Study', 'Appearance', 'Notifications', 'Practice', 'Vocabulary', 'Exam room', 'Account'])
     expect(document.getElementById('study')).toBe(section('Study'))
     expect(screen.queryByRole('link', { name: /Profile/ })).toBeNull()
     expect(document.querySelector('.settings-page a[href="/dashboard/profile"]')).toBeNull()
@@ -290,7 +294,7 @@ describe('Settings page', { timeout: 15_000 }, () => {
     expect(api.calls.find((c) => c.method === 'PUT')!.body).toEqual({ ...vocab, daily_new_cards: 20 })
 
     fail = true
-    const sound = within(vocabulary).getByRole('switch', { name: 'Sound' })
+    const sound = within(vocabulary).getByRole('switch', { name: 'Pronounce words automatically' })
     await user.click(sound)
     await waitFor(() => expect(api.count('PUT', '/api/v1/vocabulary/settings')).toBe(2))
     expect(await screen.findByText('Could not save the change. Try again.')).toBeInTheDocument()
@@ -306,7 +310,7 @@ describe('Settings page', { timeout: 15_000 }, () => {
     const vocabulary = section('Vocabulary')
     await user.click(within(group(vocabulary, 'New words per day')).getByRole('radio', { name: '20' }))
     await waitFor(() => expect(held.sent()).toBe(1))
-    const sound = within(vocabulary).getByRole('switch', { name: 'Sound' })
+    const sound = within(vocabulary).getByRole('switch', { name: 'Pronounce words automatically' })
     await user.click(sound)
     held.release()
     await waitFor(() => expect(api.count('PUT', '/api/v1/vocabulary/settings')).toBe(2))
@@ -328,8 +332,8 @@ describe('Settings page', { timeout: 15_000 }, () => {
     within(vocabulary)
       .getAllByRole('radio')
       .forEach((radio) => expect(radio).toBeDisabled())
-    expect(within(vocabulary).getByRole('switch', { name: 'Sound' })).toBeDisabled()
-    await user.click(within(vocabulary).getByRole('switch', { name: 'Sound' }))
+    expect(within(vocabulary).getByRole('switch', { name: 'Pronounce words automatically' })).toBeDisabled()
+    await user.click(within(vocabulary).getByRole('switch', { name: 'Pronounce words automatically' }))
     expect(api.count('PUT', '/api/v1/vocabulary/settings')).toBe(0)
   })
 
@@ -355,6 +359,14 @@ describe('Settings page', { timeout: 15_000 }, () => {
     const contrast = group(exam, 'Contrast')
     await user.click(within(contrast).getAllByRole('radio')[1])
     expect(JSON.parse(window.localStorage.getItem(DISPLAY_KEY)!)).toEqual({ contrast: 'whiteOnBlack', textSize: 'large' })
+  })
+
+  it('shows the practice and vocabulary sections to an admin', async () => {
+    server({}, learner({ role: 'ADMIN' }))
+    renderApp('/dashboard/settings')
+    await page()
+    expect(section('Practice')).toBeInTheDocument()
+    expect(section('Vocabulary')).toBeInTheDocument()
   })
 
   it('hides the vocabulary section until onboarding is complete', async () => {
@@ -447,6 +459,31 @@ describe('Settings rail', { timeout: 15_000 }, () => {
     expect(within(help).getByRole('link', { name: 'Go to Help' })).toHaveAttribute('href', '/dashboard/help')
     // Let the delayed save go out while the mocks are still in place.
     await waitFor(() => expect(api.count('PATCH', '/api/v1/me')).toBe(1))
+  })
+
+  it('keeps the practice defaults on this device', async () => {
+    const user = userEvent.setup()
+    server()
+    const view = renderApp('/dashboard/settings')
+    await page()
+    const practice = () => section('Practice')
+    const chosen = (name: string) => within(group(practice(), name)).getByRole('radio', { checked: true }).closest('label')
+    expect(chosen('Flashcard answer mode')).toHaveTextContent('Type the answer')
+    expect(chosen('Spelling items per round')).toHaveTextContent('10')
+    expect(chosen('Game difficulty')).toHaveTextContent('Normal')
+
+    await user.click(within(practice()).getByRole('switch', { name: 'Right and wrong sounds' }))
+    await user.click(within(group(practice(), 'Flashcard answer mode')).getByRole('radio', { name: /random/i }))
+    await user.click(within(group(practice(), 'Spelling items per round')).getByRole('radio', { name: '15' }))
+    await user.click(within(group(practice(), 'Game difficulty')).getByRole('radio', { name: 'Hard' }))
+
+    view.unmount()
+    renderApp('/dashboard/settings')
+    await page()
+    expect(within(practice()).getByRole('switch', { name: 'Right and wrong sounds' })).not.toBeChecked()
+    expect(chosen('Flashcard answer mode')).toHaveTextContent(/random/i)
+    expect(chosen('Spelling items per round')).toHaveTextContent('15')
+    expect(chosen('Game difficulty')).toHaveTextContent('Hard')
   })
 
   it('shows one dock entry per card when the rail is collapsed', async () => {

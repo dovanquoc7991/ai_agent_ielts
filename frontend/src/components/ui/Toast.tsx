@@ -110,7 +110,7 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: str
         if (e.key === 'Escape') onDismiss(toast.id)
       }}
     >
-      <Icon className="toast__icon" size={20} aria-hidden="true" />
+      {toast.icon ?? <Icon className="toast__icon" size={20} aria-hidden="true" />}
       <div className="toast__body">
         {toast.title && <p className="toast__title">{toast.title}</p>}
         <p className="toast__msg">{toast.message}</p>

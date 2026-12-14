@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../api'
-import { customWordBody, ipaText, meaningLines, saveFailure, validateCustomWord, wordBankParams } from './vocabLogic'
+import { ipaText, meaningLines, saveFailure, userWordMeaning } from './vocabLogic'
 
 describe('meaningLines', () => {
   const word = { definition_en: 'to give up', meaning_vi: 'từ bỏ' }
@@ -23,13 +23,6 @@ describe('ipaText', () => {
   })
 })
 
-describe('wordBankParams', () => {
-  it('drops empty filters and trims the search', () => {
-    const values: Record<string, string> = { q: '  abate ', topic: '', cefr: 'B2' }
-    expect(wordBankParams((k) => values[k] ?? '', 2)).toEqual({ q: 'abate', topic: undefined, cefr: 'B2', pos: undefined, page: 2, per_page: 20 })
-  })
-})
-
 describe('saveFailure', () => {
   it('reads the existing id of an already_saved conflict', () => {
     const error = new ApiError({ message: 'dup', code: 'conflict', status: 409, reason: 'already_saved', data: { id: 'U1' } })
@@ -42,16 +35,15 @@ describe('saveFailure', () => {
   })
 })
 
-describe('custom word form', () => {
-  it('validates the required fields and the server limits', () => {
-    expect(validateCustomWord({ term: '', pos: '', meaning: '', example: '', note: '' })).toMatchObject({
-      term: { key: 'vocabulary.myWords.form.termRequired' },
-      meaning: { key: 'vocabulary.myWords.form.meaningRequired' },
-    })
-    expect(validateCustomWord({ term: 'a', pos: 'noun2', meaning: 'm', example: '', note: '' }).pos).toBeDefined()
-    expect(validateCustomWord({ term: 'a', pos: 'phrasal verb', meaning: 'm', example: '', note: '' })).toEqual({})
+describe('userWordMeaning', () => {
+  const bank = { kind: 'bank', meaning: 'giảm nhẹ', word: { definition_en: 'to make less harmful', meaning_vi: 'giảm nhẹ' } } as never
+  const custom = { kind: 'custom', meaning: 'my own note', word: null } as never
+  it('shows only the English definition in the en UI and the Vietnamese meaning in the vi UI for bank words', () => {
+    expect(userWordMeaning(bank, 'en')).toBe('to make less harmful')
+    expect(userWordMeaning(bank, 'vi')).toBe('giảm nhẹ')
   })
-  it('leaves empty optional fields out of the body', () => {
-    expect(customWordBody({ term: ' break even ', pos: '', meaning: ' m ', example: '', note: 'n' })).toEqual({ term: 'break even', meaning: 'm', note: 'n' })
+  it('shows what the learner typed for custom words in both languages', () => {
+    expect(userWordMeaning(custom, 'en')).toBe('my own note')
+    expect(userWordMeaning(custom, 'vi')).toBe('my own note')
   })
 })

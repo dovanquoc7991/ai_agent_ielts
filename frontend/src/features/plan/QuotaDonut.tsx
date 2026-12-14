@@ -1,3 +1,4 @@
+import { Infinity as InfinityIcon } from 'lucide-react'
 import type { MyPlan, QuotaKind } from '../../api'
 import { useT } from '../../i18n/i18nContext'
 import { consumedOf } from './quota'
@@ -37,7 +38,7 @@ export function QuotaDonut({ plan, kind, size = 84, showRemaining = false }: {
         </svg>
         <span className="plan-quota__center" aria-hidden="true">
           {quota.limit === null ? (
-            <strong className="plan-quota__infinity">∞</strong>
+            <InfinityIcon className="plan-quota__infinity" size={28} aria-hidden="true" />
           ) : (
             <>
               <strong>{consumed}</strong>

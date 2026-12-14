@@ -468,6 +468,13 @@
   color: var(--profile-warm-text);
   text-align: center;
 }
+/* The glow spills well past the avatar, and the dialog body clips whatever leaves it: give it room. */
+.profile-hero:has(.aura) {
+  padding-top: 40px;
+}
+.profile-hero .aura__veil {
+  filter: blur(10px);
+}
 .profile-hero__avatar {
   position: relative;
   margin-bottom: var(--space-2);
@@ -489,7 +496,11 @@
 .profile-hero__avatar .avatar {
   box-shadow: 0 0 0 4px var(--profile-ring);
 }
+.profile-hero__avatar .aura > .avatar {
+  box-shadow: none;
+}
 .profile-hero__badge {
+  z-index: 2;
   position: absolute;
   right: -2px;
   bottom: -2px;
@@ -516,8 +527,15 @@
   font-size: var(--fs-sm);
   overflow-wrap: anywhere;
 }
+.profile-hero__tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
 .profile-hero__plan {
-  margin: var(--space-1) 0 0;
+  margin: 0;
   padding: 3px var(--space-3);
   border: 1px solid color-mix(in srgb, var(--warning) 28%, transparent);
   border-radius: var(--r-full);
@@ -816,4 +834,11 @@
   border-color: var(--profile-teal);
   background: color-mix(in srgb, var(--profile-teal) 10%, var(--surface));
   color: var(--text);
+}
+
+/* The achievement title under the name. */
+.profile-hero__title {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
 }

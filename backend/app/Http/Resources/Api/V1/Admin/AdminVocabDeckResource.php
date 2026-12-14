@@ -19,6 +19,7 @@ class AdminVocabDeckResource extends JsonResource
             'description' => $d->description,
             'topic' => $d->topic?->slug,
             'level' => $d->level,
+            'cover_url' => $d->cover_path ? route('admin.vocab.deck.cover', ['publicId' => $d->public_id, 'v' => $d->updated_at?->timestamp]) : null,
             'status' => $d->status->value,
             'position' => $d->position,
             'words_count' => (int) $d->getAttribute('deck_words_count'),

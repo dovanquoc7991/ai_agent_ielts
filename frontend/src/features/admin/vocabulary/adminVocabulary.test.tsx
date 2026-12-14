@@ -300,6 +300,7 @@ describe('Admin decks', () => {
     position: 0,
     status: 'DRAFT',
     words_count: 1,
+    cover_url: null,
     words: [{ position: 1, word_id: 'W1', headword: 'abate', pos: 'verb', status: 'PUBLISHED' }],
     ...over,
   })
