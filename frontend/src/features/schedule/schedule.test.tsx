@@ -45,6 +45,7 @@ afterEach(() => {
   window.localStorage.clear()
   resetViewport()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 describe('schedule data', () => {
@@ -369,6 +370,8 @@ describe('My schedule rail', () => {
   })
 
   it('lists the next three items, this week\'s courses and upcoming events', async () => {
+    // Midday, so the +2h and +4h items never run past midnight (which drops the end time).
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 9, 10) })
     const items = [
       item({ id: 'exam:1', kind: 'exam', title: 'Reading Test', starts_at: inHours(2), ends_at: inHours(3) }),
       item({ id: 'session:1', kind: 'course', title: 'Speaking class', starts_at: inHours(4), ends_at: inHours(5) }),

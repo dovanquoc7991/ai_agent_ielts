@@ -7,6 +7,8 @@ import { listOf, polyfillDialog, resetViewport, setViewport } from '../../test/h
 import { makePlan, planReply } from '../../test/planHelpers'
 import { renderApp } from '../../test/renderApp'
 import { DESKTOP_PREF_PREFIX } from '../notifications/desktop'
+import { readMutedReminders } from '../notifications/reminderPrefs'
+import { readRewardPopups } from '../quests/rewardPrefs'
 import { DISPLAY_KEY } from '../exam-player/logic/display'
 
 const wait = { timeout: 5000 }
@@ -115,7 +117,7 @@ describe('Settings page', { timeout: 15_000 }, () => {
     await page()
     expect(router.state.location.pathname).toBe('/dashboard/settings')
     const titles = [...document.querySelectorAll('.settings-section h2')].map((h) => h.textContent)
-    expect(titles).toEqual(['Study', 'Appearance', 'Notifications', 'Practice', 'Vocabulary', 'Exam room', 'Account'])
+    expect(titles).toEqual(['Study', 'How others see you', 'Appearance', 'Notifications', 'Practice', 'Vocabulary', 'Exam room', 'Account'])
     expect(document.getElementById('study')).toBe(section('Study'))
     expect(screen.queryByRole('link', { name: /Profile/ })).toBeNull()
     expect(document.querySelector('.settings-page a[href="/dashboard/profile"]')).toBeNull()
@@ -440,25 +442,13 @@ describe('Settings account section', { timeout: 15_000 }, () => {
 })
 
 describe('Settings rail', { timeout: 15_000 }, () => {
-  it('shows today against the daily goal and Help, without a usage card', async () => {
-    const user = userEvent.setup()
-    const api = server()
+  it('shows Help only: no goal or usage card', async () => {
+    server()
     renderApp('/dashboard/settings')
     await page()
-    expect(within(await findRail()).queryByRole('region', { name: 'Usage & Limits' })).toBeNull()
-
-    const goal = within(rail()).getByRole('region', { name: "Today's goal" })
-    // 15 of 60 minutes.
-    expect(within(goal).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25')
-    expect(within(goal).getByText('15 / 60 min today')).toBeInTheDocument()
-    await user.click(within(group(section('Study'), 'Daily study goal')).getByRole('radio', { name: '30 min' }))
-    // The ring follows the new goal at once.
-    expect(within(goal).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
-
-    const help = within(rail()).getByRole('region', { name: 'Need help?' })
+    const help = within(await findRail()).getByRole('region', { name: 'Need help?' })
     expect(within(help).getByRole('link', { name: 'Go to Help' })).toHaveAttribute('href', '/dashboard/help')
-    // Let the delayed save go out while the mocks are still in place.
-    await waitFor(() => expect(api.count('PATCH', '/api/v1/me')).toBe(1))
+    expect(within(rail()).queryByRole('region', { name: /goal|Usage/i })).toBeNull()
   })
 
   it('keeps the practice defaults on this device', async () => {
@@ -492,8 +482,48 @@ describe('Settings rail', { timeout: 15_000 }, () => {
     renderApp('/dashboard/settings')
     await page()
     expect(within(await findRail()).queryByRole('button', { name: /Usage & Limits/ })).toBeNull()
-    expect(within(rail()).getByRole('button', { name: "Today's goal" })).toBeInTheDocument()
-    expect(within(rail()).getByRole('progressbar', { name: "Today's study goal progress" })).toHaveAttribute('aria-valuenow', '25')
+    expect(within(rail()).queryByRole('button', { name: "Today's goal" })).toBeNull()
     expect(within(rail()).getByRole('button', { name: 'Need help?' })).toBeInTheDocument()
+  })
+})
+
+describe('Settings: study days, how others see you, reminders and reward pop-ups', () => {
+  afterEach(() => {
+    cleanup()
+    window.localStorage.clear()
+  })
+
+  it('derives the weekly and monthly goals from the study days', async () => {
+    const api = server()
+    renderApp('/dashboard/settings')
+    await page()
+    const days = within(section('Study')).getByRole('radiogroup', { name: 'Study days per week' })
+    expect(within(days).getByRole('radio', { name: '5' })).toBeChecked()
+    await userEvent.click(within(days).getByRole('radio', { name: '3' }))
+    await waitFor(() => expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ daily_study_minutes: 60, weekly_study_minutes: 180, monthly_study_minutes: 770 }), wait)
+  })
+
+  it('saves the nickname on its own', async () => {
+    const api = server()
+    renderApp('/dashboard/settings')
+    await page()
+    const display = within(section('How others see you'))
+    await userEvent.click(display.getByRole('button', { name: 'Edit nickname' }))
+    const input = display.getByRole('textbox', { name: 'Nickname' })
+    await userEvent.clear(input)
+    await userEvent.type(input, 'Tí')
+    await userEvent.click(display.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ nickname: 'Tí' }), wait)
+  })
+
+  it('remembers muted reminders and switched-off reward pop-ups in this browser', async () => {
+    server()
+    renderApp('/dashboard/settings')
+    await page()
+    const notifications = within(section('Notifications'))
+    await userEvent.click(notifications.getByRole('checkbox', { name: '15 min before' }))
+    expect(readMutedReminders()).toEqual(['BEFORE_15'])
+    await userEvent.click(notifications.getByRole('switch', { name: 'Reward pop-ups' }))
+    expect(readRewardPopups()).toBe(false)
   })
 })

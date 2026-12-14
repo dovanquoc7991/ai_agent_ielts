@@ -12,7 +12,7 @@ import { LevelBar } from './LevelBar'
 import { Medal } from './Medal'
 import { familyProgress, medalValue, TIER_NAMES, type Family, type FamilyProgress, type Tier } from './medals'
 import { QuestArt, TrophyArt } from './QuestArt'
-import { ACTIVITY_HUE, ACTIVITY_PATH, asMilestoneKey, asQuestKey, milestoneEmblem, questActivity, type Activity } from './questKeys'
+import { ACTIVITY_HUE, ACTIVITY_PATH, asMilestoneKey, asQuestKey, milestoneEmblem, milestoneTier, questActivity, type Activity } from './questKeys'
 import './quests.css'
 
 interface CardProps {
@@ -182,7 +182,7 @@ function Content({ data }: { data: GamificationOverview }) {
       <BadgeCard
         key={badge.key}
         hue={ACTIVITY_HUE[FAMILY_ACTIVITY[emblem]]}
-        art={<Medal family={emblem} tier={1} milestone />}
+        art={<Medal family={emblem} tier={milestoneTier(badge.key)} milestone />}
         locked={!badge.earned}
         title={key ? t(`quests.badge.${key}`) : t('quests.otherBadge')}
         text={key ? t(`quests.badgeText.${key}`) : undefined}

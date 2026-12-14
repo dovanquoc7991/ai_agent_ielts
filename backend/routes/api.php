@@ -44,6 +44,7 @@ use App\Http\Controllers\Api\V1\Exams\AttemptMediaController;
 use App\Http\Controllers\Api\V1\Exams\ExamCatalogController;
 use App\Http\Controllers\Api\V1\Exams\ProgressController;
 use App\Http\Controllers\Api\V1\GamificationController;
+use App\Http\Controllers\Api\V1\LeaderboardController;
 use App\Http\Controllers\Api\V1\Public\ContactController;
 use App\Http\Controllers\Api\V1\Public\FaqController;
 use App\Http\Controllers\Api\V1\Public\SettingsController;
@@ -231,6 +232,14 @@ Route::prefix('v1')->group(function () {
             Route::get('/gamification', [GamificationController::class, 'show']);
             Route::get('/gamification/level', [GamificationController::class, 'level']);
             Route::put('/gamification/settings', [GamificationController::class, 'update'])->middleware('throttle:vocab-write');
+        });
+
+        // --- XP leaderboard (ADR-021): onboarding required; never returns names, emails or user ids ---
+        Route::prefix('leaderboard')->middleware(['onboarded', 'cache.headers:no_store;private'])->group(function () {
+            Route::get('/', [LeaderboardController::class, 'index']);
+            Route::get('/last-week', [LeaderboardController::class, 'lastWeek']);
+            Route::get('/avatar/{key}', [LeaderboardController::class, 'avatar'])->where('key', '[A-Za-z0-9]{26}')->name('leaderboard.avatar')
+                ->withoutMiddleware([SetCacheHeaders::class, ThrottleRequests::class.':api'])->middleware('throttle:leaderboard-avatar');
         });
 
         // --- Schedule, notifications and courses (ADR-019, DRAFT): owner-scoped, onboarding required ---

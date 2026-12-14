@@ -6,6 +6,8 @@ export interface TabDef {
   id: string
   label: string
   count?: number
+  /** Decorative icon before the label. */
+  icon?: ReactNode
 }
 
 export interface TabsProps {
@@ -68,6 +70,11 @@ export function Tabs({ tabs, value, onChange, ariaLabel, idPrefix = 'tabs', sele
             onClick={() => onChange(t.id)}
             onKeyDown={(e) => onKeyDown(e, i)}
           >
+            {t.icon && (
+              <span className="tabs__icon" aria-hidden="true">
+                {t.icon}
+              </span>
+            )}
             {t.label}
             {t.count !== undefined && ` (${t.count})`}
           </button>

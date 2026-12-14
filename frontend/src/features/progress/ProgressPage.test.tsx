@@ -292,7 +292,7 @@ describe('Progress page (progress summary API)', () => {
     renderApp('/dashboard/progress')
     await screen.findByText('No band yet', undefined, wait)
     const rail = document.querySelector<HTMLElement>('.dash__rail')!
-    const streakTrigger = await within(rail).findByRole('button', { name: 'Study streak' }, wait)
+    const streakTrigger = await within(rail).findByRole('button', { name: 'Study streak (0)' }, wait)
     await userEvent.setup().hover(streakTrigger)
     const streak = await screen.findByRole('region', { name: 'Study streak' }, wait)
     expect(within(streak).getByText('0-day streak')).toBeInTheDocument()
@@ -319,7 +319,9 @@ describe('Progress page (progress summary API)', () => {
     renderApp('/dashboard/progress')
     expect(await screen.findByRole('heading', { name: 'Tổng quan tiến độ' }, wait)).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Hiệu suất' }, wait)).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Chuỗi ngày học' })).toBeInTheDocument()
+    // The streak card opens from the header.
+    await userEvent.setup().hover(await screen.findByRole('button', { name: /^Chuỗi ngày học/ }, wait))
+    expect(await screen.findByRole('region', { name: 'Chuỗi ngày học' }, wait)).toBeInTheDocument()
     expect(screen.getAllByText('Ước tính luyện tập, không phải điểm IELTS chính thức').length).toBeGreaterThan(0)
   })
 })
@@ -373,7 +375,7 @@ describe('Progress details dialog', () => {
     await user.click(within(skills).getByRole('button', { name: 'View details' }))
     const dialog = await screen.findByRole('dialog', { name: 'Progress details' }, wait)
     expect(within(dialog).getByRole('tab', { name: 'Skills' })).toHaveAttribute('aria-selected', 'true')
-    expect(within(dialog).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Activity', 'Skills', 'Courses', 'Test history'])
+    expect(within(dialog).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Activity', 'Skills', 'Courses', 'Test history', 'Practice'])
     const listening = within(dialog).getByText('Listening', { selector: 'strong' }).closest('article') as HTMLElement
     expect(within(listening).getByText('6.0')).toBeInTheDocument()
     expect(within(listening).getByText('+0.5')).toBeInTheDocument()

@@ -52,7 +52,7 @@ class AchievementsTest extends VocabularyTestCase
         $this->getJson(self::URL)->assertStatus(401);
 
         $this->actingAs($this->learner);
-        $res = $this->getJson(self::URL)->assertOk()->assertJsonPath('data.quests.date', '2026-12-08')->assertJsonCount(41, 'data.badges')->assertJsonCount(9, 'data.quests.items');
+        $res = $this->getJson(self::URL)->assertOk()->assertJsonPath('data.quests.date', '2026-12-08')->assertJsonCount(42, 'data.badges')->assertJsonCount(9, 'data.quests.items');
         foreach ($res->json('data.badges') as $b) {
             $this->assertFalse($b['earned']);
             $this->assertNull($b['awarded_at']);

@@ -13,6 +13,6 @@ class UserGamificationFactory extends Factory
 
     public function definition(): array
     {
-        return ['user_id' => User::factory()];
+        return ['user_id' => User::factory(), 'leaderboard_key' => UserGamification::newLeaderboardKey()];
     }
 }

@@ -16,6 +16,11 @@ export const queryKeys = {
     range: (from: string, to: string) => ['study-sessions', from, to] as const,
   },
   gamification: { overview: ['gamification', 'overview'] as const, level: ['gamification', 'level'] as const },
+  leaderboard: {
+    all: ['leaderboard'] as const,
+    board: (period: string) => ['leaderboard', 'board', period] as const,
+    lastWeek: ['leaderboard', 'last-week'] as const,
+  },
   vocab: {
     all: ['vocab'] as const,
     myWords: (params: MyWordParams) => ['vocab', 'my-words', params] as const,

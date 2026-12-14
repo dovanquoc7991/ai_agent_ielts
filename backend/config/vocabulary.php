@@ -58,6 +58,11 @@ return [
         'max_level' => 50,
     ],
 
+    /* XP leaderboard (ADR-021). Days and weeks follow the learning timezone above. */
+    'leaderboard' => [
+        'top' => 50,                // entries of a board
+    ],
+
     /* VT-3: streak freezes (GAM-22, PO decision #5): earned, never bought, derived from dates. */
     'streak' => [
         'freeze_every' => 7,
@@ -126,6 +131,8 @@ return [
                 'first_game' => ['metric' => 'games', 'target' => 1, 'on' => ['game']],
                 'first_lab' => ['metric' => 'lab_sessions', 'target' => 1, 'on' => ['spelling']],
                 'perfect_spelling' => ['metric' => 'perfect_labs', 'target' => 1, 'on' => ['spelling']],
+                // ADR-021: first place of a closed leaderboard week (awarded by `leaderboard:close-week`).
+                'weekly_champion' => ['metric' => 'weekly_wins', 'target' => 1, 'on' => ['week_close']],
             ];
             $families = [
                 'vocabulary' => ['learned_words', ['review'], ['words_50' => 50, 'words_200' => 200, 'words_500' => 500, 'words_1000' => 1000]],

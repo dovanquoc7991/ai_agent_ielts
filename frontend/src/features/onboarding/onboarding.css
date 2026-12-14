@@ -43,6 +43,12 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+.onb-avatar-upload__note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
 .onb-avatar-upload__button {
   display: inline-flex;
   align-items: center;

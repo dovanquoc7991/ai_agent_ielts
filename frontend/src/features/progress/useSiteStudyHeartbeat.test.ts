@@ -7,6 +7,9 @@ vi.mock('../../api/progress', () => ({
   heartbeatStudyTime: vi.fn(() => Promise.resolve()),
 }))
 
+// test/setup.ts turns the hook off for every other test.
+vi.unmock('./useSiteStudyHeartbeat')
+
 const heartbeat = vi.mocked(heartbeatStudyTime)
 let hidden = false
 
@@ -74,6 +77,25 @@ describe('useSiteStudyHeartbeat', () => {
     const unmountedCount = heartbeat.mock.calls.length
     await vi.advanceTimersByTimeAsync(SITE_STUDY_HEARTBEAT_MS)
     expect(heartbeat).toHaveBeenCalledTimes(unmountedCount)
+  })
+
+  it('sends nothing for someone the endpoint refuses, also when the tab is hidden', async () => {
+    const { unmount } = renderHook(() => useSiteStudyHeartbeat(false, false))
+    setHidden(true)
+    setHidden(false)
+    unmount()
+    await vi.advanceTimersByTimeAsync(SITE_STUDY_HEARTBEAT_MS)
+    expect(heartbeat).not.toHaveBeenCalled()
+  })
+
+  it('sends no closing heartbeat after signing out', async () => {
+    const { rerender } = renderHook(({ signedIn }) => useSiteStudyHeartbeat(signedIn, signedIn), {
+      initialProps: { signedIn: true },
+    })
+    await flushHeartbeats()
+    rerender({ signedIn: false })
+    await vi.advanceTimersByTimeAsync(SITE_STUDY_HEARTBEAT_MS)
+    expect(heartbeat.mock.calls).toEqual([[true]])
   })
 
   it('reports a failed heartbeat and retries on the next interval', async () => {

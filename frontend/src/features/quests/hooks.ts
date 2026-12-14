@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getGamificationOverview, getLevel, queryKeys, saveGamificationSettings, type LevelInfo } from '../../api'
+import { useT } from '../../i18n/i18nContext'
 import { useAuth } from '../auth/authContext'
+import { asTierKey } from './medals'
 
 /** Learners past onboarding have a level. Admins do too: they skip onboarding and the server counts their XP. */
 export function useHasLevel(): boolean {
@@ -43,5 +45,15 @@ export function useGamificationSettings() {
       client.setQueryData(queryKeys.gamification.level, level)
       void client.invalidateQueries({ queryKey: queryKeys.gamification.overview })
     },
+  })
+}
+
+/** The titles the learner has earned and may wear. */
+export function useTitleOptions() {
+  const { t } = useT()
+  const badges = useGamificationOverview().data?.badges ?? []
+  return badges.flatMap((b) => {
+    const key = b.earned ? asTierKey(b.key) : null
+    return key ? [{ value: key as string, label: t(`quests.medalTitle.${key}`) }] : []
   })
 }

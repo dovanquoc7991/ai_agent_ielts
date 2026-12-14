@@ -308,4 +308,31 @@ class NotificationFeedTest extends ScheduleTestCase
         Carbon::setTestNow(Carbon::parse('2026-12-11 00:00:00', 'UTC')); // after its end: still no END
         $this->assertSame(['START'], array_column($this->feed($user)['items'], 'trigger'));
     }
+
+    public function test_rewards_are_listed_and_can_be_marked_read_but_plain_xp_is_not(): void
+    {
+        $user = $this->oldUser();
+        DB::table('user_badges')->insert(['user_id' => $user->id, 'badge_key' => 'streak_7', 'awarded_at' => '2026-12-10 10:00:00']);
+        DB::table('user_quests')->insert([
+            ['user_id' => $user->id, 'quest_key' => 'review_10', 'period_key' => '2026-12-10', 'progress' => 10, 'target' => 10, 'completed_at' => '2026-12-10 09:00:00'],
+            ['user_id' => $user->id, 'quest_key' => 'play_game', 'period_key' => '2026-12-10', 'progress' => 0, 'target' => 1, 'completed_at' => null],
+        ]);
+        // 90 XP before the window, then 20 more: level 2 starts at 100. A last small gain changes no level.
+        $ledger = fn (string $key, int $delta, string $at) => DB::table('xp_ledger')->insert(['user_id' => $user->id, 'event_type' => 'REVIEW',
+            'source_ref' => $key, 'delta' => $delta, 'dedupe_key' => $key, 'day_key' => substr($at, 0, 10), 'created_at' => $at]);
+        $ledger('a', 90, '2026-11-01 10:00:00');
+        $ledger('b', 20, '2026-12-10 08:00:00');
+        $ledger('c', 1, '2026-12-10 11:00:00');
+        DB::table('user_gamification')->insert(['user_id' => $user->id, 'xp_total' => 111, 'level' => 2]);
+
+        $feed = $this->feed($user);
+
+        $this->assertSame(['badge:streak_7', 'quest:review_10:2026-12-10', 'level:2'], array_column($feed['items'], 'key'));
+        $this->assertSame(3, $feed['unread_count']);
+        $this->assertSame(['key' => 'level:2', 'kind' => 'level', 'trigger' => 'EARNED', 'item_title' => '2', 'fired_at' => '2026-12-10T08:00:00+00:00',
+            'starts_at' => '2026-12-10T08:00:00+00:00', 'ends_at' => null, 'all_day' => false, 'link' => '/dashboard/quests', 'read' => false], $feed['items'][2]);
+
+        $this->postJson(self::READ, ['keys' => ['badge:streak_7']])->assertStatus(204);
+        $this->assertSame(2, $this->feed($user)['unread_count']);
+    }
 }

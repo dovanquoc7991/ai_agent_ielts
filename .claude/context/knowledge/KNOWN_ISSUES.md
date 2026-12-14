@@ -117,7 +117,6 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
   - Breakpoint outliers (768/1023px).
   - `robots.txt` does not disallow `/admin`, `/cart` or `/checkout`.
   - Lint warnings.
-  - `layouts.test.tsx` "re-measures when the nav box grows: everything fits again and More disappears" fails (4 of 7 nav items visible) on the uncommitted dashboard work, independent of the 2026-12-09 TodayGoalRail fix.
   - Dashboard home sends about 16 API requests per load; in dev, React StrictMode mounts twice and TanStack Query aborts and re-sends every request that takes a `signal`, so about 30. The `api` limiter is 60/min per user, so two or three reloads within a minute give 429 on several cards ("Couldn't load ..."); it clears after the minute. Observed 2026-12-09; no change made (raising the limit or reducing dashboard requests needs a decision).
 
 ### ISSUE-011 - Backend hygiene
@@ -222,7 +221,24 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
 - `notification_reads` rows are never purged; events are hard-deleted so orphan read rows can remain.
 - Course enrollment has no plan or entitlement check (courses are a placeholder).
 
+### ISSUE-023 - Leaderboard (ADR-021): open items
+
+- **Status:** Open
+- **Severity:** Medium
+- **Description:**
+  - Ranked XP has no daily cap (PO decision 2026-12-14): review, game and spelling-lab XP can be farmed by a script and win the week.
+  - No admin way to hide one learner or remove an abusive nickname or picture short of suspending the account.
+  - Learners cannot hide themselves (PO decision 2026-12-14): nickname and picture of every active learner with XP, minors included, are visible to other learners. A migration run before this change leaves an unused `show_on_leaderboard` column, and (leagues removed 2026-12-14) unused `league_tier` column and `league_groups` / `league_members` tables (sample rows removed 2026-12-14).
+  - Board requests rank every learner for two periods; no caching.
+  - Not checked in a browser.
+  - The dev database needs `php artisan migrate`; the scheduler must run for the weekly close. If the backfill ran before the cap was removed, older days stay capped.
+  - Reported 2026-12-14: "Page not found" sometimes appears when switching tabs. Not reproduced; every internal link has a route. Possible cause (unverified): the dev router keeps its old route table after hot reload.
+
 ## Resolved Issues
+
+- 2026-12-14: Guests (and users without finished onboarding) sent `POST /api/v1/progress/heartbeat` and got 401/403 on every page. `useSiteStudyHeartbeat` now sends nothing for them, including no closing beat on sign-out.
+
+- 2026-12-14: about 130 Vitest cases failing. Mostly the site study heartbeat running in every app test (now mocked in `test/setup.ts`), plus stale assertions, a locale leak between tests, a time-of-day dependent schedule test and a dismiss race in the social error test. 1638/1638 pass.
 
 - 2026-12-09: Dashboard home crashed with "Something went wrong" (`RangeError: Invalid Date` in `TodayGoalRail`, which parsed the full `progress/summary.to` timestamp as a date). Fixed; covered by `dashboard.home.test.tsx`.
 - ISSUE-006, ISSUE-008 (see above).

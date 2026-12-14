@@ -1,0 +1,439 @@
+.lb-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+  margin-inline: auto;
+  /* The sticky "You" row stacks only within the page, under the sidebar and its popovers. */
+  isolation: isolate;
+}
+/* Tabs: a rounded bar with a solid accent pill for the selected board. */
+.lb-page .tabs {
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+/* Three tabs must fit on one line at 375px: the icon sits above the label there. */
+.lb-page .tabs__tab {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 52px;
+  margin: 0;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--r-md);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast), color var(--dur-fast);
+}
+.lb-page .tabs__tab:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.lb-page .tabs__tab.is-active {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.tabs__icon {
+  display: inline-flex;
+}
+@media (min-width: 640px) {
+  .lb-page .tabs__tab {
+    flex-direction: row;
+    gap: var(--space-2);
+    min-height: 44px;
+    font-size: var(--fs-sm);
+  }
+}
+.lb-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.lb-countdown,
+.lb-muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.lb-heading {
+  margin: 0;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+
+/* Podium */
+.lb-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: 'second first third';
+  align-items: end;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-podium__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+/* The three places carry a soft wash of their own hue (gold, teal, rose); blue stays for the caller's name. Mixed with the surface for both themes. */
+.lb-podium__card--1 {
+  grid-area: first;
+  --place: #f0a500;
+  padding-block: var(--space-5);
+}
+.lb-podium__card--2 {
+  grid-area: second;
+  --place: #14a08a;
+}
+.lb-podium__card--3 {
+  grid-area: third;
+  --place: #e0608c;
+}
+.lb-podium .lb-podium__card {
+  border: 0;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--place) 42%, var(--surface)), color-mix(in srgb, var(--place) 14%, var(--surface)));
+  /* Negative spread keeps the shadow under the card only. */
+  box-shadow: 0 10px 14px -8px color-mix(in srgb, var(--place) 85%, transparent);
+}
+/* The muted level line would fade into the tint. */
+.lb-podium .lb-level {
+  color: var(--text);
+}
+.lb-podium .lb-who {
+  align-items: center;
+  width: 100%;
+}
+.lb-podium .lb-name {
+  justify-content: center;
+}
+
+/* Rows */
+.lb-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-row,
+.lb-you {
+  display: grid;
+  grid-template-columns: 2.5rem auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.lb-row {
+  box-shadow: 0 8px 12px -8px rgb(11 16 48 / 30%);
+}
+.lb-pos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.lb-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lb-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* The caller's own row or podium card: only the name stands out. */
+.is-me .lb-name {
+  color: var(--lb-me);
+  font-weight: 800;
+}
+/* Text takes the colour of the rank arrow (green up, red down); the caller's own entry is blue instead. */
+.lb-page,
+.lb-mini {
+  --lb-me: #0b5fd6;
+  --lb-down: #dd5a60;
+}
+[data-theme='dark'] .lb-page,
+[data-theme='dark'] .lb-mini {
+  --lb-me: #82c2ff;
+  --lb-down: #ffa6aa;
+}
+li[data-tone='up'] {
+  color: var(--success);
+}
+li[data-tone='down'] {
+  color: var(--lb-down);
+}
+li[data-tone='me'],
+.lb-you {
+  color: var(--lb-me);
+}
+li[data-tone] .lb-level {
+  color: inherit;
+}
+.lb-level {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.lb-xp {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lb-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.lb-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.lb-change--up {
+  color: var(--success);
+}
+.lb-change--down {
+  color: var(--lb-down);
+}
+
+.lb-you {
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: 1;
+  grid-template-columns: 2rem auto minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  /* Room around the avatar and its aura ring. */
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  background: var(--accent-soft);
+  box-shadow: var(--shadow-md);
+}
+/* The aura ring is drawn outside the avatar: reserve its width so the space to the name stays even. */
+.lb-you .aura {
+  margin-inline: calc(var(--ring) + var(--gap));
+}
+.lb-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.lb-avatar {
+  display: grid;
+  place-items: center;
+}
+
+/* Right rail: the rank on a medal. */
+.lb-medal {
+  --medal-from: color-mix(in srgb, var(--accent) 60%, #fff);
+  --medal-to: var(--accent);
+  --medal-number: var(--accent-text);
+  display: block;
+  margin-top: var(--space-2);
+}
+.lb-medal--gold {
+  --medal-from: #ffe28a;
+  --medal-to: #e59a12;
+  --medal-number: #8a5800;
+}
+.lb-medal--silver {
+  --medal-from: #eef1f8;
+  --medal-to: #98a1bb;
+  --medal-number: #4a5270;
+}
+.lb-medal--bronze {
+  --medal-from: #f6c39a;
+  --medal-to: #b8692f;
+  --medal-number: #7c3f14;
+}
+.lb-medal--none {
+  --medal-from: #dfe2ee;
+  --medal-to: #a9aec6;
+  --medal-number: #4a4f73;
+}
+.lb-medal svg {
+  display: block;
+  width: 144px;
+  height: auto;
+  margin-inline: auto;
+}
+.lb-medal--mini {
+  margin: 0;
+}
+.lb-medal--mini svg {
+  width: 34px;
+}
+/* A higher place gets a bigger medal. */
+.lb-medal--mini.lb-medal--gold svg {
+  width: 40px;
+}
+.lb-medal--mini.lb-medal--silver svg {
+  width: 35px;
+}
+.lb-medal--mini.lb-medal--bronze svg {
+  width: 30px;
+}
+.lb-podium .lb-medal--gold svg {
+  width: 60px;
+}
+.lb-podium .lb-medal--silver svg {
+  width: 49px;
+}
+.lb-podium .lb-medal--bronze svg {
+  width: 40px;
+}
+.lb-medal__from {
+  stop-color: var(--medal-from);
+}
+.lb-medal__to {
+  stop-color: var(--medal-to);
+}
+.lb-medal__ribbon {
+  fill: var(--accent);
+  opacity: 0.75;
+}
+/* The disc stays light in both themes, so the number colours above keep their contrast. */
+.lb-medal__disc {
+  fill: #fff;
+}
+.lb-medal--other .lb-medal__number {
+  --medal-number: #4b23c4;
+}
+.lb-medal__number {
+  fill: var(--medal-number);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.lb-medal__spark {
+  fill: var(--medal-to);
+}
+
+.lb-rail__tips-title {
+  margin: var(--space-4) 0 var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* A suggestion is one link over the whole rail tile. */
+.lb-tip {
+  color: var(--text);
+  text-decoration: none;
+}
+.lb-tip:hover {
+  background: var(--accent-soft);
+}
+
+/* The small board in another page's right rail. */
+.lb-mini {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-mini__row {
+  display: grid;
+  grid-template-columns: 2.25rem auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  font-size: var(--fs-sm);
+}
+.lb-mini__row--apart {
+  margin-top: var(--space-2);
+}
+.lb-mini .lb-name {
+  display: block;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-mini .lb-xp {
+  font-size: var(--fs-xs);
+}
+.lb-mini__more {
+  display: block;
+  margin-top: var(--space-3);
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-align: center;
+}
+.lb-mini-tabs .tabs {
+  gap: var(--space-1);
+  padding: 2px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+}
+.lb-mini-tabs .tabs__tab {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 28px;
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.lb-mini-tabs .tabs__tab.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.lb-mini-tabs .tabs__icon svg {
+  width: 14px;
+  height: 14px;
+}
+.lb-mini-tabs + .tabpanel {
+  padding-top: var(--space-2);
+}

@@ -47,6 +47,37 @@ export function Segmented<V extends string | number>({
   )
 }
 
+/** Choices that switch on and off independently, drawn like `Segmented`: native checkboxes in a named group. */
+export function ToggleGroup<V extends string>({
+  labelledBy,
+  describedBy,
+  options,
+  values,
+  onChange,
+}: {
+  labelledBy: string
+  describedBy?: string
+  options: readonly SegmentedOption<V>[]
+  values: readonly V[]
+  onChange: (values: V[]) => void
+}) {
+  return (
+    <div className="segmented" role="group" aria-labelledby={labelledBy} aria-describedby={describedBy}>
+      {options.map((o) => (
+        <label key={o.value} className={cx('segmented__option', values.includes(o.value) && 'is-selected')}>
+          <input
+            type="checkbox"
+            className="visually-hidden"
+            checked={values.includes(o.value)}
+            onChange={(e) => onChange(options.map((x) => x.value).filter((v) => (v === o.value ? e.target.checked : values.includes(v))))}
+          />
+          <span>{o.label}</span>
+        </label>
+      ))}
+    </div>
+  )
+}
+
 /**
  * One setting: label and description on the left, the control on the right (below it on narrow screens). The control
  * names itself with `${id}-label` and `${id}-desc`.

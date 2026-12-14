@@ -612,3 +612,33 @@ Customer payment/refund history is owner-scoped. Refund requests are serialized 
 - Migration `2026_12_22_100000_add_title_key_to_user_gamification_table`: `user_gamification.title_key` string(40), nullable (the worn achievement title; a badge key).
 - `user_quests.period_key` holds the local day for daily quests and the local Monday for weekly quests.
 - `xp_ledger.event_type` adds `EXAM` and `STREAK` (no column change). Dedupe keys: `exam:{attempt_public_id}`, `badge:{badge_key}`, `quest:{quest_key}:{period_key}`.
+
+## 24. XP leaderboard (ADR-021)
+
+Added by three forward-only migrations (empty `down()`): `2026_12_23_100000_add_leaderboard_columns`, `2026_12_23_100100_create_leaderboard_tables` and `2026_12_23_100200_backfill_leaderboard_ranked_xp` (data only). Numbers live in `config/vocabulary.php` (`leaderboard`). `week_start` is the Monday and `day_key` the date in the learning timezone.
+
+### New columns
+
+| table | column | type and default | meaning |
+|---|---|---|---|
+| `daily_activity` | `ranked_xp` | int unsigned, 0 | XP of the day that counts for ranking: XP received while the day was in the current week. `xp` is unchanged. |
+| `daily_activity` | `ranked_at` | timestamp null | when `ranked_xp` last increased (tie break) |
+| `user_gamification` | `ranked_xp_total` | bigint unsigned, 0 | sum of the daily ranked XP |
+| `user_gamification` | `ranked_at` | timestamp null | when `ranked_xp_total` last increased |
+| `user_gamification` | `leaderboard_key` | char(26) null, unique | random public key: 26 random characters of the ULID alphabet, no timestamp part. Rows created after the backfill start as null; the application must set it. |
+
+Index `daily_activity(day_key, ranked_xp)`: day and week boards read all learners of a date or date range (the primary key starts with `user_id`). The all-time board has no index on `ranked_xp_total`.
+
+### New tables (written with the query builder, no models)
+
+| table | columns and constraints |
+|---|---|
+| `leaderboard_weeks` | `week_start` date PK, `closed_at` timestamp default current. A row means the week is closed. |
+| `leaderboard_week_results` | `week_start`, `user_id` (cascade), `position` tinyint unsigned, `xp` int unsigned; PK(`week_start`,`user_id`), unique(`week_start`,`position`). No FK to `leaderboard_weeks`. |
+
+### Backfill
+
+- Recalculates from `xp_ledger`, per learner and `day_key`: the sum of `delta`; the total is the sum over days; `ranked_at` is the latest ledger `created_at`. Every existing `user_gamification` row gets a `leaderboard_key`. The backfill takes every ledger row of a day, including XP that was backdated into an earlier week (the current-week rule applies to new awards only).
+- Writes only the new columns, inserts and deletes nothing, and is safe to run again. Works in chunks of 200 users, one transaction each, locking their `user_gamification` rows.
+- XP awarded by code that does not yet write the ranked columns, after the backfill has passed that learner, is not counted. Deploy with the application in maintenance mode.
+

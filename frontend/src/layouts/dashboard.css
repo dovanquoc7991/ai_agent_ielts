@@ -349,6 +349,8 @@
   gap: 2px;
   min-width: 0;
   min-height: 40px;
+  /* Extra room for the avatar's aura, on top of the card's gap. */
+  margin-inline-start: var(--space-1);
 }
 .sidebar-user__name {
   min-width: 0;
@@ -366,6 +368,15 @@
   white-space: nowrap;
   color: var(--text-muted);
   font-size: var(--fs-xs);
+}
+/* "Level - Plan" on one line; no separator until both have loaded. */
+.sidebar-user__meta {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.sidebar-user__meta > * + *::before {
+  content: '- ';
 }
 
 /* ---------- Main column ---------- */
