@@ -9,7 +9,7 @@ import { Emoji } from '../../components/ui/Emoji'
 import { computePosition } from '../../components/ui/position'
 import { relativeText } from '../../components/ui/RelativeTime'
 import { useT } from '../../i18n/i18nContext'
-import { notificationCopy, targetOf } from './notificationText'
+import { isReward, notificationCopy, rewardText, targetOf, type ReminderNotification } from './notificationText'
 import { useDesktopToggle } from './useDesktopToggle'
 import { useMarkNotificationsRead, useNotifications } from './useNotifications'
 import './notifications.css'
@@ -22,7 +22,7 @@ const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(
 /** "19:30 today", "08:00 tomorrow", or a date: when the item happens (its end for an END notification). */
 function useWhen() {
   const { t, formatDate } = useT()
-  return (n: AppNotification, now: number) => {
+  return (n: ReminderNotification, now: number) => {
     const iso = n.trigger === 'END' ? (n.ends_at ?? n.starts_at) : n.starts_at
     const days = Math.round((dayStart(new Date(iso)) - dayStart(new Date(now))) / DAY_MS)
     const time = formatDate(iso, { hour: 'numeric', minute: '2-digit' })
@@ -203,16 +203,23 @@ export function NotificationBell() {
           <>
             <ul ref={listRef} className="notif-panel__list">
               {visible.map((n) => {
-                const copy = notificationCopy(n)
+                // A reward has no time of its own to announce: the relative time beside it says when it was earned.
+                const text = isReward(n)
+                  ? { main: rewardText(n, t), sub: t(`notifications.reward.kind.${n.kind}`) }
+                  : (() => {
+                      const reminder = n as ReminderNotification
+                      return {
+                        main: t(notificationCopy(reminder).body, { title: n.item_title }),
+                        sub: `${t(`schedulePage.eventTypes.${reminder.kind}`)} · ${when(reminder, now)}`,
+                      }
+                    })()
                 return (
                   <li key={n.key}>
                     <button type="button" data-key={n.key} className={cx('notif-item', !n.read && 'is-unread')} onClick={() => openItem(n)}>
                       {!n.read && <span className="notif-item__dot" aria-hidden="true" />}
                       <span className="notif-item__copy">
-                        <strong>{t(copy.body, { title: n.item_title })}</strong>
-                        <span className="notif-item__sub">
-                          {t(`schedulePage.eventTypes.${n.kind}`)} · {when(n, now)}
-                        </span>
+                        <strong>{text.main}</strong>
+                        <span className="notif-item__sub">{text.sub}</span>
                       </span>
                       <time className="notif-item__time" dateTime={n.fired_at}>
                         {relativeText(n.fired_at, now, locale)}

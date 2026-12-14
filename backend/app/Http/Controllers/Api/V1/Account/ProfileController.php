@@ -14,7 +14,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -27,17 +26,9 @@ class ProfileController extends Controller
         return new UserResource($request->user());
     }
 
-    public function avatar(Request $request): StreamedResponse
+    public function avatar(Request $request, AvatarImageService $images): StreamedResponse
     {
-        $path = $request->user()->avatar_image_path;
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
-
-        return Storage::disk('local')->response($path, null, [
-            'Cache-Control' => 'private, no-store',
-            'Pragma' => 'no-cache',
-            'X-Content-Type-Options' => 'nosniff',
-            'Cross-Origin-Resource-Policy' => 'same-site',
-        ]);
+        return $images->response($request->user()->avatar_image_path);
     }
 
     public function update(UpdateProfileRequest $request, AvatarImageService $images): UserResource

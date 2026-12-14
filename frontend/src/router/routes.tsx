@@ -111,6 +111,7 @@ export const routes: RouteObject[] = [
               { path: 'vocabulary/*', element: <Navigate to="/dashboard/practice" replace /> },
               { path: 'vocabulary/achievements', element: <Navigate to="/dashboard/quests" replace /> },
               { path: 'quests', lazy: page(() => import('../features/quests/QuestsPage')) },
+              { path: 'leaderboard', lazy: page(() => import('../features/leaderboard/LeaderboardPage')) },
               { path: 'practice', lazy: page(() => import('../features/practice/PracticePage')) },
               { path: 'practice/spelling', lazy: page(() => import('../features/practice/spelling/SpellingHubPage')) },
               { path: 'practice/spelling/:game', lazy: page(() => import('../features/practice/spelling/SpellingGamePage')) },

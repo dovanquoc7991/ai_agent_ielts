@@ -18,6 +18,7 @@ export type EmptyArtName =
   | 'topics'
   | 'import'
   | 'soon'
+  | 'podium'
 
 /** Each picture is drawn on a 160x120 board with the same soft backdrop; colours come from the theme tokens (empty-art.css). */
 const ART: Record<EmptyArtName, ReactNode> = {
@@ -155,6 +156,16 @@ const ART: Record<EmptyArtName, ReactNode> = {
       <path className="ea__line" d="M52 56h40M52 68h26" />
       <circle className="ea__fill" cx="108" cy="90" r="17" />
       <path className="ea__white-stroke" d="M108 98V82M101 88l7-7 7 7" />
+    </>
+  ),
+  podium: (
+    <>
+      <path className="ea__soft" d="M34 72h30v32H34a4 4 0 0 1-4-4V76a4 4 0 0 1 4-4Z" />
+      <path className="ea__soft" d="M96 82h30a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H96Z" />
+      <path className="ea__paper" d="M64 60h32v44H64Z" />
+      <path className="ea__line" d="M74 80l6-4v18M41 85h13M106 93h13" />
+      <path className="ea__fill" d="m80 16 5.5 11.5 12.5 1.7-9 8.800 2.200 12.5L80 44.5 68.800 50.5 71 38l-9-8.800 12.5-1.7Z" />
+      <path className="ea__stroke" d="M46 36l6 5M114 36l-6 5M50 58h-5M110 58h5" />
     </>
   ),
   soon: (

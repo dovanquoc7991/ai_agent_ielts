@@ -250,19 +250,3 @@
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }
-.settings-rail__goal {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.settings-rail__goal .mini-ring {
-  flex: none;
-  width: 64px;
-  height: 64px;
-}
-.settings-rail__goal p {
-  margin: 0;
-  color: var(--text);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}

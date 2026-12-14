@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { makeUser, mockServer } from '../../test/authHelpers'
 import { renderApp } from '../../test/renderApp'
@@ -23,6 +23,7 @@ describe('admin overview', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument()
     expect(await screen.findByLabelText('Users: 12')).toBeInTheDocument()
-    expect(screen.queryByText(/revenue|payment|order/i)).not.toBeInTheDocument()
+    // The page itself: the site footer links to "Payment methods".
+    expect(within(screen.getByRole('main')).queryByText(/revenue|payment|order/i)).not.toBeInTheDocument()
   })
 })

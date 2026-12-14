@@ -4,6 +4,7 @@ import { useT } from '../../i18n/i18nContext'
 import { useAuth } from '../auth/authContext'
 import { desktopPermission, readDesktopPref } from './desktop'
 import { desktopCandidates, notificationCopy, readNotified, rememberNotified, targetOf } from './notificationText'
+import { readMutedReminders } from './reminderPrefs'
 import { useNotifications } from './useNotifications'
 
 /** At most this many alerts per feed update; any others are raised on the next poll. */
@@ -25,7 +26,10 @@ export function useDesktopNotifications() {
   useEffect(() => {
     if (!data || !user) return
     if (desktopPermission() !== 'granted' || !readDesktopPref(user.id)) return
-    const fresh = desktopCandidates(data.items, data.server_now, readNotified(user.id)).slice(0, MAX_PER_UPDATE)
+    const muted = readMutedReminders()
+    const fresh = desktopCandidates(data.items, data.server_now, readNotified(user.id))
+      .filter((n) => !muted.includes(n.trigger))
+      .slice(0, MAX_PER_UPDATE)
     if (fresh.length === 0) return
     rememberNotified(user.id, fresh.map((n) => n.key))
     for (const n of fresh) {

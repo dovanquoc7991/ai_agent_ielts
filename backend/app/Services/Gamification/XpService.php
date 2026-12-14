@@ -4,10 +4,12 @@ namespace App\Services\Gamification;
 
 use App\Enums\XpEventType;
 use App\Models\User;
+use App\Models\UserGamification;
 use App\Models\XpLedgerEntry;
 use App\Services\Exams\ProgressService;
 use App\Services\Vocabulary\SrsScheduler;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Support\Facades\DB;
 
@@ -16,6 +18,9 @@ use Illuminate\Support\Facades\DB;
  * a no-op. Summary rows (`user_gamification`, `daily_activity`) change in the same transaction as the ledger insert, and
  * the learner's `user_gamification` row is locked first so concurrent awards of one learner are serialised. The
  * application never writes a negative delta and level / XP never go down. Learner content is never logged.
+ *
+ * Ranked XP (ADR-021) is kept beside the totals: all XP of a day in the current week.
+ * XP backdated to an earlier week is not ranked.
  */
 class XpService
 {
@@ -38,13 +43,14 @@ class XpService
             }
 
             $granted = max(0, $points);
+            $ranked = $this->rankedGain($day, $granted);
             if ($granted > 0) {
                 XpLedgerEntry::query()->create([
                     'user_id' => $user->id, 'event_type' => $type, 'source_ref' => $sourceRef, 'delta' => $granted,
                     'dedupe_key' => $dedupeKey, 'day_key' => $day->toDateString(),
                 ]);
             }
-            $this->bumpActivity($user, $day, $counters, $granted);
+            $this->bumpActivity($user, $day, $counters, $granted, $ranked);
             $bonus = 0;
             if ($goalCheck !== null && ! $this->goalMet($user, $day) && $goalCheck()) {
                 DB::table('daily_activity')->where('user_id', $user->id)->where('day_key', $day->toDateString())->update(['goal_met' => true]);
@@ -53,7 +59,8 @@ class XpService
 
             if ($granted > 0) {
                 $xp = (int) DB::table('user_gamification')->where('user_id', $user->id)->lockForUpdate()->value('xp_total') + $granted;
-                DB::table('user_gamification')->where('user_id', $user->id)->update(['xp_total' => $xp, 'level' => self::levelFor($xp), 'updated_at' => now()]);
+                DB::table('user_gamification')->where('user_id', $user->id)->update(['xp_total' => $xp, 'level' => self::levelFor($xp), 'updated_at' => now()]
+                    + ($ranked > 0 ? ['ranked_xp_total' => DB::raw('ranked_xp_total + '.$ranked), 'ranked_at' => now()] : []));
             }
 
             return $granted + $bonus;
@@ -109,12 +116,19 @@ class XpService
 
     private function lockSummary(User $user): void
     {
-        DB::table('user_gamification')->insertOrIgnore(['user_id' => $user->id, 'xp_total' => 0, 'level' => 1]);
+        UserGamification::ensureFor((int) $user->id);
         DB::table('user_gamification')->where('user_id', $user->id)->lockForUpdate()->first();
     }
 
+    /** How much of an award counts for ranking. */
+    private function rankedGain(CarbonImmutable $day, int $granted): int
+    {
+        // A finished week is never added to (offline reviews can be backdated into it).
+        return $day->startOfWeek(CarbonInterface::MONDAY)->toDateString() === LeaderboardService::currentWeek() ? $granted : 0;
+    }
+
     /** @param array{reviews?: int, game_rounds?: int, lab_sessions?: int} $counters */
-    private function bumpActivity(User $user, CarbonImmutable $day, array $counters, int $xp): void
+    private function bumpActivity(User $user, CarbonImmutable $day, array $counters, int $xp, int $ranked): void
     {
         $key = ['user_id' => $user->id, 'day_key' => $day->toDateString()];
         DB::table('daily_activity')->insertOrIgnore($key);
@@ -123,7 +137,7 @@ class XpService
             'game_rounds' => DB::raw('game_rounds + '.(int) ($counters['game_rounds'] ?? 0)),
             'lab_sessions' => DB::raw('lab_sessions + '.(int) ($counters['lab_sessions'] ?? 0)),
             'xp' => DB::raw('xp + '.$xp),
-        ]);
+        ] + ($ranked > 0 ? ['ranked_xp' => DB::raw('ranked_xp + '.$ranked), 'ranked_at' => now()] : []));
     }
 
     private function goalMet(User $user, CarbonImmutable $day): bool

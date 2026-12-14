@@ -7,7 +7,8 @@ import { useAuth } from '../auth/authContext'
 import { useHasLevel } from './hooks'
 import { Medal } from './Medal'
 import { asFamily, asTierKey, TIER_NAMES, type Tier } from './medals'
-import { asMilestoneKey, asQuestKey, milestoneEmblem } from './questKeys'
+import { asMilestoneKey, asQuestKey, milestoneEmblem, milestoneTier } from './questKeys'
+import { readRewardPopups } from './rewardPrefs'
 import { rewardsBetween, type Rewards } from './rewards'
 import './quests.css'
 
@@ -56,7 +57,11 @@ function Watch() {
       const now = await read()
       if (!alive) return
       client.setQueryData(queryKeys.gamification.level, now)
-      if (last) announceRef.current(rewardsBetween(last, now), now.xp_total)
+      // Medals, quests and levels are also listed in the bell (plain XP is not).
+      const won = last ? rewardsBetween(last, now) : null
+      if (won && (won.level !== null || won.quests.length > 0 || won.badges.length > 0)) void client.invalidateQueries({ queryKey: queryKeys.notifications })
+      // The snapshot moves on either way, so switching pop-ups back on never replays old rewards.
+      if (won && readRewardPopups()) announceRef.current(won, now.xp_total)
       last = now
     }
 
@@ -98,7 +103,7 @@ function useAnnounce() {
     const key = asMilestoneKey(badge.key)
     toast.success(key ? t(`quests.badge.${key}`) : t('quests.otherBadge'), {
       title: t('quests.notify.achievement'),
-      icon: <Medal family={milestoneEmblem(badge.key)} tier={1} milestone className="reward-medal" />,
+      icon: <Medal family={milestoneEmblem(badge.key)} tier={milestoneTier(badge.key)} milestone className="reward-medal" />,
       duration: MEDAL_MS,
     })
   }

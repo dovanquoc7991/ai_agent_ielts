@@ -514,3 +514,44 @@ Record meaningful milestones using this format:
 - Spelling play screen: answer panel like the deck practice (plant badge + varied cheering messages), repeat rule like the deck practice (wrong item comes back after 3 items, 3 attempts; repeats sent with answer `retry: true`, unscored, mistake stays to review), Skip button, sounds primed on click. Unit: spelling/spellRetry.ts.
 - Past mistakes page: the spelling mistakes are now their own block (SpellMistakesSection) after the words-to-review block; each block's title, count and button sit outside its card.
 - Games practice area (Practice hub, "Practice with games" card now links): /dashboard/practice/games (4 game cards with new art and last result), /dashboard/practice/games/:game (overview: word set My words / Words to review / A deck, level with "?" help (shared LevelHelp), rounds, results and recent plays; no XP shown), full-screen /practice/games/:id (PracticeShell, plant feedback, sounds, Skip) and result page. Backend: GameSourceKind::REVIEW, answer `skipped`, finish marks own missed words due via ReviewService::applyPractice, summary avg_response_ms/best_streak, GET /vocabulary/games/stats. Old vocabulary games pages untouched. Not verified in a browser (needs login); tests: GamesTest (backend), features/practice/games/games.test.tsx.
+- 2026-12-14: Sidebar user card shows "Level - Plan" on one line with more room beside the avatar. Frontend Vitest suite repaired (1638/1638, three runs); tsc, lint and build pass. Not committed.
+- 2026-12-14: Site study heartbeat is sent only for signed-in, onboarded users (Vitest 1640/1640). Not committed.
+- 2026-12-14: UI time notes (en, vi) show "GMT+7" instead of "Vietnam time" / "giờ Việt Nam". Not committed.
+- 2026-12-14: XP leaderboard (ADR-021) implemented: day/week/all boards, rank change, last week's winners, weekly leagues, hide toggle; review findings fixed. Agent-reported: Vitest 1651/1651, PHPUnit 1143 passed / 5 known failures / 2 skipped. Not committed, not checked in a browser, migrations not applied to the dev DB.
+- 2026-12-14: Removed the 200/day review XP cap from leaderboard ranking (PO). PHPUnit 1143 passed / 5 known failures / 2 skipped; Vitest full run 1649/1651, the 2 failures (dashboard home rail, exam result page) passed when rerun alone; tsc, lint, build OK.
+- 2026-12-14: Leaderboard page: visible title hidden (kept for screen readers), custom pill tabs with icons (Tabs gained an optional icon). Related Vitest 195/195, tsc, lint, build OK; not seen in a signed-in browser.
+- 2026-12-14: Removed the leaderboard 'Show me' hide setting (PO): every active learner with ranked XP is shown. PHPUnit 1141 passed / 5 known failures / 2 skipped; Vitest 1648/1648; tsc, lint, build OK.
+- 2026-12-14: Leaderboard own-rank card simplified (no border, no hint line, short dash, even avatar spacing). Related tests, tsc, lint, build OK; not seen in a browser.
+- 2026-12-14: Leaderboard own-rank card hidden when the board has no entries; added a backend test that me.xp follows the period (day/week/all). LeaderboardTest 19/19, leaderboard Vitest 8/8, tsc, lint, build OK. The reported 'total XP on the card' was not reproduced.
+- 2026-12-14: Sample leaderboard data added to the dev DB `ielts` at the user's request, to be removed later: 24 users `lb-NN@sample.invalid` (rows cascade on delete), one Bronze league group (week 2026-12-14) and a closed-week record with podium (week 2026-12-07). To remove: `DELETE FROM users WHERE email LIKE '%@sample.invalid'`, then delete the empty `league_groups` row and `leaderboard_weeks` row `2026-12-07` if they have no other members/results.
+- 2026-12-14: Also added the 12 real dev customer accounts to the sample league group (league_groups id 1, week 2026-12-14). Deleting that group row removes all its memberships (cascade); do it when removing the sample data, before the week closes on 2026-12-21.
+- 2026-12-14: Admins now take part in the leaderboard and leagues like learners (PO). The 3 dev admins were added to sample league group 1. PHPUnit 1142 passed / 5 known failures / 2 skipped.
+- 2026-12-14: Weekly leagues removed (PO): tab, endpoint, tiers, tables in the unreleased migrations. Weekly winners and champion badge stay. Sample data now only needs the `@sample.invalid` users and the 2026-12-07 `leaderboard_weeks` row removed; dev DB keeps unused league column/tables.
+- 2026-12-14: Leaderboard own-rank card moved to the right rail (>= 1280px; stays at the bottom of the page below that). The board tab is now in ?tab=. Related Vitest 132/132, tsc, build, lint OK; not seen in a browser.
+- 2026-12-14: Leaderboard rail card redesigned like the other rail cards: title per tab, rank, button to /dashboard/practice. Related Vitest 132/132, tsc, lint, build OK; not seen in a browser.
+- 2026-12-14: Leaderboard rail: casual title, rank on a drawn medal (gold/silver/bronze/accent), practice suggestion card (review, games, spelling, tests). Related Vitest 181/181, tsc, lint, build OK; not seen in a browser.
+- 2026-12-14: Collapsed right rail on the leaderboard shows a small rank medal. Related Vitest 133/133, tsc, lint, build OK.
+- 2026-12-14: Leaderboard rail cards merged into one (medal, then practice suggestions).
+- 2026-12-14: Leaderboard entries carry aura_tier (0 when the learner turned the aura off) and draw the aura around avatars.
+- 2026-12-14: Podium top-3 cards tinted gold, silver, bronze. Build and lint OK; not seen in a browser.
+- 2026-12-14: Podium top 3 use solid bright backgrounds with dark text.
+- 2026-12-14: Podium back to the soft gradient style, hues violet, teal, rose.
+- 2026-12-14: Podium hues now gold, teal, rose; no borders; own name without pill.
+- 2026-12-14: Bottom shadow added to leaderboard podium cards and rows.
+- 2026-12-14: Leaderboard entry text follows the rank change (green up, red down); own entry violet. Leaderboard Vitest, tsc, lint, build run; not seen in a browser.
+- 2026-12-14: Podium ranks 1 to 3 show a small medal instead of the plain number.
+- 2026-12-14: Leaderboard: crown removed, medals sized by place (also in last week's list), own entry highlighted blue.
+- 2026-12-14: Quests page right rail shows a small weekly leaderboard (top 5, own row, link). Related Vitest, tsc, lint, build run; not seen in a browser.
+- 2026-12-14: Quests rail mini leaderboard has Today / This week tabs.
+- 2026-12-14: Removed the leaderboard sample data from the dev DB (24 sample users, their rows, the sample league group and last week).
+- 2026-12-14: Leaderboard shows the podium only when more than three learners are ranked.
+- 2026-12-14: Settings page: study days per week; 'How others see you' (nickname, aura, title); choice of desktop reminder times and reward pop-ups (both per browser). Frontend Vitest 1654/1654, tsc, lint, build OK; not seen in a browser.
+- 2026-12-14: Settings right rail keeps only the Help card (today's goal card removed).
+- 2026-12-14: Home block cards (not the welcome banner) have a ring and soft shadow (trial).
+- 2026-12-14: Bell lists rewards (medals, quests, new levels) derived server-side; plain XP and action/error toasts are not listed, rewards raise no desktop notification.
+- 2026-12-14: Home: Today card shows the next 3 unfinished daily quests (cheer and suggestions when all done); new mistakes card (spelling mistakes, due words); one filled/outlined pill button style on home. Old fixed today tasks (todayPlan) removed.
+- 2026-12-14: Home cards refined: quest rows are links (no button), shuffle button, link to quests page; mistakes card is a teal count-by-kind bar chart leading to /dashboard/practice. Not yet viewed signed in.
+- 2026-12-14: Home: mistakes card has its link in the header and a column chart; buttons and links of each home card take the card's hue (banner unchanged). Not yet viewed signed in.
+- 2026-12-14: Home mistakes card is now one sentence with the highlighted total (spelling mistakes + due words) and a practice button; title 'Ôn lại lỗi sai'. Chart and header link removed.
+- 2026-12-14: Home card titles (and the mistakes sentence) use the card's hue.
+- 2026-12-14: Today card: quests link top-right, done status bottom-right, 'Swap quests' button (new icon) bottom-left.

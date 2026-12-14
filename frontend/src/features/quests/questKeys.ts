@@ -1,5 +1,5 @@
 /** Quest and badge keys the app has names and pictures for; the server sends keys only. */
-import { FAMILIES, type Family, type TierBadgeKey } from './medals'
+import { FAMILIES, type Family, type Tier, type TierBadgeKey } from './medals'
 
 export const QUEST_KEYS = [
   'study_15', 'review_10', 'review_30', 'save_words_5', 'play_game', 'game_score', 'spelling_session', 'spelling_perfect', 'exam_day',
@@ -7,7 +7,7 @@ export const QUEST_KEYS = [
 ] as const
 
 /** Badges without tiers. The tiered ones live in `medals.ts`. */
-export const MILESTONE_KEYS = ['first_review', 'goal_7_days', 'first_game', 'first_lab', 'perfect_spelling'] as const
+export const MILESTONE_KEYS = ['first_review', 'goal_7_days', 'first_game', 'first_lab', 'perfect_spelling', 'weekly_champion'] as const
 export const BADGE_KEYS = [...MILESTONE_KEYS, ...Object.values(FAMILIES).flat()]
 
 export type QuestKey = (typeof QUEST_KEYS)[number]
@@ -39,10 +39,13 @@ export const questActivity = (event: string): Activity => EVENTS[event] ?? 'leve
 
 /** The emblem on each milestone's medal. */
 const MILESTONE_EMBLEM: Record<MilestoneKey, Family> = {
-  first_review: 'review', goal_7_days: 'streak', first_game: 'game', first_lab: 'spelling', perfect_spelling: 'spelling',
+  first_review: 'review', goal_7_days: 'streak', first_game: 'game', first_lab: 'spelling', perfect_spelling: 'spelling', weekly_champion: 'level',
 }
 
 export const milestoneEmblem = (key: string): Family => {
   const known = asMilestoneKey(key)
   return known ? MILESTONE_EMBLEM[known] : 'level'
 }
+
+/** Milestones are drawn as plain medals; first place of a week (ADR-021) gets the gold one. */
+export const milestoneTier = (key: string): Tier => (key === 'weekly_champion' ? 3 : 1)

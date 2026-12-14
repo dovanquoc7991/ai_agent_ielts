@@ -22,10 +22,15 @@ export type NotificationTrigger = 'BEFORE_30' | 'BEFORE_15' | 'START' | 'END'
 /** Notifications also cover the learner's own study sessions, which are not schedule items. */
 export type NotificationKind = ScheduleKind | 'study'
 
+/** Rewards listed in the same feed: a medal or achievement, a completed quest, a new level. */
+export type RewardKind = 'badge' | 'quest' | 'level'
+
 export interface AppNotification {
   key: string
-  kind: NotificationKind
-  trigger: NotificationTrigger
+  kind: NotificationKind | RewardKind
+  /** `EARNED` marks a reward; the others are reminders of a schedule item. */
+  trigger: NotificationTrigger | 'EARNED'
+  /** The item's title; for a reward its badge key, quest key or level. */
   item_title: string
   fired_at: string
   starts_at: string

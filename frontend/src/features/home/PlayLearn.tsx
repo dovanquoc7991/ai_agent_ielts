@@ -33,12 +33,12 @@ const GAMES: Array<{ id: GameId; Art: ComponentType; live: boolean }> = [
 ]
 
 /**
- * Overview panel promoting the planned flashcards, mini games and leaderboard (Phase 2 drafts, not
- * built yet: "Coming soon", and the buttons go only to existing pages). The art loops run only while
+ * Overview panel promoting flashcards, mini games and the weekly leaderboard. The parts not built yet say
+ * "Coming soon"; the buttons go only to existing pages. The art loops run only while
  * the panel is in view (data-in-view) and never under reduced motion (no `play--animated`); the
  * leaderboard's one-time entrance waits for the panel's first view (data-seen). The cards have no
- * staggered entrance (only How it works has one). Each h3 carries a visually hidden "(coming soon)"
- * so heading navigation hears it too.
+ * staggered entrance (only How it works has one). The h3 of a planned part carries a visually hidden
+ * "(coming soon)" so heading navigation hears it too.
  */
 export function PlayLearn() {
   const { t } = useT()
@@ -94,7 +94,7 @@ export function PlayLearn() {
               <div className="play-card__copy">
                 <h3 className="play-card__title">
                   {t('home.play.leaderboard.title')}{' '}
-                  <span className="visually-hidden">{t('home.soonSr')}</span>
+                  <Badge tone="success">{t('home.play.live')}</Badge>
                 </h3>
                 <p className="play-card__text">{t('home.play.leaderboard.text')}</p>
               </div>

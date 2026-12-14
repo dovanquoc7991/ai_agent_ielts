@@ -83,10 +83,10 @@ export function SidebarUserPanel({ variant, collapsed = false }: { variant: Dash
               {variant === 'admin' ? (
                 <span className="sidebar-user__plan">{t('nav.admin')}</span>
               ) : (
-                <>
+                <span className="sidebar-user__meta">
                   <LevelName />
                   <PlanName />
-                </>
+                </span>
               )}
             </div>
           </>

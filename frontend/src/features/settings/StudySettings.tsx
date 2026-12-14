@@ -4,7 +4,7 @@ import { useT } from '../../i18n/i18nContext'
 import type { MessageKey } from '../../i18n/types'
 import { useAuth } from '../auth/authContext'
 import { useThrottle } from '../auth/throttle'
-import { BAND_PILLS, daysPerWeekOf, deriveGoals, effectiveGoals, GOAL_LIMITS, SUGGESTED_DAYS } from '../goals/goals'
+import { BAND_PILLS, DAYS_PER_WEEK, daysPerWeekOf, deriveGoals, effectiveGoals, GOAL_LIMITS, SUGGESTED_DAYS } from '../goals/goals'
 import { formatDuration } from '../library/libraryUtils'
 import { dateBounds, isValidIsoDate } from '../onboarding/dates'
 import { formatBand } from '../onboarding/options'
@@ -115,6 +115,10 @@ export function StudySettings() {
     const derived = deriveGoals(daily, daysPerWeekOf(goals) ?? SUGGESTED_DAYS)
     change({ daily_study_minutes: derived.daily, weekly_study_minutes: derived.weekly, monthly_study_minutes: derived.monthly })
   }
+  const chooseDays = (days: number) => {
+    const derived = deriveGoals(goals.daily, days)
+    change({ daily_study_minutes: derived.daily, weekly_study_minutes: derived.weekly, monthly_study_minutes: derived.monthly })
+  }
   const chooseBand = (value: string) => change({ target_band: Number(value) })
   const dateProblem = (value: string): string | null => {
     if (value === '') return null
@@ -166,6 +170,17 @@ export function StudySettings() {
           options={dailyOptions}
           value={goals.daily}
           onChange={chooseDaily}
+          disabled={throttle.locked}
+        />
+      </SettingRow>
+      <SettingRow id="settings-days" label={t('settings.study.days')} description={t('settings.study.daysHint')}>
+        <Segmented<number>
+          labelledBy="settings-days-label"
+          describedBy="settings-days-desc"
+          options={DAYS_PER_WEEK.map((d) => ({ value: d, label: String(d) }))}
+          // Weekly and monthly goals set by hand match no number of days: nothing is selected then.
+          value={daysPerWeekOf(goals) ?? undefined}
+          onChange={chooseDays}
           disabled={throttle.locked}
         />
       </SettingRow>

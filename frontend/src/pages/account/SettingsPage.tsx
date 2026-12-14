@@ -5,6 +5,7 @@ import { AccountSettings } from '../../features/settings/AccountSettings'
 import { AppearanceSettings } from '../../features/settings/AppearanceSettings'
 import { ExamDisplaySettings } from '../../features/settings/ExamDisplaySettings'
 import { NotificationSettings } from '../../features/settings/NotificationSettings'
+import { ProfileDisplaySettings } from '../../features/settings/ProfileDisplaySettings'
 import { PracticeSettings } from '../../features/settings/PracticeSettings'
 import { StudySettings } from '../../features/settings/StudySettings'
 import { VocabularySettings } from '../../features/settings/VocabularySettings'
@@ -13,7 +14,7 @@ import { Seo } from '../../seo'
 import '../../features/settings/settings.css'
 
 /**
- * The learner's settings in one scrolling column: study goals, appearance, notifications, practice, vocabulary and
+ * The learner's settings in one scrolling column: study goals, profile display, appearance, notifications, practice, vocabulary and
  * the exam room, then the account basics (email, phone, password). Choices save at once (no Save button; the phone, typed text,
  * saves on its own Save). Vocabulary needs a finished onboarding (the API requires it of everyone but admins), so it is hidden until then.
  * Sessions, connected accounts and deletion stay on the Profile page.
@@ -35,6 +36,7 @@ export default function SettingsPage() {
         <p>{t('settings.subtitle')}</p>
       </header>
       <StudySettings />
+      <ProfileDisplaySettings />
       <AppearanceSettings />
       <NotificationSettings />
       <PracticeSettings />

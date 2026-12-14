@@ -18,3 +18,7 @@ Schedule::command('games:expire')->everyFiveMinutes()->withoutOverlapping(10);
 
 // VT-4: expire Listening Spelling Lab sessions past their expiry (also enforced lazily on every access).
 Schedule::command('spell:expire')->everyFiveMinutes()->withoutOverlapping(10);
+
+// ADR-021: close finished leaderboard weeks. Idempotent and hourly, so a missed or failed run is retried;
+// the first run of a new week is Monday 00:05 local time.
+Schedule::command('leaderboard:close-week')->hourlyAt(5)->withoutOverlapping(30);

@@ -154,9 +154,6 @@
   z-index: 1;
   color: var(--text-muted);
 }
-:root:not([data-theme='dark']) .dh .dh-card--results .dh-card__title {
-  color: #7d2342;
-}
 :root:not([data-theme='dark']) .dh .dh-card--results .dh-card__action-link {
   color: #a5365a;
 }
@@ -166,9 +163,6 @@
 :root:not([data-theme='dark']) .dh .dh-card--results .dh-band {
   background: #f8ebf0;
   color: #782440;
-}
-:root:not([data-theme='dark']) .dh .dh-card--skills.card .dh-card__title {
-  color: #164b7f;
 }
 .dh-today__header {
   display: flex;
@@ -190,7 +184,6 @@
   color: var(--dh-today-muted);
   font-size: var(--fs-body);
   font-weight: 400;
-  text-transform: lowercase;
 }
 .dh-today__header,
 .dh-today__list {
@@ -208,7 +201,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-width: 0;
   min-height: 64px;
   padding: var(--space-3) var(--space-4);
@@ -216,37 +209,158 @@
   border-radius: var(--r-xl);
   background: var(--dh-today-row-bg);
 }
-.dh-today__check {
+.dh-today__list [data-hue='sky'] { --dh-quest: #2f74d0; }
+.dh-today__list [data-hue='rose'] { --dh-quest: #c93a62; }
+.dh-today__list [data-hue='violet'] { --dh-quest: #6d3df2; }
+.dh-today__list [data-hue='amber'] { --dh-quest: #c98a12; }
+.dh-today__list [data-hue='teal'] { --dh-quest: #14907c; }
+a.dh-today__task {
+  color: inherit;
+  text-decoration: none;
+}
+a.dh-today__task:focus-visible,
+.dh-today__shuffle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  a.dh-today__task:hover {
+    box-shadow: inset 0 0 0 2px var(--dh-quest);
+  }
+}
+.dh-today__footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.dh-today__footer .dh-today__summary {
+  margin-inline-start: auto;
+}
+.dh-today__shuffle {
   display: inline-flex;
-  color: var(--dh-today-accent);
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--r-full);
+  /* The card's own wash, a few steps deeper. */
+  background: color-mix(in srgb, var(--dh-btn) 18%, var(--surface));
+  color: var(--dh-btn);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  cursor: pointer;
 }
-.dh-today__task:not(.is-done) .dh-today__check {
-  color: var(--dh-today-check-pending);
+@media (hover: hover) {
+  .dh-today__shuffle:hover {
+    background: color-mix(in srgb, var(--dh-btn) 28%, var(--surface));
+  }
 }
-.dh-today__task.is-done .dh-today__check {
-  color: var(--dh-today-accent);
+.dh-today__icon,
+.dh-today__icon svg {
+  width: 30px;
+  height: 30px;
+}
+.dh-today__body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
 }
 .dh-today__label {
   min-width: 0;
   color: var(--dh-today-text);
-  font-weight: 400;
   overflow-wrap: anywhere;
 }
-.dh-today__task.is-done .dh-today__label,
-.dh-today__task.is-done .dh-today__value {
-  color: var(--dh-today-muted);
-  opacity: 0.62;
+.dh-today__bar {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: var(--r-full);
+  overflow: hidden;
+  background: var(--bg-subtle);
 }
+.dh-today__bar::-webkit-progress-bar { background: var(--bg-subtle); }
+.dh-today__bar::-webkit-progress-value { background: var(--dh-quest); border-radius: var(--r-full); }
+.dh-today__bar::-moz-progress-bar { background: var(--dh-quest); border-radius: var(--r-full); }
 .dh-today__trailing {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 .dh-today__value {
   color: var(--dh-today-muted);
   font-size: var(--fs-body);
   white-space: nowrap;
+}
+.dh-today__done {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+.dh-today__party {
+  width: 150px;
+  height: 112px;
+}
+.dh-today__cheer {
+  margin: 0;
+  color: var(--dh-today-title);
+  font-size: var(--fs-h4);
+  font-weight: 700;
+}
+.dh-today__next {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dh-today__next li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--dh-today-row-bg);
+  font-size: var(--fs-sm);
+}
+.dh-today__next-art,
+.dh-today__next-art svg {
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
+}
+.dh-mistakes {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+.dh-mistakes__text {
+  margin: 0;
+}
+.dh-mistakes__number {
+  display: inline-block;
+  margin-inline: 4px;
+  padding: 2px 12px;
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--dh-btn) 14%, transparent);
+  color: var(--dh-btn);
+  font-size: var(--fs-h3);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
 }
 .dh-card__head {
   display: flex;
@@ -385,25 +499,11 @@
   font-weight: 700;
   box-shadow: none;
 }
-.dh .btn--primary {
-  /* About 6:1 with white text in light mode; dark mode keeps its dark label on the lighter fill. */
-  background: color-mix(in srgb, var(--primary) 80%, #fff);
-}
+/* One filled and one outlined style for the whole page: "primary" looks like "accent" here. */
+.dh .btn--primary,
 .dh .btn--accent {
   background: color-mix(in srgb, var(--accent) 85%, #fff);
-}
-.dh .dh-today .btn--accent {
-  background: var(--dh-today-accent);
-  color: var(--dh-today-on-accent);
-}
-.dh .dh-today .btn--sm {
-  --btn-h: 40px;
-  padding-inline: var(--space-3);
-}
-.dh .dh-today .btn--secondary {
-  background: var(--dh-today-row-bg);
-  border-color: var(--dh-today-row-border);
-  color: var(--dh-today-title);
+  color: var(--on-accent);
 }
 .dh .btn--secondary {
   background: var(--surface);
@@ -415,17 +515,9 @@
     transform: none;
     box-shadow: none;
   }
-  .dh .btn--primary:not(:disabled):not([aria-disabled='true']):hover {
-    background: var(--primary);
-  }
+  .dh .btn--primary:not(:disabled):not([aria-disabled='true']):hover,
   .dh .btn--accent:not(:disabled):not([aria-disabled='true']):hover {
     background: var(--accent);
-  }
-  .dh .dh-today .btn--accent:not(:disabled):not([aria-disabled='true']):hover {
-    background: var(--dh-today-accent-hover);
-  }
-  .dh .dh-today .btn--secondary:not(:disabled):not([aria-disabled='true']):hover {
-    background: var(--dh-today-row-hover);
   }
   .dh .btn--secondary:not(:disabled):not([aria-disabled='true']):hover {
     background: var(--bg-subtle);
@@ -1477,20 +1569,77 @@
   --dh-deco-ring: #d0eadb;
 }
 
-/* Use the default dark surface for the five dashboard home cards. */
+:root:not([data-theme='dark']) .dh .dh-card.card.dh-card--mistakes {
+  background: linear-gradient(150deg, #dcf3f6, #f2fbfc);
+  --dh-deco-ring: #c3e8ed;
+}
+
+/* Use the default dark surface for the dashboard home cards. */
 [data-theme='dark'] .dh .dh-card.card.dh-today { --dh-hue: #e65631; }
 [data-theme='dark'] .dh .dh-card.card.dh-card--skills { --dh-hue: #3888d8; }
 [data-theme='dark'] .dh .dh-card.card.dh-card--results { --dh-hue: #d4537e; }
 [data-theme='dark'] .dh .dh-card.card.dh-card--library { --dh-hue: var(--accent); }
 [data-theme='dark'] .dh .dh-card.card.dh-card--vocab { --dh-hue: var(--success); }
+[data-theme='dark'] .dh .dh-card.card.dh-card--mistakes { --dh-hue: #2ba6b4; }
 [data-theme='dark'] .dh .dh-card.card.dh-today,
 [data-theme='dark'] .dh .dh-card.card.dh-card--skills,
 [data-theme='dark'] .dh .dh-card.card.dh-card--results,
 [data-theme='dark'] .dh .dh-card.card.dh-card--library,
-[data-theme='dark'] .dh .dh-card.card.dh-card--vocab {
+[data-theme='dark'] .dh .dh-card.card.dh-card--vocab,
+[data-theme='dark'] .dh .dh-card.card.dh-card--mistakes {
   background: var(--surface);
 }
 [data-theme='dark'] .dh .dh-card.card {
   --dh-deco-fill: color-mix(in srgb, var(--dh-hue, var(--accent)) 12%, transparent);
   --dh-deco-ring: color-mix(in srgb, var(--dh-hue, var(--accent)) 18%, transparent);
+}
+
+/* The block cards sit off the page with a hairline ring and a soft shadow; the welcome banner keeps its own frame. */
+.dh .card:is(.dh-card, .dh-today) {
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-md);
+}
+
+/* ---------- Buttons take their card's hue (the banner keeps the brand colour) ---------- */
+.dh .dh-card.dh-today { --dh-btn: #c2461f; }
+.dh .dh-card.dh-card--mistakes { --dh-btn: #0b7f8c; }
+.dh .dh-card.dh-card--skills { --dh-btn: #1f6fc0; }
+.dh .dh-card.dh-card--results { --dh-btn: #a5365a; }
+.dh .dh-card.dh-card--library { --dh-btn: #6d3df2; }
+.dh .dh-card.dh-card--vocab { --dh-btn: #1c7a55; }
+.dh .dh-card { --dh-btn-on: #fff; }
+/* Dark mode: lighter fills with a dark label. */
+[data-theme='dark'] .dh .dh-card { --dh-btn-on: #14111f; }
+[data-theme='dark'] .dh .dh-card.dh-today { --dh-btn: #f28a6a; }
+[data-theme='dark'] .dh .dh-card.dh-card--mistakes { --dh-btn: #4fc3d1; }
+[data-theme='dark'] .dh .dh-card.dh-card--skills { --dh-btn: #6fb0f0; }
+[data-theme='dark'] .dh .dh-card.dh-card--results { --dh-btn: #ee8fae; }
+[data-theme='dark'] .dh .dh-card.dh-card--library { --dh-btn: #a98bff; }
+[data-theme='dark'] .dh .dh-card.dh-card--vocab { --dh-btn: #5fce9f; }
+.dh .dh-card.card .btn--primary,
+.dh .dh-card.card .btn--accent {
+  background: var(--dh-btn);
+  color: var(--dh-btn-on);
+}
+.dh .dh-card.card .btn--secondary {
+  border-color: color-mix(in srgb, var(--dh-btn) 40%, transparent);
+  color: var(--dh-btn);
+}
+.dh .dh-card.card .dh-card__action-link {
+  color: var(--dh-btn);
+}
+@media (hover: hover) {
+  .dh .dh-card.card .btn--primary:not(:disabled):not([aria-disabled='true']):hover,
+  .dh .dh-card.card .btn--accent:not(:disabled):not([aria-disabled='true']):hover {
+    background: color-mix(in srgb, var(--dh-btn) 85%, #000);
+  }
+  .dh .dh-card.card .btn--secondary:not(:disabled):not([aria-disabled='true']):hover {
+    background: color-mix(in srgb, var(--dh-btn) 10%, var(--surface));
+  }
+}
+
+/* Titles wear the card's hue too; the mistakes card's sentence as well. */
+.dh .dh-card.card .dh-card__title,
+.dh .dh-card.card .dh-today__title,
+.dh .dh-card.card .dh-mistakes__text {
+  color: var(--dh-btn);
 }

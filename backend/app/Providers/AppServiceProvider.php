@@ -64,6 +64,8 @@ class AppServiceProvider extends ServiceProvider
         // Vocabulary Track VT-1 (DRAFT): learner writes (my words, personal decks, settings).
         RateLimiter::for('vocab-write', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
         RateLimiter::for('vocab-upload', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
+        // ADR-021: one picture per visible leaderboard row, so its own, larger bucket.
+        RateLimiter::for('leaderboard-avatar', fn (Request $r) => Limit::perMinute(300)->by($uid($r)));
         // VT-2: review batches (an offline client replays many events at once).
         RateLimiter::for('vocab-review', fn (Request $r) => Limit::perMinute(120)->by($uid($r)));
         // VT-3: game answers (one request per round).

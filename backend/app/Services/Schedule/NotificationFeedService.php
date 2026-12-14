@@ -5,6 +5,7 @@ namespace App\Services\Schedule;
 use App\Enums\NotificationTrigger;
 use App\Models\NotificationRead;
 use App\Models\User;
+use App\Services\Gamification\RewardNotices;
 use Illuminate\Support\Carbon;
 
 /**
@@ -21,7 +22,10 @@ class NotificationFeedService
 
     public const LOOKAHEAD_HOURS = 24;
 
-    public function __construct(private readonly ScheduleService $schedule) {}
+    /** Where a reward notice leads: the page with the quests and medals. */
+    private const REWARD_LINK = '/dashboard/quests';
+
+    public function __construct(private readonly ScheduleService $schedule, private readonly RewardNotices $rewards) {}
 
     /** @return array{unread_count: int, server_now: string, next_trigger_at: ?string, items: list<array<string, mixed>>} */
     public function feed(User $user, ?Carbon $now = null): array
@@ -29,7 +33,7 @@ class NotificationFeedService
         $now ??= now();
         $since = $this->windowStart($user, $now);
         $items = $this->schedule->itemsFiring($user, $since, $now->copy()->addHours(self::LOOKAHEAD_HOURS));
-        $fired = $this->fired($items, $since, $now);
+        $fired = $this->fired($user, $items, $since, $now);
         $readKeys = $this->readKeys($user, array_column($fired, 'key'));
 
         $unread = 0;
@@ -64,7 +68,7 @@ class NotificationFeedService
     {
         $now = now();
         $since = $this->windowStart($user, $now);
-        $fired = $this->fired($this->schedule->itemsFiring($user, $since, $now), $since, $now);
+        $fired = $this->fired($user, $this->schedule->itemsFiring($user, $since, $now), $since, $now);
         $valid = array_intersect(array_unique($keys), array_column($fired, 'key'));
         if ($valid === []) {
             return;
@@ -89,14 +93,20 @@ class NotificationFeedService
     }
 
     /**
-     * Every fired trigger in the user's window, newest first.
+     * Every fired trigger and every reward (trigger EARNED) in the user's window, newest first.
      *
      * @param  list<array<string, mixed>>  $items
      * @return list<array{key: string, trigger: string, fired_at: Carbon, item: array<string, mixed>}>
      */
-    private function fired(array $items, Carbon $since, Carbon $now): array
+    private function fired(User $user, array $items, Carbon $since, Carbon $now): array
     {
         $out = [];
+        foreach ($this->rewards->between($user, $since, $now) as $reward) {
+            $out[] = ['key' => $reward['key'], 'trigger' => 'EARNED', 'fired_at' => $reward['at'], 'item' => [
+                'kind' => $reward['kind'], 'title' => $reward['title'], 'starts_at' => $reward['at'], 'ends_at' => null,
+                'all_day' => false, 'link' => self::REWARD_LINK,
+            ]];
+        }
         foreach ($items as $item) {
             foreach ($this->triggers($item) as [$trigger, $at]) {
                 if ($at->gt($now) || $at->lt($since)) {

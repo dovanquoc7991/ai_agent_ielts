@@ -538,3 +538,26 @@ describe('reading the feed on time', () => {
     expect(feedRead.reads()).toBe(before + 1)
   })
 })
+
+describe('rewards in the bell', () => {
+  const reward = (kind: 'badge' | 'quest' | 'level', title: string) =>
+    note({ key: `${kind}:${title}`, kind, trigger: 'EARNED', item_title: title, starts_at: iso(-5), ends_at: null, link: '/dashboard/quests' })
+
+  it('names medals, quests and levels, and raises no desktop notification for them', async () => {
+    FakeNotification.permission = 'granted'
+    const user = userEvent.setup()
+    dashboard({ 'GET /api/v1/me/notifications': feed([reward('badge', 'streak_30'), reward('badge', 'first_game'), reward('quest', 'review_10'), reward('level', '4')]) })
+    renderApp('/dashboard')
+    const panel = await openPanel(user)
+    const rows = within(panel).getAllByRole('listitem')
+    expect(rows.map((r) => r.querySelector('strong')?.textContent)).toEqual([
+      expect.stringMatching(/^Medal earned: /),
+      expect.stringMatching(/^Medal earned: /),
+      expect.stringMatching(/^Quest done: /),
+      expect.stringContaining('4'),
+    ])
+    expect(rows.map((r) => r.querySelector('.notif-item__sub')?.textContent)).toEqual(['Medal', 'Medal', 'Quest', 'Level'])
+    expect(panel).not.toHaveTextContent(/streak_30|review_10|first_game/)
+    expect(FakeNotification.created).toEqual([])
+  })
+})

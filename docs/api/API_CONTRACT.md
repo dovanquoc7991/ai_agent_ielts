@@ -882,6 +882,8 @@ Rules on top of the window: a `BEFORE_30` / `BEFORE_15` trigger is listed only w
 
 `next_trigger_at` is the earliest trigger strictly after `server_now` and at most 24 hours ahead over the same items (all-day items: `START` only), or null. A client may refetch at that moment; it does not announce later changes to the schedule, so periodic polling is still needed.
 
+Rewards are listed in the same feed, window, order and limit (derived from `user_badges`, `user_quests` and `xp_ledger`, nothing new stored): `kind: "badge" | "quest" | "level"`, `trigger: "EARNED"`, `item_title` = the badge key, the quest key or the level reached, `fired_at` = `starts_at` = when it was earned, `ends_at: null`, `all_day: false`, `link: "/dashboard/quests"`. Keys: `badge:{key}`, `quest:{key}:{period}`, `level:{n}`. They are marked read like any other item and never affect `next_trigger_at`. Plain XP gains are not listed.
+
 ## POST /api/v1/me/notifications/read (auth, onboarded, throttle `notification-read` 60/min per user)
 Body `{ "keys": [string, ...] }` (1..100 keys, each a string of at most 80 chars, in the new key format) or `{ "all": true }`. `all` sets `users.notifications_read_before = now`. `keys` are marked read only when they are fired notifications of this user in the window; unknown, future, malformed or other users' keys are silently ignored (no error, nothing written). Idempotent. 204. 422 when neither `keys` nor `all: true` is sent, more than 100 keys, or a key longer than 80 chars.
 
@@ -1295,7 +1297,7 @@ Auth, active account and finished onboarding (admins pass). Everything is comput
 - `streak { current, longest, freezes_available }`
 - `today { date, activity_xp, quest_xp }`: activities earn their own XP; quest bonuses are counted apart.
 - `quests { daily: [], weekly: [], day_ends_at, week_ends_at }`, each item `{ key, event, target, progress, completed, completed_at, xp }`. Weeks start on Monday (Asia/Ho_Chi_Minh).
-- `badges: [{ key, family, tier, target, progress, earned, awarded_at }]` (41 keys, `config('vocabulary.achievements.badges')`): 5 milestones (`family` and `tier` null) and 9 families of 4 tiers (`vocabulary`, `review`, `streak`, `spelling`, `game`, `exam`, `listening`, `reading`, `level`; `tier` 1..4). Earning a tier pays 25 / 50 / 150 / 400 XP once; this is neither activity XP nor quest XP. `listening` and `reading` use the best VERIFIED `scoring_records.band` of submitted attempts, sent as the band times ten (65 = 6.5).
+- `badges: [{ key, family, tier, target, progress, earned, awarded_at }]` (42 keys, `config('vocabulary.achievements.badges')`): 6 milestones (`family` and `tier` null; `weekly_champion` is first place of a closed leaderboard week, ADR-021, and pays no XP) and 9 families of 4 tiers (`vocabulary`, `review`, `streak`, `spelling`, `game`, `exam`, `listening`, `reading`, `level`; `tier` 1..4). Earning a tier pays 25 / 50 / 150 / 400 XP once; this is neither activity XP nor quest XP. `listening` and `reading` use the best VERIFIED `scoring_records.band` of submitted attempts, sent as the band times ten (65 = 6.5).
 
 Reading `GET /gamification` or `GET /vocabulary/achievements` first awards (with its XP, once) any badge whose target is already reached, e.g. from activity before the badge existed.
 
@@ -1303,4 +1305,31 @@ Reading `GET /gamification` or `GET /vocabulary/achievements` first awards (with
 
 Activity XP outside the vocabulary pages: a SUBMITTED exam attempt with at least 50% of its questions answered earns 100 (full test), 50 (skill test) or 20 (part test), at most 200 a day. It is granted after the submit commits; a reward failure never fails the submit. There is no back-payment for earlier attempts.
 
-`GET /vocabulary/achievements` is unchanged in shape; it now lists the 41 badges and the 9 daily quests.
+`GET /vocabulary/achievements` is unchanged in shape; it now lists the 42 badges and the 9 daily quests.
+
+## Leaderboard (ADR-021)
+
+Middleware: `auth:sanctum`, `account.active`, `onboarded`, `Cache-Control: no-store, private`. Numbers live in `config/vocabulary.php` (`leaderboard`).
+
+`Entry` = `{rank:int, key:string, nickname:string|null, code:string, avatar_url:string|null, avatar_id:string|null, avatar_emoji:string|null, level:int, aura_tier:int, xp:int, is_me:bool}`. `aura_tier` is 0..5, and 0 when the learner has turned the aura off. `key` is a random public key (never a user id); `code` is its last 4 characters, shown when `nickname` is null. `avatar_id` (preset) and `avatar_emoji` are the values of the user resource; `avatar_url` is set only for an uploaded picture. No name, email or user id is ever returned.
+
+XP counts towards the boards only when its local day is in the current week: XP backdated into an earlier week (offline reviews) still counts for level, profile XP, daily activity and streaks, but not for ranking.
+
+### GET /api/v1/leaderboard?period=day|week|all
+
+Default `week`; other values are 422.
+
+`{data: {period, ends_at: ISO-8601|null (null for all), entries: (Entry + {rank_change: int|null})[] (top 50), me: {rank: int|null, xp: int, rank_change: int|null, xp_to_next_rank: int|null}}}`
+
+`rank_change` > 0 means moved up; null when not ranked in the previous period. `me.rank` is null without ranked XP; `me.xp` is always the caller's own ranked XP.
+
+### GET /api/v1/leaderboard/last-week
+
+`{data: {week_start: date|null, week_end: date|null, entries: Entry[] (top 3 of the last closed week; suspended or deleted learners are left out)}}`
+
+### GET /api/v1/leaderboard/avatar/{key}
+
+The picture of a learner who is currently visible on the leaderboard; otherwise 404.
+
+### Visibility
+

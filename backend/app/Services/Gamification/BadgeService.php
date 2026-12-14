@@ -100,6 +100,7 @@ class BadgeService
             'reading_band' => $this->bestBand($user, Skill::READING),
             'streak' => (int) $this->progress->streak($user, CarbonImmutable::now(SrsScheduler::timezone())->startOfDay(), SrsScheduler::timezone())['longest'],
             'level' => $this->xp->levelInfo($user)['level'],
+            'weekly_wins' => DB::table('leaderboard_week_results')->where('user_id', $user->id)->where('position', 1)->count(),
             default => 0,
         };
     }

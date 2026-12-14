@@ -7,6 +7,7 @@ use App\Support\ImageSanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AvatarImageService
 {
@@ -44,6 +45,19 @@ class AvatarImageService
             'new_path' => $newPath,
             'old_path' => $replace && $oldPath !== $newPath ? $oldPath : null,
         ];
+    }
+
+    /** Streams a stored avatar picture, or 404. The caller decides who may see it. */
+    public function response(?string $path): StreamedResponse
+    {
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path, null, [
+            'Cache-Control' => 'private, no-store',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cross-Origin-Resource-Policy' => 'same-site',
+        ]);
     }
 
     public function delete(User $user, ?string $path): void

@@ -1,5 +1,6 @@
 import { GreetingHero } from '../../features/dashboard/GreetingHero'
 import { LibraryBlock } from '../../features/dashboard/LibraryBlock'
+import { MistakesCard } from '../../features/dashboard/MistakesCard'
 import { RecentResultsBlock } from '../../features/dashboard/ResultBlocks'
 import { SkillsCard } from '../../features/dashboard/SkillsCard'
 import { TodayPlanCard } from '../../features/dashboard/TodayPlanCard'
@@ -17,6 +18,7 @@ export default function OverviewPage() {
       <div className="dh__stack">
         <GreetingHero />
         <TodayPlanCard />
+        <MistakesCard />
         <div className="dh__row dh__row--skills-results">
           <SkillsCard />
           <RecentResultsBlock />

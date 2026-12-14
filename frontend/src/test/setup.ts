@@ -9,7 +9,16 @@ configure({ asyncUtilTimeout: 4000 })
 
 afterEach(() => {
   cleanup()
+  // A saved locale or panel state must not reach the next test.
+  window.localStorage.clear()
 })
+
+// The site study-time heartbeat runs on every signed-in page: it adds a POST to every app test and can outlive the
+// test that started it. Its own test restores the real hook with vi.unmock.
+vi.mock('../features/progress/useSiteStudyHeartbeat', () => ({
+  SITE_STUDY_HEARTBEAT_MS: 30_000,
+  useSiteStudyHeartbeat: () => {},
+}))
 
 // jsdom does not implement scrollTo (used by router scroll restoration).
 window.scrollTo = (() => {}) as typeof window.scrollTo

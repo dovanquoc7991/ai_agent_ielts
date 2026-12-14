@@ -81,7 +81,7 @@ describe('PlayLearn', () => {
     expect(within(section).getByText('Coming soon')).toHaveClass('badge')
     expect(
       within(section).getByText(
-        'Build vocabulary every day, play short games and climb the leaderboard. Speed Quiz and the leaderboard are planned for a future update.',
+        'Build vocabulary every day, play short games and climb the leaderboard. Speed Quiz is planned for a future update.',
       ),
     ).toHaveClass('section__tagline')
   })
@@ -98,7 +98,7 @@ describe('PlayLearn', () => {
     expect(points.map((li) => li.textContent)).toEqual(['Spaced review', 'Audio pronunciation', 'Your own decks'])
     points.forEach((li) => expect(li.querySelector('svg')).toHaveAttribute('aria-hidden', 'true'))
 
-    const board = within(section).getByRole('heading', { level: 3, name: 'Leaderboard (coming soon)' }).closest('.play-card')! as HTMLElement
+    const board = within(section).getByRole('heading', { level: 3, name: 'Leaderboard Available now' }).closest('.play-card')! as HTMLElement
     expect(board).not.toBe(flash)
     expect(
       within(board).getByText('Earn XP from reviews and games, and see where you rank among other learners each week.'),
@@ -152,11 +152,11 @@ describe('PlayLearn', () => {
     expect(within(section).queryByText('Coming soon')).toBeNull()
     expect(
       within(section).getByText(
-        'Học từ vựng mỗi ngày, chơi các trò chơi ngắn và thăng hạng trên bảng xếp hạng. Speed Quiz và bảng xếp hạng dự kiến có trong bản cập nhật sau.',
+        'Học từ vựng mỗi ngày, chơi các trò chơi ngắn và thăng hạng trên bảng xếp hạng. Speed Quiz dự kiến có trong bản cập nhật sau.',
       ),
     ).toHaveClass('section__tagline')
     expect(within(section).getByRole('heading', { level: 3, name: 'Flashcard (sắp ra mắt)' })).toBeInTheDocument()
-    expect(within(section).getByRole('heading', { level: 3, name: 'Bảng xếp hạng (sắp ra mắt)' })).toBeInTheDocument()
+    expect(within(section).getByRole('heading', { level: 3, name: 'Bảng xếp hạng Đã có' })).toBeInTheDocument()
     expect(within(section).getByText('Ôn tập ngắt quãng')).toBeInTheDocument()
     expect(within(section).getByText('Nghe phát âm chuẩn')).toBeInTheDocument()
     const cards = within(section.querySelector('ul.play__games') as HTMLElement).getAllByRole('listitem')

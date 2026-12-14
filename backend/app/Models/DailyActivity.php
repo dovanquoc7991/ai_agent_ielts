@@ -31,6 +31,8 @@ class DailyActivity extends Model
             'xp' => 'integer',
             'goal_met' => 'boolean',
             'study_seconds' => 'integer',
+            'ranked_xp' => 'integer',
+            'ranked_at' => 'datetime',
         ];
     }
 

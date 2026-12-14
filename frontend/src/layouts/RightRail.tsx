@@ -12,6 +12,8 @@ import { NotificationBell } from '../features/notifications/NotificationBell'
 import { LibraryRail } from '../features/library/LibraryRail'
 import { ProgressRail } from '../features/progress/ProgressRail'
 import { HelpRail } from '../features/help/HelpRail'
+import { LeaderboardMiniRail } from '../features/leaderboard/LeaderboardMiniRail'
+import { LeaderboardRail } from '../features/leaderboard/LeaderboardRail'
 import { SettingsRail } from '../features/settings/SettingsRail'
 import { OngoingCard } from '../features/schedule/OngoingCard'
 import { HomeRail } from '../features/dashboard/HomeRail'
@@ -186,6 +188,8 @@ export function RightRail({ collapsed, onToggle }: RightRailProps) {
     pagePath === '/dashboard/library' || /^\/dashboard\/exams\/[^/]+$/.test(pagePath) || /^\/dashboard\/attempts\/[^/]+\/result$/.test(pagePath)
   const isProgressPage = pagePath === '/dashboard/progress'
   const isHelpPage = pagePath === '/dashboard/help'
+  const isLeaderboardPage = variant === 'customer' && pagePath === '/dashboard/leaderboard'
+  const isQuestsPage = variant === 'customer' && pagePath === '/dashboard/quests'
   const isSettingsPage = variant === 'customer' && pagePath === '/dashboard/settings'
   const isPracticePage = variant === 'customer' && /^\/dashboard\/practice(\/|$)/.test(pagePath)
   return (
@@ -214,6 +218,8 @@ export function RightRail({ collapsed, onToggle }: RightRailProps) {
             {isSchedulePage && <ScheduleRail collapsed />}
             {isLibraryPage && <LibraryRail collapsed />}
             {isProgressPage && <ProgressRail collapsed />}
+            {isLeaderboardPage && <LeaderboardRail collapsed />}
+            {isQuestsPage && <LeaderboardMiniRail collapsed />}
             {isSettingsPage && <SettingsRail collapsed />}
             {isPracticePage && <PracticeRail path={pagePath} collapsed />}
           </div>
@@ -227,6 +233,8 @@ export function RightRail({ collapsed, onToggle }: RightRailProps) {
             {isSchedulePage && <ScheduleRail />}
             {isLibraryPage && <LibraryRail />}
             {isProgressPage && <ProgressRail />}
+            {isLeaderboardPage && <LeaderboardRail />}
+            {isQuestsPage && <LeaderboardMiniRail />}
             {isHelpPage && <HelpRail />}
             {isSettingsPage && <SettingsRail />}
             {isPracticePage && <PracticeRail path={pagePath} />}

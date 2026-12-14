@@ -1,8 +1,7 @@
 import type { LevelInfo } from '../../api'
 import { Select, Switch } from '../../components/ui/fields'
 import { useT } from '../../i18n/i18nContext'
-import { useGamificationOverview } from './hooks'
-import { asTierKey } from './medals'
+import { useTitleOptions } from './hooks'
 
 /** The select keeps the empty value for its own placeholder. */
 const NO_TITLE = 'none'
@@ -26,11 +25,7 @@ export function AuraSwitch({ value, disabled, onChange }: FieldProps) {
 /** The worn-title choice of the profile edit form; the form saves it. */
 export function TitleSelect({ value, disabled, onChange }: FieldProps) {
   const { t } = useT()
-  const badges = useGamificationOverview().data?.badges ?? []
-  const titles = badges.flatMap((b) => {
-    const key = b.earned ? asTierKey(b.key) : null
-    return key ? [{ value: key as string, label: t(`quests.medalTitle.${key}`) }] : []
-  })
+  const titles = useTitleOptions()
   return (
     <Select
       label={t('quests.titles')}

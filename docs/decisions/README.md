@@ -45,6 +45,7 @@ Do not silently overwrite accepted decisions. Supersede them with new ADRs.
 | ADR-018 | Subscription plans and monthly exam quotas | DRAFT / Proposed (user decisions 2026-12-06) |
 | ADR-019 | Schedule, scheduled exams and derived notifications | DRAFT / Proposed (user decisions 2026-12-07) |
 | ADR-020 | Daily vocabulary hearts | DRAFT / Proposed (user decisions 2026-12-11, 2026-12-13) |
+| ADR-021 | XP leaderboard | Accepted (user decision 2026-12-14) |
 
 "Accepted (migrated)" records decisions the user approved on 2026-11-28 (former `docs/DECISIONS.md` / `docs/DECISIONS_RECORD.md`, recoverable from git history at commit `53f32c0`).
 

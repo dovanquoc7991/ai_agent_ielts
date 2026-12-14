@@ -4,6 +4,7 @@ namespace App\Services\Gamification;
 
 use App\Enums\XpEventType;
 use App\Models\User;
+use App\Models\UserGamification;
 use App\Models\XpLedgerEntry;
 use App\Services\Exams\ProgressService;
 use App\Services\Vocabulary\SrsScheduler;
@@ -77,7 +78,7 @@ class GamificationOverview
     /** @param array<string, mixed> $values */
     private function save(User $user, array $values): void
     {
-        DB::table('user_gamification')->insertOrIgnore(['user_id' => $user->id, 'xp_total' => 0, 'level' => 1]);
+        UserGamification::ensureFor((int) $user->id);
         DB::table('user_gamification')->where('user_id', $user->id)->update($values + ['updated_at' => now()]);
     }
 }

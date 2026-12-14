@@ -48,6 +48,7 @@ export function AboutFields({
           id={ids.nickname}
           required
           autoComplete="nickname"
+          hint={t('onboarding.fields.nicknameHint')}
           readOnly={disabled}
           error={errors.nickname?.message}
           {...form.register('nickname')}
@@ -170,6 +171,7 @@ export function AvatarField({
           type="button"
           className="onb-avatar-upload__button"
           aria-pressed={chosen === 'uploaded'}
+          aria-describedby={`${idPrefix}-avatar-shared`}
           disabled={disabled}
           onClick={() => fileInput.current?.click()}
         >
@@ -184,6 +186,9 @@ export function AvatarField({
         {form.formState.errors.avatar_image?.message && (
           <p className="field__error" role="alert">{form.formState.errors.avatar_image.message}</p>
         )}
+        <p id={`${idPrefix}-avatar-shared`} className="onb-avatar-upload__note">
+          {t('onboarding.fields.avatarShared')}
+        </p>
       </div>
       {afterUpload}
     </div>

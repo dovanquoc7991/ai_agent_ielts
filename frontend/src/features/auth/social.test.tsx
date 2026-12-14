@@ -148,9 +148,11 @@ describe('social_error in the auth dialog (old /login and /register URLs open it
 
   it('can be dismissed', async () => {
     mockServer({ ...guest })
-    renderApp('/login?social_error=failed')
+    const { router } = renderApp('/login?social_error=failed')
     const text = "We couldn't complete the request with that provider. Please try again."
     await screen.findByText(text)
+    // While the parameter is still in the URL a re-render puts the alert back.
+    await waitFor(() => expect(router.state.location.search).not.toContain('social_error'))
     await userEvent.setup().click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(screen.queryByText(text)).toBeNull()
   })

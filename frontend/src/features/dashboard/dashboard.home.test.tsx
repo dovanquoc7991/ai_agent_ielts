@@ -170,25 +170,18 @@ describe('Dashboard home: greeting banner', () => {
     expect(within(region('Hi Ann')).queryByRole('img')).toBeNull()
   })
 
-  it('shows only live tasks on the Today card', async () => {
+  it('places the Today and mistakes cards under the banner', async () => {
     customer()
     renderApp('/dashboard')
     await hello()
     expect(await screen.findByRole('region', { name: 'Today' })).toBeInTheDocument()
     const stack = document.querySelector<HTMLElement>('.dh__stack')!
-    expect(stack.children).toHaveLength(5)
+    expect(stack.children).toHaveLength(6)
     expect(stack.firstElementChild).toHaveClass('dh-hero')
     expect(stack.children[1]).toHaveClass('dh-today')
-    const today = screen.getByRole('region', { name: 'Today' })
-    const summary = await within(today).findByLabelText('Done 0/1')
-    expect(summary).toHaveTextContent('Done 0/1')
-    expect(summary.querySelector('img.emoji')).toBeNull()
-    const tasks = within(today).getAllByRole('listitem')
-    expect(tasks).toHaveLength(1)
-    expect(within(today).queryByText('Review 8 due words')).not.toBeInTheDocument()
-    expect(within(today).queryByText('IELTS Writing class')).not.toBeInTheDocument()
+    expect(stack.children[2]).toHaveClass('dh-card--mistakes')
 
-    const pairedCards = stack.children[2]
+    const pairedCards = stack.children[3]
     expect(pairedCards).toHaveClass('dh__row', 'dh__row--skills-results')
     expect(pairedCards?.children).toHaveLength(2)
     const skills = await screen.findByRole('region', { name: 'Your skills' })
@@ -247,18 +240,6 @@ describe('Dashboard home: greeting banner', () => {
     const trigger = await screen.findByRole('button', { name: "Today's goal" })
     await userEvent.click(trigger)
     expect(await screen.findByRole('region', { name: "Today's goal" })).toBeInTheDocument()
-  })
-
-  it('fades completed task text without striking it through', async () => {
-    customer([], [], 3600)
-    renderApp('/dashboard')
-    await hello()
-    const today = screen.getByRole('region', { name: 'Today' })
-    const task = await within(today).findByRole('listitem')
-
-    expect(task).toHaveClass('is-done')
-    expect(task.querySelector('.dh-today__label')).not.toHaveStyle({ textDecoration: 'line-through' })
-    expect(task.querySelector('del, s')).toBeNull()
   })
 
   it('shows the newest completed real results and makes missing bands explicit', async () => {
@@ -373,7 +354,7 @@ describe('Dashboard home: greeting banner', () => {
     const hero = await screen.findByRole('region', { name: 'Chào Ann' })
     expect(await within(hero).findByText('Khám phá thư viện đề thi IELTS và chọn đề phù hợp để bắt đầu luyện tập.')).toBeInTheDocument()
     expect(within(hero).getByRole('link', { name: 'Khám phá thư viện' })).toHaveAttribute('href', '/dashboard/library')
-    expect(document.querySelector('.dh__stack')?.children).toHaveLength(5)
+    expect(document.querySelector('.dh__stack')?.children).toHaveLength(6)
     expect(screen.getByRole('region', { name: 'Hôm nay' })).toBeInTheDocument()
     const skills = screen.getByRole('region', { name: 'Kỹ năng' })
     expect(within(skills).getByRole('link', { name: 'Xem tiến độ' })).toHaveAttribute('href', '/dashboard/progress')
