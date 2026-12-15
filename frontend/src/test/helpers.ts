@@ -41,15 +41,21 @@ export const requested = (fn: ReturnType<typeof mockFetch>) =>
     return u.pathname + u.search
   })
 
-/** Replaces window.matchMedia with a width-based evaluator (and an optional reduced-motion flag). */
-export function setViewport(width: number, reducedMotion = false) {
+/** Replaces window.matchMedia with a size-based evaluator (and an optional reduced-motion flag). */
+export function setViewport(width: number, reducedMotion = false, height = 900) {
   const evaluate = (q: string): boolean => {
     if (q.includes('prefers-reduced-motion')) return reducedMotion
+    // A comma-separated list matches when any of its queries does.
+    if (q.includes(',')) return q.split(',').some(evaluate)
     const min = /min-width:\s*(\d+)px/.exec(q)
     const max = /max-width:\s*(\d+)px/.exec(q)
     if (min && width < Number(min[1])) return false
     if (max && width > Number(max[1])) return false
-    return Boolean(min || max)
+    const portrait = q.includes('orientation: portrait')
+    if (portrait && height < width) return false
+    const minHeight = /min-height:\s*(\d+)px/.exec(q)
+    if (minHeight && height < Number(minHeight[1])) return false
+    return Boolean(min || max || portrait)
   }
   window.matchMedia = ((query: string) => ({
     matches: evaluate(query),

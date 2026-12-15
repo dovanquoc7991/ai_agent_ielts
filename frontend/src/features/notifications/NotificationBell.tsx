@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Monitor } from 'lucide-react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import type { AppNotification } from '../../api'
 import { Button } from '../../components/ui/Button'
 import { cx } from '../../components/ui/cx'
+import { Modal } from '../../components/ui/Modal'
 import { Emoji } from '../../components/ui/Emoji'
 import { computePosition } from '../../components/ui/position'
 import { relativeText } from '../../components/ui/RelativeTime'
@@ -70,14 +71,21 @@ function DesktopRow({ open }: { open: boolean }) {
  * Bell of the signed-in shell: a small unread count (9+ above nine) and a panel with the feed. The panel is fixed and
  * rendered in a portal, placed under the bell like a menu, so the rail never clips it. Clicking an item marks it read
  * and opens its page (or the schedule). Escape and a click outside close it and focus returns to the bell.
+ * `sheet`: for phones, a full-height modal bottom sheet listing the whole feed, scrolled instead of "Show N more".
  */
-export function NotificationBell() {
+export function NotificationBell({ sheet = false }: { sheet?: boolean }) {
   const { t, locale } = useT()
   const navigate = useNavigate()
   const feed = useNotifications()
   const markRead = useMarkNotificationsRead()
   const when = useWhen()
   const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  // The page the sheet was opened on: going elsewhere (Back included) closes it.
+  const [openedOn, setOpenedOn] = useState(pathname)
+  // Decides whether the sheet has a footer at all.
+  const desktop = useDesktopToggle(open)
+  const sheetTitleRef = useRef<HTMLHeadingElement>(null)
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -98,7 +106,7 @@ export function NotificationBell() {
   if (open && kept === null && items.length > 0) {
     setKept(new Set([...items.filter((n) => !n.read), ...items.filter((n) => n.read)].slice(0, VISIBLE_LIMIT).map((n) => n.key)))
   }
-  const visible = showAll || !kept ? items : items.filter((n) => kept.has(n.key))
+  const visible = sheet || showAll || !kept ? items : items.filter((n) => kept.has(n.key))
   const hiddenCount = items.length - visible.length
 
   const close = useCallback((refocus = true) => {
@@ -108,6 +116,11 @@ export function NotificationBell() {
     setKept(null)
     if (refocus) buttonRef.current?.focus()
   }, [])
+
+  if (sheet && open && openedOn !== pathname) {
+    setOpen(false)
+    setKept(null)
+  }
 
   // Place the panel under the bell (flipping and shifting inside the viewport), as the shared Menu does.
   const place = useCallback(() => {
@@ -145,7 +158,8 @@ export function NotificationBell() {
   }
 
   useEffect(() => {
-    if (!open) return
+    // A sheet is a modal dialog: Escape, the backdrop and focus are its own.
+    if (!open || sheet) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       e.preventDefault()
@@ -167,7 +181,7 @@ export function NotificationBell() {
       window.removeEventListener('resize', onMove)
       window.removeEventListener('scroll', onMove, true)
     }
-  }, [open, close, place])
+  }, [open, sheet, close, place])
 
   const openItem = (n: AppNotification) => {
     if (!n.read) markRead.mutate({ keys: [n.key] })
@@ -175,7 +189,78 @@ export function NotificationBell() {
     navigate(targetOf(n))
   }
 
-  const panel = (
+  const headActions = (
+    <>
+      {unread > 0 && <span className="notif-panel__count">{t('notifications.newCount', { count: unread })}</span>}
+      {unread > 0 && (
+        <Button variant="link" size="sm" className="notif-panel__mark" onClick={() => markRead.mutate({ all: true })}>
+          {t('notifications.markAllRead')}
+        </Button>
+      )}
+    </>
+  )
+  const listing = (
+    <>
+      {feed.isError ? (
+        <p className="notif-panel__empty">{t('notifications.loadFailed')}</p>
+      ) : items.length === 0 ? (
+        <p className="notif-panel__empty">{feed.isPending ? t('common.loading') : t('notifications.empty')}</p>
+      ) : (
+        <>
+          <ul ref={listRef} className="notif-panel__list">
+            {visible.map((n) => {
+              // A reward has no time of its own to announce: the relative time beside it says when it was earned.
+              const text = isReward(n)
+                ? { main: rewardText(n, t), sub: t(`notifications.reward.kind.${n.kind}`) }
+                : (() => {
+                    const reminder = n as ReminderNotification
+                    return {
+                      main: t(notificationCopy(reminder).body, { title: n.item_title }),
+                      sub: `${t(`schedulePage.eventTypes.${reminder.kind}`)} · ${when(reminder, now)}`,
+                    }
+                  })()
+              return (
+                <li key={n.key}>
+                  <button type="button" data-key={n.key} className={cx('notif-item', !n.read && 'is-unread')} onClick={() => openItem(n)}>
+                    {!n.read && <span className="notif-item__dot" aria-hidden="true" />}
+                    <span className="notif-item__copy">
+                      <strong>{text.main}</strong>
+                      <span className="notif-item__sub">{text.sub}</span>
+                    </span>
+                    <time className="notif-item__time" dateTime={n.fired_at}>
+                      {relativeText(n.fired_at, now, locale)}
+                    </time>
+                    {!n.read && <span className="visually-hidden">{t('notifications.unread')}</span>}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          {hiddenCount > 0 && (
+            <Button variant="link" size="sm" className="notif-panel__more" onClick={showMore}>
+              {t(hiddenCount === 1 ? 'notifications.showMoreOne' : 'notifications.showMore', { count: hiddenCount })}
+            </Button>
+          )}
+        </>
+      )}
+    </>
+  )
+
+  const panel = sheet ? (
+    <Modal
+      open={open}
+      onClose={() => close(false)}
+      title={t('notifications.title')}
+      className="dash-sheet dash-sheet--full"
+      // The title, not "Mark all read": a repeated Enter must not mark everything read. (A tall target would scroll the sheet.)
+      titleRef={sheetTitleRef}
+      initialFocusRef={sheetTitleRef}
+      footer={desktop.available ? <DesktopRow open={open} /> : undefined}
+    >
+      {unread > 0 && <div className="notif-panel__head notif-sheet__head">{headActions}</div>}
+      <div id={panelId}>{listing}</div>
+    </Modal>
+  ) : createPortal(
     <div
       id={panelId}
       ref={panelRef}
@@ -187,61 +272,14 @@ export function NotificationBell() {
     >
       <div className="notif-panel__head">
         <h2 id={titleId}>{t('notifications.title')}</h2>
-        {unread > 0 && <span className="notif-panel__count">{t('notifications.newCount', { count: unread })}</span>}
-        {unread > 0 && (
-          <Button variant="link" size="sm" className="notif-panel__mark" onClick={() => markRead.mutate({ all: true })}>
-            {t('notifications.markAllRead')}
-          </Button>
-        )}
+        {headActions}
       </div>
-      <div className="notif-panel__scroll">
-        {feed.isError ? (
-          <p className="notif-panel__empty">{t('notifications.loadFailed')}</p>
-        ) : items.length === 0 ? (
-          <p className="notif-panel__empty">{feed.isPending ? t('common.loading') : t('notifications.empty')}</p>
-        ) : (
-          <>
-            <ul ref={listRef} className="notif-panel__list">
-              {visible.map((n) => {
-                // A reward has no time of its own to announce: the relative time beside it says when it was earned.
-                const text = isReward(n)
-                  ? { main: rewardText(n, t), sub: t(`notifications.reward.kind.${n.kind}`) }
-                  : (() => {
-                      const reminder = n as ReminderNotification
-                      return {
-                        main: t(notificationCopy(reminder).body, { title: n.item_title }),
-                        sub: `${t(`schedulePage.eventTypes.${reminder.kind}`)} · ${when(reminder, now)}`,
-                      }
-                    })()
-                return (
-                  <li key={n.key}>
-                    <button type="button" data-key={n.key} className={cx('notif-item', !n.read && 'is-unread')} onClick={() => openItem(n)}>
-                      {!n.read && <span className="notif-item__dot" aria-hidden="true" />}
-                      <span className="notif-item__copy">
-                        <strong>{text.main}</strong>
-                        <span className="notif-item__sub">{text.sub}</span>
-                      </span>
-                      <time className="notif-item__time" dateTime={n.fired_at}>
-                        {relativeText(n.fired_at, now, locale)}
-                      </time>
-                      {!n.read && <span className="visually-hidden">{t('notifications.unread')}</span>}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-            {hiddenCount > 0 && (
-              <Button variant="link" size="sm" className="notif-panel__more" onClick={showMore}>
-                {t(hiddenCount === 1 ? 'notifications.showMoreOne' : 'notifications.showMore', { count: hiddenCount })}
-              </Button>
-            )}
-          </>
-        )}
-      </div>
+      <div className="notif-panel__scroll">{listing}</div>
       <div className="notif-panel__foot">
         <DesktopRow open={open} />
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 
   return (
@@ -253,12 +291,14 @@ export function NotificationBell() {
         iconOnly
         className="notif-bell__button"
         aria-label={unread > 0 ? t('notifications.bellUnread', { count: unread }) : t('notifications.bell')}
+        aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => {
           if (open) close(false)
           else {
             setNow(Date.now())
+            setOpenedOn(pathname)
             setOpen(true)
           }
         }}
@@ -270,7 +310,7 @@ export function NotificationBell() {
           </span>
         )}
       </Button>
-      {open && createPortal(panel, document.body)}
+      {open && panel}
     </div>
   )
 }

@@ -45,7 +45,7 @@ function RewardRows() {
       <SettingRow id="settings-title" label={t('quests.titles')} description={titles.length === 0 ? t('quests.noMedals') : t('settings.display.titleHint')}>
         <span className="settings-select-wrap">
           <select
-            className="field__input field__select settings-select"
+            className="field__input field__select settings-select settings-select--title"
             aria-labelledby="settings-title-label"
             aria-describedby="settings-title-desc"
             value={level?.title_key ?? NO_TITLE}

@@ -32,7 +32,7 @@ function LastWeekWinners() {
 
 export function Board({ period }: { period: LeaderboardPeriod }) {
   const { t } = useT()
-  // From this width the shell has a right rail, which shows the learner's own standing.
+  // From this width the right rail can be expanded and shows the learner's own standing.
   const hasRail = useMediaQuery('(min-width: 1280px)')
   const query = useLeaderboard(period)
 

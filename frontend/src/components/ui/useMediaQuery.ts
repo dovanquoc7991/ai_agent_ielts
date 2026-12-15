@@ -22,3 +22,6 @@ export function useBreakpoint(): Breakpoint {
   const desktop = useMediaQuery('(min-width: 1024px)')
   return desktop ? 'desktop' : tablet ? 'tablet' : 'mobile'
 }
+
+/** A phone held upright. The same query is used by the styles for it. */
+export const PHONE_PORTRAIT_QUERY = '(orientation: portrait) and (max-width: 599px)'

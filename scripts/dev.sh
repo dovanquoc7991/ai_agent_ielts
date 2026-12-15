@@ -5,6 +5,7 @@
 #   bash scripts/dev.sh --api-port 8010 --web-port 5180
 #   bash scripts/dev.sh --queue         (run a real queue worker instead of sending mail immediately)
 #   bash scripts/dev.sh --no-browser    (do not open the browser)
+#   bash scripts/dev.sh --simulator     (macOS: open in the booted iOS Simulator instead of the Mac browser)
 #   bash scripts/dev.sh --no-sync       (skip composer/npm install checks and migrations)
 # Before starting it: checks MySQL (starts the Homebrew service if needed), installs dependencies when
 # composer.lock / package-lock.json changed, clears stale Laravel caches and runs new migrations.
@@ -12,7 +13,7 @@
 set -u
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-API_PORT=$DEFAULT_API_PORT; WEB_PORT=$DEFAULT_WEB_PORT; HOST=$DEFAULT_HOST; QUEUE=0; OPEN=1; SYNC=1
+API_PORT=$DEFAULT_API_PORT; WEB_PORT=$DEFAULT_WEB_PORT; HOST=$DEFAULT_HOST; QUEUE=0; OPEN=1; SYNC=1; SIMULATOR=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --api-port) API_PORT="${2:-}"; shift 2 ;;
@@ -21,7 +22,8 @@ while [ $# -gt 0 ]; do
     --queue) QUEUE=1; shift ;;
     --no-browser) OPEN=0; shift ;;
     --no-sync) SYNC=0; shift ;;
-    -h|--help) sed -n '2,10p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    --simulator) SIMULATOR=1; shift ;;
+    -h|--help) sed -n '2,11p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) die "Unknown option: $1 (try --help)" ;;
   esac
 done
@@ -77,7 +79,9 @@ ok "API is up: $API_URL"
 ok "Web app is up: $WEB_URL"
 print_urls
 printf '  %sPress Ctrl+C to stop.%s\n\n' "$C_GRAY" "$C_OFF"
-[ "$OPEN" -eq 1 ] && open_url "$WEB_URL"
+if [ "$SIMULATOR" -eq 1 ]; then open_simulator_url "$WEB_URL"
+elif [ "$OPEN" -eq 1 ]; then open_url "$WEB_URL"
+fi
 
 # Keep running until Ctrl+C, or stop everything if one of the servers exits on its own.
 while kill -0 "$API_PID" 2>/dev/null && kill -0 "$WEB_PID" 2>/dev/null \

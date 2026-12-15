@@ -130,3 +130,26 @@ export function createBrowserSpeechSource(): SpeechSource {
   const Ctor = w && 'SpeechSynthesisUtterance' in w ? (w.SpeechSynthesisUtterance as unknown as UtteranceCtor) : null
   return new SynthSpeechSource(synth, Ctor)
 }
+
+/**
+ * iOS Safari stays silent until the first utterance of a page is spoken inside a tap or key press, and the games and
+ * flashcards read new words from timers. Call once at start-up: the learner's first tap or key speaks an inaudible
+ * utterance, which unlocks speech for the rest of the page.
+ */
+export function installSpeechUnlock(): void {
+  if (typeof window === 'undefined' || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return
+  const unlock = () => {
+    window.removeEventListener('click', unlock, true)
+    window.removeEventListener('keydown', unlock, true)
+    try {
+      const silent = new window.SpeechSynthesisUtterance(' ')
+      silent.volume = 0
+      window.speechSynthesis.speak(silent)
+    } catch {
+      /* speech stays unavailable; the play buttons still work */
+    }
+  }
+  // Capture phase: before the tapped control's own handler, still inside the gesture.
+  window.addEventListener('click', unlock, true)
+  window.addEventListener('keydown', unlock, true)
+}

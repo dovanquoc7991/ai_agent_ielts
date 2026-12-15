@@ -31,7 +31,8 @@ Details: `docs/api/API_CONTRACT.md`, `docs/database/SCHEMA.md`, `docs/architectu
 
 - **Guests:** `/` shows the **overview page**, together with the introductory pages (packages, about, contact, legal). The overview page is temporary and will be redesigned when the full feature set exists.
 - **Signed-in users:** `/` sends customers to their dashboard (`/dashboard`) and admins to the admin dashboard (`/admin`). The introductory pages remain reachable.
-- **Theme toggle:** public pages: the footer or the bottom of the auth layout. Signed-in area (user decision 2026-12-01): the right rail mini header, or the compact bar at the top of the content column below 1280px.
+- **Theme toggle:** public pages: the footer or the bottom of the auth layout. Signed-in area: the mini footer, in the right rail on desktops and tablets, or at the bottom of the content column on phones.
+- **Signed-in layout on tablets (user decision 2026-12-15):** tablets show the same three columns as desktops; the drawer and compact top bar are for phones only. Sizes are in `docs/design-system/README.md`.
 - **Language switcher:** English / Tiếng Việt, in the public header; in the signed-in area next to the theme toggle.
 
 The functional requirements below are **proposed for Phase 2+** unless the baseline above already covers them.

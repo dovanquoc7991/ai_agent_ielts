@@ -135,3 +135,15 @@ samp {
     --glass-bg: color-mix(in srgb, var(--surface) 96%, transparent);
   }
 }
+
+/*
+ * iOS zooms the whole page into a focused field whose text is below 16px. On touch screens every text field is at
+ * least that. `.fc-input` is excluded: its sizes are already larger (18px and 22px).
+ */
+@media (pointer: coarse) {
+  input:not(.fc-input),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}

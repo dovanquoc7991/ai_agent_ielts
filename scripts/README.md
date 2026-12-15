@@ -39,6 +39,7 @@ The app opens at **http://127.0.0.1:5173** with the API at **http://127.0.0.1:80
 | `--queue` | `-Queue` | Run a real queue worker instead of sending mail immediately |
 | `--no-browser` | `-NoBrowser` | Do not open the browser |
 | `--no-sync` | `-NoSync` | Skip the dependency and migration step (faster restart) |
+| `--simulator` (`dev.sh` only, macOS) | — | Open the site in the booted iOS Simulator instead of the Mac browser |
 | `--db-user u --db-password p --db-name n` (setup only) | `-DbUser u -DbPassword p -DbName n` | MySQL account and database written to `backend/.env` |
 
 Every script prints its options with `--help` (sh).

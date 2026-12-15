@@ -555,3 +555,77 @@ Record meaningful milestones using this format:
 - 2026-12-14: Home mistakes card is now one sentence with the highlighted total (spelling mistakes + due words) and a practice button; title 'Ôn lại lỗi sai'. Chart and header link removed.
 - 2026-12-14: Home card titles (and the mistakes sentence) use the card's hue.
 - 2026-12-14: Today card: quests link top-right, done status bottom-right, 'Swap quests' button (new icon) bottom-left.
+
+## 2026-12-15 — Dev script: iOS Simulator option
+
+- `scripts/dev.sh --simulator` (macOS) opens the site in the booted iOS Simulator instead of the Mac browser; helper `open_simulator_url` in `scripts/lib.sh`. Uncommitted.
+- Verified: `bash -n`, `--help`, the failure path with a stub `xcrun`, and a real run on iPhone 18 Pro (iOS 27.0; home and `/packages` loaded).
+
+## 2026-12-15 — Dashboard compact bar: streak and hearts
+
+- Below 1280px the learner bar shows streak and hearts next to the bell; the logo scales down to fit. Counters moved to `frontend/src/layouts/HeaderStats.tsx` (shared with the right rail). Uncommitted.
+- Verified: tsc, lint, 1656 Vitest tests, build; iPhone 18 Pro simulator (popovers open, tap outside closes); bar markup replica at 360px and 320px without overflow. Independent code review: approve, findings fixed.
+- Open: `docs/design-system/README.md` still describes the compact bar as language/theme only; hearts trigger does not close on a second tap; no e2e run.
+
+## 2026-12-15 — Dashboard on tablets uses the desktop columns
+
+- `COLUMNS_QUERY` (>=1024px, or >=744px with height >=600px): sidebar | main | rail. Rail forced slim below 1280px, sidebar forced slim below 1024px. The compact bar and drawer are now phone-only (supersedes the "below 1280px" note above). Uncommitted.
+- Verified: tsc, 1658 Vitest tests, build; Browser pane at 744x1133, 820x1180, 1180x820 and 844x390 (phone landscape keeps the drawer); no page overflow on the learner tabs at 744px.
+- A local test account `tablet-qa@example.test` (password: `PW` in `e2e/s3-helpers.ts`) was created in the dev database for this check.
+- Review fixes: footer links stay under the page at 744-1279px, hearts popover position in the slim rail, landscape-phone test, `e2e/sprint1.spec.ts` updated (not run). 1659 Vitest tests pass. Docs updated with the user's approval: `PRODUCT_REQUIREMENTS.md`, `design-system/README.md` and `COMPONENT_GUIDELINES.md` (statuses unchanged).
+
+## 2026-12-15 — Phone header logo follows orientation
+
+- Compact bar: TTR mark when upright, full logo in landscape (`DashboardLayout.tsx`, `dashboard.css` for uploaded logos). Verified on the iPhone 18 Pro simulator in both orientations; tsc, build. `ExamPlayer.test.tsx` "does not ask after a confirmed submit" is flaky in the full Vitest run (passes alone).
+
+## 2026-12-15 — Phones: streak and hearts open as bottom sheets
+
+- `RailDockItem` placement `sheet` and `HeartBalance sheet` render the shared `Modal` (`.dash-sheet`), so focus, scroll lock, X, backdrop and Esc come from it. A hand-written sheet was replaced after review (tap inside closed it; keyboard could not reopen it). Tablet and desktop unchanged.
+- Verified: tsc, 1662 Vitest tests, build, iPhone 18 Pro simulator (portrait: both sheets; landscape: streak sheet). Full Vitest runs have intermittent single failures in unrelated tests that pass on rerun.
+
+## 2026-12-15 — Phones: full-height notification sheet; streak sheet one colour
+
+- `NotificationBell sheet` (compact bar) renders the shared `Modal` full height with the whole feed; desktop panel unchanged. The streak sheet now carries the card wash edge to edge.
+- Verified: tsc, 1663 Vitest tests, build, iPhone 18 Pro simulator (portrait).
+
+## 2026-12-15 — Upright phone: welcome banner shows the illustration
+
+- `dashboard-home.css`: portrait phones show a small illustration beside the greeting (a first version under the text was rejected). Landscape and wider screens unchanged. Verified on the iPhone 18 Pro simulator; 1663 Vitest tests, build.
+
+## 2026-12-15 — Narrow "Today" card keeps each quest on one row
+
+- `dashboard-home.css`: under 540px card width the count no longer drops below the title; picture, gaps and text scale with `clamp()`/`cqi`. Verified on the iPhone 18 Pro simulator (portrait); 1663 Vitest tests, build.
+
+## 2026-12-15 — Upright phone: library and vocabulary two per row
+
+- Four tiles (2×2) on upright phones, three elsewhere; "Your words" stays one row (button moves below under 380px).
+- Review fix: the "Today" sizes now sit after the card scale so they apply.
+- Verified: tsc, 1666 Vitest tests, build, iPhone 18 Pro simulator. Not checked at 320/360px.
+
+## 2026-12-15 — Phones: My Schedule week fits the screen
+
+- `schedule.css`: seven days share the width (was fixed 760px), the hours scroll inside the screen height, summary labels wrap. Checked on the iPhone 18 Pro simulator and a 375px viewport. A `StaticPages` test failed once in a full run and passes alone.
+- Same day: the add-session dialog overflowed on iOS (zoom on focusing fields under 16px; date/time controls kept their own width). `schedule.css` `(pointer: coarse)` block sets 16px and lets the grid size the date/time fields.
+
+## 2026-12-15 — Phones: Library page
+
+- `library.css`: search and sort fields are 16px on touch screens (iOS focus zoom); two tests per row on upright phones with the card scaled down. Other pages with sub-16px fields may still zoom on focus.
+
+## 2026-12-15 — Touch screens: no focus zoom anywhere
+
+- `styles/base.css`: on `(pointer: coarse)` every input, select and textarea is at least 16px (`.fc-input`, already larger, excluded). Replaces the per-page rules in Library and Schedule.
+- Settings: the worn-title select is as wide as its longest title (was fixed at 84px, cutting the text).
+- Library: the search field keeps its height when the controls stack on narrow screens (`flex: 1` had squashed it).
+- Spelling and games banners (`.sp-banner`): on upright phones the picture sits beside the title and lead (`spelling.css`).
+- Practice result bar (`flashcards.css`, deck/games/spelling): Continue is centred on upright phones.
+- Spelling result: the note for an untagged wrong answer (e.g. skipped) is built from en/vi messages instead of the server English sentence.
+- Spelling: the first item reads out on iOS (`unlockSpeech()` in the Start/again taps; reproduced in the simulator as stuck "playing").
+- Header: hearts read 0 (not a dash) without data; the streak always shows beside them (no number while loading, 0 and a retry without data).
+- Checked (no change): the leaderboard with 12-30 fake rows has no horizontal overflow at 320-874px, portrait and landscape.
+- Leaderboard: on a phone held upright the podium columns are shorter (medal over the picture, smaller medals, names cut at two lines).
+- Leaderboard rows (phone upright): name on one line with an ellipsis, level and XP below, so long names keep rows even.
+- Practice and vocabulary-review banners (phone upright): picture beside the text, like the spelling and games banners.
+- Vocabulary review (phone upright): main button on the title row, sort/filter under it on the right, decks two per row.
+- Deck overview (phone upright): cover on the left; name, count, description (3 lines) and both buttons beside it.
+- Deck word pages: the button reads "Practice" / "Luyện tập" (was "Practice with this deck").
+- Speech on iOS: unlocked once on the first tap or key anywhere (`installSpeechUnlock()` in main.tsx), so games and flashcards read the first word; replaces the per-button calls.

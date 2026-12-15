@@ -133,6 +133,16 @@ open_url() {
   else echo "Open this address in your browser: $1"; fi
 }
 
+# Open a page in the already booted iOS Simulator (macOS only). Never fatal: the servers keep running.
+open_simulator_url() {
+  if have_cmd xcrun && xcrun simctl openurl booted "$1" >/dev/null 2>&1; then
+    open -a Simulator >/dev/null 2>&1
+    ok "Opened $1 in the iOS Simulator"
+  else
+    warn "Could not open the iOS Simulator. Boot a device, then run: xcrun simctl openurl booted $1"
+  fi
+}
+
 # ---------------------------------------------------------------- dev environment preparation
 
 require_tools() {

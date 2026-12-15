@@ -481,7 +481,7 @@ function ItemView(p: ItemViewProps) {
                   {tags.map((text, i) => (
                     <p key={i} className="fc-bar__answer">{text}</p>
                   ))}
-                  {!result.correct && tags.length === 0 && result.explanation && <p className="fc-bar__answer">{result.explanation}</p>}
+                  {!result.correct && tags.length === 0 && result.explanation && <p className="fc-bar__answer">{explanationText(t, result.diff, value)}</p>}
                   {p.assisted && <p className="fc-bar__answer">{t('vocabulary.spelling.transcript.assistedResult')}</p>}
                 </div>
               </div>
@@ -503,6 +503,16 @@ function ItemView(p: ItemViewProps) {
       </div>
     </section>
   )
+}
+
+/** The note for a wrong answer that has no error tag. Built here: the server's `explanation` is English only. */
+function explanationText(t: ReturnType<typeof useT>['t'], diff: SpellResult['diff'], given: string): string {
+  if (given.trim() === '' || (diff.length > 0 && diff.every((op) => op.op === 'del'))) return t('vocabulary.spelling.explain.noAnswer')
+  const first = diff.find((op) => op.op !== 'match')
+  if (!first) return t('vocabulary.spelling.explain.mismatch')
+  const params = { position: first.pos + 1, expected: first.expected ?? '', actual: first.actual ?? '' }
+  const key = first.op === 'del' ? 'missing' : first.op === 'ins' ? 'extra' : 'wrong'
+  return t(`vocabulary.spelling.explain.${key}`, params)
 }
 
 function tagText(t: ReturnType<typeof useT>['t'], tag: SpellResult['error_tags'][number]): string | null {

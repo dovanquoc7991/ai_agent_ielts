@@ -166,7 +166,8 @@ describe('LeaderboardPage', () => {
     await open()
     expect(await screen.findByText('Board is down', undefined, wait)).toBeInTheDocument()
     fail = false
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    // Scoped to the page: the header's heart balance has its own retry.
+    await userEvent.click(within(screen.getByRole('main')).getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('list', { name: 'Top 3' }, wait)).toBeInTheDocument()
   })
 

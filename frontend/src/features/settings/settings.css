@@ -102,10 +102,18 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
 }
 .settings-row__control .settings-select {
   width: 84px;
   padding-right: 26px;
+}
+/* A title is a name, not a short value: as wide as the longest one, never wider than the row. */
+.settings-row__control .settings-select--title {
+  width: auto;
+  max-width: 100%;
+  text-overflow: ellipsis;
 }
 .settings-select-wrap .field__chevron {
   right: 12px;

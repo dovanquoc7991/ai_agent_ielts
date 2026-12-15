@@ -212,8 +212,8 @@ test('route error boundary on malformed payload', async ({ page }) => {
 });
 
 test.describe('dashboard shell', () => {
-  // 3-column shell: <1024 off-canvas drawer, 1024-1279 sidebar + compact bar, >=1280 sidebar + right rail.
-  for (const [w, kind] of [[375, 'drawer'], [1100, 'sidebar + compact bar'], [1280, 'sidebar + right rail']] as const) {
+  // Phones: off-canvas drawer. Tablets and desktops: three columns, the right rail slim below 1280.
+  for (const [w, kind] of [[375, 'drawer'], [1100, 'sidebar + slim rail'], [1280, 'sidebar + right rail']] as const) {
     test(`dashboard @${w} ${kind}`, async ({ page }) => {
       resetThrottle();
       await page.setViewportSize({ width: w, height: 800 });
@@ -237,7 +237,7 @@ test.describe('dashboard shell', () => {
       expect(Math.round(box.x)).toBeLessThanOrEqual(16); // left edge (sidebar padding allowed)
       expect(box.width).toBeGreaterThan(180);
       if (w === 1280) await expect(page.getByRole('complementary')).toContainText(/About/);
-      else await expect(page.getByRole('complementary')).toHaveCount(0);
+      else await expect(page.getByRole('complementary')).toHaveCount(w === 375 ? 0 : 1);
     });
   }
 });

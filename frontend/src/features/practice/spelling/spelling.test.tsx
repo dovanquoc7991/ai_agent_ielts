@@ -196,7 +196,7 @@ describe('Spelling full-screen play', () => {
       ...base,
       [`GET ${S}/stats`]: { body: { data: stats } },
       [`GET ${S}/sessions/L1`]: { body: { data: session([item(1)]) } },
-      [`POST ${S}/sessions/L1/answer`]: result({ correct: false, expected: '77' }),
+      [`POST ${S}/sessions/L1/answer`]: result({ correct: false, expected: '77', explanation: 'server text, English only' }),
     })
     const user = userEvent.setup()
     renderApp('/practice/spelling/L1')
@@ -204,6 +204,9 @@ describe('Spelling full-screen play', () => {
     await waitFor(() => expect(posted(server, `${S}/sessions/L1/answer`)).toHaveLength(1), wait)
     expect(screen.queryByText(/Skipped\./)).not.toBeInTheDocument()
     expect(await screen.findByText('Answer:', { exact: false }, wait)).toBeInTheDocument()
+    // The note comes from the dictionary, not from the server's English sentence.
+    expect(screen.getByText('No answer was given.')).toBeInTheDocument()
+    expect(screen.queryByText('server text, English only')).not.toBeInTheDocument()
     expect(posted(server, `${S}/sessions/L1/answer`)[0].body).toMatchObject({ position: 1, answer: '' })
     expect(screen.queryByRole('button', { name: 'Replay slowly' })).not.toBeInTheDocument()
     // A skipped item is not shown again: Continue ends the round.

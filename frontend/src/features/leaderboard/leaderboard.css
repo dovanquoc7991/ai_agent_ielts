@@ -321,6 +321,69 @@ li[data-tone] .lb-level {
 .lb-podium .lb-medal--bronze svg {
   width: 40px;
 }
+
+/* A phone held upright has narrow podium columns: shorten them so they do not read as tall strips. */
+@media (orientation: portrait) and (max-width: 599px) {
+  .lb-podium .lb-podium__card {
+    gap: 2px;
+    padding: var(--space-2) var(--space-1);
+  }
+  .lb-podium .lb-podium__card--1 {
+    padding-block: var(--space-4);
+  }
+  /* The medal sits on the top edge of the picture instead of above it. */
+  .lb-podium .lb-medal {
+    position: relative;
+    z-index: 2;
+    margin-bottom: -14px;
+  }
+  .lb-podium .lb-medal--gold svg {
+    width: 40px;
+  }
+  .lb-podium .lb-medal--silver svg,
+  .lb-podium .lb-medal--bronze svg {
+    width: 34px;
+  }
+  .lb-podium .lb-name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: var(--fs-sm);
+  }
+  /* Rows: the name gets the whole first line, level and XP share the second. */
+  .lb-row {
+    row-gap: 0;
+  }
+  .lb-row .lb-who {
+    display: contents;
+  }
+  .lb-row .lb-pos {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  .lb-row .lb-avatar {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+  .lb-row .lb-name {
+    grid-area: 1 / 3 / 2 / 5;
+    align-self: end;
+  }
+  .lb-row .lb-level {
+    grid-area: 2 / 3;
+    align-self: baseline;
+  }
+  .lb-row .lb-end {
+    grid-area: 2 / 4;
+    align-self: baseline;
+  }
+  .lb-row .lb-name,
+  .lb-you .lb-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 .lb-medal__from {
   stop-color: var(--medal-from);
 }

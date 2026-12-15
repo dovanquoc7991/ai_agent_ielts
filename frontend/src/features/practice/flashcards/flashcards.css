@@ -188,3 +188,8 @@ rect.fc-ico-l[stroke] { stroke: currentColor; }
 .fc-chip:disabled { cursor: default; }
 .fc-chip.is-ok { border-color: var(--success); color: var(--success); }
 .fc-chip.is-bad { border-color: var(--error); color: var(--error); }
+
+/* Phones upright: the result wraps onto its own line, so Continue sits centred under it. */
+@media (orientation: portrait) and (max-width: 599px) {
+  .fc-bar--result .fc-bar__btn { margin-inline: auto; }
+}
