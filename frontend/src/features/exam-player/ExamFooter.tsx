@@ -10,6 +10,53 @@ import { QuestionNavigator } from './QuestionNavigator'
 import type { ExamSession } from './useExamSession'
 
 /**
+ * Writing: one cell per task ("Part 1", "Part 2") instead of the numbered navigator. The open task is bold, another
+ * unanswered task reads "Part 2   0 of 1", an answered one gets a tick, and a thin line on top of the cell is green once
+ * the task has text. Same look at every width (two short cells fit a phone).
+ */
+function WritingCells({ session }: { session: ExamSession }) {
+  const { t } = useT()
+  const { model, statuses, current } = session
+  const tasks = model.questions.filter((q) => q.group.skill === 'WRITING' && q.sectionIndex === (current?.sectionIndex ?? 0))
+  return (
+    <nav id="xp-navigator" className="xp-writenav" aria-label={t('exam.nav.label')}>
+      <ul className="xp-writenav__cells">
+        {tasks.map((q, i) => {
+          const status = statuses[q.index]
+          const open = q.id === current?.id
+          const name = t('exam.writing.partN', { n: i + 1 })
+          return (
+            <li key={q.id} className="xp-writenav__cell">
+              <span className={status?.answered ? 'xp-nav__seg is-done' : 'xp-nav__seg'} aria-hidden="true" />
+              <button
+                type="button"
+                className="xp-nav__jump"
+                aria-label={t('exam.nav.partCollapsed', { part: name, answered: status?.answered ? 1 : 0, total: 1 })}
+                aria-current={open ? 'step' : undefined}
+                aria-disabled={status?.locked ? 'true' : undefined}
+                onClick={() => {
+                  if (!status?.locked) session.goTo(q.id)
+                }}
+              >
+                {status?.answered && <Check className="xp-nav__tick" size={18} strokeWidth={3} aria-hidden="true" />}
+                <span className={open ? 'xp-writenav__name is-open' : 'xp-writenav__name'} aria-hidden="true">
+                  {name}
+                </span>
+                {!open && !status?.answered && (
+                  <span className="xp-nav__jumpcount" aria-hidden="true">
+                    {t('exam.nav.partCount', { answered: 0, total: 1 })}
+                  </span>
+                )}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
+
+/**
  * Footer, one row: the navigator (the current part open, the other parts collapsed), the flag button when flagging is
  * on, and the check button that opens the review screen. Previous and next float over the questions (FloatingNav).
  * Below 640px the navigator moves into a bottom sheet behind a "Questions" button.
@@ -22,6 +69,8 @@ export function ExamFooter({ session, onReview }: { session: ExamSession; onRevi
   const last = (current?.index ?? 0) >= model.questions.length - 1
   const flagged = current ? (session.answers[current.id]?.flagged ?? false) : false
   const reviewLabel = last ? t('exam.footer.finish') : t('exam.footer.review')
+  const writing = current?.group.skill === 'WRITING'
+  const allDone = statuses.length > 0 && statuses.every((s) => s.answered)
 
   // A full mock numbers each section from 1: name the section and count within it.
   const section = sectionName(t, current ? model.parts[current.partIndex] : undefined)
@@ -37,7 +86,9 @@ export function ExamFooter({ session, onReview }: { session: ExamSession; onRevi
   return (
     <footer className="xp-footer">
       <div className="xp-footer__nav">
-        {breakpoint === 'mobile' ? (
+        {writing ? (
+          <WritingCells session={session} />
+        ) : breakpoint === 'mobile' ? (
           <div className="xp-footer__mobile">
             <span className="xp-footer__count">
               {section
@@ -69,7 +120,7 @@ export function ExamFooter({ session, onReview }: { session: ExamSession; onRevi
           <Flag size={20} aria-hidden="true" fill={flagged ? 'currentColor' : 'none'} />
         </Button>
       )}
-      <button type="button" className="xp-footer__review" aria-label={reviewLabel} title={reviewLabel} onClick={onReview}>
+      <button type="button" className={writing && allDone ? 'xp-footer__review is-done' : 'xp-footer__review'} aria-label={reviewLabel} title={reviewLabel} onClick={onReview}>
         <Check size={22} aria-hidden="true" />
       </button>
     </footer>

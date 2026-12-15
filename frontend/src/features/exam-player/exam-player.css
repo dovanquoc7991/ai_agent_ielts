@@ -1631,64 +1631,108 @@ button.xp-header__audio:focus-visible {
   padding-top: 20px;
 }
 
-/* ---------- Writing workspace (Sprint 10): prompt beside a plain-text editor ---------- */
-.xp-writing {
+/* ---------- Writing workspace: the Reading split (prompt | plain editor), the same tabs below the split width ---------- */
+.xp-workspace--writing > .tabs {
+  flex: none;
+  padding-inline: 14px;
+  background: var(--surface);
+}
+.xp-workspace--writing > .tabs .tabs__tab {
+  color: var(--text-muted);
+}
+.xp-workspace--writing > .tabs .tabs__tab.is-active {
+  color: var(--text);
+  border-bottom-color: var(--text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.xp-workspace--writing .xp-pane {
+  padding: 20px 20px 180px;
+}
+.xp-writing__prompt {
   display: grid;
-  gap: var(--space-5);
-  align-items: start;
+  gap: var(--space-4);
+  min-width: 0;
   font-size: var(--fs-body);
   line-height: 1.5;
-}
-@media (min-width: 900px) {
-  .xp-writing {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  }
-}
-.xp-writing__prompt,
-.xp-writing__editor {
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
 }
 .xp-writing__text {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.xp-writing__label {
-  font-weight: 700;
+.xp-writing__editor {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 24px;
 }
+/* A plain bordered box: no label chrome, a blue border while it has the focus. */
 .xp-writing__input {
-  min-height: 24rem;
-  resize: vertical;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 12rem;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
   font-size: var(--fs-body);
-  line-height: 1.6;
+  line-height: 1.5;
+  resize: vertical;
 }
-.xp-writing__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+.xp-writing__input:focus {
+  outline: none;
+  border-color: var(--info);
+  box-shadow: 0 0 0 1px var(--info);
 }
-.xp-writing__meta p {
-  margin: 0;
-  font-size: var(--fs-sm);
+.xp-writing__input:focus-visible {
+  outline: 2px solid transparent;
 }
 .xp-writing__count {
-  font-weight: 700;
+  margin: 0;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
-.xp-writing__min {
-  color: var(--text-muted);
+
+/* Footer of a Writing attempt: one cell per task, half the bar each, the thin line on top of each cell. */
+.xp-writenav {
+  height: 100%;
 }
-.xp-writing__min--met {
-  color: var(--success);
+.xp-writenav__cells {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.xp-writing__save {
-  margin-inline-start: auto;
-  color: var(--text-muted);
+.xp-writenav__cell {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
 }
-.xp-writing__save--retrying,
-.xp-writing__save--failed {
-  color: var(--error);
+.xp-writenav__cell .xp-nav__seg {
+  left: 0;
+  right: 0;
+}
+.xp-writenav__cell .xp-nav__jump {
+  height: 100%;
+  padding-inline: 14px;
+}
+.xp-writenav__name.is-open {
   font-weight: 700;
+}
+/* Every task has text: the check button turns dark. */
+.xp-footer__review.is-done {
+  background: var(--text);
+  color: var(--surface);
+}
+.xp-footer__review.is-done:hover {
+  background: var(--text-muted);
 }

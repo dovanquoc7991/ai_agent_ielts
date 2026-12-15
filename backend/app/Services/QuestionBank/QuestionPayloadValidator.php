@@ -294,10 +294,11 @@ class QuestionPayloadValidator
 
     private function writing(QuestionType $type, array $payload, array $questions, bool $complete): array
     {
-        $this->only($payload, ['schema_version', 'min_words', 'image_asset_id'], 'payload');
+        $this->only($payload, ['schema_version', 'min_words', 'suggested_minutes', 'image_asset_id'], 'payload');
         $this->version($payload, 'payload');
         $default = $type === QuestionType::WRITING_TASK_2 ? 250 : 150;
         $min = $this->int($payload, 'min_words', 'payload', false, 1, 2000) ?? $default;
+        $minutes = $this->int($payload, 'suggested_minutes', 'payload', false, 1, 180);
         $image = null;
         if (isset($payload['image_asset_id'])) {
             if ($type === QuestionType::WRITING_TASK_2) {
@@ -324,7 +325,7 @@ class QuestionPayloadValidator
         }
 
         return [
-            'payload' => $this->stamp(array_filter(['min_words' => $min, 'image_asset_id' => $image], fn ($v) => $v !== null)),
+            'payload' => $this->stamp(array_filter(['min_words' => $min, 'suggested_minutes' => $minutes, 'image_asset_id' => $image], fn ($v) => $v !== null)),
             'questions' => $out,
         ];
     }

@@ -3098,7 +3098,13 @@ const vi: DeepPartial<Messages> = {
     },
     /** Writing workspace and result section (Sprint 10). Needs native review (ADR-010). */
     writing: {
-      tabsLabel: 'Các bài viết',
+      tabsLabel: 'Đề bài và bài làm',
+      tabPrompt: 'Đề bài',
+      tabAnswer: 'Bài làm',
+      divider: 'Thay đổi độ rộng khung đề bài và khung bài làm',
+      dividerValue: 'Đề bài chiếm {n}% chiều rộng',
+      partN: 'Part {n}',
+      partIntro: 'Bạn nên dành khoảng {minutes} phút cho bài này. Viết ít nhất {min} từ.',
       taskN: 'Task {n}',
       imageAlt: 'Biểu đồ hoặc hình ảnh của bài viết này',
       editorLabel: 'Bài làm của bạn',

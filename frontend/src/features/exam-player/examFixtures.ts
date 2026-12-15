@@ -407,7 +407,7 @@ export function makeWritingAttempt(over: Partial<StudentAttempt> = {}): StudentA
               passage: null,
               items: [
                 { position: 1, number_start: null, number_end: null, group: writingGroup('WG1', 'WRITING_TASK_1_ACADEMIC', 'WQ1', 'Summarise the chart below.', { min_words: 150, image_asset_id: 'WIMG1' }) },
-                { position: 2, number_start: null, number_end: null, group: writingGroup('WG2', 'WRITING_TASK_2', 'WQ2', 'Discuss both views and give your opinion.', { min_words: 250 }) },
+                { position: 2, number_start: null, number_end: null, group: writingGroup('WG2', 'WRITING_TASK_2', 'WQ2', 'Write about the following topic:\n\n**Both views should be discussed.**\n\n**Give your opinion.**\n\nGive reasons for your answer.', { min_words: 250, suggested_minutes: 45 }) },
               ],
             },
           ],

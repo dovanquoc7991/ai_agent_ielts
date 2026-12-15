@@ -3168,7 +3168,13 @@ const en = {
     },
     /** Writing workspace and result section (Sprint 10). */
     writing: {
-      tabsLabel: 'Writing tasks',
+      tabsLabel: 'Task and answer',
+      tabPrompt: 'Task',
+      tabAnswer: 'Your answer',
+      divider: 'Resize the task and answer panes',
+      dividerValue: 'Task {n}% of the width',
+      partN: 'Part {n}',
+      partIntro: 'You should spend about {minutes} minutes on this task. Write at least {min} words.',
       taskN: 'Task {n}',
       imageAlt: 'Diagram or picture for this writing task',
       editorLabel: 'Your answer',

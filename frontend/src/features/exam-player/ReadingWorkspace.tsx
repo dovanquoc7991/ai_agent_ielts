@@ -1,7 +1,6 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref, type UIEvent } from 'react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type Ref, type UIEvent } from 'react'
 import { cx } from '../../components/ui/cx'
 import { Tabs, panelId, tabId } from '../../components/ui/Tabs'
-import { useMediaQuery } from '../../components/ui/useMediaQuery'
 import { useT } from '../../i18n/i18nContext'
 import { SafeHtml } from '../exams/SafeHtml'
 import '../exams/exams.css'
@@ -9,8 +8,8 @@ import { FloatingNav } from './FloatingNav'
 import { PartBox } from './PartBox'
 import type { PartView } from './logic/content'
 import { headingSlotId, headingSlots } from './logic/paragraphs'
-import { clampRatio, defaultRatio, DIVIDER_PX, MIN_PANE_PX, ratioAfterKey, ratioBounds, SPLIT_MIN_WIDTH } from './logic/split'
 import { QuestionPanel } from './QuestionPanel'
+import { SplitDivider, useSplitPane } from './SplitPane'
 import type { ExamSession } from './useExamSession'
 
 type Tab = 'passage' | 'questions'
@@ -52,37 +51,10 @@ export function ReadingWorkspace({ session }: { session: ExamSession }) {
   const part = model.parts[current?.partIndex ?? 0]
   const hasPassage = Boolean(part?.passage?.body)
 
-  const wide = useMediaQuery(`(min-width: ${SPLIT_MIN_WIDTH}px)`)
-  const desktop = useMediaQuery('(min-width: 1024px)')
+  const splitPane = useSplitPane()
+  const { wide, boxRef } = splitPane
   const split = wide && hasPassage
   const tabbed = !wide && hasPassage
-
-  const boxRef = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(() => window.innerWidth)
-  useEffect(() => {
-    const box = boxRef.current
-    if (!box) return
-    setWidth(box.clientWidth || window.innerWidth)
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(([entry]) => entry && setWidth(entry.contentRect.width || window.innerWidth))
-    observer.observe(box)
-    return () => observer.disconnect()
-  }, [])
-
-  const [chosen, setChosen] = useState<number | null>(null)
-  const ratio = clampRatio(chosen ?? defaultRatio(desktop), width)
-  const bounds = ratioBounds(width)
-  const dragging = useRef(false)
-  const dragTo = (e: PointerEvent<HTMLDivElement>) => {
-    const rect = boxRef.current?.getBoundingClientRect()
-    if (rect && rect.width > 0) setChosen(clampRatio(((e.clientX - rect.left) / rect.width) * 100, rect.width))
-  }
-  const onDividerKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const next = ratioAfterKey(e.key, ratio, width)
-    if (next === null) return
-    e.preventDefault()
-    setChosen(next)
-  }
 
   // Tabs. Moving to a question (navigator, footer, previous/next) shows the questions; the passage is one tap away.
   const [tab, setTab] = useState<Tab>('passage')
@@ -138,7 +110,7 @@ export function ReadingWorkspace({ session }: { session: ExamSession }) {
       <div
         ref={boxRef}
         className={cx('xp-read', split && 'xp-read--split')}
-        style={split ? { gridTemplateColumns: `minmax(${MIN_PANE_PX}px, ${ratio}fr) ${DIVIDER_PX}px minmax(${MIN_PANE_PX}px, ${100 - ratio}fr)` } : undefined}
+        style={split ? { gridTemplateColumns: splitPane.columns } : undefined}
         onScrollCapture={remember}
       >
         {hasPassage && (
@@ -147,39 +119,13 @@ export function ReadingWorkspace({ session }: { session: ExamSession }) {
           </div>
         )}
         {split && (
-          <div
+          <SplitDivider
             key="divider"
-            role="separator"
-            aria-orientation="vertical"
-            aria-label={t('exam.reading.divider')}
-            aria-controls="xp-passage xp-questions"
-            aria-valuenow={ratio}
-            aria-valuemin={bounds.min}
-            aria-valuemax={bounds.max}
-            aria-valuetext={t('exam.reading.dividerValue', { n: ratio })}
-            tabIndex={0}
-            className="xp-divider"
-            onKeyDown={onDividerKey}
-            onPointerDown={(e) => {
-              e.preventDefault()
-              dragging.current = true
-              e.currentTarget.setPointerCapture?.(e.pointerId)
-            }}
-            onPointerMove={(e) => dragging.current && dragTo(e)}
-            onPointerUp={(e) => {
-              dragging.current = false
-              e.currentTarget.releasePointerCapture?.(e.pointerId)
-            }}
-            onPointerCancel={() => {
-              dragging.current = false
-            }}
-          >
-            <span className="xp-divider__handle" aria-hidden="true">
-              <svg width="22" height="12" viewBox="0 0 22 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M2 6h18M6 2 2 6l4 4M16 2l4 4-4 4" />
-              </svg>
-            </span>
-          </div>
+            split={splitPane}
+            label={t('exam.reading.divider')}
+            valueText={t('exam.reading.dividerValue', { n: splitPane.ratio })}
+            controls="xp-passage xp-questions"
+          />
         )}
         <div key="questions" {...panel('questions')}>
           <QuestionPanel
