@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Course, StudentExam, VocabDeck } from '../../api'
 import { I18nProvider } from '../../i18n'
 import { mockServer, setXsrfCookie } from '../../test/authHelpers'
-import { listOf } from '../../test/helpers'
+import { listOf, resetViewport, setViewport } from '../../test/helpers'
 import { LibraryBlock } from './LibraryBlock'
 import { VocabularyBlock } from './StudyBlocks'
 
@@ -71,6 +71,7 @@ beforeEach(() => {
   window.localStorage.clear()
 })
 afterEach(() => {
+  resetViewport()
   vi.unstubAllGlobals()
   window.localStorage.clear()
 })
@@ -111,6 +112,21 @@ describe('Dashboard library block', () => {
     expect(within(library).queryByText('Latest tests')).toBeNull()
   })
 
+  it.each([
+    ['upright', 390, 844, 4],
+    ['in landscape', 844, 390, 3],
+  ])('shows the right number of tests on a phone held %s', async (_, width, height, count) => {
+    setViewport(width, false, height)
+    mockServer({
+      'GET /api/v1/exams': { body: listOf([1, 2, 3, 4].map((n) => exam(`T${n}`, `Test ${n}`, 600))) },
+      'GET /api/v1/courses': { body: { data: [] } },
+    })
+    renderBlock(<LibraryBlock />)
+    const library = await screen.findByRole('region', { name: 'Library' }, wait)
+    await within(library).findByRole('link', { name: /Test 1/ }, wait)
+    expect(within(library).getAllByRole('link', { name: /Test \d/ })).toHaveLength(count)
+  })
+
   it('shows a localized empty state when the test catalog has no entries', async () => {
     mockServer({
       'GET /api/v1/exams': { body: listOf([]) },
@@ -124,6 +140,19 @@ describe('Dashboard library block', () => {
 })
 
 describe('Dashboard vocabulary block', () => {
+  it('shows four decks on an upright phone, two per row', async () => {
+    setViewport(390, false, 844)
+    mockServer({
+      'GET /api/v1/vocabulary/decks': {
+        body: listOf([1, 2, 3, 4, 5].map((n) => deck(`d${n}`, `Deck ${n}`, 'SYSTEM', n))),
+      },
+    })
+    renderBlock(<VocabularyBlock />)
+    const vocabulary = await screen.findByRole('region', { name: 'Vocabulary' }, wait)
+    expect(await within(vocabulary).findByRole('link', { name: /Deck 4/ }, wait)).toBeInTheDocument()
+    expect(within(vocabulary).queryByRole('link', { name: /Deck 5/ })).toBeNull()
+  })
+
   it('shows the newest system decks and real word counts with the due review action', async () => {
     mockServer({
       'GET /api/v1/vocabulary/decks': {

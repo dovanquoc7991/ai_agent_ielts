@@ -484,25 +484,133 @@ describe('Dashboard shell: structure', () => {
     )
   })
 
-  it('between 1024 and 1279 there is no rail: a compact bar above main, the mini footer after main, no drawer', async () => {
-    setViewport(1100)
+  it.each([
+    [1100, false],
+    [820, true],
+    [744, true],
+  ])('at %ipx keeps the three desktop columns with a slim rail and no compact bar', async (width, slimSidebar) => {
+    setViewport(width)
+    customerShell()
+    renderApp('/dashboard')
+    await welcome()
+    const shell = document.querySelector<HTMLElement>('.dash')!
+    expect([...shell.children].map((c) => c.className.split(' ')[0])).toEqual(['dash__sidebar', 'dash__body', 'dash__rail'])
+    expect(shell).toHaveClass('is-rail-collapsed')
+    expect(shell.classList.contains('is-sidebar-collapsed')).toBe(slimSidebar)
+    expect(document.querySelector('.dash__bar')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Open navigation' })).toBeNull()
+    expect(within(sidebar()).queryByRole('button', { name: 'Close navigation' })).toBeNull()
+    // There is no room to expand what is forced slim, so those toggles are not offered.
+    expect(screen.queryByRole('button', { name: /side panel/i })).toBeNull()
+    expect(within(sidebar()).queryByRole('button', { name: /sidebar/i }) === null).toBe(slimSidebar)
+    const top = document.querySelector<HTMLElement>('.dash__rail-top')!
+    expect(await within(top).findByRole('group', { name: '5 of 5 hearts remaining' }, wait)).toBeInTheDocument()
+    expect(within(top).getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
+    // The footer links move under the page; language and theme stay in the rail, once.
+    const footer = screen.getByRole('contentinfo')
+    expect(document.querySelector('.dash__body')).toContainElement(footer)
+    expect(within(footer).getByRole('link', { name: 'About' })).toBeInTheDocument()
+    expect(within(screen.getByRole('complementary')).getByRole('button', { name: /^Theme:/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Theme:/ })).toHaveLength(1)
+  })
+
+  it('keeps the drawer and compact bar on a landscape phone', async () => {
+    setViewport(844, false, 390)
     customerShell()
     renderApp('/dashboard')
     await welcome()
     expect(screen.queryByRole('complementary')).toBeNull()
-    const body = document.querySelector<HTMLElement>('.dash__body')!
-    const bar = body.querySelector<HTMLElement>('.dash__bar')!
-    const main = screen.getByRole('main')
-    const footer = screen.getByRole('contentinfo')
-    expect(body).toContainElement(footer)
-    expect(bar.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(main.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(footer).getByRole('button', { name: /Language/ })).toBeInTheDocument()
-    expect(within(footer).getByRole('button', { name: /^Theme:/ })).toBeInTheDocument()
-    expect(within(bar).queryByRole('button', { name: /Language/ })).toBeNull()
-    expect(within(bar).queryByRole('button', { name: /^Theme:/ })).toBeNull()
-    expect(within(bar).queryByRole('button', { name: 'Open navigation' })).toBeNull()
-    expect(within(sidebar()).queryByRole('button', { name: 'Close navigation' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Open navigation' })).toBeInTheDocument()
+  })
+})
+
+describe('Dashboard shell: compact bar counters', () => {
+  it.each([390, 600])('shows the learner streak and hearts next to the bell at %ipx', async (width) => {
+    setViewport(width)
+    customerShell({}, overviewWith(null), planReply(makePlan('FREE')), {
+      'GET /api/v1/progress/summary': {
+        body: {
+          data: {
+            range: 'week', from: null, to: '2026-12-08', timezone: 'UTC', tests_taken: { count: 0, previous: null }, latest_band: null, skills: [], history: [],
+            study: { total_seconds: 0, streak: { current: 4, longest: 6 }, by_day: [] },
+          },
+        },
+      },
+    })
+    renderApp('/dashboard')
+    await welcome()
+    const bar = document.querySelector<HTMLElement>('.dash__bar')!
+    expect(await within(bar).findByRole('button', { name: /streak/i }, wait)).toBeInTheDocument()
+    expect(await within(bar).findByRole('button', { name: '5 of 5 hearts remaining' }, wait)).toBeInTheDocument()
+    expect(within(bar).getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['upright', 390, 844, '/brand/ttr-logo-mark.png'],
+    ['in landscape', 844, 390, '/brand/ttr-logo-full.png'],
+  ])('shows the right logo on a phone held %s', async (_, width, height, src) => {
+    setViewport(width, false, height)
+    customerShell()
+    renderApp('/dashboard')
+    await welcome()
+    expect(document.querySelector('.dash__bar .brand__logo')).toHaveAttribute('src', src)
+  })
+
+  it('opens streak and hearts as modal bottom sheets on a phone', async () => {
+    setViewport(390, false, 844)
+    customerShell({}, overviewWith(null), planReply(makePlan('FREE')), {
+      'GET /api/v1/progress/summary': {
+        body: {
+          data: {
+            range: 'week', from: null, to: '2026-12-08', timezone: 'UTC', tests_taken: { count: 0, previous: null }, latest_band: null, skills: [], history: [],
+            study: { total_seconds: 0, streak: { current: 4, longest: 6 }, by_day: [] },
+          },
+        },
+      },
+    })
+    const user = userEvent.setup()
+    renderApp('/dashboard')
+    await welcome()
+    const bar = document.querySelector<HTMLElement>('.dash__bar')!
+    const hearts = await within(bar).findByRole('button', { name: '5 of 5 hearts remaining' }, wait)
+    const dialog = () => screen.queryByRole('dialog')
+    // Neither hover nor focus opens a sheet.
+    await user.hover(hearts)
+    hearts.focus()
+    expect(dialog()).not.toBeInTheDocument()
+    // Keyboard activation; a click on the sheet's content keeps it open.
+    await user.keyboard('{Enter}')
+    expect(dialog()).toHaveAccessibleName('Hearts')
+    await user.click(within(dialog()!).getByText('You have full hearts (5 of 5 remaining)'))
+    expect(dialog()).toBeInTheDocument()
+    await user.click(within(dialog()!).getByRole('button', { name: 'Close' }))
+    expect(dialog()).not.toBeInTheDocument()
+    expect(hearts).toHaveFocus()
+    await user.click(hearts)
+    await user.keyboard('{Escape}')
+    expect(dialog()).not.toBeInTheDocument()
+
+    const streak = await within(bar).findByRole('button', { name: /streak/i }, wait)
+    await user.click(streak)
+    expect(dialog()).toBeInTheDocument()
+    await user.click(dialog()!)
+    expect(dialog()).not.toBeInTheDocument()
+    await user.click(streak)
+    await user.click(within(dialog()!).getByRole('button', { name: 'Close' }))
+    expect(dialog()).not.toBeInTheDocument()
+    expect(streak).toHaveFocus()
+  })
+
+  it('keeps streak and hearts out of the admin bar', async () => {
+    setViewport(390)
+    const server = adminShell()
+    renderApp('/admin')
+    const bell = await screen.findByRole('button', { name: 'Notifications' }, wait)
+    // Without the learner guard the bar would ask for the streak and the plan.
+    expect(server.count('GET', '/api/v1/progress/summary')).toBe(0)
+    const bar = bell.closest<HTMLElement>('.dash__bar')!
+    expect(within(bar).queryByRole('button', { name: /streak/i })).toBeNull()
+    expect(bar.querySelector('.dash__hearts')).toBeNull()
   })
 })
 
@@ -685,6 +793,11 @@ describe('Heart balance in the customer right rail', () => {
     await user.click(within(rail).getByRole('button', { name: 'Collapse side panel' }))
     expect(document.querySelector('.dash')).toHaveClass('is-rail-collapsed')
     const collapsedBalance = within(rail).getByRole('group', { name: '5 of 5 hearts remaining' })
+    // The streak comes first in the tab order, then the hearts.
+    await user.tab()
+    expect(within(rail).getByRole('button', { name: /streak/i })).toHaveFocus()
+    // Close its card first: Tab would otherwise move into it.
+    await user.keyboard('{Escape}')
     await user.tab()
     expect(collapsedBalance).toHaveFocus()
     expect(collapsedBalance.parentElement).toHaveClass('is-open')
@@ -729,13 +842,24 @@ describe('Heart balance in the customer right rail', () => {
     expect(document.querySelector('.dash__hearts-lives .dash__hearts-infinity')).toBeInTheDocument()
 }, 20000)
 
+  it('keeps the streak beside the hearts when progress cannot be loaded, reading 0', async () => {
+    setViewport(1440)
+    customerShell({}, overviewWith(null), planReply(makePlan('FREE')), {
+      'GET /api/v1/progress/summary': { status: 500, body: { message: 'Unavailable', code: 'server_error' } },
+    })
+    renderApp('/dashboard')
+    const rail = await screen.findByRole('complementary', {}, wait)
+    const streak = await within(rail).findByRole('button', { name: /streak/i }, wait)
+    await waitFor(() => expect(streak).toHaveTextContent('0'), wait)
+  })
+
   it('shows a localized unavailable state on plan failure rather than a hard-coded balance', async () => {
     setViewport(1440)
     window.localStorage.setItem('locale', 'vi')
     customerShell({}, overviewWith(null), { status: 500, body: { message: 'Unavailable', code: 'server_error' } })
     renderApp('/dashboard')
     const rail = await screen.findByRole('complementary', {}, wait)
-    expect(await within(rail).findByRole('group', { name: 'Không thể tải số tim của bạn.' }, wait)).toHaveTextContent('—')
+    expect(await within(rail).findByRole('group', { name: 'Không thể tải số tim của bạn.' }, wait)).toHaveTextContent('0')
     // Scoped to the hearts: other rail cards can show their own error state.
     const hearts = within(rail.querySelector<HTMLElement>('.dash__hearts')!)
     expect(hearts.getByRole('alert')).toHaveTextContent('Không thể tải số tim của bạn.')

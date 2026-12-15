@@ -73,3 +73,30 @@
 }
 @media (prefers-reduced-motion: reduce) { .vr-deck { transition: none; } .vr-deck:hover { transform: none; } }
 .vr-filter-menu [role^='menuitem'] { font-weight: 400; }
+
+/* Phones upright: the picture sits beside the title and lead; the button uses the full width below. */
+@media (orientation: portrait) and (max-width: 599px) {
+  .vr-banner:not(.sp-banner) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; min-height: 0; padding: 20px 16px; }
+  .vr-banner:not(.sp-banner) .vr-banner__text { display: contents; }
+  .vr-banner:not(.sp-banner) .vr-banner__text > * { grid-column: 1 / -1; justify-self: start; }
+  .vr-banner:not(.sp-banner) .vr-banner__title,
+  .vr-banner:not(.sp-banner) .vr-banner__lead { grid-column: 1; margin: 0; }
+  .vr-banner:not(.sp-banner) .vr-banner__title { align-self: end; font-size: clamp(22px, 6.4vw, 28px); }
+  .vr-banner:not(.sp-banner) .vr-banner__lead { align-self: start; font-size: 14px; }
+  .vr-banner:not(.sp-banner) .vr-banner__art { position: static; grid-column: 2; grid-row: 1 / span 2; width: clamp(96px, 30vw, 140px); height: auto; aspect-ratio: 160 / 124; }
+}
+
+/* Phones upright: the main button stays on the title's row, sort and filter sit under it, decks two to a row. */
+@media (orientation: portrait) and (max-width: 599px) {
+  .vr-card { padding: 16px 12px; }
+  .vr-card__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 8px; }
+  .vr-card__tools { display: contents; }
+  .vr-card__tools > :first-child { grid-area: 1 / 2; justify-self: end; }
+  .vr-card__tools > :nth-child(n + 2) { grid-area: 2 / 1 / 3 / -1; justify-self: end; }
+  .vr-decks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  /* The menu's empty inline wrapper would otherwise add a blank line under each tile. */
+  .vr-deck-item { display: flex; flex-direction: column; }
+  .vr-deck { flex: 1; }
+  .vr-deck--plain .vr-deck__text { padding: 8px 10px 10px; }
+  .vr-deck__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 14px; }
+}

@@ -359,6 +359,10 @@
     align-items: stretch;
     flex-direction: column;
   }
+  /* Stacked, the row's `flex: 1` would size the field's height from nothing and squash it. */
+  .lib-search {
+    flex: none;
+  }
   .lib-results-heading {
     align-items: flex-start;
     flex-direction: column;
@@ -540,4 +544,45 @@
 }
 .lib-card__schedule--closed {
   color: var(--text-muted);
+}
+
+/* ---------- Phones upright: two tests per row, the card scaled to its column ---------- */
+@media (orientation: portrait) and (max-width: 599px) {
+  .lib-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .lib-card__cover {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+  .lib-card__logo {
+    height: auto;
+    max-width: 82%;
+  }
+  .lib-card__cover-badges {
+    top: var(--space-2);
+    right: var(--space-2);
+  }
+  .lib-card__body {
+    padding: var(--space-3) var(--space-2);
+  }
+  .lib-card__title {
+    font-size: var(--fs-sm);
+    line-height: 1.35;
+    min-height: 2.7em;
+    overflow-wrap: anywhere;
+  }
+  .lib-card__meta {
+    gap: var(--space-1) var(--space-2);
+    font-size: 0.6875rem;
+  }
+  .lib-card .last-result,
+  .lib-card__schedule {
+    align-items: flex-start;
+    font-size: 0.6875rem;
+  }
+  .lib-card__progress-copy {
+    flex-wrap: wrap;
+  }
 }

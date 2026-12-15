@@ -475,14 +475,6 @@ a.dh-today__task:focus-visible,
   .dh-today__header {
     align-items: center;
   }
-  .dh-today__task {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .dh-today__trailing {
-    grid-column: 2;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-  }
 }
 .dh-actions {
   display: flex;
@@ -636,6 +628,49 @@ a.dh-today__task:focus-visible,
   }
   .dh-hero__art {
     display: block;
+  }
+}
+
+/* A phone held upright: a small illustration beside the date and greeting; the text and button use the full width. */
+@media (orientation: portrait) and (max-width: 599px) {
+  .dh-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    /* The first row takes the illustration's spare height, so date and greeting sit right above the text. */
+    grid-template-rows: 1fr auto;
+    column-gap: var(--space-2);
+    row-gap: var(--space-2);
+    align-content: start;
+    min-height: 0;
+    padding: var(--space-5);
+  }
+  /* The text's parts join the banner's grid, so the illustration can sit next to the first two. */
+  .dh-hero__text {
+    display: contents;
+  }
+  .dh-hero__text > * {
+    position: relative;
+    grid-column: 1 / -1;
+  }
+  .dh-hero__text > .dh-hero__date {
+    grid-area: 1 / 1;
+    align-self: end;
+    font-size: var(--fs-xs);
+  }
+  .dh-hero__text > .dh-hero__title {
+    grid-area: 2 / 1;
+  }
+  .dh-hero__art {
+    display: block;
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: end;
+    width: clamp(112px, 34vw, 160px);
+    margin: 0;
+    margin-right: calc(-1 * var(--space-2));
+  }
+  /* The shapes are drawn for a wide banner and would cross the text here. */
+  .dh-hero__shapes {
+    display: none;
   }
 }
 
@@ -1459,6 +1494,88 @@ a.dh-today__task:focus-visible,
 .dh .dh-card.card .btn:not(.btn--link) {
   --btn-h: 34px;
   padding-inline: var(--space-3);
+}
+
+/* Here, after the card scale, so these sizes win over it. */
+@container dh (max-width: 540px) {
+  /* A quest stays one row (picture, title and bar, count); its parts shrink with the card instead of wrapping. */
+  .dh .dh-card.card .dh-today__task {
+    gap: clamp(6px, 2cqi, var(--space-3));
+    padding-inline: clamp(8px, 2.5cqi, var(--space-3));
+  }
+  .dh .dh-card.card .dh-today__icon,
+  .dh .dh-card.card .dh-today__icon svg {
+    width: clamp(24px, 8cqi, 30px);
+    height: clamp(26px, 8.5cqi, 32px);
+  }
+  .dh .dh-card.card .dh-today__label {
+    font-size: clamp(0.8125rem, 3.8cqi, var(--fs-sm));
+  }
+  .dh .dh-card.card .dh-today__trailing {
+    gap: 2px;
+  }
+  .dh .dh-card.card .dh-today__value {
+    font-size: clamp(0.6875rem, 3.2cqi, var(--fs-xs));
+  }
+}
+
+/* A phone held upright: two tiles per row, and the word summary keeps its one-row layout by shrinking. */
+@media (orientation: portrait) and (max-width: 599px) {
+  .dh .dh-card.card .dh-library__grid,
+  .dh .dh-card.card .dh-vocab__decks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dh .dh-card.card .dh-library__cover.lib-resource-thumb,
+  .dh .dh-card.card .dh-vocab__cover {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+  .dh .dh-card.card .dh-library__exam-copy,
+  .dh .dh-card.card .dh-vocab__deck-copy {
+    padding: var(--space-2);
+  }
+  .dh .dh-card.card :is(.dh-library__exam-title, .dh-vocab__deck-title) {
+    overflow-wrap: anywhere;
+    font-size: clamp(0.75rem, 3.6cqi, var(--fs-sm));
+  }
+  .dh .dh-card.card .dh-vocab__summary,
+  .dh .dh-card.card .dh-vocab__summary-skeleton {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: clamp(6px, 2cqi, var(--space-3));
+    padding-inline: clamp(8px, 2.5cqi, var(--space-3));
+  }
+  .dh .dh-card.card .dh-vocab__button,
+  .dh .dh-card.card .dh-vocab__summary-skeleton > :last-child {
+    grid-column: 3;
+    justify-self: end;
+  }
+  .dh .dh-card.card .dh-vocab__total {
+    font-size: clamp(0.75rem, 3.6cqi, var(--fs-sm));
+  }
+  /* Space instead of dots, so a count that does wrap never starts a line with one. */
+  .dh .dh-card.card .dh-vocab__stats {
+    column-gap: 8px;
+  }
+  .dh .dh-card.card .dh-vocab__stat {
+    font-size: clamp(0.625rem, 2.8cqi, var(--fs-xs));
+  }
+  .dh .dh-card.card .dh-vocab__stat + .dh-vocab__stat::before {
+    content: none;
+  }
+}
+
+/* Too narrow for one row: the button moves under the counts. */
+@media (orientation: portrait) and (max-width: 379px) {
+  .dh .dh-card.card .dh-vocab__summary,
+  .dh .dh-card.card .dh-vocab__summary-skeleton {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .dh .dh-card.card .dh-vocab__button,
+  .dh .dh-card.card .dh-vocab__summary-skeleton > :last-child {
+    grid-column: 2;
+    justify-self: start;
+  }
 }
 
 /* ---------- Card backgrounds ----------

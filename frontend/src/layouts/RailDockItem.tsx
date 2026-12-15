@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { Badge } from '../components/ui/Badge'
+import { Modal } from '../components/ui/Modal'
 import { computePosition, computeSidePosition, type Placement } from '../components/ui/position'
 
 const CLOSE_DELAY_MS = 150
@@ -15,8 +16,11 @@ interface RailDockItemProps {
   count?: number
   /** Inline beside the icon when expanded, as a badge when collapsed. */
   countVariant?: 'badge' | 'inline'
-  /** Position relative to the trigger; defaults to the side for collapsed dock entries. */
-  placement?: Placement | 'side'
+  /**
+   * Position relative to the trigger (defaults to the side for collapsed dock entries), or 'sheet': for phones, a modal
+   * bottom sheet opened by activating the trigger (not by hover or focus).
+   */
+  placement?: Placement | 'side' | 'sheet'
   /** The full card, shown in a popover near the trigger. */
   children: ReactNode
 }
@@ -32,6 +36,8 @@ export function RailDockItem({ label, icon, visual, count, countVariant = 'badge
   // The page the popover was opened on: navigating closes it.
   const [openOn, setOpenOn] = useState<string | null>(null)
   const open = openOn === pathname
+  // Forgotten once the page changes, so going back does not reopen it.
+  if (openOn !== null && !open) setOpenOn(null)
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -40,6 +46,7 @@ export function RailDockItem({ label, icon, visual, count, countVariant = 'badge
   // Set when Escape moves focus back to the trigger, so that focus does not reopen the popover.
   const skipFocusOpen = useRef(false)
   const popoverId = useId()
+  const sheet = placement === 'sheet'
 
   const cancelClose = () => window.clearTimeout(closeTimer.current)
   const show = () => {
@@ -57,7 +64,7 @@ export function RailDockItem({ label, icon, visual, count, countVariant = 'badge
 
   // Beside the trigger, inside the viewport.
   const place = useCallback(() => {
-    if (!triggerRef.current || !popoverRef.current) return
+    if (placement === 'sheet' || !triggerRef.current || !popoverRef.current) return
     const t = triggerRef.current.getBoundingClientRect()
     const p = popoverRef.current.getBoundingClientRect()
     const trigger = { top: t.top, left: t.left, width: t.width, height: t.height }
@@ -74,7 +81,8 @@ export function RailDockItem({ label, icon, visual, count, countVariant = 'badge
   }, [open, place, children])
 
   useEffect(() => {
-    if (!open) return
+    // A sheet is a modal dialog: it handles Escape, the backdrop and focus itself.
+    if (!open || sheet) return
     const onMove = (e: Event) => {
       // Scrolling inside the card (or a dialog opened from it) does not move the popover.
       if (e.target instanceof Node && popoverRef.current?.contains(e.target)) return
@@ -106,7 +114,57 @@ export function RailDockItem({ label, icon, visual, count, countVariant = 'badge
       document.removeEventListener('pointerdown', onPointer)
       document.removeEventListener('keydown', onKey)
     }
-  }, [open, place, hide])
+  }, [open, sheet, place, hide])
+
+  const trigger = (
+    <button
+      ref={triggerRef}
+      type="button"
+      className={`rail-dock__trigger${countVariant === 'inline' ? ' rail-dock__trigger--inline-count' : ''}`}
+      aria-label={count !== undefined && (count > 0 || countVariant === 'inline') ? `${label} (${count})` : label}
+      title={label}
+      aria-haspopup={sheet ? 'dialog' : undefined}
+      aria-expanded={open}
+      aria-controls={open && !sheet ? popoverId : undefined}
+      onFocus={sheet ? undefined : () => {
+        if (skipFocusOpen.current) skipFocusOpen.current = false
+        else show()
+      }}
+      onClick={show}
+    >
+      {visual ?? (
+        <span className="rail-dock__icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
+      {count !== undefined && countVariant === 'inline' ? (
+        <span className="rail-dock__inline-count" aria-hidden="true">{count}</span>
+      ) : null}
+      {count !== undefined && (count > 0 || countVariant === 'inline') ? (
+        <span className="rail-dock__count" aria-hidden="true">
+          <Badge tone={countVariant === 'inline' ? 'warning' : 'accent'}>{count > 9 ? '9+' : count}</Badge>
+        </span>
+      ) : null}
+    </button>
+  )
+
+  if (sheet) {
+    return (
+      <div className="rail-dock__item">
+        {trigger}
+        {/* The card has its own visible heading; the dialog's title only names it. */}
+        <Modal open={open} onClose={hide} title={label} className="dash-sheet dash-sheet--card">
+          <div
+            onClick={(e) => {
+              if (e.target instanceof Element && e.target.closest('a[href]')) hide()
+            }}
+          >
+            {children}
+          </div>
+        </Modal>
+      </div>
+    )
+  }
 
   return (
     <div
@@ -126,34 +184,7 @@ export function RailDockItem({ label, icon, visual, count, countVariant = 'badge
         if (next && !rootRef.current?.contains(next) && !dialogOpen()) hide()
       }}
     >
-      <button
-        ref={triggerRef}
-        type="button"
-        className={`rail-dock__trigger${countVariant === 'inline' ? ' rail-dock__trigger--inline-count' : ''}`}
-        aria-label={count !== undefined && (count > 0 || countVariant === 'inline') ? `${label} (${count})` : label}
-        title={label}
-        aria-expanded={open}
-        aria-controls={open ? popoverId : undefined}
-        onFocus={() => {
-          if (skipFocusOpen.current) skipFocusOpen.current = false
-          else show()
-        }}
-        onClick={show}
-      >
-        {visual ?? (
-          <span className="rail-dock__icon" aria-hidden="true">
-            {icon}
-          </span>
-        )}
-        {count !== undefined && countVariant === 'inline' ? (
-          <span className="rail-dock__inline-count" aria-hidden="true">{count}</span>
-        ) : null}
-        {count !== undefined && (count > 0 || countVariant === 'inline') ? (
-          <span className="rail-dock__count" aria-hidden="true">
-            <Badge tone={countVariant === 'inline' ? 'warning' : 'accent'}>{count > 9 ? '9+' : count}</Badge>
-          </span>
-        ) : null}
-      </button>
+      {trigger}
       {open && (
         <div
           ref={popoverRef}

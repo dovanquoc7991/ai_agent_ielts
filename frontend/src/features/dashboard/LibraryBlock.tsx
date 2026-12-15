@@ -6,6 +6,7 @@ import { listCourses, queryKeys, type Course, type StudentExam } from '../../api
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { SiteLogo } from '../../components/ui/SiteLogo'
+import { PHONE_PORTRAIT_QUERY, useMediaQuery } from '../../components/ui/useMediaQuery'
 import { useT } from '../../i18n/i18nContext'
 import { useStudentExams } from '../exam-player/hooks'
 import { ResourceThumbnail } from '../library/ResourceThumbnail'
@@ -69,7 +70,9 @@ function UpcomingCourse({ course, index }: { course: Course & { next_session_at:
 
 export function LibraryBlock() {
   const { t } = useT()
-  const examsQuery = useStudentExams({ sort: 'newest', page: 1, per_page: 3 })
+  // Upright phones show two tiles per row, so an even number of them. Always four are asked for: rotating reloads nothing.
+  const tiles = useMediaQuery(PHONE_PORTRAIT_QUERY) ? 4 : 3
+  const examsQuery = useStudentExams({ sort: 'newest', page: 1, per_page: 4 })
   const coursesQuery = useQuery({
     queryKey: queryKeys.courses,
     queryFn: ({ signal }) => listCourses(signal),
@@ -100,7 +103,7 @@ export function LibraryBlock() {
       <div className="dh-library">
         {examsQuery.isPending ? (
           <ul className="dh-library__grid" aria-busy="true" aria-label={t('dashboardHome.library.tests')}>
-            {Array.from({ length: 3 }, (_, index) => (
+            {Array.from({ length: tiles }, (_, index) => (
               <li className="dh-library__skeleton" key={index}>
                 <Skeleton variant="rect" height={84} />
                 <Skeleton variant="text" width="72%" />
@@ -121,7 +124,7 @@ export function LibraryBlock() {
           <p className="dh-muted">{t('dashboardHome.library.noTests')}</p>
         ) : (
           <ul className="dh-library__grid" aria-label={t('dashboardHome.library.tests')}>
-            {examsQuery.data.data.slice(0, 3).map((exam) => (
+            {examsQuery.data.data.slice(0, tiles).map((exam) => (
               <ExamTile key={exam.id} exam={exam} />
             ))}
           </ul>

@@ -1,6 +1,6 @@
 /*
- * Signed-in shell: sidebar | main | right rail (>= 1280), sidebar | main (1024-1279),
- * main with an off-canvas sidebar drawer (< 1024).
+ * Signed-in shell: sidebar | main | right rail on desktops and tablets (the side columns are slim icon bars where space
+ * is short), main with an off-canvas sidebar drawer on phones.
  */
 .dash {
   --dash-bg: color-mix(in srgb, var(--accent) 4%, var(--bg));
@@ -36,7 +36,7 @@
   padding: var(--space-4) var(--space-3) var(--space-3);
   background: var(--dash-sidebar-bg);
   border-right: 1px solid var(--border);
-  /* < 1024: off-canvas drawer, hidden (and out of the tab order) until opened. */
+  /* Phones: off-canvas drawer, hidden (and out of the tab order) until opened. */
   position: fixed;
   inset: 0 auto 0 0;
   z-index: var(--z-modal);
@@ -402,7 +402,99 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex: none;
   margin-left: auto;
+}
+/* The counters and buttons keep their size; the logo takes what is left and scales down to fit. */
+.dash__bar .brand__logo {
+  min-width: 0;
+}
+/* Upright, an uploaded logo (there is no separate mark for it) is cropped to a square, as in the slim sidebar. */
+@media (orientation: portrait) {
+  .dash__bar .brand__logo:not(.brand__logo--mark) {
+    width: 32px;
+    object-fit: cover;
+    object-position: left center;
+    border-radius: var(--r-sm);
+  }
+}
+/* ---------- Phones: the streak and hearts sheets ---------- */
+/* A Modal held at the bottom edge at every phone width, landscape included. */
+.dash__bar .modal.dash-sheet {
+  width: 100%;
+  max-width: 30rem;
+  margin: auto auto 0;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* The card brings its own heading. Its wash fills the whole sheet (no white frame), with the X over its corner. */
+.dash__bar .modal.dash-sheet--card {
+  background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--rail-amber) 10%, var(--surface)));
+}
+.dash__bar .dash-sheet--card .modal__panel {
+  position: relative;
+}
+.dash__bar .dash-sheet--card .modal__header {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-5);
+  right: var(--space-2);
+  padding: 0;
+}
+.dash__bar .dash-sheet--card .modal__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.dash__bar .dash-sheet--card .modal__body {
+  padding: var(--space-2) var(--space-2) var(--space-3);
+}
+.dash .dash__bar .dash-sheet--card .card.pr-streak {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+/* The notification feed takes the whole screen height and scrolls. */
+.dash__bar .modal.dash-sheet--full {
+  height: 100dvh;
+  max-height: 100dvh;
+  margin-block: 0;
+  border-radius: 0;
+  padding-top: env(safe-area-inset-top);
+}
+.dash__bar .dash-sheet--full .modal__panel {
+  height: 100%;
+  max-height: 100%;
+}
+.dash__bar .dash-sheet--full .modal__body {
+  /* No top padding: rows would show through it above the sticky count row. */
+  padding-top: 0;
+  overscroll-behavior: contain;
+}
+.dash__hearts-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  text-align: center;
+}
+.dash__hearts-sheet .dash__hearts-content {
+  --hearts-color: #ff4d55;
+}
+@media (max-width: 479px) {
+  .dash__bar {
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+  }
+  .dash__bar-right {
+    gap: 0;
+  }
+  .dash__bar .dash__hearts-trigger,
+  .dash__bar .rail-dock__trigger--inline-count {
+    padding-inline: var(--space-2);
+  }
 }
 .dash__main {
   flex: 1;
@@ -660,6 +752,9 @@
   padding-bottom: calc(var(--control-h-md) + var(--space-4) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
 }
+.dash__body > .minifooter:not(:has(.minifooter__controls)) {
+  padding-bottom: var(--space-4);
+}
 .dash__body > .minifooter .minifooter__controls {
   position: absolute;
   right: var(--gutter);
@@ -701,7 +796,7 @@
   margin-top: 0;
 }
 
-/* ---------- Collapsed sidebar (>= 1024) and rail (>= 1280): slim icon bars ---------- */
+/* ---------- Collapsed sidebar and rail: slim icon bars (by choice on desktops, always where space is short) ---------- */
 .dash.is-sidebar-collapsed .dash__sidebar {
   padding-inline: var(--space-2);
 }
@@ -850,6 +945,10 @@
   border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
+/* Below 1280px the slim rail has no toggle above the counters, so the hearts popover sits higher. */
+.dash.is-rail-collapsed .dash__rail:not(:has(.dash__rail-toggle)) .dash__hearts-popover {
+  top: calc(var(--space-4) + var(--control-h-md) + var(--space-2));
+}
 /* The dock popovers are fixed inside the rail: lift the rail above main (as the sidebar is for its "More" popover). */
 .dash.is-rail-collapsed .dash__rail {
   z-index: var(--z-sticky);
@@ -967,13 +1066,17 @@
 }
 
 /* ---------- Breakpoints ---------- */
-@media (min-width: 1024px) {
+/* The same query as COLUMNS_QUERY in DashboardLayout.tsx. */
+@media (min-width: 1024px), (min-width: 744px) and (min-height: 600px) {
   .dash {
-    grid-template-columns: var(--dash-sidebar-w) minmax(0, 1fr);
+    grid-template-columns: var(--dash-sidebar-w) minmax(0, 1fr) var(--dash-rail-w);
     transition: grid-template-columns var(--dur-base) var(--ease-out);
   }
   .dash.is-sidebar-collapsed {
     --dash-sidebar-w: var(--dash-slim-w);
+  }
+  .dash.is-rail-collapsed {
+    --dash-rail-w: var(--dash-slim-w);
   }
   .dash__sidebar {
     position: sticky;
@@ -986,14 +1089,6 @@
     transition: none;
     /* Content never spills out while the column width animates. */
     overflow-x: hidden;
-  }
-}
-@media (min-width: 1280px) {
-  .dash {
-    grid-template-columns: var(--dash-sidebar-w) minmax(0, 1fr) var(--dash-rail-w);
-  }
-  .dash.is-rail-collapsed {
-    --dash-rail-w: var(--dash-slim-w);
   }
 }
 @media (prefers-reduced-motion: reduce) {

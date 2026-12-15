@@ -145,8 +145,8 @@ describe('theme toggle placement: dashboard', () => {
     expect(within(main()).queryByRole('button', { name: /^Theme:/ })).toBeNull()
   })
 
-  it('is in the mini footer below 1280 and changes the theme', async () => {
-    setViewport(1024)
+  it('is in the mini footer of the compact bar layout and changes the theme', async () => {
+    setViewport(600)
     signedIn()
     const user = userEvent.setup()
     renderApp('/dashboard')
@@ -188,7 +188,7 @@ describe('theme toggle placement: dashboard', () => {
     const user = userEvent.setup()
     renderApp('/dashboard')
     await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })
-    if (width < 1024) await user.click(screen.getByRole('button', { name: 'Open navigation' }))
+    if (width < 744) await user.click(screen.getByRole('button', { name: 'Open navigation' }))
     await user.click(within(sidebar()).getByRole('button', { name: 'Account actions' }))
     const menu = await screen.findByRole('menu')
     expect(within(menu).queryByRole('menuitemradio')).toBeNull()

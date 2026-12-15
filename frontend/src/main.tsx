@@ -5,12 +5,14 @@ import '@fontsource-variable/inter/wght.css'
 import './styles/index.css'
 import App from './App.tsx'
 import { createQueryClient } from './api'
+import { installSpeechUnlock } from './features/vocabulary/speech'
 import { ToastProvider } from './components/ui'
 import { I18nProvider } from './i18n'
 import { GlobalErrorBoundary } from './router'
 import { ThemeProvider } from './theme'
 
 const queryClient = createQueryClient()
+installSpeechUnlock()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

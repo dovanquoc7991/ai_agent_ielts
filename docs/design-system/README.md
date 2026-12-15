@@ -28,7 +28,7 @@ These are temporary placeholders. Replace them without code changes:
 | Logo (public header, signed-in app shell sidebar, auth pages, exam header) | `frontend/public/brand/ttr-logo-full.png` (light theme), `ttr-logo-full-dark.png` (dark theme: white wordmark), `ttr-logo-mark.png` (square TTR mark, collapsed dashboard sidebar); rendered 40px high, 32px below 1280px in the public header and below 1024px elsewhere. Favicon: `ttr-favicon.ico`, `ttr-favicon-512.png` (also the desktop-notification icon), `ttr-apple-touch-icon.png`, linked in `frontend/index.html`. | High-resolution masters (transparent PNG, ~4× the source) are in `docs/design-system/brand/`; the served copies are 160px high, 256-colour PNGs. Overwrite the files, keeping the names. The paths are defined once as `DEFAULT_LOGO` in `frontend/src/layouts/siteInfo.ts`; `Brand` picks the version by theme and sidebar state (the exam header always uses the light logo). A logo uploaded by an admin (Admin → Settings → Logo, public setting `logo_url`) takes precedence over all versions and is shown as is (cropped to a square in the collapsed sidebar). |
 | Promotion strip (the info bar above the header) | `frontend/src/config/banner.ts` with the dummy promotion "Spring sale — 20% off all packages" and code `SPRING20` | Edit `BANNER = { text: { en, vi }, code?, href? }`. The text is HTML (no artwork), centred on the full-width brand gradient `--grad-aurora`; the optional code shows in a dashed chip. With an `href` the whole strip is a link; external links open in a new tab. Set `BANNER` to `null` to remove the strip. Shown at every width (smaller text below 640px, it wraps on phones). A periodic shine sweeps across it (off under reduced motion). |
 
-Theme control: one press-to-cycle icon button (Light → Dark → Auto) in `frontend/src/theme/ThemeToggle.tsx`; the icon shows the current mode (sun, moon, half sun/half moon for Auto) and the accessible name states the next one. It has the same size and ghost style as the language button (36px, 44px on touch screens). It is used in the public header, in the auth page header and in the signed-in app shell (right rail mini header, or the compact bar below 1280px; see "Signed-in app shell (3-column)").
+Theme control: one press-to-cycle icon button (Light → Dark → Auto) in `frontend/src/theme/ThemeToggle.tsx`; the icon shows the current mode (sun, moon, half sun/half moon for Auto) and the accessible name states the next one. It has the same size and ghost style as the language button (36px, 44px on touch screens). It is used in the public header, in the auth page header and in the signed-in app shell (the mini footer: in the right rail, or at the bottom of the content column on phones; see "Signed-in app shell (3-column)").
 
 Public shell layout:
 
@@ -51,7 +51,7 @@ Replaces the former dashboard shell (top header, sidebar / icon rail, bottom tab
 **Layout**
 
 - No top header. Admin keeps a warning-coloured top accent to distinguish the back office.
-- From 1280px: left sidebar 264px | content (fluid) | right rail 320px.
+- Desktops and tablets have three columns: left sidebar | content (fluid) | right rail. From 1280px the sidebar is 264px and the rail 320px; narrower widths use 72px icon bars (see **Responsive**).
 - Sidebar and rail are sticky, full viewport height (`100dvh`), on `var(--surface)` with `var(--border)` separators. Use existing spacing (`--space-*`), radius (`--r-*`) and layering (`--z-*`) tokens.
 
 **Left sidebar** (a single column, top to bottom)
@@ -71,15 +71,17 @@ Replaces the former dashboard shell (top header, sidebar / icon rail, bottom tab
 
 **Right rail** (`<aside>`)
 
-- Mini header at the top: language switcher and theme toggle.
+- Mini header at the top: the collapse toggle (from 1280px), then for learners the study streak and hearts, then notifications.
 - On the learner Home page, show the "Today's goal" card with a daily-minute progress ring and a seven-day study chart. Use the learner's configured daily goal and study progress; the dashed chart line marks that goal. The collapsed rail exposes the card through a ring dock item and popover.
 - Other pages keep their existing page-specific rail widgets; the Home goal card does not appear on Progress, where the dedicated progress goal widget remains.
-- Mini footer at the bottom in small muted text: About and Contact links, then "© year site name".
+- Mini footer at the bottom in small muted text: About, Contact, Payment methods and Refund policy links, "© year site name", then language and theme. A slim rail keeps only language and theme.
 
 **Responsive**
 
-- 1024-1279px: the rail is hidden. A compact bar at the top of the content column holds language and theme, and the mini footer moves to the bottom of the content column.
-- Below 1024px: the sidebar becomes an off-canvas drawer, opened by a menu button in the compact bar.
+- The sidebar and the rail can each be collapsed to an icon bar by the user where there is room for the full column (sidebar from 1024px, rail from 1280px).
+- 1024-1279px: the rail is always an icon bar; its widgets open in popovers. The footer links and copyright move to the bottom of the content column.
+- Tablets (744-1023px wide and at least 600px high): as 1024-1279px, and the sidebar is always an icon bar too.
+- Phones (below 744px, or below 1024px wide and under 600px high, such as a landscape phone): the sidebar becomes an off-canvas drawer. A compact bar at the top of the content column holds the menu button, the logo (held upright: the square TTR mark only; in landscape: the full logo; an uploaded logo is cropped to a square when upright), then for learners the streak and hearts, and notifications. The mini footer, with language and theme, is at the bottom of the content column. The streak and hearts panels are bottom sheets here: a tap opens one over a dimmed backdrop; the X button, the backdrop or Esc closes it. Notifications open the same way as a full-height sheet that lists the whole feed and scrolls (no "Show N more").
   - Opening moves focus into the drawer and makes the background `inert`.
   - Esc, a backdrop click or a navigation closes it, and focus returns to the menu button.
   - The slide animation is off under `prefers-reduced-motion`.

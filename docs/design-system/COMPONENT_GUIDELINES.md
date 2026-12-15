@@ -198,7 +198,7 @@ Text color `--text-muted`, links underline on hover/focus, ruler-motif divider a
 
 ### 13. Dashboard shell (`layouts/DashboardLayout.tsx`)
 
-Superseded by the 3-column signed-in shell: see "Signed-in app shell (3-column)" in `README.md` (sidebar `--sidebar-w` 264px, right rail `--aside-w` 320px, no topbar, no bottom tab bar, drawer below 1024px). Used by `/dashboard/*` and `/admin/*` (admin keeps a 3px `--warning` top accent).
+Superseded by the 3-column signed-in shell: see "Signed-in app shell (3-column)" in `README.md` (sidebar `--sidebar-w` 264px, right rail `--aside-w` 320px, no topbar on desktops and tablets, no bottom tab bar, drawer and compact bar on phones only). Used by `/dashboard/*` and `/admin/*` (admin keeps a 3px `--warning` top accent).
 Landmarks: `<nav aria-label="Dashboard">` (bottom bar and rail/sidebar are the same nav, rendered once, restyled by CSS to avoid duplicate landmarks).
 States: auth loading shows full-page skeleton (never flash login); 403 renders ErrorState 403 inside shell; page-level loading uses Skeletons in content only (shell stays).
 Motion: drawer 260ms slide, rail/sidebar collapse width 200ms (RM: instant).

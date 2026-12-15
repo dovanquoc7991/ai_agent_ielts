@@ -129,3 +129,28 @@
 .sp-start[data-hue='rose'] { --sp-btn: #a32a52; }
 .sp-start[data-hue] .btn--primary:disabled, .sp-start[data-hue] .btn--primary[aria-disabled='true'] { opacity: 0.55; }
 
+
+/* ---------- Phones upright: the picture sits beside the title and lead, what follows uses the full width ---------- */
+@media (orientation: portrait) and (max-width: 599px) {
+  .vr-banner.sp-banner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+    min-height: 0;
+    padding: 20px 16px;
+  }
+  .vr-banner.sp-banner .vr-banner__text { display: contents; }
+  .vr-banner.sp-banner .vr-banner__text > * { grid-column: 1 / -1; justify-self: start; }
+  .vr-banner.sp-banner .vr-banner__text > .vr-banner__title,
+  .vr-banner.sp-banner .vr-banner__text > .vr-banner__lead { grid-column: 1; margin: 0; }
+  .vr-banner.sp-banner .vr-banner__title { align-self: end; font-size: clamp(22px, 6.4vw, 28px); }
+  .vr-banner.sp-banner .vr-banner__lead { align-self: start; font-size: 14px; }
+  .vr-banner.sp-banner .vr-banner__art.sp-banner__art {
+    position: static;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: clamp(80px, 26vw, 120px);
+    height: clamp(80px, 26vw, 120px);
+  }
+}

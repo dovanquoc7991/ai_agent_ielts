@@ -5,7 +5,7 @@ import { DEFAULT_LOGO, useSiteInfo } from './siteInfo'
 import './layout.css'
 
 interface BrandProps {
-  /** The collapsed dashboard sidebar: the bundled square mark instead of the full logo. */
+  /** Where space is short (collapsed sidebar, upright phone): the bundled square mark instead of the full logo. */
   compact?: boolean
   /** Placed on a band that is dark in both themes (the public header): always the dark version. */
   onDark?: boolean

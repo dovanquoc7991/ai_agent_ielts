@@ -863,3 +863,41 @@ button.schedule-slot__row:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ---------- Phones: the week fits the screen (same widths as the shell's drawer layout) ---------- */
+@media (max-width: 743px), (max-width: 1023px) and (max-height: 599px) {
+  /* Seven days share the width instead of scrolling sideways. */
+  .schedule-calendar__inner {
+    min-width: 0;
+  }
+  .schedule-week-head,
+  .schedule-all-day,
+  .schedule-calendar__body {
+    grid-template-columns: 34px repeat(7, minmax(0, 1fr));
+  }
+  .schedule-all-day__label {
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  /* The hours scroll inside what is left of the screen under the bar and the calendar's own head. */
+  .schedule-calendar__body {
+    max-height: clamp(220px, calc(100dvh - 300px), 620px);
+  }
+  /* Summary labels wrap instead of being cut off. */
+  .schedule-summary-card__copy span {
+    white-space: normal;
+  }
+}
+
+/* ---------- Touch screens: form fields that stay inside the dialog ---------- */
+@media (pointer: coarse) {
+  /* iOS date and time controls have their own width; let the grid column set it. */
+  .schedule-form__field input[type='date'],
+  .schedule-form__field input[type='time'] {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}

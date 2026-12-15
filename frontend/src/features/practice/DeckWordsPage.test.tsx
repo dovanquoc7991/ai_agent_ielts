@@ -63,7 +63,7 @@ describe('DeckWordsPage', () => {
     const list = screen.getByRole('region', { name: 'Words in this deck' }).querySelector('ul') as HTMLElement
     expect(within(list).getAllByRole('listitem')).toHaveLength(3)
     expect(within(list).getByText('hòa vốn')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Practice with this deck' })).toHaveAttribute('href', '/practice/flashcards?deck=D1')
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Practice' })).toHaveAttribute('href', '/practice/flashcards?deck=D1')
     expect(screen.getByRole('button', { name: 'Add words' })).toBeInTheDocument()
     expect(within(list).getByRole('button', { name: /Add to deck: curriculum/ })).toBeInTheDocument()
 

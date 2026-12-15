@@ -37,7 +37,8 @@ describe('NeedsReviewPage', () => {
     const list = screen.getByRole('region', { name: 'Words to review' }).querySelector('ul') as HTMLElement
     expect(within(list).getAllByRole('listitem')).toHaveLength(2)
     expect(within(list).queryByRole('button', { name: /Remove from your words/ })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Practice with this deck' })).toHaveAttribute('href', '/practice/flashcards?source=review')
+    // The back link is also called "Practice".
+    expect(screen.getAllByRole('link', { name: 'Practice' }).map((a) => a.getAttribute('href'))).toContain('/practice/flashcards?source=review')
     expect(document.querySelector('a.vr-back')).toHaveAttribute('href', '/dashboard/practice')
     expect(asked.every((v) => v === '1' || v === 'true')).toBe(true)
   })

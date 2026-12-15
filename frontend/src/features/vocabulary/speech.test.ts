@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { clampRate, pickVoice, SynthSpeechSource, type SynthLike, type VoiceLike } from './speech'
+import { clampRate, installSpeechUnlock, pickVoice, SynthSpeechSource, type SynthLike, type VoiceLike } from './speech'
 
 const voices: VoiceLike[] = [
   { lang: 'de-DE', name: 'Hans' },
@@ -94,5 +94,29 @@ describe('SynthSpeechSource', () => {
     const states: string[] = []
     none.play({ text: 'x', accent: 'en-GB', rate: 1 }, (s) => states.push(s))
     expect(states).toEqual(['error'])
+  })
+})
+
+describe('installSpeechUnlock', () => {
+  it('speaks one silent utterance on the first tap only', () => {
+    const spoken: { text: string; volume?: number }[] = []
+    vi.stubGlobal('speechSynthesis', { speak: (u: { text: string; volume?: number }) => spoken.push(u) })
+    vi.stubGlobal(
+      'SpeechSynthesisUtterance',
+      class {
+        volume = 1
+        text: string
+        constructor(text: string) {
+          this.text = text
+        }
+      },
+    )
+    installSpeechUnlock()
+    expect(spoken).toHaveLength(0)
+    document.body.click()
+    document.body.click()
+    expect(spoken).toHaveLength(1)
+    expect(spoken[0]).toMatchObject({ text: ' ', volume: 0 })
+    vi.unstubAllGlobals()
   })
 })

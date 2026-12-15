@@ -41,7 +41,7 @@ describe('MyWordsPage', () => {
     await screen.findAllByRole('listitem', {}, wait)
     const list = screen.getByRole('region', { name: 'Your saved words' }).querySelector('ul') as HTMLElement
     expect(within(list).getAllByRole('listitem')).toHaveLength(2)
-    expect(screen.getByRole('link', { name: 'Practice with this deck' })).toHaveAttribute('href', '/practice/flashcards?source=mine')
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Practice' })).toHaveAttribute('href', '/practice/flashcards?source=mine')
     expect(within(list).getByRole('button', { name: /Add to deck: break even/ })).toBeInTheDocument()
 
     await user.click(within(list).getByRole('button', { name: 'Remove from your words: break even' }))
@@ -59,6 +59,6 @@ describe('MyWordsPage', () => {
     })
     renderApp('/dashboard/practice/vocabulary/words')
     expect(await screen.findByRole('heading', { level: 1, name: 'My words' }, wait)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Practice with this deck' })).toHaveAttribute('aria-disabled', 'true')
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Practice' })).toHaveAttribute('aria-disabled', 'true')
   })
 })

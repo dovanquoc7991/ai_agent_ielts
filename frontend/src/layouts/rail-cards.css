@@ -10,7 +10,9 @@
  *
  * Practice: due = sky, goal and words = violet, keep playing = green, misspelt = amber, review days = peach.
  */
-.dash .dash__rail {
+/* The phones' compact bar shows the streak too, so it needs the same hues. */
+.dash .dash__rail,
+.dash .dash__bar {
   --rail-rose: #d4537e;
   --rail-sky: var(--info);
   --rail-amber: #e0a526;
@@ -20,7 +22,8 @@
   --rail-peach: #e8793b;
 }
 
-.dash .dash__rail .card.card:not(.card--featured):not(.card--glass) {
+.dash .dash__rail .card.card:not(.card--featured):not(.card--glass),
+.dash .dash__bar .card.pr-streak {
   padding: var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
@@ -34,7 +37,8 @@
 .dash .dash__rail .card:is(.schedule-rail-card--upnext, .lib-rail-card--new, .schedule-rail-card--practice-due) {
   --rail-hue: var(--rail-sky);
 }
-.dash .dash__rail .card.pr-streak {
+.dash .dash__rail .card.pr-streak,
+.dash .dash__bar .card.pr-streak {
   --rail-hue: var(--rail-amber);
 }
 .dash .dash__rail .card:is(.schedule-rail-card--goal, .pr-goal, .lib-rail-card--activity, .schedule-rail-card--practice-goal, .schedule-rail-card--practice-words) {
@@ -54,7 +58,8 @@
 }
 
 /* One title size for every rail card */
-.dash .dash__rail .card :is(h2, .help-rail__card h3) {
+.dash .dash__rail .card :is(h2, .help-rail__card h3),
+.dash .dash__bar .card.pr-streak h2 {
   margin-top: 0;
   color: var(--text);
   font-size: var(--fs-body);

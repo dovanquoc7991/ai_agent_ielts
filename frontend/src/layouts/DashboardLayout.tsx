@@ -9,6 +9,7 @@ import { QuotaBanner } from '../features/plan/QuotaBanner'
 import { useT } from '../i18n/i18nContext'
 import type { Translate } from '../i18n/types'
 import { Brand } from './Brand'
+import { HeartBalance, StreakHeaderItem } from './HeaderStats'
 import { MiniFooter } from './MiniFooter'
 import { adminNav, customerNav, type NavItemDef } from './navItems'
 import { RightRail } from './RightRail'
@@ -22,6 +23,12 @@ import {
 import './dashboard.css'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Where the shell has columns instead of the drawer: desktops, and tablets (not landscape phones, hence the height).
+ * The same query is in dashboard.css.
+ */
+const COLUMNS_QUERY = '(min-width: 1024px), (min-width: 744px) and (min-height: 600px)'
 
 /** localStorage keys of the desktop collapse toggles (device preferences, not tied to the account). */
 const SIDEBAR_COLLAPSED_KEY = 'dash.sidebarCollapsed'
@@ -62,24 +69,29 @@ function translateItem(t: Translate, { labelKey, children, ...item }: NavItemDef
 /**
  * Signed-in shell (customer and admin): sidebar | main | right rail.
  * - >= 1280px: three columns; the rail holds page-specific widgets and the mini footer.
- * - 1024-1279px: no rail; the compact bar holds notifications and the mini footer sits below main.
- * - < 1024px: the sidebar is an off-canvas drawer opened from the compact bar.
- * On desktop the sidebar (>= 1024px) and the rail (>= 1280px) can each be collapsed to a slim icon bar; the choice is
- * remembered in localStorage.
+ * - 1024-1279px: the same three columns, the rail always a slim icon bar.
+ * - Tablets (744-1023px): both sidebar and rail are slim icon bars.
+ * - Otherwise (phones): a compact bar holds the menu button, logo, streak, hearts and notifications; the sidebar is an
+ *   off-canvas drawer.
+ * The sidebar (>= 1024px) and the rail (>= 1280px) can each be collapsed by the learner; the choice is remembered in
+ * localStorage.
  */
 export function DashboardLayout({ variant = 'customer', basePath }: DashboardLayoutProps) {
   const base = basePath ?? (variant === 'admin' ? '/admin' : '/dashboard')
   const { t } = useT()
   const { pathname } = useLocation()
   const wide = useMediaQuery('(min-width: 1280px)')
-  const drawerMode = !useMediaQuery('(min-width: 1024px)')
+  const desktop = useMediaQuery('(min-width: 1024px)')
+  const drawerMode = !useMediaQuery(COLUMNS_QUERY)
+  // The phone's compact bar is narrow when held upright: the logo mark only; the full logo in landscape.
+  const portrait = useMediaQuery('(orientation: portrait)')
   // OS desktop notifications for new feed items (the bell list is the only in-page surface).
   useDesktopNotifications()
   const [sidebarCollapsedPref, toggleSidebar] = useStoredFlag(SIDEBAR_COLLAPSED_KEY)
   const [railCollapsedPref, toggleRail] = useStoredFlag(RAIL_COLLAPSED_KEY)
-  // The drawer (< 1024px) always shows the full sidebar.
-  const sidebarCollapsed = sidebarCollapsedPref && !drawerMode
-  const railCollapsed = railCollapsedPref && wide
+  // The drawer always shows the full sidebar; where there is no room for a full column it is always slim.
+  const sidebarCollapsed = !drawerMode && (!desktop || sidebarCollapsedPref)
+  const railCollapsed = !drawerMode && (!wide || railCollapsedPref)
 
   const navGroups = (variant === 'admin' ? adminNav(base) : customerNav(base)).map((g) => ({
     id: g.labelKey,
@@ -156,7 +168,7 @@ export function DashboardLayout({ variant = 'customer', basePath }: DashboardLay
               <button type="button" className="dash__icon-btn" aria-label={t('nav.closeSidebar')} onClick={closeDrawer}>
                 <X size={20} aria-hidden="true" />
               </button>
-            ) : (
+            ) : desktop ? (
               <button
                 type="button"
                 className="dash__toggle"
@@ -168,32 +180,34 @@ export function DashboardLayout({ variant = 'customer', basePath }: DashboardLay
               >
                 <PanelLeft size={18} aria-hidden="true" />
               </button>
-            )}
+            ) : null}
           </div>
           <SidebarNav groups={navGroups} collapsed={sidebarCollapsed} onNavigate={drawerMode ? closeDrawer : undefined} />
           <SidebarUserPanel variant={variant} collapsed={sidebarCollapsed} />
         </div>
         <div ref={bodyRef} className="dash__body">
-          {!wide && (
+          {drawerMode && (
             <div className="dash__bar">
-              {drawerMode && (
-                <>
-                  <button
-                    ref={menuButtonRef}
-                    type="button"
-                    className="dash__icon-btn"
-                    aria-label={t('nav.openSidebar')}
-                    aria-expanded={open}
-                    aria-controls="dash-sidebar"
-                    onClick={() => setOpenOn(pathname)}
-                  >
-                    <MenuIcon size={20} aria-hidden="true" />
-                  </button>
-                  <Brand />
-                </>
-              )}
+              <button
+                ref={menuButtonRef}
+                type="button"
+                className="dash__icon-btn"
+                aria-label={t('nav.openSidebar')}
+                aria-expanded={open}
+                aria-controls="dash-sidebar"
+                onClick={() => setOpenOn(pathname)}
+              >
+                <MenuIcon size={20} aria-hidden="true" />
+              </button>
+              <Brand compact={portrait} />
               <div className="dash__bar-right">
-                <NotificationBell />
+                {variant === 'customer' && (
+                  <>
+                    <StreakHeaderItem collapsed={false} sheet />
+                    <HeartBalance sheet />
+                  </>
+                )}
+                <NotificationBell sheet />
               </div>
             </div>
           )}
@@ -202,9 +216,9 @@ export function DashboardLayout({ variant = 'customer', basePath }: DashboardLay
             {variant === 'customer' && <QuotaBanner />}
             <Outlet />
           </main>
-          {!wide && <MiniFooter />}
+          {!wide && <MiniFooter controls={drawerMode} />}
         </div>
-        {wide && <RightRail collapsed={railCollapsed} onToggle={toggleRail} />}
+        {!drawerMode && <RightRail collapsed={railCollapsed} onToggle={wide ? toggleRail : undefined} />}
       </div>
     </DashboardContext.Provider>
   )

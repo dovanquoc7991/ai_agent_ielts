@@ -218,3 +218,22 @@
   color: var(--text-muted);
   font-size: 11px;
 }
+
+/* ---------- Phone sheet (in the shared Modal) ---------- */
+/* Count and "Mark all read" stay in view while the list scrolls under them. */
+.notif-sheet__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: var(--space-2);
+  background: var(--surface);
+}
+.dash-sheet--full .notif-item__copy strong {
+  font-size: var(--fs-sm);
+}
+.dash-sheet--full .notif-item {
+  min-height: var(--control-h-md);
+}
+.dash-sheet--full .notif-panel__desktop {
+  width: 100%;
+}

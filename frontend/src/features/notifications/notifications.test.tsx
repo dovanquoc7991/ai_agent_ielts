@@ -312,6 +312,27 @@ describe('notification bell and panel', () => {
     expect(within(panel).getByRole('button', { name: 'Show 3 more notifications' })).toBeInTheDocument()
   })
 
+  it('on a phone opens a sheet with the whole feed and no "Show N more"', async () => {
+    setViewport(390, false, 844)
+    const user = userEvent.setup()
+    const items = Array.from({ length: 8 }, (_, i) => note({ key: `event:S${i}:START`, trigger: 'START', item_title: `Row ${i}`, read: i > 0 }))
+    dashboard({ 'GET /api/v1/me/notifications': feed(items) })
+    renderApp('/dashboard')
+    const panel = await openPanel(user)
+    await waitFor(() => expect(within(panel).getAllByRole('listitem')).toHaveLength(8))
+    expect(panel.closest('.dash__bar')).not.toBeNull()
+    expect(within(panel).queryByRole('button', { name: /^Show \d+ more/ })).toBeNull()
+    expect(within(panel).getByRole('button', { name: 'Mark all read' })).toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog', { name: 'Notifications' })).toBeNull()
+    // Focus starts away from "Mark all read", and Escape returns it to the bell.
+    const again = await openPanel(user)
+    expect(within(again).getByRole('button', { name: 'Mark all read' })).not.toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Notifications' })).toBeNull()
+    expect(await bell()).toHaveFocus()
+  })
+
   it('keeps the same short list after Mark all read, and words a single hidden row', async () => {
     const user = userEvent.setup()
     let items = [

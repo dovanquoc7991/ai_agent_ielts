@@ -6,6 +6,7 @@ import { Emoji } from '../../components/ui/Emoji'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { SiteLogo } from '../../components/ui/SiteLogo'
+import { PHONE_PORTRAIT_QUERY, useMediaQuery } from '../../components/ui/useMediaQuery'
 import { useT } from '../../i18n/i18nContext'
 import { useOverview } from '../account/hooks'
 import { useVocabDecks } from '../vocabulary/hooks'
@@ -74,13 +75,16 @@ function VocabularyDeck({ deck }: { deck: VocabDeck }) {
 /** Vocabulary decks and progress from the existing vocabulary and account overview APIs. */
 export function VocabularyBlock() {
   const { t, formatNumber } = useT()
+  // Upright phones show two tiles per row, so an even number of them.
+  const upright = useMediaQuery(PHONE_PORTRAIT_QUERY)
+  const tiles = upright ? 4 : 3
   const overviewQuery = useOverview()
   const decksQuery = useVocabDecks({ sort: 'newest' })
   const v = overviewQuery.data?.vocabulary
   const decks = [...(decksQuery.data?.data ?? [])]
     .filter((deck) => deck.kind === 'SYSTEM')
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-    .slice(0, 3)
+    .slice(0, tiles)
 
   const activeCount = (v?.learning ?? 0) + (v?.reviewing ?? 0)
   const rows = v
@@ -95,7 +99,7 @@ export function VocabularyBlock() {
   if (decksQuery.isPending) {
     deckContent = (
       <ul className="dh-vocab__decks" aria-busy="true">
-        {Array.from({ length: 3 }, (_, index) => (
+        {Array.from({ length: tiles }, (_, index) => (
           <li className="dh-vocab__deck-skeleton" key={index}>
             <Skeleton variant="rect" height={84} />
             <Skeleton variant="text" width="72%" />
@@ -155,7 +159,7 @@ export function VocabularyBlock() {
     progressContent = (
       <div className="dh-vocab__summary">
         <DonutChart
-          size={64}
+          size={upright ? 52 : 64}
           segments={rows.map(({ key, value, token }) => ({ key, value, token }))}
           center={
             <>
