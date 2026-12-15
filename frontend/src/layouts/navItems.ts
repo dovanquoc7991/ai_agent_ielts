@@ -15,6 +15,8 @@ import {
   Dumbbell,
   Trophy,
   Award,
+  PenLine,
+  Sparkles,
 } from 'lucide-react'
 import type { User as ApiUser } from '../api'
 import { defaultLanding } from '../features/auth/redirect'
@@ -104,6 +106,8 @@ export function adminNav(base = '/admin'): NavGroupDef[] {
         { to: `${base}/question-bank`, labelKey: 'nav.adminArea.questionBank', icon: LibraryBig },
         { to: `${base}/vocabulary`, labelKey: 'nav.adminArea.vocabulary', icon: BookA },
         { to: `${base}/exam-sets`, labelKey: 'nav.adminArea.examSets', icon: ClipboardList },
+        { to: `${base}/writing`, labelKey: 'nav.adminArea.writing', icon: PenLine },
+        { to: `${base}/ai-settings`, labelKey: 'nav.adminArea.aiSettings', icon: Sparkles },
         { to: `${base}/schedule`, labelKey: 'nav.adminArea.schedule', icon: CalendarDays },
         { to: `${base}/messages`, labelKey: 'nav.adminArea.messages', icon: Inbox },
         { to: `${base}/faq`, labelKey: 'nav.adminArea.faq', icon: HelpCircle },

@@ -3,6 +3,7 @@
 namespace App\Services\Exams;
 
 use App\Enums\AttemptStatus;
+use App\Enums\QuestionType;
 use App\Enums\ResultStatus;
 use App\Enums\ScoringScope;
 use App\Enums\ScoringSource;
@@ -198,6 +199,8 @@ class AttemptStateService
         if ($perSkill === [] && $set->skill !== null) {
             $perSkill = [$set->skill->value => ['raw_score' => $score['raw_score'], 'raw_max' => $score['raw_max']]];
         }
+        // Writing has no answer key and no raw score: its skill score is N/A until an evaluation record exists.
+        unset($perSkill[Skill::WRITING->value]);
         foreach ($perSkill as $skillValue => $totals) {
             $skill = Skill::from($skillValue);
             ScoringRecord::create([
@@ -212,12 +215,35 @@ class AttemptStateService
                 'evaluated_at' => $now,
             ]);
         }
+        $awaitsEvaluation = $this->openWritingEvaluations($locked);
         $locked->forceFill([
             'status' => $to,
-            'result_status' => ResultStatus::COMPLETE,
+            'result_status' => $awaitsEvaluation ? ResultStatus::PARTIAL : ResultStatus::COMPLETE,
             $to === AttemptStatus::SUBMITTED ? 'submitted_at' : 'expired_at' => $now,
             'last_activity_at' => $now,
         ])->save();
+    }
+
+    /**
+     * One PENDING placeholder per answered Writing task: the entry of the examiner queue (SCORING_AND_ANALYTICS
+     * section 5). Returns whether any exists, which keeps the attempt result PARTIAL until an examiner verifies it.
+     */
+    private function openWritingEvaluations(ExamAttempt $locked): bool
+    {
+        $types = array_map(fn (QuestionType $t) => $t->value, array_filter(QuestionType::cases(), fn (QuestionType $t) => $t->family() === QuestionType::FAMILY_WRITING));
+        $answers = $locked->answers()->whereNotNull('answer')->whereHas('question.group', fn ($q) => $q->whereIn('question_type', $types))->get();
+        foreach ($answers as $answer) {
+            ScoringRecord::create([
+                'exam_attempt_id' => $locked->id,
+                'attempt_answer_id' => $answer->id,
+                'skill' => Skill::WRITING,
+                'scope' => ScoringScope::SECTION,
+                'source' => ScoringSource::EXAMINER,
+                'status' => ScoringStatus::PENDING,
+            ]);
+        }
+
+        return $answers->isNotEmpty();
     }
 
     /** `SELECT ... FOR UPDATE` on the attempt row (lock order: user, attempt, answers). */

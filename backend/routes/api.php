@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Account\ProfileController;
 use App\Http\Controllers\Api\V1\Account\SessionController;
 use App\Http\Controllers\Api\V1\Account\SocialAccountController;
 use App\Http\Controllers\Api\V1\Account\SubscriptionController;
+use App\Http\Controllers\Api\V1\Admin\AiSettingsController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\Api\V1\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Api\V1\Admin\CourseController as AdminCourseController;
@@ -31,6 +32,7 @@ use App\Http\Controllers\Api\V1\Admin\VocabularyImportController as AdminVocabul
 use App\Http\Controllers\Api\V1\Admin\VocabularySpellPoolController as AdminVocabularySpellPoolController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyTopicController as AdminVocabularyTopicController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyWordController as AdminVocabularyWordController;
+use App\Http\Controllers\Api\V1\Admin\WritingEvaluationController as AdminWritingEvaluationController;
 use App\Http\Controllers\Api\V1\Auth\CurrentSessionController;
 use App\Http\Controllers\Api\V1\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\V1\Auth\LoginController;
@@ -43,6 +45,7 @@ use App\Http\Controllers\Api\V1\Exams\AttemptController;
 use App\Http\Controllers\Api\V1\Exams\AttemptMediaController;
 use App\Http\Controllers\Api\V1\Exams\ExamCatalogController;
 use App\Http\Controllers\Api\V1\Exams\ProgressController;
+use App\Http\Controllers\Api\V1\Exams\WritingEvaluationController;
 use App\Http\Controllers\Api\V1\GamificationController;
 use App\Http\Controllers\Api\V1\LeaderboardController;
 use App\Http\Controllers\Api\V1\Public\ContactController;
@@ -162,6 +165,16 @@ Route::prefix('v1')->group(function () {
             Route::get('/attempts/{id}/result', [AttemptController::class, 'result'])->where('id', $ulid);
             Route::post('/attempts/{id}/media/{mediaId}/grant', [AttemptMediaController::class, 'grant'])
                 ->where('id', $ulid)->where('mediaId', $ulid)->middleware('throttle:exam-media');
+
+            // Sprint 10: Writing AI evaluation. Consent first; owner-only like every attempt route.
+            Route::get('/ai-consent', [WritingEvaluationController::class, 'consent']);
+            Route::post('/ai-consent', [WritingEvaluationController::class, 'agree'])->middleware('throttle:exam-submit');
+            Route::get('/attempts/{id}/writing', [WritingEvaluationController::class, 'index'])->where('id', $ulid);
+            Route::get('/attempts/{id}/writing/{questionId}', [WritingEvaluationController::class, 'show'])->where('id', $ulid)->where('questionId', $ulid);
+            Route::post('/attempts/{id}/writing/{questionId}/evaluation', [WritingEvaluationController::class, 'store'])
+                ->where('id', $ulid)->where('questionId', $ulid)->middleware('throttle:writing-ai');
+            Route::post('/attempts/{id}/writing/{questionId}/evaluation/retry', [WritingEvaluationController::class, 'retry'])
+                ->where('id', $ulid)->where('questionId', $ulid)->middleware('throttle:writing-ai');
         });
 
         // --- Vocabulary Track VT-1 (DRAFT): learner word bank, my words, decks, settings. Owner-scoped (404 for other users), onboarding required. ---
@@ -263,6 +276,15 @@ Route::prefix('v1')->group(function () {
             $ulid = '[A-Za-z0-9]{26}';
 
             Route::get('/ping', AdminPingController::class);
+
+            // Sprint 10: Writing evaluation (ADMIN only; no examiner role).
+            Route::get('/writing/queue', [AdminWritingEvaluationController::class, 'queue']);
+            Route::get('/writing/submissions/{publicId}', [AdminWritingEvaluationController::class, 'show'])->where('publicId', $ulid);
+            Route::post('/writing/submissions/{publicId}/score', [AdminWritingEvaluationController::class, 'score'])->where('publicId', $ulid)->middleware('throttle:admin-write');
+            // AI resources (provider, Gemini key, limits) editable by an admin instead of .env; the key is write-only.
+            Route::get('/ai-settings', [AiSettingsController::class, 'show']);
+            Route::put('/ai-settings', [AiSettingsController::class, 'update'])->middleware('throttle:admin-write');
+            Route::post('/ai-settings/test', [AiSettingsController::class, 'test'])->middleware('throttle:admin-write');
             Route::get('/overview', AdminOverviewController::class);
 
             Route::get('/users', [AdminUserController::class, 'index'])->defaults('resource', 'users');

@@ -379,3 +379,41 @@ export function makeReadingPreview(): ExamPreview {
     })),
   } as unknown as ExamPreview
 }
+
+const writingGroup = (id: string, type: 'WRITING_TASK_1_ACADEMIC' | 'WRITING_TASK_2', questionId: string, prompt: string, payload: Record<string, unknown>) => ({
+  ...group(id, type, payload, [{ ...q(questionId, 1, 1, { prompt }), number: null as unknown as number }], `Writing ${type === 'WRITING_TASK_2' ? 'Task 2' : 'Task 1'}`),
+  skill: 'WRITING' as const,
+  question_type: type,
+})
+
+/** A Writing attempt: Task 1 (with an image) and Task 2, one question each, no numbers. */
+export function makeWritingAttempt(over: Partial<StudentAttempt> = {}): StudentAttempt {
+  return makeAttempt({
+    id: 'WATT1',
+    mode: 'SKILL_TEST',
+    exam: { id: 'WEX1', slug: 'writing-test-1', title: 'Writing Test 1', kind: 'SKILL_TEST', skill: 'WRITING', module: 'ACADEMIC', version: 1 },
+    deadline_at: null,
+    content: {
+      sections: [
+        {
+          title: 'Writing',
+          skill: 'WRITING',
+          position: 1,
+          parts: [
+            {
+              label: 'Writing',
+              position: 1,
+              instruction: null,
+              passage: null,
+              items: [
+                { position: 1, number_start: null, number_end: null, group: writingGroup('WG1', 'WRITING_TASK_1_ACADEMIC', 'WQ1', 'Summarise the chart below.', { min_words: 150, image_asset_id: 'WIMG1' }) },
+                { position: 2, number_start: null, number_end: null, group: writingGroup('WG2', 'WRITING_TASK_2', 'WQ2', 'Discuss both views and give your opinion.', { min_words: 250 }) },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    ...over,
+  })
+}

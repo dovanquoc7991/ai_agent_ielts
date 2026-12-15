@@ -74,12 +74,12 @@ class ExamAttemptSchemaTest extends TestCase
     public function test_later_sprint_tables_do_not_exist_yet(): void
     {
         foreach (['attempt_sections', 'attempt_events',
-            'examiner_feedback', 'band_conversion_tables', 'band_conversion_rows'] as $table) {
+            'band_conversion_tables', 'band_conversion_rows'] as $table) {
             $this->assertFalse(Schema::hasTable($table), "$table belongs to a later sprint or is not required");
         }
         // scoring_records.band was added by the 2026-12-06 plans/bands migration (ADR-018 proposed).
-        foreach (['criteria', 'feedback', 'band_table_id', 'rubric_version', 'evaluator_id', 'ai_meta'] as $column) {
-            $this->assertFalse(Schema::hasColumn('scoring_records', $column), "scoring_records.$column is Sprint 10/13");
+        foreach (['band_table_id', 'ai_meta'] as $column) {
+            $this->assertFalse(Schema::hasColumn('scoring_records', $column), "scoring_records.$column is Sprint 13 or not required");
         }
     }
 
@@ -96,6 +96,8 @@ class ExamAttemptSchemaTest extends TestCase
             ],
             'scoring_records' => [
                 'exam_attempt_id' => ['exam_attempts', 'restrict'],
+                'attempt_answer_id' => ['attempt_answers', 'restrict'],
+                'evaluator_id' => ['users', 'restrict'],
                 'supersedes_id' => ['scoring_records', 'restrict'],
             ],
             'attempt_media_plays' => [

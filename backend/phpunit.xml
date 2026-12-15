@@ -35,5 +35,6 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="TURNSTILE_SECRET_KEY" value=""/>
+        <env name="EXAM_SERVED_SKILLS" value="LISTENING,READING"/>
     </php>
 </phpunit>

@@ -7,6 +7,7 @@ use App\Enums\QuestionType;
 use App\Models\AttemptAnswer;
 use App\Models\ExamAttempt;
 use App\Models\Question;
+use App\Support\WordCount;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -90,7 +91,7 @@ class AnswerSaveService
             if ($hasValue) {
                 $value = $this->normalizeValue($question, $item['value']);
                 if ($value === false) {
-                    $errors["answers.$i.value"] = ['The answer is not one of the available options.'];
+                    $errors["answers.$i.value"] = ['The answer is not valid for this question (not an available option, or too long).'];
 
                     continue;
                 }
@@ -128,6 +129,9 @@ class AnswerSaveService
             $row->client_seq = $p['seq'];
             if ($p['has_value']) {
                 $row->answer = $p['value'] === null ? null : ['text' => $p['value']];
+                if ($p['question']->group->question_type->family() === QuestionType::FAMILY_WRITING) {
+                    $row->word_count = $p['value'] === null ? null : WordCount::of($p['value']);
+                }
                 $row->answered_at = $p['value'] === null ? null : $now;
             }
             if ($p['has_flag']) {
@@ -176,6 +180,12 @@ class AnswerSaveService
         $value = is_string($raw) ? trim($raw) : '';
         if ($value === '') {
             return null;
+        }
+        if ($question->group->question_type->family() === QuestionType::FAMILY_WRITING) {
+            return mb_strlen($value) > (int) config('exam.writing.max_chars') ? false : $value;
+        }
+        if (mb_strlen($value) > 500) {
+            return false; // the request allows the Writing size; every other answer keeps the 500 limit
         }
         $labels = $this->allowedLabels($question);
         if ($labels === null) {

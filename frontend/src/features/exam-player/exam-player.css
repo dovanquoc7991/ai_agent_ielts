@@ -1630,3 +1630,65 @@ button.xp-header__audio:focus-visible {
 .xp-workspace--reading .xp-pane {
   padding-top: 20px;
 }
+
+/* ---------- Writing workspace (Sprint 10): prompt beside a plain-text editor ---------- */
+.xp-writing {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+@media (min-width: 900px) {
+  .xp-writing {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+}
+.xp-writing__prompt,
+.xp-writing__editor {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.xp-writing__text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.xp-writing__label {
+  font-weight: 700;
+}
+.xp-writing__input {
+  min-height: 24rem;
+  resize: vertical;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+}
+.xp-writing__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.xp-writing__meta p {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.xp-writing__count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.xp-writing__min {
+  color: var(--text-muted);
+}
+.xp-writing__min--met {
+  color: var(--success);
+}
+.xp-writing__save {
+  margin-inline-start: auto;
+  color: var(--text-muted);
+}
+.xp-writing__save--retrying,
+.xp-writing__save--failed {
+  color: var(--error);
+  font-weight: 700;
+}

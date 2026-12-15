@@ -42,6 +42,7 @@ export type ExamReason =
   | 'attempt_closed'
   | 'attempt_not_finished'
   | 'audio_already_played'
+  | WritingReason
 
 /* ---------- Config snapshot (allowlisted groups; any key may be missing: the strictest value applies) ---------- */
 
@@ -125,7 +126,7 @@ export type StudentExamSort = 'title' | 'newest'
 
 export interface StudentExamParams extends QueryParams {
   kind?: StudentExamKind | ''
-  skill?: 'LISTENING' | 'READING'
+  skill?: 'LISTENING' | 'READING' | 'WRITING'
   module?: ExamModule | ''
   q?: string
   /** Default `title`. */
@@ -365,6 +366,8 @@ export interface StudentAttemptResult {
   bands?: SkillBand[]
   /** Null when the attempt's feedback mode is `none`. */
   review: StudentContent | null
+  /** One entry per answered Writing task (Sprint 10); `[]` or absent without Writing. */
+  writing?: WritingTask[]
 }
 
 /** `client_id` is required whenever `answers` is sent; a plain submit of the saved answers may omit it (owner check only). */
@@ -416,3 +419,88 @@ export const grantMedia = (attemptId: string, mediaId: string, clientId: string,
   api
     .post<{ data: MediaGrant }>(`/api/v1/attempts/${seg(attemptId)}/media/${seg(mediaId)}/grant`, { client_id: clientId }, { signal })
     .then((r) => r.data)
+
+/* ---------- Writing evaluation (Sprint 10) ---------- */
+
+/** Machine `reason` values of the Writing evaluation endpoints. */
+export type WritingReason =
+  | 'ai_consent_required'
+  | 'ai_not_allowed_in_part_test'
+  | 'ai_unavailable'
+  | 'ai_user_limit_reached'
+  | 'ai_capacity_reached'
+  | 'evaluation_exists'
+  | 'evaluation_verified'
+  | 'nothing_to_retry'
+
+export const WRITING_CRITERIA = ['task_response', 'coherence_cohesion', 'lexical_resource', 'grammatical_range'] as const
+export type WritingCriterion = (typeof WRITING_CRITERIA)[number]
+export type WritingCriteria = Record<WritingCriterion, number>
+
+export type WritingStatus = 'NOT_REQUESTED' | 'PENDING' | 'PROCESSING' | 'FAILED' | 'ESTIMATED' | 'VERIFIED'
+export type FeedbackLanguage = 'en' | 'vi'
+
+export interface WritingEstimate {
+  /** Always `ESTIMATE`. */
+  label: 'ESTIMATE'
+  status: string
+  error_code: string | null
+  message: string | null
+  band: number | null
+  criteria: WritingCriteria | null
+  feedback: string | null
+  feedback_language: FeedbackLanguage | null
+  evaluated_at: string | null
+}
+
+export interface WritingVerified {
+  /** Always `VERIFIED`. */
+  label: 'VERIFIED'
+  band: number
+  criteria: WritingCriteria
+  comment: string | null
+  evaluated_at: string | null
+}
+
+export interface WritingTask {
+  question_id: string
+  task_type: QuestionType
+  word_count: number
+  min_words: number
+  meets_min_words: boolean
+  status: WritingStatus
+  can_request: boolean
+  can_retry: boolean
+  unavailable_reason: 'attempt_not_finished' | 'ai_not_allowed_in_part_test' | 'ai_unavailable' | null
+  estimate: WritingEstimate | null
+  verified: WritingVerified | null
+}
+
+export interface AiConsent {
+  version: string
+  consented: boolean
+  consented_at: string | null
+  /** The AI providers that may receive the essay; the disclosure text already names the active one. */
+  providers: { id: string; label: string }[]
+  disclosure: { en: string; vi: string }
+}
+
+export interface AttemptWriting {
+  consent: { required: boolean; version: string }
+  tasks: WritingTask[]
+}
+
+export const getAiConsent = (signal?: AbortSignal) => api.get<{ data: AiConsent }>('/api/v1/ai-consent', { signal }).then((r) => r.data)
+
+export const giveAiConsent = (version: string) => api.post<{ data: AiConsent }>('/api/v1/ai-consent', { version }).then((r) => r.data)
+
+export const getAttemptWriting = (attemptId: string, signal?: AbortSignal) =>
+  api.get<{ data: AttemptWriting }>(`/api/v1/attempts/${seg(attemptId)}/writing`, { signal }).then((r) => r.data)
+
+const writingPath = (attemptId: string, questionId: string) => `/api/v1/attempts/${seg(attemptId)}/writing/${seg(questionId)}`
+
+export const requestWritingEvaluation = (attemptId: string, questionId: string, feedbackLanguage: FeedbackLanguage) =>
+  api.post<{ data: WritingTask }>(`${writingPath(attemptId, questionId)}/evaluation`, { feedback_language: feedbackLanguage }).then((r) => r.data)
+
+export const retryWritingEvaluation = (attemptId: string, questionId: string, feedbackLanguage: FeedbackLanguage) =>
+  api.post<{ data: WritingTask }>(`${writingPath(attemptId, questionId)}/evaluation/retry`, { feedback_language: feedbackLanguage }).then((r) => r.data)

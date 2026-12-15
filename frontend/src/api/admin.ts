@@ -1,6 +1,8 @@
 import { api, type QueryParams } from './client'
 import type { UserRole } from './auth'
-import type { Paginated } from './types'
+import type { WritingCriteria } from './exams'
+import type { QuestionType } from './questionBank'
+import type { PaginationMeta, Paginated } from './types'
 
 const A = '/api/v1/admin'
 const seg = (v: string | number) => encodeURIComponent(String(v))
@@ -217,3 +219,134 @@ export const createAdminCourse = (body: AdminCourseBody) =>
 export const updateAdminCourse = (id: string, body: AdminCourseBody) =>
   api.patch<{ data: AdminCourse }>(`${A}/courses/${seg(id)}`, body).then((r) => r.data)
 export const deleteAdminCourse = (id: string) => api.delete<void>(`${A}/courses/${id}`)
+
+/* ---------- Writing evaluation (Sprint 10, ADMIN only) ---------- */
+
+export type WritingQueueFilter = 'pending' | 'failed' | 'ai_done' | 'verified'
+
+export interface AdminWritingQueueRow {
+  id: string
+  source: 'AI' | 'EXAMINER'
+  status: string
+  evaluation_status: string | null
+  error_code: string | null
+  band: number | null
+  attempt_id: string
+  exam_title: string
+  mode: string
+  student: { id: number; name: string }
+  task_type: QuestionType
+  word_count: number
+  submitted_at: string | null
+  created_at: string
+  evaluated_at: string | null
+}
+
+export interface AdminWritingRecord {
+  id: string
+  source: 'AI' | 'EXAMINER'
+  status: string
+  evaluation_status: string | null
+  error_code: string | null
+  band: number | null
+  criteria: WritingCriteria | null
+  feedback: string | null
+  feedback_language: string | null
+  rubric_version: string | null
+  provider: string | null
+  model: string | null
+  evaluator: string | null
+  examiner_comments: string | null
+  created_at: string
+  evaluated_at: string | null
+}
+
+export interface AdminWritingSubmission {
+  submission_id: string
+  attempt_id: string
+  mode: string
+  exam: { title: string }
+  student: { id: number; name: string }
+  task: { question_id: string; task_type: QuestionType; prompt: string | null; image_asset_id: string | null; min_words: number }
+  essay: string
+  word_count: number
+  submitted_at: string | null
+  records: AdminWritingRecord[]
+}
+
+export interface WritingScoreBody {
+  criteria: WritingCriteria
+  comment?: string
+}
+
+export const listWritingQueue = (params: AdminParams, signal?: AbortSignal) =>
+  api.get<{ data: AdminWritingQueueRow[]; meta: PaginationMeta & { filter: WritingQueueFilter } }>(`${A}/writing/queue`, { query: params, signal })
+
+export const getWritingSubmission = (id: string, signal?: AbortSignal) =>
+  api.get<{ data: AdminWritingSubmission }>(`${A}/writing/submissions/${seg(id)}`, { signal }).then((r) => r.data)
+
+export const scoreWritingSubmission = (id: string, body: WritingScoreBody) =>
+  api.post<{ data: { id: string; status: 'VERIFIED'; band: number; criteria: WritingCriteria } }>(`${A}/writing/submissions/${seg(id)}/score`, body).then((r) => r.data)
+
+/* ---------- AI settings (ADMIN only; provider API keys are write-only) ---------- */
+
+export type AiProviderId = 'gemini' | 'openai' | 'anthropic' | 'openai_compatible'
+/** `fake` (canned result) is offered only outside production. */
+export type AiProvider = AiProviderId | 'fake'
+
+export type AiNumberField = 'monthly_user_limit' | 'monthly_global_cap' | 'rate_per_minute' | 'timeout' | 'connect_timeout'
+
+export interface AiProviderInfo {
+  label: string
+  key_set: boolean
+  /** "****abcd" (last 4 characters) or null. The key itself is never returned. */
+  key_hint: string | null
+  model: string
+  /** Effective base URL (saved, else default). */
+  base_url: string | null
+  base_url_required: boolean
+  /** Hints only: any model name is accepted. */
+  suggested_models: string[]
+}
+
+export interface AdminAiSettings {
+  enabled: boolean
+  active_provider: AiProvider
+  fallback_provider: AiProviderId | null
+  provider_options: { id: AiProvider; label: string }[]
+  providers: Partial<Record<AiProviderId, AiProviderInfo>>
+  monthly_user_limit: number
+  monthly_global_cap: number
+  rate_per_minute: number
+  timeout: number
+  connect_timeout: number
+  overridden: Partial<Record<'enabled' | 'active_provider' | 'fallback_provider' | AiNumberField, boolean>> & {
+    providers?: Partial<Record<AiProviderId, { api_key?: boolean; model?: boolean; base_url?: boolean }>>
+  }
+}
+
+export interface AiProviderUpdate {
+  /** Absent, null or "" keeps the stored key. */
+  api_key?: string | null
+  clear_api_key?: true
+  model?: string | null
+  base_url?: string | null
+}
+
+/** Partial update: only sent fields change, `null` resets a field to its default. */
+export interface AiSettingsUpdate extends Partial<Record<AiNumberField, number | null>> {
+  enabled?: boolean | null
+  active_provider?: AiProvider | null
+  fallback_provider?: AiProviderId | null
+  providers?: Partial<Record<AiProviderId, AiProviderUpdate>>
+}
+
+export type AiTestErrorCode = 'provider_not_configured' | 'provider_timeout' | 'provider_rate_limited' | 'provider_unavailable' | 'provider_rejected'
+
+export const getAiSettings = (signal?: AbortSignal) => api.get<{ data: AdminAiSettings }>(`${A}/ai-settings`, { signal }).then((r) => r.data)
+
+export const updateAiSettings = (body: AiSettingsUpdate) => api.put<{ data: AdminAiSettings }>(`${A}/ai-settings`, body).then((r) => r.data)
+
+/** Tests the SAVED settings of one provider (default: the active one) with one minimal call: save first. */
+export const testAiSettings = (provider?: AiProvider) =>
+  api.post<{ data: { ok: boolean; provider: string; error_code: AiTestErrorCode | null } }>(`${A}/ai-settings/test`, provider ? { provider } : undefined).then((r) => r.data)

@@ -49,6 +49,32 @@ return [
         'redirect' => '/api/v1/auth/facebook/callback',
     ],
 
+    // Sprint 10: Google Gemini (free tier) for Writing evaluation, behind App\Services\Writing\AiEvaluationProvider.
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+        'timeout' => (int) env('GEMINI_TIMEOUT', 45),
+        'connect_timeout' => (int) env('GEMINI_CONNECT_TIMEOUT', 10),
+    ],
+
+    // Other Writing evaluation providers (all optional; an admin can set the key/model/base URL in the back office).
+    'openai' => [
+        'key' => env('WRITING_AI_OPENAI_API_KEY'),
+        'model' => env('WRITING_AI_OPENAI_MODEL', 'gpt-4o-mini'),
+        'base_url' => env('WRITING_AI_OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+    ],
+    'anthropic' => [
+        'key' => env('WRITING_AI_ANTHROPIC_API_KEY'),
+        'model' => env('WRITING_AI_ANTHROPIC_MODEL', 'claude-sonnet-4-5'),
+        'base_url' => env('WRITING_AI_ANTHROPIC_BASE_URL', 'https://api.anthropic.com/v1'),
+    ],
+    'openai_compatible' => [
+        'key' => env('WRITING_AI_OPENAI_COMPATIBLE_API_KEY'),
+        'model' => env('WRITING_AI_OPENAI_COMPATIBLE_MODEL'),
+        'base_url' => env('WRITING_AI_OPENAI_COMPATIBLE_BASE_URL'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

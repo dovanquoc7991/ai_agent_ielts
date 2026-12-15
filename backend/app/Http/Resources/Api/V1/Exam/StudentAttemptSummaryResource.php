@@ -35,7 +35,7 @@ class StudentAttemptSummaryResource extends JsonResource
         $max = 0;
         $bands = [];
         foreach ($records as $record) {
-            $raw += (float) $record->raw_score;
+            $raw += (float) $record->raw_score; // a Writing record has no raw score (null counts as 0)
             $max += (int) $record->raw_max;
             $bands[] = [
                 'skill' => $record->skill->value,

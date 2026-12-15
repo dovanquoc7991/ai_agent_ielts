@@ -642,3 +642,44 @@ Index `daily_activity(day_key, ranked_xp)`: day and week boards read all learner
 - Writes only the new columns, inserts and deletes nothing, and is safe to run again. Works in chunks of 200 users, one transaction each, locking their `user_gamification` rows.
 - XP awarded by code that does not yet write the ranked columns, after the backfill has passed that learner, is not counted. Deploy with the application in maintenance mode.
 
+
+## 25. Sprint 10: Writing evaluation, AI consent and usage (DRAFT 2026-12-15)
+
+Added by `2026_12_24_100000_add_writing_evaluation_columns` and `2026_12_24_100100_create_ai_evaluation_support_tables`. Forward-only, additive, empty `down()`. Design: `SCORING_AND_ANALYTICS.md` sections 4-7 (an evaluation is a `scoring_records` row; no `evaluation_tasks` table). No Speaking tables (Sprint 11 reuses these structures).
+
+### Altered tables
+
+| table | new columns |
+|---|---|
+| `attempt_answers` | `word_count` int unsigned null (server-computed for written answers; null otherwise). The essay text stays in `answer`. |
+| `scoring_records` | `attempt_answer_id` FK attempt_answers null restrict (the written answer evaluated); `criteria` json null (criterion bands); `feedback` text null; `feedback_language` string(8) null (`en`/`vi`); `rubric_version` string(32) null; `provider` string(32) null and `model` string(64) null (AI source); `evaluator_id` FK users null restrict (ADMIN evaluator, EXAMINER source); `claimed_at` timestamp null (queue claim); `evaluation_status` string(16) null (AI job: PENDING/PROCESSING/COMPLETED/FAILED, enum `EvaluationStatus`); `evaluation_attempts` tinyint unsigned default 0; `error_code` string(64) null (machine code only) |
+
+Estimated versus verified is the existing `status` (ESTIMATED = AI, VERIFIED = examiner); no new label column. `band` already exists. Index added: `scoring_records(status, skill)` for the admin queue (PENDING per skill). Not stored anywhere on the record: essay text, prompt, raw model output.
+
+### New tables
+
+| table | columns and constraints |
+|---|---|
+| `examiner_feedback` | `scoring_record_id` FK restrict, `examiner_id` FK users restrict, `comment` text, `annotations` json null, timestamps. Examiner actions are audited through `audit_logs` (no new audit table). |
+| `ai_consents` | `user_id` FK cascade, `version` string(16), `consented_at` timestamp, timestamps; unique(`user_id`, `version`). Consent is current when a row exists for the current disclosure version. |
+| `ai_usage_counters` | `user_id` FK cascade, `period` string(7) `YYYY-MM` UTC, `request_count` int unsigned default 0, timestamps; unique(`user_id`, `period`) (atomic upsert target, per-user limit); index(`period`) (monthly total for the cost cap). Short-window rate limiting uses the cache, not this table. |
+
+### Integrity notes
+
+- `scoring_records` stays append-only in application logic; `evaluation_status`, attempts and error code are the only mutable job fields on an AI record besides the result fields filled at completion.
+- Deviation from section 6 of the scoring doc: `feedback` is text plus `feedback_language` (one language per evaluation) instead of a `{en, vi}` JSON; `ai_meta` is replaced by `provider`, `model`, `rubric_version`.
+- A written answer evaluated twice yields two records (retry/requeue or supersede chain); no unique(`attempt_answer_id`) is imposed.
+
+## 26. Admin-editable runtime settings: `app_settings` (2026-12-15)
+
+Added by `2026_12_24_100200_create_app_settings_table`. Forward-only, additive, empty `down()`. First use: AI resources (Writing evaluation) configured by an admin instead of `.env`.
+
+| column | notes |
+|---|---|
+| `key` | string(100) unique, namespaced. Global: `ai.enabled`, `ai.active_provider`, `ai.fallback_provider`, `ai.monthly_user_limit`, `ai.monthly_global_cap`, `ai.rate_per_minute`, `ai.timeout`, `ai.connect_timeout`. Per provider (`gemini`, `openai`, `anthropic`, `openai_compatible`): `ai.<provider>.api_key` (secret), `ai.<provider>.model`, `ai.<provider>.base_url`. Legacy keys still read when the new one is absent (no data migration): `ai.provider`, `ai.gemini_api_key`, `ai.gemini_model`, `ai.gemini_timeout`, `ai.gemini_connect_timeout`; saving or resetting a field deletes its legacy row |
+| `value` | text null; plain string, or Laravel `Crypt` ciphertext (APP_KEY) when `is_secret` |
+| `is_secret` | boolean default false |
+| `updated_by` | FK users null, null on delete |
+| timestamps | |
+
+A row overrides the config/`.env` default; no row means the default applies. Secrets are encrypted at rest, hidden from serialization and never written to `audit_logs`. Distinct from `website_settings` (public site content). If APP_KEY is rotated, a stored secret becomes unreadable and is treated as not set.

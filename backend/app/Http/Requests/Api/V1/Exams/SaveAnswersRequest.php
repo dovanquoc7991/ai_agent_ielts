@@ -28,7 +28,7 @@ class SaveAnswersRequest extends FormRequest
             'answers.*' => ['array:question_id,client_seq,value,flagged'],
             'answers.*.question_id' => ['required', 'string', 'size:26', 'alpha_num'],
             'answers.*.client_seq' => ['required', 'integer', 'min:1', 'max:4294967295'],
-            'answers.*.value' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'answers.*.value' => ['sometimes', 'nullable', 'string', 'max:'.(int) config('exam.writing.max_chars')],
             'answers.*.flagged' => ['sometimes', 'boolean'],
         ];
     }

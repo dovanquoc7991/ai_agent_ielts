@@ -68,7 +68,7 @@ class QuestionBankSchemaTest extends TestCase
     {
         // exam_attempts, attempt_answers and scoring_records arrived in Sprint 8 (ExamAttemptSchemaTest).
         foreach (['attempt_sections',
-            'examiner_feedback', 'band_conversion_tables', 'band_conversion_rows'] as $table) {
+            'band_conversion_tables', 'band_conversion_rows'] as $table) {
             $this->assertFalse(Schema::hasTable($table), "$table belongs to a later sprint");
         }
     }

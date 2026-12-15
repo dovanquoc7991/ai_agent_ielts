@@ -47,6 +47,34 @@ return [
         'heartbeat_gap_seconds' => 90,
     ],
 
+    // Writing practice and AI evaluation (Sprint 10). Word minimums are guidance only (AC8); the counting rule lives in
+    // App\Support\WordCount. AI numbers are ASSUMPTIONS until the PO fixes vendor, budget and entitlement (OQ-7, OQ-18).
+    'writing' => [
+        'min_words' => ['TASK_1' => 150, 'TASK_2' => 250],
+        'max_chars' => (int) env('EXAM_WRITING_MAX_CHARS', 20000), // per Writing answer; other answers keep the 500 limit
+        'ai_in_part_test' => (bool) env('EXAM_WRITING_AI_IN_PART_TEST', false), // AC3: no AI feedback in a formal Part Test
+        'rubric_version' => 'ielts-writing-v1',
+        'ai' => [
+            'enabled' => (bool) env('WRITING_AI_ENABLED', true),
+            'provider' => env('WRITING_AI_PROVIDER', 'gemini'), // gemini | openai | anthropic | openai_compatible | fake (fake: canned result, non-production only)
+            'fallback_provider' => env('WRITING_AI_FALLBACK_PROVIDER', ''), // empty = none; used on a retryable primary failure
+            'timeout' => (int) env('WRITING_AI_TIMEOUT', env('GEMINI_TIMEOUT', 45)), // HTTP seconds, all providers
+            'connect_timeout' => (int) env('WRITING_AI_CONNECT_TIMEOUT', env('GEMINI_CONNECT_TIMEOUT', 10)),
+            'consent_version' => 'v1',
+            'monthly_user_limit' => (int) env('WRITING_AI_MONTHLY_USER_LIMIT', 20), // requests per user and UTC month
+            'monthly_global_cap' => (int) env('WRITING_AI_MONTHLY_GLOBAL_CAP', 1000), // requests over all users in the month
+            'rate_per_minute' => (int) env('WRITING_AI_RATE_PER_MINUTE', 3), // short window, per user
+            'job_tries' => 3,
+            'job_backoff' => [30, 120], // seconds between tries
+            'job_timeout' => 90, // seconds; above the HTTP timeout above
+            // Draft wording: final text and legal review are open (SCORING_AND_ANALYTICS section 7).
+            'disclosure' => [
+                'en' => 'Your Writing answer (text only, without your name, email or account details) is sent to a third-party AI service (:provider) to produce an estimated band and feedback. The result is an estimate, not an official IELTS score. Nothing is sent unless you agree.',
+                'vi' => 'Bài viết của bạn (chỉ văn bản, không kèm tên, email hay thông tin tài khoản) sẽ được gửi tới dịch vụ AI bên thứ ba (:provider) để tạo điểm ước tính và nhận xét. Kết quả chỉ là ước tính, không phải điểm IELTS chính thức. Không có gì được gửi đi nếu bạn không đồng ý.',
+            ],
+        ],
+    ],
+
     // Speaking recording pipeline (Sprint 11). ALL VALUES ARE ASSUMPTIONS (OQ-19 open, hosting limits unknown,
     // SPEAKING_RECORDING_ARCHITECTURE sections 5, 6A); defaults are conservative for shared hosting.
     // `disk` is a private disk (never `public`). Sizes in bytes, durations in ms or seconds as named.

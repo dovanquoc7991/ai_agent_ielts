@@ -18,6 +18,17 @@ class StudentAttemptResultResource extends JsonResource
 {
     private ?array $review = null;
 
+    /** @var list<array<string, mixed>> */
+    private array $writing = [];
+
+    /** @param list<array<string, mixed>> $writing Writing tasks: AI estimate vs examiner-verified result */
+    public function withWriting(array $writing): static
+    {
+        $this->writing = $writing;
+
+        return $this;
+    }
+
     public function withReview(?array $review): static
     {
         $this->review = $review;
@@ -46,6 +57,7 @@ class StudentAttemptResultResource extends JsonResource
             'band' => $score['band'] ?? null,
             'bands' => $score['bands'] ?? [],
             'review' => $this->review,
+            'writing' => $this->writing,
         ];
     }
 }

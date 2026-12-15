@@ -16,7 +16,7 @@ import { MODE_KEY, MODULE_KEY } from '../exams/labels'
 import { useMyPlan } from '../plan/usePlan'
 import { PRICING_PATH } from '../pricing/plans'
 import { useStudentExams } from './hooks'
-import { READING_ENABLED } from './logic/release'
+import { READING_ENABLED, WRITING_ENABLED } from './logic/release'
 import './exam-student.css'
 import '../../pages/pages.css'
 import '../account/account.css'
@@ -25,9 +25,11 @@ const PER_PAGE = 12
 const KINDS: StudentExamKind[] = ['SKILL_TEST', 'PART_TEST']
 const SKILL_TABS = 'exam-skill'
 /** One tab per served skill, plus full mocks (Listening and Reading together, no single skill). */
-const SKILLS = ['LISTENING', 'READING', 'FULL_MOCK'] as const
+const SKILLS = ['LISTENING', 'READING', 'WRITING', 'FULL_MOCK'] as const
 type CatalogTab = (typeof SKILLS)[number]
-const parseSkill = (v: string): CatalogTab => (v === 'READING' || v === 'FULL_MOCK' ? v : 'LISTENING')
+const SKILL_SWITCH = READING_ENABLED || WRITING_ENABLED
+const shownSkills = SKILLS.filter((k) => (k !== 'READING' || READING_ENABLED) && (k !== 'WRITING' || WRITING_ENABLED))
+const parseSkill = (v: string): CatalogTab => shownSkills.find((k) => k === v) ?? 'LISTENING'
 const parseKind = (v: string): StudentExamKind | '' => (KINDS as string[]).includes(v) ? (v as StudentExamKind) : ''
 
 /** "3 part tests left this month" per kind, from the learner's plan. */
@@ -95,7 +97,7 @@ function ExamCard({ exam }: { exam: StudentExam }) {
 export default function ExamCatalogPage() {
   const { t } = useT()
   const { page, get, set, setPage } = useListParams()
-  const skill = READING_ENABLED ? parseSkill(get('skill')) : 'LISTENING'
+  const skill = parseSkill(get('skill'))
   const fullMock = skill === 'FULL_MOCK'
   const kind = fullMock ? 'FULL_MOCK' : parseKind(get('kind'))
   const q = get('q')
@@ -106,7 +108,7 @@ export default function ExamCatalogPage() {
 
   // With the skill switch on, the results are the panel of the chosen tab.
   const wrap = (results: ReactNode) =>
-    READING_ENABLED ? (
+    SKILL_SWITCH ? (
       <div role="tabpanel" id={panelId(SKILL_TABS, skill)} aria-labelledby={tabId(SKILL_TABS, skill)} className="stack">
         {results}
       </div>
@@ -129,13 +131,13 @@ export default function ExamCatalogPage() {
         </Button>
       </div>
 
-      {READING_ENABLED && (
+      {SKILL_SWITCH && (
       <Tabs
         ariaLabel={t('exam.catalog.skill')}
         idPrefix={SKILL_TABS}
         value={skill}
         onChange={(id) => set({ skill: id === 'LISTENING' ? null : id, kind: null })}
-        tabs={SKILLS.map((k) => ({ id: k, label: t(`exam.catalog.skills.${k}`) }))}
+        tabs={shownSkills.map((k) => ({ id: k, label: t(`exam.catalog.skills.${k}`) }))}
       />
       )}
 
@@ -159,7 +161,7 @@ export default function ExamCatalogPage() {
         <QueryError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
       ) : rows.length === 0 ? (
         <EmptyState
-          title={filtering ? t('exam.catalog.noMatchTitle') : t(skill === 'READING' ? 'exam.catalog.emptyTitleReading' : fullMock ? 'exam.catalog.emptyTitleFull' : 'exam.catalog.emptyTitle')}
+          title={filtering ? t('exam.catalog.noMatchTitle') : t(skill === 'READING' ? 'exam.catalog.emptyTitleReading' : skill === 'WRITING' ? 'exam.catalog.emptyTitleWriting' : fullMock ? 'exam.catalog.emptyTitleFull' : 'exam.catalog.emptyTitle')}
           description={filtering ? t('exam.catalog.noMatchText') : t('exam.catalog.emptyText')}
           action={filtering ? <Button onClick={() => set({ kind: null, q: null })}>{t('common.clearFilters')}</Button> : undefined}
         />

@@ -5,7 +5,9 @@ namespace App\Providers;
 use App\Contracts\Payments\PaymentGateway;
 use App\Enums\UserStatus;
 use App\Models\User;
+use App\Services\Admin\AiSettings;
 use App\Services\Payments\UnavailablePaymentGateway;
+use App\Services\Writing\AiEvaluationProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -19,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(PaymentGateway::class, UnavailablePaymentGateway::class);
+        // Writing AI provider chosen by the admin settings (active provider, optional fallback); tests bind a FakeAiProvider instance.
+        $this->app->scoped(AiSettings::class);
+        $this->app->bind(AiEvaluationProvider::class, fn () => app(AiSettings::class)->resolveProvider());
     }
 
     public function boot(): void
@@ -87,6 +92,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('exam-heartbeat', fn (Request $r) => Limit::perMinute(12)->by($uid($r).'|'.$r->route('id')));
         RateLimiter::for('study-heartbeat', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         RateLimiter::for('exam-autosave', fn (Request $r) => Limit::perMinute(90)->by($uid($r)));
+        // Short window for AI evaluation requests (the monthly limits are counted in ai_usage_counters).
+        RateLimiter::for('writing-ai', fn (Request $r) => Limit::perMinute(app(AiSettings::class)->get('rate_per_minute'))->by($uid($r)));
         RateLimiter::for('exam-submit', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('exam-media', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         RateLimiter::for('exam-stream', fn (Request $r) => Limit::perMinute(120)->by('stream:'.$r->ip().':'.$r->route('id')));

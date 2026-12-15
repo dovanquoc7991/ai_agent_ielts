@@ -18,7 +18,9 @@ import { SaveFromText } from '../vocabulary/SaveFromText'
 import { SpellRecommendation } from '../vocabulary/SpellRecommendation'
 import { useAttemptResult } from './hooks'
 import { ATTEMPT_STATUS_KEY } from './labels'
+import { WRITING_ENABLED } from './logic/release'
 import { formatClock } from './logic/timer'
+import { WritingResults } from './WritingResults'
 import './exam-student.css'
 import '../../pages/pages.css'
 import '../account/account.css'
@@ -169,6 +171,8 @@ export default function AttemptResultPage() {
           )}
         </dl>
       </Card>
+
+      {WRITING_ENABLED && (data.writing?.length ?? 0) > 0 && <WritingResults attemptId={attempt.id} />}
 
       <SpellRecommendation attemptId={attempt.id} skill={attempt.exam.skill} />
 

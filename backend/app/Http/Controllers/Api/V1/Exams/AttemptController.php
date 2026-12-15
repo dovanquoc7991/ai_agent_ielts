@@ -19,6 +19,7 @@ use App\Services\Exams\AnswerSaveService;
 use App\Services\Exams\AttemptStartService;
 use App\Services\Exams\AttemptStateService;
 use App\Services\Exams\AttemptSubmitService;
+use App\Services\Writing\WritingEvaluationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -34,6 +35,7 @@ class AttemptController extends Controller
         private readonly AttemptStateService $state,
         private readonly AnswerSaveService $answers,
         private readonly AttemptSubmitService $submit,
+        private readonly WritingEvaluationService $writing,
     ) {}
 
     public function start(StartAttemptRequest $request, string $slug): JsonResponse
@@ -120,7 +122,7 @@ class AttemptController extends Controller
         abort_unless($attempt->status->hasResult(), 404);
 
         $attempt->load(['version.set', 'scoringRecords']);
-        $resource = (new StudentAttemptResultResource($attempt))->withReview($this->state->review($attempt, $request));
+        $resource = (new StudentAttemptResultResource($attempt))->withReview($this->state->review($attempt, $request))->withWriting($this->writing->tasks($attempt));
 
         return response()->json(['data' => $resource])->header('Cache-Control', 'no-store, private');
     }

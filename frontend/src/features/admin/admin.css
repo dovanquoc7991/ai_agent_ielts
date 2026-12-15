@@ -60,3 +60,60 @@
 .adm-sched__session-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .adm-sched__session { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); }
 @media (max-width: 760px) { .adm-sched__session { grid-template-columns: 1fr; } }
+
+/* ---------- Writing evaluation (Sprint 10) ---------- */
+.adm-writing__text,
+.adm-writing__essay {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.adm-writing__essay {
+  max-height: 32rem;
+  overflow: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  line-height: 1.6;
+}
+.adm-writing__essay:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.adm-writing__records,
+.adm-writing__criteria {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-3);
+}
+.adm-writing__criteria {
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-1);
+}
+.adm-writing__record {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.adm-writing__record p {
+  margin: 0;
+}
+.adm-writing__scores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+}
+
+/* ---------- AI settings ---------- */
+.adm-ai__origin {
+  margin-top: var(--space-1);
+}
+.adm-ai__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

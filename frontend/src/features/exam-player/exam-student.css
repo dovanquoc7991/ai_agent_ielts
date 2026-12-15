@@ -187,3 +187,73 @@
   font-weight: 700;
   line-height: 1.25;
 }
+
+/* ---------- Writing results (Sprint 10): AI estimate vs verified ---------- */
+.xs-writing-results {
+  display: grid;
+  gap: var(--space-4);
+}
+.xs-writing {
+  display: grid;
+  gap: var(--space-3);
+}
+.xs-writing__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.xs-writing__head h3,
+.xs-writing__words,
+.xs-eval p {
+  margin: 0;
+}
+.xs-writing__words {
+  font-variant-numeric: tabular-nums;
+}
+.xs-writing__lang {
+  max-width: 20rem;
+}
+.xs-eval {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+}
+/* Verified is solid and success-tinted; an estimate stays dashed and neutral, so the two never look alike. */
+.xs-eval--verified {
+  border: 2px solid var(--success);
+}
+.xs-eval__band {
+  font-size: var(--fs-h3);
+  font-weight: 700;
+}
+.xs-eval__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.xs-criteria {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+.xs-criteria div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.xs-criteria dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.xs-consent {
+  display: grid;
+  gap: var(--space-2);
+}
+.xs-consent__text {
+  margin: 0;
+  white-space: pre-wrap;
+}
