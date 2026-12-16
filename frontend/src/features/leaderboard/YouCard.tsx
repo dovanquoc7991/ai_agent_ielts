@@ -18,8 +18,8 @@ export function YouCard({ me }: { me: Leaderboard['me'] }) {
         </span>
         {me.rank !== null && <RankChange change={me.rank_change} />}
       </span>
-      <UserAvatar name={user?.name} size={40} />
-      <span className="lb-name">{user?.nickname || user?.name}</span>
+      <UserAvatar name={user?.nickname ?? undefined} size={40} />
+      <span className="lb-name">{user?.nickname || t('leaderboard.anonymous')}</span>
       <span className="lb-xp">{t('leaderboard.xp', { xp: formatNumber(me.xp) })}</span>
     </section>
   )

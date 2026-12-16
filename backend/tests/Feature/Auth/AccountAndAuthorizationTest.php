@@ -60,6 +60,8 @@ class AccountAndAuthorizationTest extends AuthTestCase
                 'hearts' => [
                     'daily_limit' => 5, 'used_today' => 0, 'remaining' => 5,
                     'resets_at' => '2026-12-16T00:00:00+07:00', 'timezone' => 'Asia/Ho_Chi_Minh',
+                    'next_heart_at' => null, 'regen_minutes' => 60,
+                    'restore' => ['eligible' => false, 'restored_today' => 0, 'restore_cap' => 3, 'items' => 8, 'need_correct' => 7],
                 ],
                 'quotas' => [
                     'SKILL_TEST' => ['limit' => 3, 'used' => 0, 'open' => 0, 'remaining' => 3],

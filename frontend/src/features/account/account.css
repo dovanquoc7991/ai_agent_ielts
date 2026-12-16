@@ -522,11 +522,6 @@
   line-height: var(--lh-h3);
   overflow-wrap: anywhere;
 }
-.profile-hero__fullname {
-  margin: 0;
-  font-size: var(--fs-sm);
-  overflow-wrap: anywhere;
-}
 .profile-hero__tags {
   display: flex;
   flex-wrap: wrap;

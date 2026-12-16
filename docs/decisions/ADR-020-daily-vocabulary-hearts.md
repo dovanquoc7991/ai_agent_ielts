@@ -11,7 +11,7 @@ Vocabulary review, games and the spelling lab needed a plan-based limit that doe
 - FREE (Basic) learners receive 5 hearts per Vietnam-local day (Asia/Ho_Chi_Minh), no rollover, refilled at local midnight. PLUS and PREMIUM have unlimited hearts.
 - A heart is spent by an accepted SRS `AGAIN` review and by an incorrect game or spelling-practice answer. Correct answers, session starts, idempotent replays and IELTS exams spend none.
 - At zero hearts a FREE learner is blocked for the rest of the day: game and spelling sessions cannot start, answers (correct ones included) are refused, and every review event is rejected without being persisted. Read endpoints and replays of stored answers keep working. The error is 403 `hearts_exhausted` with the current `hearts` object.
-- The "Practice to restore hearts" button in the UI is a placeholder for a future mechanic; hearts currently refill only at midnight.
+- The "Practice to restore hearts" button in the UI is a placeholder for a future mechanic; hearts currently refill only at midnight. A replacement is proposed (DRAFT, not approved) in `docs/features/vocabulary-learning.md` section 7.1.
 - Free trial (7 days, one per account, payment method required), recurring charges and cancellation are product rules but are NOT implemented: they need a payment provider.
 
 ## Technical choices

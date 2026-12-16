@@ -1,7 +1,7 @@
 import { MyWordsList } from './MyWordsPage'
 import { SpellMistakesSection } from './spelling/SpellMistakesSection'
 
-/** The words that need review now, listed like the words of a deck, plus the spelling items answered wrong. */
+/** "Past mistakes": the words and spelling items answered wrong while practising. Words merely due are not here. */
 export default function NeedsReviewPage() {
-  return <MyWordsList due after={<SpellMistakesSection />} />
+  return <MyWordsList missed after={<SpellMistakesSection />} />
 }

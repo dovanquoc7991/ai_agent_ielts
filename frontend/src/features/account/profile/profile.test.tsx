@@ -72,12 +72,11 @@ async function openEdit() {
 }
 
 describe('ProfileHeader', () => {
-  it('shows the nickname in bold and the full name under it', async () => {
+  it('shows the full name with the call name in brackets', async () => {
     server(makeUser({ nickname: 'Annie' }))
     renderApp('/dashboard/profile')
     const hero = await screen.findByRole('region', { name: 'Personal information' })
-    expect(hero.querySelector('.profile-hero__name')).toHaveTextContent('Annie')
-    expect(hero.querySelector('.profile-hero__fullname')).toHaveTextContent('Ann Lee')
+    expect(hero.querySelector('.profile-hero__name')).toHaveTextContent('Ann Lee (Annie)')
   })
 
   describe('Profile usage summary', () => {

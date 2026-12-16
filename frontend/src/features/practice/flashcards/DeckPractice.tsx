@@ -20,6 +20,8 @@ import { ArrangeAnswer } from './ArrangeAnswer'
 import { ChoiceAnswer } from './ChoiceAnswer'
 import { matchMeaning, type MeaningResult } from './meaningMatch'
 import { feedbackKey, pickPool, plantStage } from './feedbackMessage'
+import { HeartRestoreButton } from '../../plan/HeartRestoreButton'
+import { useMyPlan } from '../../plan/usePlan'
 import { PlantBadge } from './PlantBadge'
 import { TermSpeaker } from './TermSpeaker'
 import { usePracticeProgress } from './practiceActive'
@@ -97,6 +99,7 @@ function DeckRound({ deckId, cards, settings, sound, answerSetting, onMore }: { 
   const toast = useToast()
   /** The daily hearts ran out: the round stops after the answer that spent the last one. */
   const [heartsOut, setHeartsOut] = useState(false)
+  const hearts = useMyPlan(false).data?.hearts
   const speech = useSpeech(settings.accent, settings.speech_rate)
   const [initial] = useState<QueueItem[]>(() => pickRound(cards))
   const [queue, setQueue] = useState<QueueItem[]>(initial)
@@ -271,6 +274,7 @@ function DeckRound({ deckId, cards, settings, sound, answerSetting, onMore }: { 
           {t('flashcards.heartsOut')} <Link to={EXIT_PATH}>{t('flashcards.result.back')}</Link>
         </p>
       )}
+      {heartsOut && hearts && <HeartRestoreButton balance={hearts} />}
 
       {/* Fixed bottom bar: a divider line, "I don't know" on the left and the main action on the right. */}
       <div className={`fc-bar${checked ? ` fc-bar--result is-${tone}` : ''}`}>

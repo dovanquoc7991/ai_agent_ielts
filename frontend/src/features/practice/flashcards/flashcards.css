@@ -11,6 +11,8 @@
 
 .fc-play { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }
 .fc-progress__track { flex: 1; height: 10px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.fc-progress__track { position: relative; }
+.fc-progress__pass { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--text); border-inline: 1px solid var(--surface); }
 .fc-progress__fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.4s ease; }
 .fc-progress__text { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
 
@@ -193,3 +195,15 @@ rect.fc-ico-l[stroke] { stroke: currentColor; }
 @media (orientation: portrait) and (max-width: 599px) {
   .fc-bar--result .fc-bar__btn { margin-inline: auto; }
 }
+
+/* Heart practice: the tag and the pass-line sentence above the question, and its result. */
+.hr-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); margin: 0 0 var(--space-3); text-align: center; }
+.hr-tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-size: 13px; font-weight: 700; }
+.hr-tag img { width: 16px; height: 16px; }
+.hr-need { margin: 0; font-size: 14px; color: var(--text-muted); }
+.hr-heart { width: 96px; height: 96px; }
+.hr-heart.is-won { animation: hr-pop 0.5s var(--ease-out, ease-out); }
+.hr-plus { margin: 0; font-size: 28px; font-weight: 800; color: var(--success); }
+.hr-balance { margin: 0; font-size: 16px; color: var(--text-muted); }
+@keyframes hr-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .hr-heart.is-won { animation: none; } }

@@ -221,7 +221,7 @@ Test payment provider: shows a "test" label, takes no money and is not available
 
 ## 6. Other notes
 
-- Local Terms, Privacy and Refund pages are not shipped. Registration and checkout still require consent, and checkout continues to submit `accept_terms: true`.
+- Terms (`/terms`) and Privacy (`/privacy-policy`) pages ship (2026-12-16). Run the deploy migration (`users.terms_version`); sign-up records the version in `config/legal.php`. Checkout continues to submit `accept_terms: true`.
 - The site name, logo, contact details, social links, hero text, FAQ and SEO fields come from Admin settings; empty values are hidden, never invented.
 - Favicon is still the Vite default until the brand is final.
 

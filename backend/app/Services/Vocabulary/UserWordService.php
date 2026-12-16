@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\UserLearningSetting;
 use App\Models\UserWord;
 use App\Models\VocabDeckWord;
+use App\Models\VocabReview;
 use App\Models\VocabWord;
 use App\Services\Gamification\ActivityRewards;
 use Carbon\CarbonImmutable;
@@ -30,7 +31,7 @@ class UserWordService
 
     public function __construct(private readonly UserDeckService $decks, private readonly ActivityRewards $rewards) {}
 
-    /** @param array<string, mixed> $f validated filters: state, source, q, deck (public id), due (needs review), sort (recent|alpha) */
+    /** @param array<string, mixed> $f validated filters: state, source, q, deck (public id), due (needs review), missed (last answered wrong, or not), sort (recent|alpha) */
     public function paginate(User $user, array $f, int $perPage): LengthAwarePaginator
     {
         $query = UserWord::query()->where('user_id', $user->id)->with(['word.senses', 'word.topics']);
@@ -54,6 +55,9 @@ class UserWordService
         if (! empty($f['due'])) {
             $this->whereNeedsReview($query);
         }
+        if (array_key_exists('missed', $f)) {
+            $this->whereMissed($query, $user, filter_var($f['missed'], FILTER_VALIDATE_BOOLEAN));
+        }
 
         $query = ! empty($f['due']) ? $query->orderBy('due_on')->orderBy('term_key')->orderBy('id') : (($f['sort'] ?? 'recent') === 'alpha'
             ? $query->orderBy('term_key')->orderBy('id')
@@ -70,6 +74,14 @@ class UserWordService
         return $query->where('suspended', false)->whereNotNull('due_on')->where('due_on', '<=', $today);
     }
 
+    /** Words the learner last got wrong (suspended ones left out), or, with `$missed` false, every other word. */
+    private function whereMissed(Builder $query, User $user, bool $missed): Builder
+    {
+        $ids = VocabReview::latestMissedWordIds($user->id);
+
+        return $missed ? $query->where('suspended', false)->whereIn('id', $ids) : $query->whereNotIn('id', $ids);
+    }
+
     /** @return array<string, int> */
     public function counts(User $user): array
     {
@@ -83,7 +95,8 @@ class UserWordService
 
         $due = $this->whereNeedsReview(UserWord::query()->where('user_id', $user->id))->count();
 
-        return $out + ['total' => array_sum($out), 'leech' => (int) $flags->leech, 'suspended' => (int) $flags->suspended, 'due' => $due];
+        return $out + ['total' => array_sum($out), 'leech' => (int) $flags->leech, 'suspended' => (int) $flags->suspended, 'due' => $due,
+            'missed' => $this->whereMissed(UserWord::query()->where('user_id', $user->id), $user, true)->count()];
     }
 
     public function find(User $user, string $publicId): UserWord

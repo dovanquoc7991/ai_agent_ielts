@@ -3,6 +3,7 @@ import type { GameType } from '../../../api'
 /** The games of the practice area, in list order. */
 export const PRACTICE_GAMES: readonly GameType[] = ['MULTIPLE_CHOICE', 'CLOZE', 'TYPE_WORD', 'MATCH_PAIRS']
 
+export const PRACTICE_PATH = '/dashboard/practice'
 export const GAMES_HUB = '/dashboard/practice/games'
 /** The full-screen play page of one session. */
 export const gamesPlayPath = (sessionId: string) => `/practice/games/${sessionId}`

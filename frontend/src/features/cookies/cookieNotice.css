@@ -1,0 +1,78 @@
+/*
+ * Cookie notice bar (CookieNotice.tsx): full width along the bottom with its content centred, the text left of the
+ * buttons from 640px up. It overlaps the page (nothing is moved or resized to make room), and sits above the Zalo button's layer, below dropdowns, dialogs and toasts.
+ */
+.cookie-notice {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-sticky);
+  display: grid;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-4) calc(var(--space-4) + env(safe-area-inset-right)) calc(var(--space-4) + env(safe-area-inset-bottom))
+    calc(var(--space-4) + env(safe-area-inset-left));
+  border-top: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+/* A small blurred edge above the bar sets it apart. It never takes clicks: the page stays usable. */
+.cookie-notice::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: var(--space-8);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  -webkit-mask-image: linear-gradient(to top, #000 30%, transparent);
+  mask-image: linear-gradient(to top, #000 30%, transparent);
+  pointer-events: none;
+}
+.cookie-notice__text {
+  max-width: 640px;
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.cookie-notice__text a {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+.cookie-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+/* Phones: one button per row, so Reject and Accept always look equal. */
+.cookie-notice__actions > * {
+  flex: 1 1 100%;
+}
+/* Wider screens and landscape phones: the text and the buttons to its right, centred together. */
+@media (min-width: 640px), (orientation: landscape) and (max-height: 500px) {
+  .cookie-notice {
+    grid-template-columns: minmax(0, max-content) auto;
+    align-items: center;
+    column-gap: var(--space-6);
+    text-align: left;
+  }
+  .cookie-notice__actions > * {
+    flex: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cookie-notice {
+    animation: cookie-notice-in 200ms ease-out;
+  }
+}
+@keyframes cookie-notice-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}

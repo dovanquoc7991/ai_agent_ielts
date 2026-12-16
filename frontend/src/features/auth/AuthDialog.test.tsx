@@ -417,7 +417,9 @@ describe('Auth dialog: Sign up', () => {
     expect(within(dialog).getByRole('button', { name: 'Sign Up' })).toHaveAttribute('type', 'submit')
     expect(within(dialog).getByRole('link', { name: 'Continue with Google' })).toBeInTheDocument()
     expect(within(dialog).getByRole('link', { name: 'Continue with Facebook' })).toBeInTheDocument()
-    expect(within(dialog).queryByRole('link', { name: /Terms|Privacy/ })).toBeNull()
+    // Provider sign-up skips the box below, so the texts are linked next to the buttons.
+    expect(within(dialog).getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/terms')
+    expect(within(dialog).getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy-policy')
     expect(within(dialog).queryByLabelText(/Full name/)).toBeNull()
     expect(within(dialog).queryByLabelText(/^Password/)).toBeNull()
     expect(within(dialog).queryByLabelText(/Confirm password/)).toBeNull()
@@ -554,6 +556,7 @@ describe('Auth dialog: Sign up', () => {
       email: 'ann@example.test',
       password: 'Strong-Pass-123',
       password_confirmation: 'Strong-Pass-123',
+      accept_terms: true,
     })
   })
 

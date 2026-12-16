@@ -19,10 +19,13 @@ class StartGameRequest extends FormRequest
     public function rules(): array
     {
         $kind = $this->input('source_kind');
+        $restore = $this->boolean('restore');
 
         return [
-            'game' => ['required', 'string', Rule::enum(GameType::class)],
-            'source_kind' => ['required', 'string', Rule::enum(GameSourceKind::class)],
+            // `restore: true` (heart restore, FREE only) lets the server pick the source, the game type and the round count.
+            'restore' => ['sometimes', 'boolean'],
+            'game' => [Rule::requiredIf(! $restore), 'nullable', 'string', Rule::enum(GameType::class)->except($restore ? [GameType::MATCH_PAIRS] : [])],
+            'source_kind' => [Rule::requiredIf(! $restore), 'nullable', 'string', Rule::enum(GameSourceKind::class)],
             'source_ref' => [Rule::requiredIf(in_array($kind, ['DECK', 'TOPIC'], true)), 'nullable', 'string', 'max:40',
                 $kind === 'TOPIC' ? 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/' : ($kind === 'DECK' ? 'size:26' : 'string')],
             'difficulty' => ['sometimes', 'nullable', 'string', Rule::enum(GameDifficulty::class)],

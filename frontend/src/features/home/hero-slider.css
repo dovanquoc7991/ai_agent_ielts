@@ -115,6 +115,9 @@
   justify-content: center;
   min-height: 0;
 }
+.hslide__title:focus {
+  outline: none;
+}
 .sart {
   display: block;
   width: 100%;
@@ -339,14 +342,6 @@
 .sart__badge {
   fill: var(--accent);
 }
-.sart__bubble {
-  fill: var(--surface-raised);
-  stroke: var(--border);
-}
-.sart__bubble--accent {
-  fill: var(--accent);
-  stroke: none;
-}
 .sart__dot--accent {
   fill: var(--accent);
 }
@@ -366,62 +361,6 @@
   fill: var(--error);
   opacity: 0.85;
 }
-.sart__card {
-  stroke-width: 1.5;
-}
-.sart__card--back {
-  fill: var(--success-soft);
-  stroke: var(--success);
-}
-.sart__card--meaning {
-  fill: var(--accent);
-  stroke: none;
-}
-.sart__card--front {
-  fill: var(--surface);
-  stroke: var(--accent);
-  stroke-width: 2;
-}
-.sart__face--back {
-  opacity: 0;
-}
-.sart__text--card-word {
-  fill: var(--text);
-  font-family: var(--font-heading);
-  font-size: 24px;
-  font-weight: 700;
-}
-.sart__text--card-meaning {
-  fill: var(--text);
-  font-family: var(--font-heading);
-  font-size: 18px;
-  font-weight: 700;
-}
-.sart__text--pos {
-  fill: var(--text-muted);
-  font-size: 14px;
-  font-style: italic;
-  font-weight: 500;
-}
-.sart__text--pill {
-  fill: var(--accent-text);
-  font-size: 14px;
-  font-weight: 700;
-}
-.sart__pill {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
-  stroke-width: 1;
-}
-.sart__speaker {
-  fill: var(--accent);
-}
-.sart__stroke--thin {
-  stroke-width: 2.5;
-}
-.sart__sparkle {
-  fill: var(--warning);
-}
 .sart__chip {
   fill: var(--primary);
 }
@@ -431,32 +370,37 @@
   font-size: 16px;
   font-weight: 800;
 }
+.sart__text--cert {
+  fill: var(--primary);
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+}
+.sart__text--band {
+  fill: var(--accent);
+  font-family: var(--font-heading);
+  font-size: 46px;
+  font-weight: 800;
+}
+.sart__seal-ring {
+  fill: var(--primary);
+}
 .sart__checkbox {
   fill: var(--accent);
 }
 .sart__check {
   fill: none;
   stroke: var(--on-accent);
-  stroke-width: 2;
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 12;
-}
-/* Reading highlight (EssayFeedbackArt): only visible while it sweeps (never under reduced motion). */
-.sart__scan {
-  fill: var(--accent);
-  opacity: 0;
-}
-.sart__cursor {
-  fill: var(--accent);
+  stroke-dasharray: 28; /* The tick's own length, so it is drawn whole. */
 }
 .sart__in,
 .sart__pop,
-.sart__flip,
-.sart__sparkle,
 .sart__float,
-.sart__spin,
-.sart__scan {
+.sart__spin {
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -490,25 +434,6 @@
   .hslider[data-moved='true'] .hslide[data-active='true'] .hslide__cta > :nth-child(2) {
     animation-delay: 700ms;
   }
-  /* Flashcards art: the front card flips once and the sparkles twinkle while the slide is shown. */
-  .hslide[data-active='true'] .sart__flip {
-    animation: sart-flip 2400ms var(--ease-inout) 700ms both;
-  }
-  .hslide[data-active='true'] .sart__face--front {
-    animation: sart-face-front 2400ms linear 700ms both;
-  }
-  .hslide[data-active='true'] .sart__face--back {
-    animation: sart-face-back 2400ms linear 700ms both;
-  }
-  .hslide[data-active='true'] .sart__sparkle {
-    animation: sart-twinkle 1800ms var(--ease-inout) 4;
-  }
-  .hslide[data-active='true'] .sart__sparkle:nth-of-type(2) {
-    animation-delay: 600ms;
-  }
-  .hslide[data-active='true'] .sart__sparkle:nth-of-type(3) {
-    animation-delay: 1200ms;
-  }
   /* The art animates in when its slide becomes active. */
   .hslide[data-active='true'] .sart__in {
     animation: sart-in var(--dur-emph) var(--ease-out) backwards;
@@ -519,8 +444,7 @@
   .hslide[data-active='true'] .sart__bar {
     animation: sart-grow-x 600ms var(--ease-out) 150ms backwards;
   }
-  /* Mock test and AI art: gentle floating, a turning timer hand, a ticked answer, a scanning
-     highlight and a typing cursor while the slide is shown. */
+  /* Mock test art: gentle floating, a turning timer hand and a ticked answer while the slide is shown. */
   .hslide[data-active='true'] .sart__float {
     animation: sart-float 3.2s var(--ease-inout) 900ms 4 alternate;
   }
@@ -533,12 +457,6 @@
   }
   .hslide[data-active='true'] .sart__check {
     animation: sart-draw var(--dur-emph) var(--ease-out) 650ms backwards;
-  }
-  .hslide[data-active='true'] .sart__scan {
-    animation: sart-scan 4.2s var(--ease-inout) 800ms 3;
-  }
-  .hslide[data-active='true'] .sart__cursor {
-    animation: sart-blink 1s steps(1, end) 8;
   }
 }
 @keyframes hslide-rise {
@@ -569,75 +487,7 @@
 }
 @keyframes sart-draw {
   from {
-    stroke-dashoffset: 12;
-  }
-}
-/* Sweeps from the first line (y 60) to the last (y 216) and fades out at both ends. */
-@keyframes sart-scan {
-  0% {
-    opacity: 0;
-    transform: translateY(0);
-  }
-  12%,
-  78% {
-    opacity: 0.16;
-  }
-  90%,
-  100% {
-    opacity: 0;
-    transform: translateY(156px);
-  }
-}
-@keyframes sart-blink {
-  50% {
-    opacity: 0;
-  }
-}
-/* Turns the card over and back: the meaning shows on the way (see FlashcardsArt). */
-@keyframes sart-flip {
-  0%,
-  100% {
-    transform: perspective(800px) rotateY(0deg);
-  }
-  40%,
-  60% {
-    transform: perspective(800px) rotateY(180deg);
-  }
-}
-/* The faces swap while the card is edge-on (90deg), at 20% and 80% of sart-flip. */
-@keyframes sart-face-front {
-  0%,
-  19.9%,
-  80%,
-  100% {
-    opacity: 1;
-  }
-  20%,
-  79.9% {
-    opacity: 0;
-  }
-}
-@keyframes sart-face-back {
-  0%,
-  19.9%,
-  80%,
-  100% {
-    opacity: 0;
-  }
-  20%,
-  79.9% {
-    opacity: 1;
-  }
-}
-@keyframes sart-twinkle {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.7);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1);
+    stroke-dashoffset: 28;
   }
 }
 @keyframes hslider-drift {

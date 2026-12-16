@@ -73,6 +73,15 @@ export function Footer() {
               <li>
                 <Link to="/refund-policy">{t('footer.refundPolicy')}</Link>
               </li>
+              <li>
+                <Link to="/terms">{t('footer.terms')}</Link>
+              </li>
+              <li>
+                <Link to="/privacy-policy">{t('footer.privacyPolicy')}</Link>
+              </li>
+              <li>
+                <Link to="/cookie-policy">{t('footer.cookiePolicy')}</Link>
+              </li>
             </ul>
           </nav>
         </div>

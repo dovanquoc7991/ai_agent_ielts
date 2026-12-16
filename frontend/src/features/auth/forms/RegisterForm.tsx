@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '../../../components/ui/Button'
@@ -90,6 +91,7 @@ export function RegisterForm({ next, step, onStepChange, socialAlertRef, onLogin
         email: values.email.trim().toLowerCase(),
         password: values.password,
         password_confirmation: values.password_confirmation,
+        accept_terms: values.terms,
       })
     } catch (err) {
       const f = classifyFormError(err, { fields: FIELDS })
@@ -209,6 +211,15 @@ export function RegisterForm({ next, step, onStepChange, socialAlertRef, onLogin
           error={errors.terms?.message}
           {...form.register('terms')}
         />
+        <p>
+          <Link to="/terms" target="_blank">
+            {t('legal.termsLink')}
+          </Link>
+          {' · '}
+          <Link to="/privacy-policy" target="_blank">
+            {t('legal.privacyLink')}
+          </Link>
+        </p>
         <Button type="submit" size="lg" fullWidth loading={submitting} aria-disabled={throttle.locked || undefined}>
           {t('auth.register.createAccount')}
         </Button>

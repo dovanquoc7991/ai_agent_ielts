@@ -151,13 +151,14 @@ class LeaderboardTest extends TestCase
         $this->assertSame(['me', 'admin'], array_column($last, 'nickname'));
     }
 
-    public function test_responses_never_carry_a_name_email_or_user_id(): void
+    public function test_responses_never_carry_the_full_name_email_or_user_id(): void
     {
         $me = $this->learner(null, ['name' => 'Secret Realname', 'email' => 'secret@example.com']);
         $this->earn($me, 10);
         $entry = $this->board($me)['entries'][0];
         $key = $this->row($me)->leaderboard_key;
         $this->assertSame(['rank', 'key', 'nickname', 'code', 'avatar_url', 'avatar_id', 'avatar_emoji', 'level', 'aura_tier', 'xp', 'is_me', 'rank_change'], array_keys($entry));
+        // No nickname: anonymous; the full name is never sent.
         $this->assertSame([$key, null, substr($key, -4), null, true], [$entry['key'], $entry['nickname'], $entry['code'], $entry['avatar_url'], $entry['is_me']]);
 
         $this->at('2026-12-14 09:00:00');

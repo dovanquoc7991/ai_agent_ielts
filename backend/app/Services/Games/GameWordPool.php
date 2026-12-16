@@ -7,6 +7,7 @@ use App\Enums\VocabWordStatus;
 use App\Models\User;
 use App\Models\UserWord;
 use App\Models\VocabDeckWord;
+use App\Models\VocabReview;
 use App\Models\VocabTopic;
 use App\Models\VocabWord;
 use App\Services\Vocabulary\UserDeckService;
@@ -35,11 +36,23 @@ class GameWordPool
                 ->map(fn ($id) => ['uw' => $id, 'w' => null])->all(),
             GameSourceKind::REVIEW => $this->words->whereNeedsReview(UserWord::query()->where('user_id', $user->id))->orderBy('id')->pluck('id')
                 ->map(fn ($id) => ['uw' => $id, 'w' => null])->all(),
+            GameSourceKind::MISTAKES => $this->mistakeRefs($user),
             GameSourceKind::TOPIC => $this->topicRefs((string) $ref),
             GameSourceKind::DECK => $this->deckRefs($user, (string) $ref),
         };
         $refs = array_slice((new SeededRandom($seed))->shuffle($refs), 0, (int) config('vocabulary.games.pool_max', 80));
 
+        return $this->loadRefs($user, $refs);
+    }
+
+    /**
+     * Words of explicit refs, in the given order (first occurrence of a word wins). Same shape as load().
+     *
+     * @param  list<array{uw: ?int, w: ?int}>  $refs
+     * @return array{words: list<array<string, mixed>>, fallback: list<array<string, mixed>>}
+     */
+    public function loadRefs(User $user, array $refs): array
+    {
         $uwRows = UserWord::query()->where('user_id', $user->id)->whereIn('id', array_filter(array_column($refs, 'uw')))
             ->with(['word.senses', 'word.topics'])->get()->keyBy('id');
         $wRows = VocabWord::query()->whereIn('id', array_filter(array_column($refs, 'w')))->where('status', VocabWordStatus::PUBLISHED->value)
@@ -66,6 +79,36 @@ class GameWordPool
             ->map(fn (VocabWord $w) => $this->fromBankWord($w, null))->filter(fn ($e) => $e !== null)->values()->all();
 
         return ['words' => $words, 'fallback' => $fallback];
+    }
+
+    /** Distinct playable words of the learner's mistakes (with a meaning). */
+    public function mistakeWordCount(User $user): int
+    {
+        return count(array_filter($this->load($user, GameSourceKind::MISTAKES, null, 1)['words'], fn ($w) => $w['meaning'] !== ''));
+    }
+
+    /**
+     * Words whose latest applied review was AGAIN, and words answered wrong in a game round (HRT-02). The newest few
+     * hundred of each are candidates; the caller's seeded shuffle picks from them.
+     *
+     * @return list<array{uw: ?int, w: ?int}>
+     */
+    private function mistakeRefs(User $user): array
+    {
+        $reviews = VocabReview::latestMissedWordIds($user->id)->orderByDesc('r.id')->limit(200)->pluck('r.user_word_id');
+        $games = DB::table('game_rounds as gr')->join('game_sessions as gs', 'gs.id', '=', 'gr.session_id')
+            ->where('gs.user_id', $user->id)->where('gr.is_correct', false)->where(fn ($q) => $q->whereNotNull('gr.user_word_id')->orWhereNotNull('gr.word_id'))
+            ->orderByDesc('gr.id')->limit(200)->get(['gr.user_word_id', 'gr.word_id']);
+
+        $refs = [];
+        foreach ($reviews as $uw) {
+            $refs['uw'.$uw] = ['uw' => (int) $uw, 'w' => null];
+        }
+        foreach ($games as $g) {
+            $refs[$g->user_word_id !== null ? 'uw'.$g->user_word_id : 'w'.$g->word_id] ??= ['uw' => $g->user_word_id !== null ? (int) $g->user_word_id : null, 'w' => $g->user_word_id !== null ? null : (int) $g->word_id];
+        }
+
+        return array_values($refs);
     }
 
     /** @return list<array{uw: ?int, w: ?int}> */

@@ -7,6 +7,8 @@ use App\Enums\VocabReviewSource;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 /** Append-only review log row: no updated_at, never updated by the application. unique(user_id, client_event_id) is the idempotency key. */
 class VocabReview extends Model
@@ -35,6 +37,18 @@ class VocabReview extends Model
             'latency_ms' => 'integer',
             'applied' => 'boolean',
         ];
+    }
+
+    /**
+     * Saved words the learner last got wrong: their latest applied review was AGAIN (flashcards and games alike).
+     * A sub-query of `user_word_id`.
+     */
+    public static function latestMissedWordIds(int $userId): Builder
+    {
+        return DB::table('vocab_reviews as r')->where('r.user_id', $userId)->where('r.rating', VocabRating::AGAIN->value)->where('r.applied', true)
+            ->whereNotExists(fn ($q) => $q->from('vocab_reviews as n')->whereColumn('n.user_word_id', 'r.user_word_id')
+                ->where('n.applied', true)->whereColumn('n.id', '>', 'r.id'))
+            ->select('r.user_word_id');
     }
 
     protected static function booted(): void

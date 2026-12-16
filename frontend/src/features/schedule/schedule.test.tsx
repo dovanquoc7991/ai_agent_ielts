@@ -191,7 +191,7 @@ describe('personal study sessions on the server', () => {
     expect((created.body as { starts_at: string }).starts_at).toMatch(/Z$/)
     expect(created.body).not.toHaveProperty('notes')
     expect(summaryCount('Study sessions this week')).toBe('1')
-    expect(localStorage.length).toBe(0)
+    expect(Object.keys(localStorage).filter((key) => !key.startsWith('cookie-notice'))).toEqual([])
 
     await user.click(saved)
     const editInput = screen.getByRole('textbox', { name: 'Session name' })

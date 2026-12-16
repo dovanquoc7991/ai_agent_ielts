@@ -9,7 +9,6 @@ import {
 } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { settingString } from '../../api'
-import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { useT } from '../../i18n/i18nContext'
 import { useAuthHref } from '../auth/authDialogUrl'
@@ -17,18 +16,18 @@ import type { MessageKey } from '../../i18n/types'
 import { useSiteInfo } from '../../layouts/siteInfo'
 import { useReducedMotion } from '../../theme/useReducedMotion'
 import { HERO_AUTOPLAY_MS, HERO_SLIDES, type HeroSlideAction, type HeroSlideId } from './heroSlides'
-import { EssayFeedbackArt } from './slideArt/EssayFeedbackArt'
-import { FlashcardsArt } from './slideArt/FlashcardsArt'
 import { GamePracticeArt } from './slideArt/GamePracticeArt'
-import { TestSheetArt } from './slideArt/TestSheetArt'
+import { LeaderboardArt } from './slideArt/LeaderboardArt'
+import { CertificateArt } from './slideArt/CertificateArt'
+import { TestRoomArt } from './slideArt/TestRoomArt'
 import { useCarousel } from './useCarousel'
 import './hero-slider.css'
 
 const ART: Record<HeroSlideId, ComponentType> = {
-  intro: TestSheetArt,
-  aiFeedback: EssayFeedbackArt,
-  flashcards: FlashcardsArt,
+  intro: TestRoomArt,
+  library: CertificateArt,
   games: GamePracticeArt,
+  leaderboard: LeaderboardArt,
 }
 
 type CopyId = Exclude<HeroSlideId, 'intro'>
@@ -235,15 +234,10 @@ export function HeroSlider() {
               >
                 <div className="hslide__inner">
                   <div className="hslide__text">
-                    {s.comingSoon && (
-                      <Badge tone="accent" size="md" className="hslide__badge">
-                        {t('home.slides.comingSoon')}
-                      </Badge>
-                    )}
                     <p className="hslide__overline">
                       {s.id === 'intro' ? t('home.hero.overline') : t(copyKey(s.id, 'overline'))}
                     </p>
-                    <Heading id={headingId} className="hslide__title">
+                    <Heading id={headingId} className="hslide__title" tabIndex={s.id === 'intro' ? -1 : undefined}>
                       {titleOf(s.id)}
                     </Heading>
                     <p className="hslide__sub">{s.id === 'intro' ? introSub : t(copyKey(s.id, 'sub'))}</p>

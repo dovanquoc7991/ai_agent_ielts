@@ -12,7 +12,7 @@ const own = (id: string, term: string): UserWord => ({
   id, kind: 'custom', term, pos: null, meaning: 'nghĩa', example: null, note: null, source: 'MANUAL', state: 'REVIEWING', due_on: '2026-12-01', leech: false,
   suspended: false, word_available: true, word: null, created_at: '', updated_at: '',
 })
-const counts = (due: number) => ({ NEW: 0, LEARNING: 0, REVIEWING: due, MASTERED: 0, total: due, leech: 0, suspended: 0, due })
+const counts = (due: number) => ({ missed: due, NEW: 0, LEARNING: 0, REVIEWING: due, MASTERED: 0, total: due, leech: 0, suspended: 0, due })
 
 describe('NeedsReviewPage', () => {
   beforeEach(() => {
@@ -20,30 +20,30 @@ describe('NeedsReviewPage', () => {
     polyfillDialog()
   })
 
-  it('lists the words to review, asks the API only for them and links to practising them', async () => {
+  it('lists the words answered wrong, not the due ones, and links to practising them', async () => {
     const asked: string[] = []
     mockServer({
       'GET /api/v1/me': { body: { data: makeUser() } },
       [`GET ${V}/settings`]: { body: { data: settings } },
       [`GET ${V}/decks`]: { body: listOf([]) },
       [`GET ${V}/my-words`]: (url: URL) => {
-        asked.push(url.searchParams.get('due') ?? '')
+        asked.push(url.search)
         return { body: { ...listOf([own('U1', 'break even'), own('U2', 'tuition')]), counts: counts(2) } }
       },
     })
     renderApp('/dashboard/practice/vocabulary/review')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Words to review' }, wait)).toBeInTheDocument()
-    expect(await screen.findByText('Words to review: 2', undefined, wait)).toBeInTheDocument()
-    const list = screen.getByRole('region', { name: 'Words to review' }).querySelector('ul') as HTMLElement
+    expect(await screen.findByRole('heading', { level: 1, name: 'Past mistakes' }, wait)).toBeInTheDocument()
+    expect(await screen.findByText('Words you got wrong: 2', undefined, wait)).toBeInTheDocument()
+    const list = screen.getByRole('region', { name: 'Words you got wrong' }).querySelector('ul') as HTMLElement
     expect(within(list).getAllByRole('listitem')).toHaveLength(2)
     expect(within(list).queryByRole('button', { name: /Remove from your words/ })).toBeNull()
     // The back link is also called "Practice".
-    expect(screen.getAllByRole('link', { name: 'Practice' }).map((a) => a.getAttribute('href'))).toContain('/practice/flashcards?source=review')
+    expect(screen.getAllByRole('link', { name: 'Practice' }).map((a) => a.getAttribute('href'))).toContain('/practice/flashcards?source=missed')
     expect(document.querySelector('a.vr-back')).toHaveAttribute('href', '/dashboard/practice')
-    expect(asked.every((v) => v === '1' || v === 'true')).toBe(true)
+    expect(asked.every((v) => v.includes('missed=1') && !v.includes('due='))).toBe(true)
   })
 
-  it('says nothing needs review when the list is empty', async () => {
+  it('says there are no wrong words when the list is empty', async () => {
     mockServer({
       'GET /api/v1/me': { body: { data: makeUser() } },
       [`GET ${V}/settings`]: { body: { data: settings } },
@@ -51,6 +51,6 @@ describe('NeedsReviewPage', () => {
       [`GET ${V}/my-words`]: { body: { ...listOf([]), counts: counts(0) } },
     })
     renderApp('/dashboard/practice/vocabulary/review')
-    expect(await screen.findByText('Nothing to review', undefined, wait)).toBeInTheDocument()
+    expect(await screen.findByText('No wrong words', undefined, wait)).toBeInTheDocument()
   })
 })

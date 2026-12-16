@@ -47,3 +47,5 @@ Keep lessons short, specific, and actionable.
 - Update only when a meaningful lesson is discovered.
 - Remove obsolete lessons when they no longer apply.
 - Do not accumulate lessons just to make this file larger.
+
+- Web videos must be encoded as yuv420p: ffmpeg `xfade` can output 4:4:4, which plays in the built-in browser but shows a blank frame in Safari and hardware decoders (check with `ffprobe -show_entries stream=profile,pix_fmt`).

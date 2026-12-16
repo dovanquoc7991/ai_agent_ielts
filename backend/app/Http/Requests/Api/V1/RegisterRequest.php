@@ -25,6 +25,8 @@ class RegisterRequest extends FormRequest
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:254', 'unique:users,email'],
             'password' => [...PasswordPolicy::rules(), 'different:email'],
+            // The sign-up box for the terms of use and privacy policy.
+            'accept_terms' => ['required', 'accepted'],
         ];
     }
 

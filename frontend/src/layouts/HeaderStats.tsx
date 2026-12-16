@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Flame, Heart } from 'lucide-react'
+import { Flame } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import heartIcon from '../assets/dashboard/heart.svg'
 import heartInfinityIcon from '../assets/dashboard/heart-infinity.svg'
@@ -8,6 +8,8 @@ import { useT } from '../i18n/i18nContext'
 import { PRICING_PATH } from '../features/pricing/plans'
 import { StreakCard } from '../features/progress/ProgressRail'
 import { useProgressSummary } from '../features/progress/useProgressSummary'
+import { HeartCountdown } from '../features/plan/HeartCountdown'
+import { HeartRestoreButton } from '../features/plan/HeartRestoreButton'
 import { useMyPlan } from '../features/plan/usePlan'
 import { RailDockItem } from './RailDockItem'
 import './rail-cards.css'
@@ -98,24 +100,16 @@ export function HeartBalance({ sheet = false }: { sheet?: boolean }) {
           <strong className="dash__hearts-status">
             {remaining === 0
               ? t('nav.heartsZero')
-              : t(remaining === limit ? 'nav.heartsFullCount' : 'nav.heartsRemaining', {
-                  remaining: formatNumber(remaining!),
-                  limit: formatNumber(limit!),
-                })}
+              : t('nav.heartsHave', { count: formatNumber(remaining!) })}
           </strong>
-          {remaining! > 0 && <p className="dash__hearts-continue">{t('nav.heartsContinue')}</p>}
+          <HeartCountdown balance={balance!} />
         </>
       )}
     </>
   )
   const extras = (
     <>
-      {validLimited && remaining! < limit! && (
-        <div className="dash__hearts-practice">
-          <Heart size={20} fill="currentColor" aria-hidden="true" />
-          <span>{t('nav.heartsPractice')}</span>
-        </div>
-      )}
+      {validLimited && <HeartRestoreButton balance={balance!} />}
       {!unlimited && (
         <Link className="dash__hearts-unlimited" to={PRICING_PATH}>
           <img className="dash__hearts-unlimited-icon" src={heartInfinityIcon} alt="" draggable={false} />

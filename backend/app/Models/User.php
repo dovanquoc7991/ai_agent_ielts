@@ -49,6 +49,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'weekly_study_minutes' => 'integer',
             'monthly_study_minutes' => 'integer',
             'onboarding_completed_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
             'notifications_read_before' => 'datetime',
             'study_time_last_seen_at' => 'datetime',
         ];
@@ -87,5 +88,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function studySessions(): HasMany
     {
         return $this->hasMany(StudySession::class);
+    }
+
+    /** Stores which version of the terms and privacy policy was accepted, and when (proof of consent). */
+    public function recordTermsAcceptance(): void
+    {
+        $this->forceFill(['terms_version' => config('legal.terms_version'), 'terms_accepted_at' => now()])->save();
     }
 }

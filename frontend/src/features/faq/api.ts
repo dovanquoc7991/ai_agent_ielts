@@ -16,8 +16,9 @@ export function getFaqs(scope: FaqScope, signal?: AbortSignal) {
   return api.get<{ data: Faq[] }>('/api/v1/faqs', { query: { scope }, signal })
 }
 
-export function useFaqs(scope: FaqScope) {
+export function useFaqs(scope: FaqScope, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['faqs', scope] as const,
     queryFn: ({ signal }) => getFaqs(scope, signal),
     staleTime: 2 * 60_000,

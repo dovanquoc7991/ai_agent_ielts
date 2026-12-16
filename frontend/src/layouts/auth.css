@@ -151,3 +151,9 @@
 .auth-note a {
   margin-right: var(--space-3);
 }
+
+.social-signin__terms {
+  margin: 0;
+  font-size: var(--fs-sm);
+  text-align: center;
+}

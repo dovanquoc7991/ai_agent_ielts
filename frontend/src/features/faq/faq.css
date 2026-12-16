@@ -29,3 +29,11 @@
     position: static;
   }
 }
+
+/* Home panel: the centred heading above a single column. */
+.faq.faq--home {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  max-width: 820px;
+  margin-inline: auto;
+}

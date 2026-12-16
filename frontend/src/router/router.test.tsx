@@ -136,15 +136,15 @@ describe('router', () => {
     renderApp('/about')
     await screen.findByRole('link', { name: 'Sign In' })
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/#top')
   })
 
   it('moves focus to main after client-side navigation', async () => {
     renderApp('/')
     await screen.findByRole('heading', { level: 1, name: 'Test Site' })
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    await userEvent.click(within(nav).getByRole('link', { name: 'Contact' }))
-    await screen.findByRole('heading', { level: 1, name: 'Contact us' })
+    await userEvent.click(within(nav).getByRole('link', { name: 'Pricing' }))
+    await screen.findByRole('heading', { level: 1, name: /pricing|plan|package/i })
     await waitFor(() => expect(screen.getByRole('main')).toHaveFocus())
   })
 

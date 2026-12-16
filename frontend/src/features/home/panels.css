@@ -1,0 +1,307 @@
+.panel__head {
+  margin-bottom: var(--space-8);
+  text-align: center;
+}
+.panel__title {
+  margin-bottom: var(--space-3);
+}
+
+/* One picture and the text beside it; stacked on small screens with the picture first. */
+.showcase {
+  display: grid;
+  gap: var(--space-8);
+  align-items: center;
+}
+@media (min-width: 900px) {
+  .showcase {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-12);
+  }
+  .showcase--text-first .showcase__media {
+    order: 2;
+  }
+}
+.showcase__text {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+.showcase__text p {
+  margin: 0;
+  color: var(--text-muted);
+}
+.showcase__text .showcase__lead {
+  color: var(--text);
+  font-size: var(--fs-h3);
+}
+
+.showcase__more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+/* The ">" after the words, drawn so it is not read aloud. */
+.showcase__more::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-top: 2.5px solid currentColor;
+  border-right: 2.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.showcase__more:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.media {
+  position: relative;
+}
+.media video,
+.media--empty svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.media--video {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.media video {
+  cursor: pointer;
+}
+.media__bar-ctl {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.media__btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.media__btn:hover {
+  background: var(--accent-soft);
+}
+.media__btn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.media__btn .media__glyph-fill {
+  fill: currentColor;
+  stroke-width: 1;
+}
+.media__seek {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.media__seek:disabled {
+  cursor: default;
+}
+.media__seek::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: var(--r-full);
+  background: linear-gradient(90deg, var(--accent) var(--played), var(--border-strong) var(--played));
+}
+.media__seek::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -4px;
+  appearance: none;
+  border: 2px solid var(--surface);
+  border-radius: var(--r-full);
+  background: var(--accent);
+  box-shadow: var(--shadow-md);
+}
+.media__seek::-moz-range-track {
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--border-strong);
+}
+.media__seek::-moz-range-progress {
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--accent);
+}
+.media__seek::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--surface);
+  border-radius: var(--r-full);
+  background: var(--accent);
+}
+.media__time {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.media--video:fullscreen {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+}
+.media--video:fullscreen video {
+  flex: 1;
+  min-height: 0;
+  object-fit: contain;
+}
+.media__win {
+  fill: var(--surface);
+  stroke: var(--border);
+}
+.media__rule {
+  stroke: var(--border);
+}
+.media__bar {
+  fill: var(--border-strong);
+}
+.media__mark {
+  fill: var(--accent);
+}
+.media__card {
+  fill: var(--accent-soft);
+}
+.media__line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.commitments {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 600px) {
+  .commitments {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .commitments {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.commitments li {
+  --tint: var(--accent);
+  position: relative;
+  min-height: 190px;
+  padding: var(--space-8) var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  /* Slightly see-through, so the medal behind stays readable as one shape. */
+  background: linear-gradient(150deg, color-mix(in srgb, var(--surface) 72%, transparent) 45%, color-mix(in srgb, var(--tint) 12%, transparent));
+  box-shadow: var(--shadow-md);
+}
+.commitments li:nth-child(3n + 2) {
+  --tint: var(--primary);
+}
+.commitments li:nth-child(3n) {
+  --tint: var(--step-b-fg);
+}
+.commitments h3 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-h3);
+}
+/* The panel's background: a large faint medal leaning out on the left, an even tint on the right. */
+#commitments {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.commitments__seal {
+  position: absolute;
+  z-index: -1;
+  top: 3%;
+  left: -140px;
+  width: min(560px, 90%);
+  height: 94%; /* The drawing keeps its shape inside this box. */
+  transform: rotate(-12deg);
+  opacity: 0.13;
+  pointer-events: none;
+}
+/* The same soft tint the cards use: clear in the middle, deepening evenly to the right edge. */
+#commitments::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 45%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 18%, transparent));
+  pointer-events: none;
+}
+.commitments__seal-ribbon {
+  fill: color-mix(in srgb, var(--accent) 55%, var(--surface));
+}
+.commitments__seal-body {
+  fill: var(--accent);
+}
+.commitments__seal-ring,
+.commitments__seal-check {
+  fill: none;
+  stroke: var(--surface);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.commitments__seal-ring {
+  stroke-width: 1.5;
+}
+.commitments__seal-check {
+  stroke-width: 4;
+}
+.commitments p {
+  margin: 0;
+  color: var(--text-muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .commitments li {
+    transition:
+      transform var(--dur-slow) var(--ease-out),
+      box-shadow var(--dur-slow) var(--ease-out);
+  }
+  .commitments li:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-lg);
+  }
+}
+/* The router scrolls to a panel link itself (ScrollRestoration): CSS makes that move smooth on the home page. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#commitments) {
+    scroll-behavior: smooth;
+  }
+}

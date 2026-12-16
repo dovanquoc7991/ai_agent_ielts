@@ -1,6 +1,8 @@
 import { Outlet, ScrollRestoration } from 'react-router'
 import { AuthDialog } from '../features/auth/AuthDialog'
 import { AuthProvider } from '../features/auth/AuthProvider'
+import { CookieNotice } from '../features/cookies/CookieNotice'
+import { HeartNotifier } from '../features/plan/HeartNotifier'
 import { RewardNotifier } from '../features/quests/RewardNotifier'
 import { PracticeLoaderProvider } from '../features/practice/loading/PracticeLoaderProvider'
 import { LocaleSync } from '../i18n/LocaleSync'
@@ -24,8 +26,10 @@ export function RootLayout() {
         <Outlet />
       </PracticeLoaderProvider>
       <AuthDialog />
+      <CookieNotice />
       <ScrollRestoration />
       <RewardNotifier />
+      <HeartNotifier />
     </AuthProvider>
   )
 }

@@ -22,7 +22,9 @@ const mistake = (id: number, expected: string, miss_count: number, category: Spe
   id, category, level: 1, expected, miss_count, last_missed_at: '2026-12-13T01:00:00Z',
 })
 const spelling = (rows: SpellMistake[]): ServerReply => ({ body: { data: rows, count: rows.length } })
-const words = (due: number): ServerReply => ({ body: { ...listOf([], { per_page: 1 }), counts: { all: due, due, learning: 0, mastered: 0 } } })
+const words = (due: number, missed = 0): ServerReply => ({
+  body: { ...listOf([], { per_page: 1, total: due }), counts: { all: due, due, missed, learning: 0, mastered: 0 } },
+})
 
 function home(routes: Record<string, ServerReply | (() => ServerReply)> = {}) {
   return mockServer({
@@ -93,25 +95,33 @@ describe('home: today’s quests', () => {
   })
 })
 
-describe('home: mistakes to practise', () => {
-  it('says how many mistakes and due words there are, highlighted, and leads to practice', async () => {
-    home({
-      'GET /api/v1/vocabulary/spelling/mistakes': spelling([mistake(1, 'rhythm', 1, 'NAME'), mistake(2, 'accommodation', 4, 'ADDRESS')]),
-      'GET /api/v1/vocabulary/my-words': words(12),
-    })
+describe('home: review card', () => {
+  const two = () => spelling([mistake(1, 'rhythm', 1, 'NAME'), mistake(2, 'accommodation', 4, 'ADDRESS')])
+
+  it('shows only the words that are due, and opens their review', async () => {
+    home({ 'GET /api/v1/vocabulary/spelling/mistakes': two(), 'GET /api/v1/vocabulary/my-words': words(12) })
+    renderApp('/dashboard')
+    const review = await card('Review')
+    const link = await within(review).findByRole('link', { name: 'Review now' })
+    expect(link).toHaveAttribute('href', '/practice/flashcards?source=due')
+    expect(review.querySelector('.dh-mistakes__number')).toHaveTextContent('12')
+    expect(review).toHaveTextContent('Words to review today: 12')
+  })
+
+  it('falls back to the wrong words and spelling when no word is due', async () => {
+    home({ 'GET /api/v1/vocabulary/spelling/mistakes': two(), 'GET /api/v1/vocabulary/my-words': words(0, 3) })
     renderApp('/dashboard')
     const mistakes = await card('Fix your mistakes')
-    const link = await within(mistakes).findByRole('link', { name: 'Go to practice' })
-    expect(link).toHaveAttribute('href', '/dashboard/practice')
-    expect(mistakes.querySelector('.dh-mistakes__number')).toHaveTextContent('14')
-    expect(mistakes).toHaveTextContent('Mistakes to practise today: 14')
+    const link = await within(mistakes).findByRole('link', { name: 'Practise mistakes' })
+    expect(link).toHaveAttribute('href', '/dashboard/practice/vocabulary/review')
+    expect(mistakes).toHaveTextContent('Mistakes to practise today: 5')
     expect(mistakes).not.toHaveTextContent(/accommodation|rhythm/)
   })
 
-  it('says so when there is nothing to fix', async () => {
+  it('says so when there is nothing to review', async () => {
     home()
     renderApp('/dashboard')
-    const mistakes = await card('Fix your mistakes')
-    expect(await within(mistakes).findByText('No mistakes to practise today')).toBeInTheDocument()
+    const review = await card('Review')
+    expect(await within(review).findByText('Nothing to review today')).toBeInTheDocument()
   })
 })

@@ -57,7 +57,7 @@ export function PracticeShell({ sound, exitPath, titleKey = 'flashcards.title', 
             aria-label={t('flashcards.exit')}
             title={t('flashcards.exit')}
             onClick={() => {
-              if (progress) return setConfirming(true)
+              if (progress && (!progress.heart || progress.heart.answered)) return setConfirming(true)
               if (onResult) exitLoader()
               leave()
             }}
@@ -71,6 +71,7 @@ export function PracticeShell({ sound, exitPath, titleKey = 'flashcards.title', 
           <HeartsCounter />
           <div className="fc-progress__track" role="progressbar" aria-label={t('flashcards.progress', { n: progress.n, total: progress.total })} aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.finished}>
             <div className="fc-progress__fill" style={{ width: `${(progress.finished / Math.max(1, progress.total)) * 100}%` }} />
+            {progress.heart && <span className="fc-progress__pass" aria-hidden="true" style={{ left: `${(progress.heart.need / Math.max(1, progress.total)) * 100}%` }} />}
           </div>
           <span className="fc-progress__text">{t('flashcards.progress', { n: progress.n, total: progress.total })}</span>
         </div>
@@ -84,7 +85,7 @@ export function PracticeShell({ sound, exitPath, titleKey = 'flashcards.title', 
         open={confirming}
         destructive
         title={t('flashcards.exitConfirm.title')}
-        description={t('flashcards.exitConfirm.text')}
+        description={progress?.heart ? t('heartRestore.exitText') : t('flashcards.exitConfirm.text')}
         confirmLabel={t('flashcards.exitConfirm.leave')}
         cancelLabel={t('flashcards.exitConfirm.stay')}
         onConfirm={leave}
