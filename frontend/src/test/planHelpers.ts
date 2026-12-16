@@ -25,6 +25,9 @@ export function makePlan(tier: PlanTier = 'FREE', usage: Partial<Record<QuotaKin
       remaining: tier === 'FREE' ? 5 : null,
       resets_at: tier === 'FREE' ? '2027-01-01T00:00:00+07:00' : null,
       timezone: 'Asia/Ho_Chi_Minh',
+      next_heart_at: null,
+      regen_minutes: tier === 'FREE' ? 60 : null,
+      restore: tier === 'FREE' ? { eligible: true, restored_today: 0, restore_cap: 3, items: 8, need_correct: 7 } : null,
     },
   }
 }

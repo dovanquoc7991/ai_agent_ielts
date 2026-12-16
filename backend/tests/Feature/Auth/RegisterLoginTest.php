@@ -16,7 +16,7 @@ class RegisterLoginTest extends AuthTestCase
 {
     private function reg(array $o = []): array
     {
-        return $o + ['name' => 'Ann Lee', 'email' => 'Ann@Example.test', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD];
+        return $o + ['name' => 'Ann Lee', 'email' => 'Ann@Example.test', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD, 'accept_terms' => true];
     }
 
     public function test_register_creates_hashed_unverified_customer_and_queues_verification(): void
@@ -304,5 +304,17 @@ class RegisterLoginTest extends AuthTestCase
     public function test_csrf_cookie_endpoint_is_available(): void
     {
         $this->get('/sanctum/csrf-cookie')->assertNoContent();
+    }
+
+    public function test_sign_up_needs_the_terms_box_and_records_the_accepted_version(): void
+    {
+        $this->postJson('/api/v1/auth/register', $this->reg(['accept_terms' => false]))
+            ->assertStatus(422)->assertJsonValidationErrors('accept_terms');
+        $this->assertDatabaseCount('users', 0);
+
+        $this->postJson('/api/v1/auth/register', $this->reg())->assertCreated();
+        $user = User::sole();
+        $this->assertSame(config('legal.terms_version'), $user->terms_version);
+        $this->assertNotNull($user->terms_accepted_at);
     }
 }

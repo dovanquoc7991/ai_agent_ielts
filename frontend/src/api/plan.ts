@@ -28,6 +28,22 @@ export interface HeartsBalance {
   /** Next reset in the supplied timezone; null = unlimited. */
   resets_at: string | null
   timezone: 'Asia/Ho_Chi_Minh'
+  /** Time-regenerated heart: ISO time of the next one, null when full or unlimited. */
+  next_heart_at?: string | null
+  /** Minutes between regenerated hearts; null for unlimited plans. */
+  regen_minutes?: number | null
+  /** Heart-restore practice; null for unlimited plans. */
+  restore?: HeartRestoreState | null
+}
+
+export interface HeartRestoreState {
+  /** The learner has enough mistakes for a restore game. */
+  eligible: boolean
+  restored_today: number
+  restore_cap: number
+  /** Questions in a restore game. */
+  items: number
+  need_correct: number
 }
 
 export interface MyPlan {

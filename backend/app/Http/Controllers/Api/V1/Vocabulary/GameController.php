@@ -25,7 +25,9 @@ class GameController extends Controller
 
     public function store(StartGameRequest $request): JsonResponse
     {
-        return response()->json(['data' => $this->games->create($request->user(), $request->validated())], 201);
+        $session = $this->games->create($request->user(), $request->validated(), $created);
+
+        return response()->json(['data' => $session], $created ? 201 : 200);
     }
 
     public function show(Request $request, string $id): JsonResponse

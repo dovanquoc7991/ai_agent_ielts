@@ -11,19 +11,19 @@ const EN = [
     buttons: ['Explore plans', 'Learn more'],
   },
   {
-    title: 'Examiner-style feedback on every essay and answer',
-    sub: 'See an estimated band score for each IELTS criterion and clear comments on what to fix next. Planned for a future update.',
-    buttons: ['Explore plans', 'Create account'],
+    title: 'Mock tests built around the real exam',
+    sub: 'Full tests and single-skill practice for Listening, Reading and Writing.',
+    buttons: ['Create account', 'Explore plans'],
   },
   {
-    title: 'Build the vocabulary that lifts your band score',
-    sub: 'Learn topic-based IELTS words with spaced repetition that brings each word back just before you forget it. Planned for a future update.',
-    buttons: ['Explore plans', 'Create account'],
-  },
-  {
-    title: 'Make practice a daily habit with short games',
-    sub: 'Multiple choice, word matching, typing and fill-the-gap rounds with your own words. Earn XP and build a streak.',
+    title: 'Build vocabulary and writing every day',
+    sub: 'Short word games, spelling, flashcards and feedback on your essays.',
     buttons: ['Play word games', 'Explore plans'],
+  },
+  {
+    title: 'Keep your rhythm with other learners',
+    sub: 'Earn XP as you study and see where you stand each day and week.',
+    buttons: ['Create account', 'Explore plans'],
   },
 ]
 
@@ -88,39 +88,21 @@ describe('HeroSlider content', () => {
   })
 
 
-  it('slide art is decorative: a band score card on the test sheet, an AI chip on the essay, no flip arrow on the flashcards', async () => {
+  it('slide art is decorative, with a running timer on the test room', async () => {
     const { slides } = await renderHome()
     slides.forEach((slide) => expect(slide.querySelector('svg.sart')).toHaveAttribute('aria-hidden', 'true'))
-    expect(slides[0].querySelector('svg.sart')).toHaveTextContent('Band 7.5')
     expect(slides[0].querySelector('.sart__spin')).not.toBeNull()
-    expect(slides[1].querySelector('svg.sart')).toHaveTextContent('AI')
-    expect(slides[1].querySelector('.sart__scan')).not.toBeNull()
-    expect(slides[1].querySelector('.sart__cursor')).not.toBeNull()
-    expect(slides[2].querySelector('path[d^="M118 258"]')).toBeNull()
   })
 
-  it('only slides 2-3 are "Coming soon" and they link only to /packages and the sign-up dialog; the games slide is live', async () => {
-    const { slides } = await renderHome()
-    slides.forEach((slide, i) => {
-      const badge = within(slide).queryByText('Coming soon')
-      if (i === 3) {
-        expect(badge).toBeNull()
-        const hrefs = within(slide).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('href'))
-        expect(hrefs).toEqual(['/dashboard/practice/games', '/packages'])
-      } else if (i >= 1 && i <= 2) {
-        expect(badge).toBeInTheDocument()
-        const hrefs = within(slide).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('href'))
-        expect(hrefs).toEqual(['/packages', '/?auth=register'])
-      } else {
-        expect(badge).toBeNull()
-      }
-    })
+  it('no slide is marked "Coming soon"', async () => {
+    const { carousel } = await renderHome()
+    expect(within(carousel).queryByText('Coming soon')).toBeNull()
   })
 
   it('every slide action targets an existing route, the auth dialog or an in-page anchor', async () => {
     const { slides } = await renderHome()
     const hrefs = slides.flatMap((s) => within(s).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('href')))
-    for (const href of hrefs) expect(['/packages', '/?auth=register', '/?auth=login', '/about', '/contact', '#latest-tests', '/dashboard/practice/games']).toContain(href)
+    for (const href of hrefs) expect(['/packages', '/?auth=register', '#library', '/dashboard/practice/games']).toContain(href)
   })
 
   it('has exactly one h1 (the intro slide); the other slide titles are h2', async () => {
@@ -466,7 +448,7 @@ describe('HeroSlider live region', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { carousel, live } = await renderHome()
     await user.click(within(carousel).getByRole('button', { name: 'Next slide' }))
-    expect(live).toHaveTextContent('Slide 2 of 4: Examiner-style feedback on every essay and answer')
+    expect(live).toHaveTextContent('Slide 2 of 4: Mock tests built around the real exam')
     fireEvent.pointerLeave(carousel, { pointerType: 'mouse' })
     act(() => vi.advanceTimersByTime(7000))
     expect(live).toBeEmptyDOMElement()
@@ -484,17 +466,12 @@ describe('HeroSlider localization', () => {
     expect(slides[0]).toHaveAttribute('aria-label', '1 trên 4')
     // admin-entered intro copy stays as entered
     expect(within(slides[0]).getByRole('heading', { level: 1, name: 'Practice for IELTS' })).toBeInTheDocument()
-    expect(within(slides[1]).getByText('Nhận xét như giám khảo cho từng bài viết và câu trả lời')).toBeInTheDocument()
-    expect(within(slides[1]).getByText('Sắp ra mắt')).toBeInTheDocument()
-    expect(within(slides[2]).getByText('Xây dựng vốn từ giúp nâng điểm band')).toBeInTheDocument()
+    expect(within(slides[1]).getByText('Đề mô phỏng bám sát kỳ thi thật')).toBeInTheDocument()
+    expect(within(slides[2]).getByText('Xây vốn từ và kỹ năng viết mỗi ngày')).toBeInTheDocument()
+    expect(within(slides[3]).getByText('Giữ nhịp học cùng những người học khác')).toBeInTheDocument()
     expect(slides[0].closest('[aria-roledescription="trình chiếu"]')).toBe(carousel)
-    expect(within(slides[3]).getByText('Biến việc luyện tập thành thói quen với trò chơi ngắn')).toBeInTheDocument()
-    expect(within(slides[3]).queryByText('Sắp ra mắt')).toBeNull()
-    expect(within(slides[3]).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Chơi trò chơi từ vựng', 'Xem các Plan'])
-    expect(within(slides[1]).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual([
-      'Xem các Plan',
-      'Tạo tài khoản',
-    ])
+    expect(within(slides[2]).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Chơi trò chơi từ vựng', 'Xem các Plan'])
+    expect(within(slides[1]).getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Tạo tài khoản', 'Xem các Plan'])
     expect(within(carousel).getByRole('button', { name: 'Trang sau' })).toBeInTheDocument()
     expect(within(carousel).getByRole('button', { name: 'Đến trang 2' })).toBeInTheDocument()
     expect(screen.queryByText('Coming soon')).toBeNull()

@@ -54,7 +54,7 @@ describe('locale resolution', () => {
     mockServer(guest)
     renderApp('/about')
     await screen.findByRole('link', { name: 'Sign In' })
-    expect(headerNavLinks()).toEqual(['Home', 'Pricing', 'Contact'])
+    expect(headerNavLinks()).toEqual(['Home', 'Library', 'Practice', 'Commitments', 'Contact', 'Pricing'])
     expect(document.documentElement.lang).toBe('en')
   })
 
@@ -134,7 +134,7 @@ describe('LanguageSwitcher', () => {
     expect(within(menu).getByRole('menuitemradio', { name: 'English' })).toHaveAttribute('aria-checked', 'true')
     await user.click(within(menu).getByRole('menuitemradio', { name: 'Tiếng Việt' }))
 
-    expect(headerNavLinks()).toEqual(['Trang chủ', 'Bảng giá', 'Liên hệ'])
+    expect(headerNavLinks()).toEqual(['Trang chủ', 'Thư viện', 'Luyện tập', 'Cam kết', 'Liên hệ', 'Bảng giá'])
     expect(screen.getByRole('link', { name: 'Đăng nhập' })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('vi')
     expect(window.localStorage.getItem('locale')).toBe('vi')
@@ -189,11 +189,11 @@ describe('LanguageSwitcher', () => {
     const user = userEvent.setup()
     renderApp('/')
     expect(
-      await screen.findByText('Choose a package by number of tests or by time, and practice when it suits you.'),
+      await screen.findByText('Your online IELTS test room: sit realistic mock tests, see your estimated band and know what to improve next.'),
     ).toBeInTheDocument()
     await chooseLanguage(user, /^EN – Language:/, 'Tiếng Việt')
     expect(
-      screen.getByText('Chọn gói theo số đề thi hoặc theo thời gian, và luyện tập khi nào bạn thấy phù hợp.'),
+      screen.getByText('Phòng thi IELTS trực tuyến của bạn: làm đề như thi thật, biết band ước tính và biết cần cải thiện điều gì tiếp theo.'),
     ).toBeInTheDocument()
     const hero = screen.getByRole('heading', { level: 1 }).closest('section')!
     expect(within(hero).getByRole('link', { name: 'Xem các Plan' })).toHaveAttribute('href', '/packages')

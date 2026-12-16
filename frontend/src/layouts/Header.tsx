@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ChevronDown, Home, Menu as MenuIcon, X } from 'lucide-react'
-import { NavLink, useLocation } from 'react-router'
+import { Link, NavLink, useLocation } from 'react-router'
 import { Button } from '../components/ui/Button'
 import { useMediaQuery } from '../components/ui/useMediaQuery'
 import { displayName } from '../api'
@@ -16,6 +16,8 @@ import { UserAvatar } from '../features/quests/UserAvatar'
 import { LanguageSwitcher } from '../i18n/LanguageSwitcher'
 import { ThemeToggle } from '../theme'
 import { Brand } from './Brand'
+import { usableFaqs, useFaqs } from '../features/faq/api'
+import { HOME_SECTIONS } from '../features/home/sections'
 import { mainNav, type MainNavItem } from './navItems'
 import { UserMenu } from './UserMenu'
 import './layout.css'
@@ -41,7 +43,14 @@ export function Header() {
   const showGuest = auth.status === 'guest' || (auth.status === 'loading' && auth.sessionProblem !== null)
   const { logout, pending: logoutPending } = useLogout()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
-  const navItems = mainNav(auth.status === 'authenticated' ? auth.user : null)
+  const signedIn = auth.status === 'authenticated' && auth.user !== null
+  // The FAQ item is dropped when there is no FAQ panel to scroll to.
+  const faqs = useFaqs('home', !signedIn)
+  const hasFaq = usableFaqs(faqs.data?.data).length > 0
+  const navItems = mainNav(signedIn ? auth.user : null).filter((item) => item.section !== 'faq' || hasFaq)
+  // The panel being read, marked in the guest header while on the home page.
+  const spy = !signedIn && pathname === '/'
+  const [current, setCurrent] = useState('top')
   // Stores the pathname the menu was opened on: navigating (or going desktop) closes it
   // without effects.
   const [openOn, setOpenOn] = useState<string | null>(null)
@@ -63,6 +72,25 @@ export function Header() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  useEffect(() => {
+    if (!spy) return
+    const onScroll = () => {
+      const line = (headerRef.current?.getBoundingClientRect().bottom ?? 0) + 40
+      let id = 'top'
+      for (const section of HOME_SECTIONS) {
+        const el = document.getElementById(section.id)
+        if (el && el.getBoundingClientRect().top <= line) id = section.id
+      }
+      // The last panel may be too short to reach the line.
+      const page = document.documentElement
+      if (window.scrollY > 0 && window.scrollY + window.innerHeight >= page.scrollHeight - 2) id = 'get-advice'
+      setCurrent(id)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [spy])
 
   useEffect(() => {
     if (!open) return
@@ -120,7 +148,27 @@ export function Header() {
   // Clicking a link closes the menu even when it points at the current page (no pathname change).
   const closeMenu = () => setOpenOn(null)
 
+  const sectionLink = (item: MainNavItem, className: string, onClick?: () => void) => (
+    <Link
+      to={item.to!}
+      className={className}
+      aria-current={spy && item.section === current ? 'location' : undefined}
+      preventScrollReset
+      onClick={onClick}
+    >
+      {item.section === 'top' && !onClick ? (
+        <>
+          <Home size={24} aria-hidden="true" />
+          <span className="visually-hidden">{t(item.labelKey)}</span>
+        </>
+      ) : (
+        t(item.labelKey)
+      )}
+    </Link>
+  )
+
   const desktopItem = (item: MainNavItem) => {
+    if (item.section) return sectionLink(item, item.section === 'top' ? 'hdr__link hdr__link--icon' : 'hdr__link')
     if (item.items) {
       return (
         <Menu
@@ -170,14 +218,6 @@ export function Header() {
         </>
       )
     }
-    if (item.to === '/') {
-      return (
-        <NavLink to={item.to} end={item.end} className="hdr__link hdr__link--icon">
-          <Home size={24} aria-hidden="true" />
-          <span className="visually-hidden">{t(item.labelKey)}</span>
-        </NavLink>
-      )
-    }
     return (
       <NavLink to={item.to} end={item.end} className="hdr__link">
         {t(item.labelKey)}
@@ -199,6 +239,7 @@ export function Header() {
         </li>
       )
     }
+    if (item.section) return <li key={item.labelKey}>{sectionLink(item, 'mmenu__link', closeMenu)}</li>
     return (
       <li key={item.labelKey}>
         {item.to ? (

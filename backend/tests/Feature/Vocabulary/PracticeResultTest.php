@@ -68,6 +68,23 @@ class PracticeResultTest extends VocabularyTestCase
             ->assertJsonPath('data.0.id', $due->public_id)->assertJsonPath('counts.due', 2);
     }
 
+    public function test_words_answered_wrong_are_listed_apart_from_words_due_by_time(): void
+    {
+        $wrong = $this->owned('2026-12-20', 2);
+        $due = $this->owned('2026-12-01');
+        $this->actingAs($this->learner);
+        $this->postJson(self::URL, ['results' => [$this->outcome($wrong, false)]])->assertOk();
+
+        $this->getJson(self::WORDS.'?missed=1')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $wrong->public_id)->assertJsonPath('counts.missed', 1)->assertJsonPath('counts.due', 2);
+        $this->getJson(self::WORDS.'?due=1&missed=0')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $due->public_id);
+
+        // Answered right again: no longer a wrong word.
+        $this->travel(1)->minutes();
+        $this->postJson(self::URL, ['results' => [$this->outcome($wrong, true)]])->assertOk();
+        $this->getJson(self::WORDS.'?missed=1')->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('counts.missed', 0);
+    }
+
     public function test_a_right_answer_for_a_word_that_is_not_due_changes_nothing(): void
     {
         $w = $this->owned('2026-12-20');

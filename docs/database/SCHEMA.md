@@ -63,6 +63,7 @@ erDiagram
 ### users (additive migration on existing table)
 Existing: id, name, email (unique), email_verified_at, password, remember_token, timestamps.
 Add: `role` string(16) default `CUSTOMER` (CUSTOMER|ADMIN), `status` string(16) default `ACTIVE` (ACTIVE|SUSPENDED), `phone` string(32) null, `locale` string(8) null, `last_login_at` timestamp null, `deleted_at` (soft delete). Index: `(role)`, `(status)`.
+Also `terms_version` string(20) null and `terms_accepted_at` timestamp null (2026_12_26_100000): the terms and privacy policy version the learner accepted.
 Decision: a single `role` column rather than a roles/permissions table, since the spec has exactly two roles. If more roles appear, a `roles` table + pivot can replace it additively (keep access through `User::isAdmin()` only).
 Also uses Sanctum `personal_access_tokens` only if token mode is chosen (see architecture; SPA cookie mode does not need it).
 
@@ -558,6 +559,10 @@ Added by `2026_12_15_100000_create_badges_and_quests_tables` (forward-only, empt
 ### 18.5 Daily vocabulary-heart usage
 
 Added by `2026_12_17_100000_create_daily_heart_usages_table` (forward-only, empty `down()`). The schema inventory is `daily_heart_usages`: `id`, `user_id` (FK to `users`, cascade on account deletion), `usage_date` (DATE for the Vietnam-local usage day), `used_count` (unsigned tiny integer, default 0); unique(`user_id`,`usage_date`) ensures at most one row per account and usage date. The application supplies the Vietnam-local date. The composite unique index also serves lookups by `user_id`; no additional index is needed. This is separate from exam quota accounting and does not change exam quotas.
+
+Heart restoration (DRAFT 2026-12-15), `2026_12_25_100000_add_heart_regeneration_columns_to_daily_heart_usages` (forward-only, empty `down()`): `restored_count` (unsigned tiny integer, default 0, hearts given back by restore sessions today, cap `vocabulary.hearts.restore.daily_cap`), `regen_count` (unsigned tiny integer, default 0, hearts already written back by time regeneration) and `regen_anchor_at` (timestamp null, UTC: when the next regenerated heart is counted from; null when nothing is missing). Deficit = `used_count - restored_count - regen_count`. Reads compute pending regeneration without writing; `PlanService::chargeHeart` and `restoreHeart` write it under the user row lock. Rows created before the migration have a null anchor, so a deficit of that day does not regenerate until the next charge (midnight refill is unaffected).
+
+`2026_12_25_100100_add_purpose_to_game_sessions_table` (forward-only, empty `down()`): `game_sessions.purpose` string(16) default `NORMAL` (`NORMAL|HEART_RESTORE`), `need_correct` unsigned tiny integer null (pass mark of a restore session), `hearts_awarded` unsigned tiny integer default 0 (stored result of a restore session, 0 or 1); index (`user_id`,`purpose`,`status`). `source_kind` also accepts `MISTAKES` (string column, no schema change). No other table was added.
 
 ## 19. Schedule change time (DRAFT 2026-12-10)
 

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import type { User as ApiUser } from '../api'
 import { defaultLanding } from '../features/auth/redirect'
+import { HOME_SECTIONS } from '../features/home/sections'
 import type { MessageKey } from '../i18n/types'
 import type { DashboardNavItem } from './dashboardContext'
 
@@ -47,22 +48,25 @@ export interface MainNavItem {
   end?: boolean
   comingSoon?: true
   items?: MainNavItem[]
+  /** A panel of the guest home page (HOME_SECTIONS): the link scrolls to it. */
+  section?: string
   /** The signed-in landing link: the mobile menu already lists it in the account block. */
   landing?: true
 }
 
 /**
- * Public header nav. "/" sends signed-in visitors to their landing, so for them the Home item is
- * replaced by a direct link to it (Dashboard or Admin).
+ * Public header nav. Guests get one item per home page panel, then Pricing. "/" sends signed-in visitors to their
+ * landing, so for them the first item is a direct link to it (Dashboard or Admin), followed by Pricing and Contact.
  */
 export function mainNav(user: Pick<ApiUser, 'role'> | null | undefined): MainNavItem[] {
+  const pricing: MainNavItem = { to: '/packages', labelKey: 'nav.pricing', end: false }
+  if (!user) {
+    return [...HOME_SECTIONS.map(({ id, labelKey }) => ({ to: `/#${id}`, section: id, labelKey })), pricing]
+  }
   const landing = defaultLanding(user)
-  const first: MainNavItem = !user
-    ? { to: '/', labelKey: 'nav.home', end: true }
-    : { to: landing, labelKey: landing === '/admin' ? 'nav.admin' : 'nav.dashboard', end: false, landing: true }
   return [
-    first,
-    { to: '/packages', labelKey: 'nav.pricing', end: false },
+    { to: landing, labelKey: landing === '/admin' ? 'nav.admin' : 'nav.dashboard', end: false, landing: true },
+    pricing,
     { to: '/contact', labelKey: 'nav.contact', end: false },
   ]
 }

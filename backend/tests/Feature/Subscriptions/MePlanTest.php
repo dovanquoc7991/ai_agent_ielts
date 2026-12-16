@@ -38,6 +38,8 @@ class MePlanTest extends AuthTestCase
             'hearts' => [
                 'daily_limit' => 5, 'used_today' => 0, 'remaining' => 5,
                 'resets_at' => '2026-12-11T00:00:00+07:00', 'timezone' => 'Asia/Ho_Chi_Minh',
+                'next_heart_at' => null, 'regen_minutes' => 60,
+                'restore' => ['eligible' => false, 'restored_today' => 0, 'restore_cap' => 3, 'items' => 8, 'need_correct' => 7],
             ],
             'quotas' => [
                 'SKILL_TEST' => ['limit' => 3, 'used' => 2, 'open' => 1, 'remaining' => 0],
@@ -84,6 +86,7 @@ class MePlanTest extends AuthTestCase
         $this->assertSame('PREMIUM', $planData['tier']);
         $this->assertSame([
             'daily_limit' => null, 'used_today' => 0, 'remaining' => null, 'resets_at' => null, 'timezone' => 'Asia/Ho_Chi_Minh',
+            'next_heart_at' => null, 'regen_minutes' => null, 'restore' => null,
         ], $planData['hearts']);
         $this->assertSame(['limit' => null, 'used' => 0, 'open' => 0, 'remaining' => null], $planData['quotas']['FULL_MOCK']);
         $this->getJson('/api/v1/account/overview')->assertOk()->assertJsonPath('data.plan', $planData);

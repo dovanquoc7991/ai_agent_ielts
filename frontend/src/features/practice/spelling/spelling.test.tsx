@@ -279,7 +279,7 @@ describe('Spelling mistakes in past mistakes', () => {
     mockServer({ ...base, [`GET ${V}/my-words`]: words, [`GET ${S}/mistakes`]: mistakes })
     renderApp('/dashboard/practice/vocabulary/review')
     const title = await screen.findByRole('heading', { level: 2, name: 'Spelling mistakes' }, wait)
-    const wordsCard = document.querySelector('section.vr-card[aria-label="Words to review"]') as HTMLElement
+    const wordsCard = document.querySelector('section.vr-card[aria-label="Words you got wrong"]') as HTMLElement
     expect(wordsCard).not.toBeNull()
     expect(wordsCard).not.toContainElement(title)
     expect(wordsCard).not.toContainElement(screen.getByRole('button', { name: 'Practise them' }))

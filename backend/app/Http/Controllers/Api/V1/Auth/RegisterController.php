@@ -20,6 +20,7 @@ class RegisterController extends Controller
         $user = new User($request->validatedInput());
         // Role and status are set server-side only; never from input.
         $user->forceFill(['role' => Role::CUSTOMER, 'status' => UserStatus::ACTIVE])->save();
+        $user->recordTermsAcceptance();
 
         event(new Registered($user)); // queues the verification email
 

@@ -4,6 +4,8 @@ import { Reveal } from '../../components/motion/Reveal'
 import { Accordion, type AccordionItem } from '../../components/ui/Accordion'
 import { JsonLd, faqLd } from '../../seo'
 import { useFaqs, usableFaqs, type Faq, type FaqScope } from './api'
+import { PanelHeading } from '../home/PanelHeading'
+import '../home/panels.css'
 import './faq.css'
 
 /** Plain text answer: blank lines split paragraphs, no HTML. */
@@ -46,14 +48,18 @@ export function FaqSection({
   if (faqs.length === 0) return null
   const headingId = `faq-heading-${scope}`
   const body = (
-    <div className="faq">
+    <div className={variant === 'home' ? 'faq faq--home' : 'faq'}>
       <JsonLd data={faqLd(faqs)} />
-      <div className="faq__head">
-        <SectionHeading id={headingId} overline="FAQ" title="Frequently asked questions" />
-        <p className="faq__more">
-          Still have a question? <Link to="/contact">Contact us</Link>
-        </p>
-      </div>
+      {variant === 'home' ? (
+        <PanelHeading id={headingId} name="faq" />
+      ) : (
+        <div className="faq__head">
+          <SectionHeading id={headingId} overline="FAQ" title="Frequently asked questions" />
+          <p className="faq__more">
+            Still have a question? <Link to="/contact">Contact us</Link>
+          </p>
+        </div>
+      )}
       <Reveal className="faq__list">
         <Accordion items={toAccordionItems(faqs)} />
       </Reveal>

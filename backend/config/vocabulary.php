@@ -73,6 +73,10 @@ return [
     'hearts' => [
         'daily_limit' => ['FREE' => 5, 'PLUS' => null, 'PREMIUM' => null],
         'timezone' => 'Asia/Ho_Chi_Minh',
+        // HRT-07 (DRAFT): a FREE learner below the limit regains one heart every N minutes.
+        'regen_minutes' => 60,
+        // HRT-01..06 (DRAFT, ASSUMPTIONS): "practice to restore" sessions (FREE only). need_correct = ceil(items * pass_pct / 100).
+        'restore' => ['items' => 8, 'pass_pct' => 80, 'daily_cap' => 3, 'min_mistakes' => 4, 'session_minutes' => 30],
     ],
 
     /* Per-day caps on session starts (null = unlimited); hearts are governed by the `hearts` block above. */

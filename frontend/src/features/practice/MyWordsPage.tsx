@@ -24,7 +24,7 @@ const PAGE_SIZE = 20
 type Sort = 'recent' | 'alpha'
 
 /** Every word the learner has saved, laid out like the words of a deck: pronounce, add to a deck, take out of your words. */
-export function MyWordsList({ due = false, after }: { due?: boolean; after?: ReactNode }) {
+export function MyWordsList({ missed = false, after }: { missed?: boolean; after?: ReactNode }) {
   const { t, locale } = useT()
   const toast = useToast()
   const { settings } = useVocabSettings()
@@ -32,10 +32,10 @@ export function MyWordsList({ due = false, after }: { due?: boolean; after?: Rea
   const [sort, setSort] = useState<Sort>('recent')
   const [page, setPage] = useState(1)
   const [removing, setRemoving] = useState<UserWord | null>(null)
-  const words = useMyWords(due ? { due: true, page, per_page: PAGE_SIZE } : { sort, page, per_page: PAGE_SIZE })
+  const words = useMyWords(missed ? { missed: true, page, per_page: PAGE_SIZE } : { sort, page, per_page: PAGE_SIZE })
   const remove = useVocabMutation((id: string) => deleteMyWord(id))
   const rows = words.data?.data ?? []
-  const total = (due ? words.data?.counts.due : words.data?.counts.total) ?? 0
+  const total = (missed ? words.data?.counts.missed : words.data?.counts.total) ?? 0
   const last = words.data?.meta.last_page ?? 1
 
   const choose = (next: Sort) => {
@@ -60,28 +60,28 @@ export function MyWordsList({ due = false, after }: { due?: boolean; after?: Rea
 
   return (
     <div className="vr-page practice-page">
-      <Seo title={t(due ? 'myWords.dueTitle' : 'myWords.seoTitle')} noindex canonicalPath={false} />
-      <Link to={due ? '/dashboard/practice' : '/dashboard/practice/vocabulary'} className="vr-back">
+      <Seo title={t(missed ? 'myWords.missedTitle' : 'myWords.seoTitle')} noindex canonicalPath={false} />
+      <Link to={missed ? '/dashboard/practice' : '/dashboard/practice/vocabulary'} className="vr-back">
         <ChevronLeft size={18} aria-hidden="true" />
-        {t(due ? 'practicePage.title' : 'vocabReview.title')}
+        {t(missed ? 'practicePage.title' : 'vocabReview.title')}
       </Link>
 
       <header className="dw-head">
         <div>
-          <h1 className="dw-head__title">{t(due ? 'myWords.dueTitle' : 'vocabReview.words.title')}</h1>
-          {words.data && <p className="dw-head__meta">{t(due ? 'myWords.dueCount' : 'vocabReview.words.count', { count: total })}</p>}
+          <h1 className="dw-head__title">{t(missed ? 'practicePage.cards.mistakes.title' : 'vocabReview.words.title')}</h1>
+          {words.data && <p className="dw-head__meta">{t(missed ? 'myWords.missedCount' : 'vocabReview.words.count', { count: total })}</p>}
         </div>
         <div className="dw-head__actions">
-          <Button to={due ? '/practice/flashcards?source=review' : '/practice/flashcards?source=mine'} disabled={total === 0} leftIcon={<Play size={16} aria-hidden="true" />}>
+          <Button to={missed ? '/practice/flashcards?source=missed' : '/practice/flashcards?source=mine'} disabled={total === 0} leftIcon={<Play size={16} aria-hidden="true" />}>
             {t('deckWords.practice')}
           </Button>
         </div>
       </header>
 
-      <Card as="section" className="vr-card" data-hue="violet" aria-label={t(due ? 'myWords.dueTitle' : 'myWords.listLabel')}>
+      <Card as="section" className="vr-card" data-hue="violet" aria-label={t(missed ? 'myWords.missedTitle' : 'myWords.listLabel')}>
         <div className="vr-card__head">
           <span />
-          {!due && (
+          {!missed && (
             <div className="vr-pills" role="group" aria-label={t('vocabReview.words.sortLabel')}>
               {(['recent', 'alpha'] as const).map((key) => (
                 <button key={key} type="button" className="vr-pill" aria-pressed={sort === key} onClick={() => choose(key)}>
@@ -100,8 +100,8 @@ export function MyWordsList({ due = false, after }: { due?: boolean; after?: Rea
           <EmptyState
             className="vr-empty"
             hideIcon
-            title={t(due ? 'myWords.dueEmptyTitle' : 'vocabReview.words.empty.title')}
-            description={t(due ? 'myWords.dueEmptyText' : 'vocabReview.words.empty.text')}
+            title={t(missed ? 'myWords.missedEmptyTitle' : 'vocabReview.words.empty.title')}
+            description={t(missed ? 'myWords.missedEmptyText' : 'vocabReview.words.empty.text')}
           />
         ) : (
           <>
@@ -121,7 +121,7 @@ export function MyWordsList({ due = false, after }: { due?: boolean; after?: Rea
                     </div>
                     <div className="dw-row__actions">
                       <AddToDeckMenu wordRef={uw.id} term={uw.term} iconOnly />
-                      {!due && (
+                      {!missed && (
                         <Button variant="ghost" size="sm" iconOnly aria-label={`${t('myWords.remove')}: ${uw.term}`} title={t('myWords.remove')} onClick={() => setRemoving(uw)}>
                           <Trash2 size={20} aria-hidden="true" />
                         </Button>

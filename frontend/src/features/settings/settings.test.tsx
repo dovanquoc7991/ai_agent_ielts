@@ -117,7 +117,7 @@ describe('Settings page', { timeout: 15_000 }, () => {
     await page()
     expect(router.state.location.pathname).toBe('/dashboard/settings')
     const titles = [...document.querySelectorAll('.settings-section h2')].map((h) => h.textContent)
-    expect(titles).toEqual(['Study', 'How others see you', 'Appearance', 'Notifications', 'Practice', 'Vocabulary', 'Exam room', 'Account'])
+    expect(titles).toEqual(['Study', 'How others see you', 'Appearance', 'Notifications', 'Practice', 'Vocabulary', 'Exam room', 'Cookies', 'Account'])
     expect(document.getElementById('study')).toBe(section('Study'))
     expect(screen.queryByRole('link', { name: /Profile/ })).toBeNull()
     expect(document.querySelector('.settings-page a[href="/dashboard/profile"]')).toBeNull()

@@ -72,7 +72,7 @@ describe('About', () => {
 })
 
 describe('Removed Legal pages', () => {
-  it.each(['/terms', '/privacy'])('%s falls through to the not-found page', async (path) => {
+  it.each(['/privacy'])('%s falls through to the not-found page', async (path) => {
     mockPublicSite()
     renderApp(path)
     expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()

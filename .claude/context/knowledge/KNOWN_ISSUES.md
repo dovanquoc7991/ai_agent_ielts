@@ -181,8 +181,8 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
 - **Discovered:** 2026-11-30 (code review of UI-001)
 - **Affected Area:** Guest Overview page, public header.
 - **Description:**
-  - **Copy claim:** the Latest IELTS tests subtitle says "real questions" / "bộ câu hỏi thật" (user-provided wording) while the cards are static samples and the site elsewhere says "IELTS-style". Product owner to confirm or reword.
-  - **Sample data:** `features/home/latestTestsConfig.ts` cards (periods "November/October 2026", question counts, minutes) are placeholders and will go stale; the "Explore the test library" button is Coming soon until the library ships.
+  - **Recordings:** `frontend/public/home/` clips show local sample data (one published listening test) in the light theme and English only; record again with `e2e/capture-home-media.mjs` when the content or UI changes.
+  - **Commitment copy:** the panel is titled "commitment to quality"; its six cards are proposed wording (reviewed content, estimated band progress, support) that the product owner has to confirm against real practice.
   - **CTA fade-in:** hero CTAs are at opacity 0 for up to ~1.8s after a slide change while still focusable, so a Tab in that window lands on an invisible button and focus ring.
   - **Header fit:** 1024px Vietnamese header fits by estimate (~940 of ~960px); no e2e overflow check at 1024px (guest and signed in) or 320px; a wide admin logo or long account name relies on logo shrinking.
   - **Intro fallback copy:** without `hero_title` / `site_name` settings the intro overline equals the fallback title.

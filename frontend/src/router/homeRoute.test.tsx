@@ -43,7 +43,7 @@ describe('HomeRoute', () => {
     mockServer({ ...publicApi, [SESSION]: { body: { data: null } } })
     const { router } = renderApp('/')
     expect(await screen.findByRole('heading', { level: 1, name: 'Test Site' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: '4 steps to master IELTS with us' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'The latest test library' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
   })
 
@@ -57,14 +57,14 @@ describe('HomeRoute', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Hi Ann' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/dashboard')
     expect(router.state.historyAction).toBe('REPLACE')
-    expect(screen.queryByRole('heading', { name: '4 steps to master IELTS with us' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'The latest test library' })).toBeNull()
   })
 
   it('sends a signed-in ADMIN from "/" to /admin', async () => {
     mockServer({ ...publicApi, [SESSION]: { body: { data: makeUser({ role: 'ADMIN' }) } } })
     const { router } = renderApp('/')
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin'))
-    expect(screen.queryByRole('heading', { name: '4 steps to master IELTS with us' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'The latest test library' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Hi Ann' })).toBeNull()
   })
 
@@ -89,7 +89,7 @@ describe('HomeRoute', () => {
     expect(document.querySelector('.guard-skel')).toHaveAttribute('role', 'status')
     expect(screen.getAllByText('Loading...').length).toBeGreaterThan(0)
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
-    expect(screen.queryByRole('heading', { name: '4 steps to master IELTS with us' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'The latest test library' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Hi Ann' })).toBeNull()
     expect(router.state.location.pathname).toBe('/')
     release()
@@ -104,7 +104,7 @@ describe('HomeRoute', () => {
     })
     const { router } = renderApp('/')
     expect(await screen.findByRole('heading', { level: 1, name: 'Test Site' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: '4 steps to master IELTS with us' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'The latest test library' })).toBeInTheDocument()
     expect(document.querySelector('.guard-skel')).toBeNull()
     expect(router.state.location.pathname).toBe('/')
   })

@@ -35,6 +35,7 @@ class VocabularyListRequest extends FormRequest
                 'source' => ['sometimes', $enum(UserWordSource::class)],
                 'deck' => ['sometimes', 'string', 'size:26'],
                 'due' => ['sometimes', 'boolean'],
+                'missed' => ['sometimes', 'boolean'],
                 'sort' => ['sometimes', Rule::in(['recent', 'alpha'])],
             ],
             'decks' => [

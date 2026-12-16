@@ -32,11 +32,12 @@ afterEach(() => {
 })
 
 describe('Header tabs: order', () => {
-  it('guests see Home, Pricing, Contact in that order (no About, Library or Courses)', async () => {
+  it('guests see one tab per home panel, then Pricing (no About or Courses; no FAQ tab without FAQs)', async () => {
     await aboutPage()
     await within(actions()).findByRole('link', { name: 'Sign In' })
-    expect(tabLabels()).toEqual(['Home', 'Pricing', 'Contact'])
-    expect(within(mainNavEl()).queryByRole('button', { name: 'Library' })).toBeNull()
+    expect(tabLabels()).toEqual(['Home', 'Library', 'Practice', 'Commitments', 'Contact', 'Pricing'])
+    expect(within(mainNavEl()).getByRole('link', { name: 'Library' })).toHaveAttribute('href', '/#library')
+    expect(within(mainNavEl()).getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/#get-advice')
     expect(within(mainNavEl()).queryByRole('button', { name: 'Courses' })).toBeNull()
   })
 
@@ -59,14 +60,7 @@ describe('Header tabs: order', () => {
     window.localStorage.setItem('locale', 'vi')
     await aboutPage()
     await within(actions()).findByRole('link', { name: 'Đăng nhập' })
-    const labels = tabLabels()
-    expect(labels).toHaveLength(3)
-    expect(labels[0]).toBe('Trang chủ')
-    expect(labels[1]).toBe('Bảng giá')
-    expect(labels[2]).toBe('Liên hệ')
-    expect(labels).not.toContain('Giới thiệu')
-    expect(labels).not.toContain('Library')
-    expect(labels).not.toContain('Courses')
+    expect(tabLabels()).toEqual(['Trang chủ', 'Thư viện', 'Luyện tập', 'Cam kết', 'Liên hệ', 'Bảng giá'])
   })
 })
 
@@ -95,7 +89,7 @@ describe('Header mobile menu entries', () => {
     return screen.getByRole('dialog')
   }
 
-  it('guests: Home, Pricing, Contact, with no Library group or Courses entry', async () => {
+  it('guests: the panel entries and Pricing, with no Library group or Courses entry', async () => {
     const user = userEvent.setup()
     await aboutPage()
     const menu = await openMenu(user)
@@ -103,11 +97,11 @@ describe('Header mobile menu entries', () => {
     const entries = Array.from(list.querySelectorAll(':scope > li')).map(
       (li) => (li.querySelector(':scope > a, :scope > button, :scope > p') as HTMLElement).firstChild?.textContent?.trim(),
     )
-    expect(entries).toEqual(['Home', 'Pricing', 'Contact'])
+    expect(entries).toEqual(['Home', 'Library', 'Practice', 'Commitments', 'Contact', 'Pricing'])
     expect(within(list).queryByRole('list', { name: 'Library' })).toBeNull()
     expect(within(list).queryByRole('button', { name: 'Courses' })).toBeNull()
     expect(within(list).getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/packages')
-    expect(within(list).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+    expect(within(list).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/#top')
 
     // Sign In / Sign Up open the auth dialog over the current page.
     expect(within(menu).getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/about?auth=login')

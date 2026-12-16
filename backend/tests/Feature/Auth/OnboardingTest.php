@@ -350,7 +350,7 @@ class OnboardingTest extends AuthTestCase
         $this->postJson('/api/v1/auth/register', [
             'name' => 'New Learner', 'email' => 'new@example.test',
             'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD,
-            'onboarding_completed_at' => '2026-01-01 00:00:00', 'avatar_emoji' => 'fox',
+            'onboarding_completed_at' => '2026-01-01 00:00:00', 'avatar_emoji' => 'fox', 'accept_terms' => true,
         ])->assertCreated()->assertJsonPath('data.onboarding_completed', false)->assertJsonPath('data.avatar_emoji', null);
 
         $user = User::where('email', 'new@example.test')->sole();

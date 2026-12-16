@@ -9,6 +9,7 @@ use App\Exceptions\ApiProblemException;
 use App\Models\ExamAttempt;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\Games\GameWordPool;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -81,31 +82,53 @@ class PlanService
 
         return [
             'tier' => $tier->value, 'resets_at' => $end->toIso8601String(), 'timezone' => $this->timezone(),
-            'quotas' => $quotas, 'hearts' => $this->heartQuota($user, $now),
+            'quotas' => $quotas, 'hearts' => $this->hearts($user, $now),
         ];
     }
 
     /**
-     * The shared daily heart balance. Usage dates are based on server time in the quota timezone.
+     * The shared daily heart balance. Usage dates are based on server time in the quota timezone. Pure read: time
+     * regeneration (HRT-07) is computed here and only written by chargeHeart / restoreHeart.
      *
-     * @return array{daily_limit: ?int, used_today: int, remaining: ?int, resets_at: ?string, timezone: string}
+     * @return array{daily_limit: ?int, used_today: int, remaining: ?int, resets_at: ?string, timezone: string, next_heart_at: ?string, regen_minutes: ?int}
      */
     public function heartQuota(User $user, ?CarbonInterface $now = null): array
     {
         $localNow = CarbonImmutable::instance($now ?? CarbonImmutable::now())->setTimezone($this->heartTimezone());
-        $date = $localNow->toDateString();
         $tier = $this->tierFor($user, Carbon::instance($localNow));
-        $configured = config('vocabulary.hearts.daily_limit.'.$tier->value);
-        $limit = $configured === null ? null : max(0, (int) $configured);
-        $used = (int) (DB::table('daily_heart_usages')->where('user_id', $user->id)->where('usage_date', $date)->value('used_count') ?? 0);
+        $row = DB::table('daily_heart_usages')->where('user_id', $user->id)->where('usage_date', $localNow->toDateString())->first();
 
-        return [
-            'daily_limit' => $limit,
-            'used_today' => $used,
-            'remaining' => $limit === null ? null : max(0, $limit - $used),
-            'resets_at' => $limit === null ? null : $localNow->startOfDay()->addDay()->toIso8601String(),
-            'timezone' => $this->heartTimezone(),
-        ];
+        return $this->heartsFrom($row, $this->heartLimit($tier), $localNow);
+    }
+
+    /** heartQuota plus the restore block (HRT-01..05); this is the `hearts` object of /me/plan. */
+    public function hearts(User $user, ?CarbonInterface $now = null): array
+    {
+        $hearts = $this->heartQuota($user, $now);
+        if ($hearts['daily_limit'] === null) {
+            return $hearts + ['restore' => null];
+        }
+        $cfg = (array) config('vocabulary.hearts.restore');
+        $restored = $this->restoredToday($user, $now);
+        $eligible = $hearts['remaining'] < $hearts['daily_limit'] && $restored < (int) $cfg['daily_cap']
+            && app(GameWordPool::class)->mistakeWordCount($user) >= (int) $cfg['min_mistakes'];
+
+        return $hearts + ['restore' => [
+            'eligible' => $eligible, 'restored_today' => $restored, 'restore_cap' => (int) $cfg['daily_cap'],
+            'items' => (int) $cfg['items'], 'need_correct' => self::needCorrect((int) $cfg['items']),
+        ]];
+    }
+
+    public static function needCorrect(int $items): int
+    {
+        return (int) ceil($items * (int) config('vocabulary.hearts.restore.pass_pct', 80) / 100);
+    }
+
+    public function restoredToday(User $user, ?CarbonInterface $now = null): int
+    {
+        $date = CarbonImmutable::instance($now ?? CarbonImmutable::now())->setTimezone($this->heartTimezone())->toDateString();
+
+        return (int) (DB::table('daily_heart_usages')->where('user_id', $user->id)->where('usage_date', $date)->value('restored_count') ?? 0);
     }
 
     /**
@@ -123,8 +146,9 @@ class PlanService
 
     /**
      * Spend one heart in the caller's answer/review transaction. The user lock serializes all spend types for a user.
+     * Time regeneration earned so far is written first; a charge on a full balance starts the regeneration timer.
      *
-     * @return array{daily_limit: ?int, used_today: int, remaining: ?int, resets_at: ?string, timezone: string}
+     * @return array<string, mixed> heartQuota after the charge
      *
      * @throws ApiProblemException 403 hearts_exhausted
      */
@@ -133,28 +157,140 @@ class PlanService
         User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
         $localNow = CarbonImmutable::instance($receivedAt ?? CarbonImmutable::now())->setTimezone($this->heartTimezone());
-        $date = $localNow->toDateString();
-        $quota = $this->heartQuota($user, $localNow);
-        // Insert first, then lock: a locking read of a missing row takes a gap lock that can deadlock two users at midnight.
-        DB::table('daily_heart_usages')->insertOrIgnore([
-            'user_id' => $user->id, 'usage_date' => $date, 'used_count' => 0,
-        ]);
-        $usage = DB::table('daily_heart_usages')->where('user_id', $user->id)->where('usage_date', $date)->lockForUpdate()->first();
+        $limit = $this->heartLimit($this->tierFor($user, Carbon::instance($localNow)));
+        $usage = $this->lockedUsage($user, $localNow);
 
-        $used = (int) $usage->used_count;
-        if ($quota['daily_limit'] !== null && $used >= $quota['daily_limit']) {
-            // Report the locked count, not the earlier snapshot read.
-            $quota['used_today'] = $used;
-            $quota['remaining'] = 0;
-            throw new ApiProblemException(403, 'You have no hearts remaining today.', 'hearts_exhausted', ['hearts' => $quota]);
+        $before = $this->heartsFrom($usage, $limit, $localNow);
+        if ($limit !== null && $before['remaining'] === 0) {
+            throw new ApiProblemException(403, 'You have no hearts remaining today.', 'hearts_exhausted', ['hearts' => $before]);
         }
 
+        $update = $this->materialised($usage, $localNow);
+        $wasFull = $update['deficit'] === 0;
+        unset($update['deficit']);
         // The shared schema uses an unsigned tiny integer. Unlimited tiers must never be capped by that storage ceiling.
-        if ($used < self::MAX_DAILY_HEART_USAGE_COUNT) {
-            DB::table('daily_heart_usages')->where('user_id', $user->id)->where('usage_date', $date)->increment('used_count');
+        if ((int) $usage->used_count < self::MAX_DAILY_HEART_USAGE_COUNT) {
+            $update['used_count'] = (int) $usage->used_count + 1;
+        }
+        if ($wasFull && $limit !== null) {
+            $update['regen_anchor_at'] = $localNow->setTimezone($this->storageTimezone())->format('Y-m-d H:i:s');
+        }
+        if ($update !== []) {
+            DB::table('daily_heart_usages')->where('id', $usage->id)->update($update);
         }
 
         return $this->heartQuota($user, $localNow);
+    }
+
+    /**
+     * Give one heart back for a passed restore session (HRT-04/05). Call inside a transaction. Awards nothing when the
+     * balance is full or today's cap is used up.
+     *
+     * @return bool whether a heart was awarded
+     */
+    public function restoreHeart(User $user, ?CarbonInterface $now = null): bool
+    {
+        User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+        $localNow = CarbonImmutable::instance($now ?? CarbonImmutable::now())->setTimezone($this->heartTimezone());
+        if ($this->heartLimit($this->tierFor($user, Carbon::instance($localNow))) === null) {
+            return false;
+        }
+        $usage = $this->lockedUsage($user, $localNow);
+        $update = $this->materialised($usage, $localNow);
+        $deficit = $update['deficit'];
+        unset($update['deficit']);
+        $awarded = $deficit > 0 && (int) $usage->restored_count < (int) config('vocabulary.hearts.restore.daily_cap');
+        if ($awarded) {
+            $update['restored_count'] = (int) $usage->restored_count + 1;
+            if ($deficit === 1) {
+                $update['regen_anchor_at'] = null;
+            }
+        }
+        if ($update !== []) { // an empty UPDATE is invalid SQL (new local day, nothing to materialise)
+            DB::table('daily_heart_usages')->where('id', $usage->id)->update($update);
+        }
+
+        return $awarded;
+    }
+
+    /** Insert first, then lock: a locking read of a missing row takes a gap lock that can deadlock two users at midnight. */
+    private function lockedUsage(User $user, CarbonImmutable $localNow): object
+    {
+        $date = $localNow->toDateString();
+        DB::table('daily_heart_usages')->insertOrIgnore(['user_id' => $user->id, 'usage_date' => $date, 'used_count' => 0]);
+
+        return DB::table('daily_heart_usages')->where('user_id', $user->id)->where('usage_date', $date)->lockForUpdate()->first();
+    }
+
+    private function heartLimit(PlanTier $tier): ?int
+    {
+        $configured = config('vocabulary.hearts.daily_limit.'.$tier->value);
+
+        return $configured === null ? null : max(0, (int) $configured);
+    }
+
+    private function regenStep(): int
+    {
+        return max(1, (int) config('vocabulary.hearts.regen_minutes', 60)) * 60;
+    }
+
+    private function storageTimezone(): string
+    {
+        return (string) config('app.timezone', 'UTC');
+    }
+
+    /**
+     * Regeneration state of a usage row at `$now`: [deficit before, hearts regained since the anchor (not yet written), anchor].
+     *
+     * @return array{0: int, 1: int, 2: ?CarbonImmutable}
+     */
+    private function regenState(?object $row, CarbonImmutable $now): array
+    {
+        if ($row === null) {
+            return [0, 0, null];
+        }
+        $deficit = max(0, (int) $row->used_count - (int) ($row->restored_count ?? 0) - (int) ($row->regen_count ?? 0));
+        $anchor = ($row->regen_anchor_at ?? null) ? CarbonImmutable::parse($row->regen_anchor_at, $this->storageTimezone()) : null;
+        $extra = $deficit > 0 && $anchor !== null ? min($deficit, intdiv(max(0, $now->getTimestamp() - $anchor->getTimestamp()), $this->regenStep())) : 0;
+
+        return [$deficit, $extra, $anchor];
+    }
+
+    /**
+     * Column updates that write the regeneration earned so far, plus the deficit before it (`deficit`).
+     *
+     * @return array<string, mixed>
+     */
+    private function materialised(object $row, CarbonImmutable $now): array
+    {
+        [$deficit, $extra, $anchor] = $this->regenState($row, $now);
+        if ($extra === 0) {
+            return ['deficit' => $deficit];
+        }
+
+        return [
+            'deficit' => $deficit - $extra, 'regen_count' => (int) $row->regen_count + $extra,
+            'regen_anchor_at' => $deficit - $extra > 0 ? $anchor->addSeconds($extra * $this->regenStep())->setTimezone($this->storageTimezone())->format('Y-m-d H:i:s') : null,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function heartsFrom(?object $row, ?int $limit, CarbonImmutable $localNow): array
+    {
+        [$deficit, $extra, $anchor] = $this->regenState($row, $localNow);
+        $effective = $deficit - $extra;
+        $next = $limit !== null && $effective > 0 && $anchor !== null ? $anchor->addSeconds(($extra + 1) * $this->regenStep())->setTimezone($this->heartTimezone()) : null;
+
+        return [
+            'daily_limit' => $limit,
+            'used_today' => (int) ($row->used_count ?? 0),
+            'remaining' => $limit === null ? null : max(0, $limit - $effective),
+            'resets_at' => $limit === null ? null : $localNow->startOfDay()->addDay()->toIso8601String(),
+            'timezone' => $this->heartTimezone(),
+            'next_heart_at' => $next?->toIso8601String(),
+            'regen_minutes' => $limit === null ? null : $this->regenStep() / 60,
+        ];
     }
 
     /**

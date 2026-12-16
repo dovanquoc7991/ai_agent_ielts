@@ -71,6 +71,8 @@ export interface UserWord {
 export interface MyWordCounts {
   /** Words that need review now (their due day has come). */
   due?: number
+  /** Words last answered wrong. */
+  missed?: number
   NEW: number
   LEARNING: number
   REVIEWING: number
@@ -91,6 +93,8 @@ export interface MyWordParams extends QueryParams {
   deck?: string
   /** Only the words that need review, most overdue first. */
   due?: boolean
+  /** `true`: only words last answered wrong. `false`: every other word. */
+  missed?: boolean
   /** `recent` (default): newest saved first. `alpha`: by term A-Z. */
   sort?: 'recent' | 'alpha'
   page?: number
@@ -557,6 +561,10 @@ export interface GameSession {
   expires_at: string
   finished_at: string | null
   rounds: GameRound[]
+  /** A heart-restore game (random game type over the learner's mistakes). */
+  purpose?: 'HEART_RESTORE' | 'NORMAL'
+  need_correct?: number | null
+  restore?: boolean
 }
 
 export interface GameSummary {
@@ -580,6 +588,8 @@ export interface GameSummary {
   xp_awarded: number
   xp: Xp
   missed: { position: number; term: string }[]
+  /** Heart-restore games only: the outcome (such games give no XP). */
+  restore?: { passed: boolean; hearts_awarded: 0 | 1; need_correct: number; hearts: HeartsBalance }
 }
 
 export interface GameListItem {
@@ -608,6 +618,8 @@ export interface StartGameBody {
 }
 
 export const startGame = (body: StartGameBody) => api.post<{ data: GameSession }>(`${V}/games`, body).then((r) => r.data)
+/** Starts (or returns the open) heart-restore game: 403 `not_applicable`, 422 `not_needed` / `no_mistakes` / `restore_cap_reached`. */
+export const startHeartRestore = () => api.post<{ data: GameSession }>(`${V}/games`, { restore: true }).then((r) => r.data)
 export const getGame = (id: string, signal?: AbortSignal) => api.get<{ data: GameSession }>(`${V}/games/${seg(id)}`, { signal }).then((r) => r.data)
 /** Per-game numbers of the learner's finished games (practice list and overview). */
 export interface GameStats {

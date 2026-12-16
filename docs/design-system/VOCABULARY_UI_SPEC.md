@@ -229,3 +229,102 @@ Mobile checklist (verified = measured or seen in a real Edge mobile viewport, 39
 | Light and dark on OLED | Seen in both themes; dark surfaces are the existing navy tokens, not pure black |
 | Dashboard shell: no double header, no nested scroll areas | Seen: the page scrolls in the document; the dock sticks to the viewport |
 | Vietnamese strings do not break layouts | Open: screenshots were taken in English only |
+
+## 12. Heart restore UI (DRAFT, 2026-12-15)
+
+Status: DRAFT, **not approved**. Designs the rules of `docs/features/vocabulary-learning.md` section 7.1 (also DRAFT). Product Owner feedback of 2026-12-15 is built in: the button goes straight to the quiz through a loading screen, a restored heart is announced, and the hearts window carries a countdown. Phones first (360 to 430 px, portrait), tablet and desktop scale up. Nothing is implemented.
+
+### 12.1 Where it shows up
+
+| Place | Today | Change |
+|---|---|---|
+| Hearts window (popover on desktop and tablet, bottom sheet on phones) | Static "Practice to restore hearts" line, no action | Becomes the restore button and gains the countdown block |
+| Blocked state: a game, spelling or review action refused with `hearts_exhausted` | Message only | Same message plus the restore button and countdown (reuse the hearts block, do not draw a second copy) |
+| Header heart counter | Number only | Unchanged; while a heart is due within 60 seconds it shows a subtle pulse (reduced-motion: none) |
+
+### 12.2 Hearts window states (FREE only; PLUS/PREMIUM keep the infinity state unchanged)
+
+Order, top to bottom: title, row of hearts, status line, **countdown block**, **restore button**, upgrade link.
+
+1. **Hearts row.** Five hearts, full or empty (existing images). The empty heart that will be regained first carries a thin progress ring that fills over the regeneration step; it is decoration (`aria-hidden`).
+2. **Status line.** "3 of 5 hearts remaining", or "No hearts remaining today" at zero (existing keys).
+3. **Countdown block** (new), shown while below the limit:
+   - Primary line: heart icon, "Next heart in **42:18**" (`mm:ss` under one hour, "1h 05m" from one hour). Tabular numbers so the width does not jitter.
+   - Secondary line, muted: "All hearts refill at 00:00 (in 6h 12m)" using the Vietnam-local midnight the plan already returns as `resets_at`.
+   - When the limit is reached the block is replaced by "Hearts are full".
+   - Behaviour: ticks once per second from `next_heart_at` (server time offset taken from the response `Date` header, not the device clock). At zero it refetches the plan once and shows the updated state; if the server has not yet granted the heart it retries after 5 seconds, at most 3 times, then shows "Updating..." and stops. The countdown pauses while the tab is hidden and recalculates on return.
+   - Accessibility: the block is a `role="timer"` with `aria-live="off"`; its accessible name is rewritten once a minute ("Next heart in about 42 minutes"). The ticking digits are `aria-hidden`.
+4. **Restore button** (new, primary, full width on the sheet): label **Practice to restore hearts**, sub-label "Win a heart with 8 quick questions · 2 left today". States:
+   - Available: enabled.
+   - No eligible mistakes (fewer than the minimum): not shown as a dead button; a muted line explains "Keep learning: a heart comes back every 60 minutes" (`nav.heartsRestoreNone`, section 12.6).
+   - Daily restores used: disabled with "You have used today's 3 restores. The next heart arrives in 42:18."
+   - Loading the plan or error: hidden; the existing retry control stays.
+   - Hearts full: hidden.
+5. **Upgrade link** ("Unlimited hearts") stays last, unchanged.
+
+### 12.3 From the button to the quiz (no overview page)
+
+1. The button navigates at once to the full-screen play route `/dashboard/practice/restore` (same shell and chrome as the spelling and flashcard play pages: logo, small actions, X). The sheet or popover closes.
+2. **Loading screen** while `POST /vocabulary/heart-restore/sessions` runs: the shell with a centred heart that gently beats, the line "Getting your questions ready...", and a skeleton of the first question card. It is the page's own loading state, not a blocking overlay. Target: shown only as long as the request takes; no artificial minimum, but a minimum of 300 ms before fading so it does not flash.
+3. **Errors on that page**, never a dead end: network or server error shows the error alert with **Try again** and **Back to practice**; 422 `not_needed` (balance already full) shows "Your hearts are full" with **Back to practice**; 403 for an unlimited plan redirects to Practice.
+4. The route works on a direct visit or reload: it asks the server for the open session (the start call returns an existing open session, HRT-06), so refreshing does not lose or duplicate it.
+
+### 12.4 The quiz screen
+
+- Top bar: X (asks "Leave this practice? You will not win a heart" only after the first answer), a progress bar "3 / 8", and a small tag "Heart practice".
+- The progress bar has a marker at the pass line (7 of 8 correct for 80%); under it a quiet line "Get 7 right to win a heart". No heart is spent or shown breaking during the session.
+- Questions reuse the existing choice and typing question cards and their feedback (correct/incorrect, key revealed after the answer). One question per screen, Continue at the bottom (centred on phones, as the other practice result bars).
+- Cannot be skipped to avoid penalty: **Skip** counts as incorrect, as elsewhere.
+
+### 12.5 Result and the notification
+
+- **Won** (score at or above the pass line): the result card shows the score, a heart that fills with a short pop, "+1 heart", and the new balance. Buttons: **Back to practice** (primary) and **Practise again** when restores remain today. A confetti burst is not used (the spec limits it to strong results); a single soft sparkle at most, none under reduced motion.
+- **Not won:** "5 of 8. You need 7 to win a heart", **Try again** if restores remain, else a line with the countdown. Wrong answers are listed so the learner sees the keys.
+- **Notice (HRT-11).** A toast in the same family as the XP and medal pop-ups, bottom of the screen on phones and bottom-right on larger screens:
+  - Restore: heart image, "Heart restored" and "You now have 3 of 5 hearts".
+  - Time: heart image, "A heart is back" and "You now have 3 of 5 hearts".
+  - Shown for 4 seconds, dismissible, `role="status"` (polite). On the restore result screen the toast appears too, even though the card shows the same, so the learner sees it when they leave quickly; two hearts won at once is not possible.
+  - It is not blocked by the reward pop-up preference (this is a status change, not a reward) and not shown while an exam is running, consistent with the existing rule that nothing pops up over a running test; a heart regained then is shown at the next page change.
+  - The bell notification list gets no entry for hearts (they are frequent and low value).
+
+### 12.6 Copy (to be added to `en.ts` and `vi.ts` when implemented)
+
+| Key (proposed) | English | Vietnamese |
+|---|---|---|
+| `nav.heartsNextIn` | Next heart in {time} | Tim tiếp theo sau {time} |
+| `nav.heartsRefillAt` | All hearts refill at {clock} (in {left}) | Tất cả tim hồi đầy lúc {clock} (sau {left}) |
+| `nav.heartsFull` | Hearts are full | Tim đã đầy |
+| `nav.heartsRestoreCta` | Practice to restore hearts | Luyện tập để hồi tim |
+| `nav.heartsRestoreSub` | Win a heart with {count} quick questions · {left} left today | Hồi 1 tim với {count} câu hỏi nhanh · còn {left} lượt hôm nay |
+| `nav.heartsRestoreUsed` | You have used today's restores. | Bạn đã dùng hết lượt hồi tim hôm nay. |
+| `nav.heartsRestoreNone` | Keep learning: a heart comes back every {minutes} minutes. | Cứ học tiếp: mỗi {minutes} phút sẽ hồi 1 tim. |
+| `heartRestore.loading` | Getting your questions ready... | Đang chuẩn bị câu hỏi... |
+| `heartRestore.need` | Get {count} right to win a heart | Đúng {count} câu để nhận 1 tim |
+| `heartRestore.won` | Heart restored | Đã hồi 1 tim |
+| `heartRestore.lost` | {score} of {total}. You need {need} to win a heart. | {score}/{total}. Cần đúng {need} câu để nhận 1 tim. |
+| `heartRestore.noticeRestored` | Heart restored | Đã hồi 1 tim |
+| `heartRestore.noticeBack` | A heart is back | Tim đã hồi lại |
+| `heartRestore.noticeBalance` | You now have {remaining} of {limit} hearts | Bạn có {remaining}/{limit} tim |
+
+### 12.7 Responsive, themes, motion
+
+- Phones: the hearts window is the existing bottom sheet; the restore button is the sheet's primary action, thumb height 48 px; the play page is full width with the Continue bar at the bottom. Landscape phones keep the countdown and button on one row inside the sheet.
+- Tablet and desktop: the popover grows to fit the countdown block; the play page keeps the centred column used by the other play pages.
+- Light and dark use existing tokens; the countdown digits use `--text` and the pass-line marker uses `--accent`.
+- Reduced motion: no pulse, no ring animation (the ring is drawn static), no heart pop.
+
+### 12.8 Reuse and new pieces
+
+- Reuse: hearts images, Modal bottom sheet, `Button`, `Alert`, `Skeleton`, the play shell and question cards of spelling and games, the Toast provider.
+- New (proposed): a `HeartCountdown` block, a `/practice/restore` play page with its loading and result states, and a `heartNotice` helper over the Toast provider. No new dependency.
+
+### 12.9 Open design questions
+
+1. Does the hearts window also need the countdown when the learner has all hearts but one (yes by default), or only at zero?
+2. Time format after one hour: "1h 05m" (proposed) or "65:00"?
+3. Should the toast respect the reward pop-up switch (not by default)?
+4. Confirm that the restore play page has no way to leave without confirmation after the first answer.
+
+## 13. Cookie notice (DRAFT, 2026-12-15)
+
+A full-width bottom bar (role="region", label "Cookie notice") tells visitors that the site uses cookies and browser storage that are necessary to run it, with a "Cookie policy" link, a "Cookie settings" link to `/dashboard/settings#cookies` for signed-in users only, and two buttons of equal weight: "Reject" and "Accept all" (to the right of the centred text from 640px, one per row on phones). It overlaps the page: nothing is moved or resized to make room, the site stays fully usable, and a small blurred edge above the solid white (raised surface) bar sets it apart (user decision 2026-12-16; transparent and light grey variants were tried and reverted). The answer is stored under `cookie-notice.v2` as `{version, choice, at}`: only `accepted` is stored (localStorage); a rejection is held in memory and not saved, so the bar asks again after a reload or on the next visit (user decision 2026-12-16); raising the version shows the bar again. Rejecting changes nothing on the site today, because only necessary storage and settings the visitor asks for are used; a future non-essential script must load only when `choice` is `accepted`. The bar is hidden on `/exam`, `/practice` play routes and admin student preview, and the Zalo button moves up by `--cookie-notice-h` while it is shown. The choice is changed in the "Cookies" section of `/dashboard/settings` (user decision 2026-12-16: no dialog and no footer button, so signed-out visitors can only change it by clearing the site's browser data). Both footers link to `/cookie-policy` (wording dated 2026-12-16; no independent legal review recorded). No individual cookie or tool is named in the UI on purpose (user decision); the policy states sign-in durations (2 hours idle from the session default, 30 days remembered from config/auth.php), so update it if those are configured differently.

@@ -6,7 +6,8 @@ import { renderApp } from '../../test/renderApp'
 const wait = { timeout: 5000 }
 const me = {
   'GET /api/v1/me': { body: { data: makeUser() } },
-  'GET /api/v1/vocabulary/my-words': { body: { data: [], meta: { current_page: 1, per_page: 1, total: 0, last_page: 1 }, counts: { NEW: 0, LEARNING: 0, REVIEWING: 0, MASTERED: 0, total: 5, leech: 0, suspended: 0, due: 3 } } },
+  'GET /api/v1/vocabulary/my-words': { body: { data: [], meta: { current_page: 1, per_page: 1, total: 0, last_page: 1 }, counts: { NEW: 0, LEARNING: 0, REVIEWING: 0, MASTERED: 0, total: 5, leech: 0, suspended: 0, due: 3, missed: 1 } } },
+  'GET /api/v1/vocabulary/spelling/mistakes': { body: { data: [], count: 2 } },
 }
 
 describe('PracticePage', () => {
@@ -36,7 +37,8 @@ describe('PracticePage', () => {
       else if (card === cards[4]) expect(link).toHaveAttribute('href', '/dashboard/practice/games')
       else expect(link).toBeNull()
     }
-    expect(await within(cards[3]).findByRole('img', { name: '3 words to review' }, wait)).toHaveTextContent('3')
+    // Three words are due and one was answered wrong: the badge counts that one and the two spelling mistakes.
+    expect(await within(cards[3]).findByRole('img', { name: '3 mistakes to practise' }, wait)).toHaveTextContent('3')
   })
 
   it('renders in Vietnamese', async () => {

@@ -208,6 +208,70 @@ The following user decisions were recorded on 2026-12-11. This feature document 
 
 Zero-balance behavior (user decision 2026-12-13): when a FREE learner has no hearts remaining, vocabulary practice is blocked for the rest of the Vietnam-local day. Starting a game or spelling session, answering in an active game or spelling session (correct answers included), and every review event are refused with `hearts_exhausted` without persisting anything; read endpoints and already stored answers (idempotent replays) still work. A Match Pairs board submitted with any incorrect pair counts as one incorrect answer event, consistent with the current server-side round model. Hearts refill only at Vietnam-local midnight; a "practice to restore hearts" mechanic is a future feature.
 
+### 7.1 Heart restoration: "practice to restore" (DRAFT proposal, 2026-12-15)
+
+Status: DRAFT. Proposed by the assistant on 2026-12-15 and **not approved**; every number below is an ASSUMPTION for the Product Owner to confirm. It replaces the placeholder "practice to restore hearts" mentioned in section 7 and in ADR-020. Nothing here is implemented.
+
+**Problem.** A FREE learner at zero hearts is blocked until Vietnam-local midnight and can only wait. The aim is a way back that is itself learning, hard to farm, and keeps unlimited hearts as the paid benefit.
+
+**Scope.** FREE only. PLUS and PREMIUM never run out and see no restore control. Exam quotas (ADR-018) are untouched. Midnight refill to the daily limit stays as it is.
+
+**Rules (assumptions in brackets)**
+
+| ID | Requirement |
+|---|---|
+| HRT-01 | A FREE learner with fewer hearts than the daily limit can start a *restore session*, including at zero hearts. Starting and answering a restore session never spends a heart and is not blocked by `hearts_exhausted`. |
+| HRT-02 | A restore session has [8] items chosen by the server from the learner's own past mistakes: SRS reviews rated "Again", spelling items answered wrong, and game answers answered wrong. Most recently missed first, one item per word or spelling item. |
+| HRT-03 | The server grades every answer. The client never reports a score. The key of an item is revealed only after that item is answered, as in games. |
+| HRT-04 | A session scoring at least [80%] awards [+1] heart. A lower score awards nothing. The balance never exceeds the daily limit (5 for FREE). |
+| HRT-05 | At most [3] hearts per Vietnam-local day can be restored this way. The count is kept apart from `used_count` of `daily_heart_usages`. |
+| HRT-06 | A session awards at most once. Re-sending answers or re-submitting a finished session returns the stored result and awards nothing more. Only one open restore session per learner; starting again returns it. A session expires after [30 minutes] unfinished and awards nothing. |
+| HRT-07 | Time regeneration (per Product Owner feedback 2026-12-15, a visible countdown requires it): a FREE learner below the daily limit regains [+1] heart every [60 minutes] counted from the moment the balance first dropped below the limit (or from the last regained heart), up to the daily limit. It runs alongside restore sessions and is the only way back for a learner with fewer than [4] eligible mistakes or with no restores left today. |
+| HRT-10 | Starting a restore session goes straight to the play page through a loading screen; there is no overview page in between (UI spec section 12). |
+| HRT-11 | Every regained heart, by a restore session or by time, is announced with a notice (UI spec section 12.4). |
+| HRT-12 | The hearts window shows a live countdown to the next regained heart and the time of the full midnight refill (UI spec section 12.2). The server provides `next_heart_at`; the client never computes regeneration on its own. |
+| HRT-08 | Restore sessions give no XP, no quest progress and no leaderboard points, and do not count towards badges, so they cannot be farmed for rewards. |
+| HRT-09 | Mistakes remain in their own pools: answering one correctly in a restore session does not clear it from the spelling mistake list or change SRS state (open question 2). |
+
+**Implementation notes (2026-12-15, user-approved, still DRAFT; differences from the rules above).**
+- A restore session is a normal game session (`POST /vocabulary/games` with `restore: true`, `purpose HEART_RESTORE`), not a separate endpoint family; the API sketch above is superseded by `API_CONTRACT.md` ("Heart restoration"). Items are the existing game rounds (multiple choice, typing or cloze, picked at random per session; Match Pairs is never used).
+- HRT-02: items are picked at random from the mistake pool (not most-recent-first). Spelling mistakes are NOT used (they need audio): known limit. The pool is words whose latest review is AGAIN plus words answered wrong in game rounds.
+- With fewer than 8 usable mistake words (minimum 4) the session has fewer rounds and `need_correct = ceil(rounds x 80%)`; `hearts.restore.need_correct` (7) describes a full session.
+- HRT-09 holds: restore sessions do not touch word counters or SRS state, and their wrong words are not added to the review list (user decision 2026-12-15). The review list is: learned words due by the SRS schedule, plus words missed in normal practice (flashcards, games), which become due today.
+
+**Learner flow** (screens and states are designed in `docs/design-system/VOCABULARY_UI_SPEC.md` section 12)
+1. At zero hearts (or any time below the limit) the hearts window and the blocked-state message show **Practice to restore hearts** with the hearts it can still give today, and a countdown to the next regained heart.
+2. The button opens the restore session directly: a loading screen while the server prepares it, then 8 questions in the existing question styles (choice, typing for spelling items), one per screen, with the usual correct/incorrect feedback and no heart UI changes during the session.
+3. The result screen states the score, the hearts won (or "Score 80% or more to win a heart") and the new balance, then offers **Try again** (a new session) while restores remain today, or **Back to practice**.
+4. With nothing eligible (new learner, or daily restores used) the control explains the time-based trickle and shows when the next heart arrives.
+
+**API sketch (to be added to `API_CONTRACT.md` when approved)**
+- `GET /api/v1/me/plan`: `hearts` gains `next_heart_at` (ISO time of the next time-regenerated heart, null when full or unlimited) and `restore: { available, restored_today, restore_cap }` (null for unlimited plans).
+- `POST /api/v1/vocabulary/heart-restore/sessions`: starts or returns the open session; 201 with items without keys; 422 `not_needed` when the balance is full; 422 `no_mistakes` handled as the trickle case; 403 for non-FREE plans.
+- `POST /api/v1/vocabulary/heart-restore/sessions/{id}/answer`: body `{ position, response }`; returns correctness and the key of that item; idempotent on `position`.
+- `POST /api/v1/vocabulary/heart-restore/sessions/{id}/finish`: grades, awards at most once, returns `{ score_pct, hearts_awarded, hearts }`.
+- Throttling follows the other session answer endpoints. Heart awards run in one transaction under the user row lock, as `chargeHeart` does.
+
+**Data sketch (to be designed by the database engineer if approved).** A restore-session table with its items and answers, plus a per-day restored count (a new column or table, not `used_count`). The trickle needs the time the balance last changed.
+
+**Edge cases.** Midnight passing during a session: the award applies to the day of the finish request. A learner who upgrades to PLUS mid-session: the session ends with no award. A learner downgraded to FREE keeps no stored trickle. Offline or lost connection: unfinished sessions simply expire.
+
+**Acceptance (testable)**
+- A FREE learner at 0 hearts can start and answer a restore session; a game or review request in the same moment still returns `hearts_exhausted`.
+- Scoring 80% or more on a restore session adds exactly one heart; repeating the finish call adds none.
+- No more than 3 hearts are restored in one local day by sessions; the balance never exceeds 5.
+- A learner with too few mistakes receives the time-based heart and no session is offered.
+- PLUS and PREMIUM learners cannot start a restore session.
+- Restore sessions add no XP, quest progress, badge progress or leaderboard points.
+
+**Open questions and decisions needed (Product Owner)**
+1. Confirm or change the numbers: 8 items, 80%, +1 heart per success, 3 per day, 60-minute trickle, 4 minimum mistakes, 30-minute expiry.
+2. Should a correct answer in a restore session clear the mistake from its own list (it would make restoring also fix the weak spots), or leave it alone (assumed)?
+3. Keep the midnight refill to the full limit (assumed) or move to a pure regeneration model?
+4. (Answered by feedback 2026-12-15: the countdown implies time regeneration, now HRT-07.) Confirm the 60-minute step, and whether the timer starts when the balance first drops or only at zero hearts.
+5. Should games' answers count as mistakes for the pool? Spelling mistakes have their own list (`spell_mistakes`) and "Again" reviews are stored in `vocab_reviews`; whether game round answers can be queried as mistakes still needs a technical check.
+6. ADR-020 must be updated by the Product Owner's approval process; this section does not change its status.
+
 ## 8. Analytics, privacy, accessibility, i18n, offline
 
 ### 8.1 Analytics hooks (feeds `learning-analytics.md`)

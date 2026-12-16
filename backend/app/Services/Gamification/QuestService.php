@@ -2,6 +2,7 @@
 
 namespace App\Services\Gamification;
 
+use App\Enums\GameSessionPurpose;
 use App\Enums\GameSessionStatus;
 use App\Enums\XpEventType;
 use App\Models\GameSession;
@@ -94,7 +95,7 @@ class QuestService
             'study_minutes' => intdiv((int) $days()->sum('study_seconds'), 60),
             'study_days' => $days()->where(fn ($q) => $q->where('study_seconds', '>=', 60)->orWhere('reviews', '>', 0)
                 ->orWhere('game_rounds', '>', 0)->orWhere('lab_sessions', '>', 0))->count(),
-            'game_types' => GameSession::query()->where('user_id', $user->id)->where('status', GameSessionStatus::FINISHED->value)
+            'game_types' => GameSession::query()->where('user_id', $user->id)->where('purpose', GameSessionPurpose::NORMAL->value)->where('status', GameSessionStatus::FINISHED->value)
                 ->where('finished_at', '>=', $from->utc())->where('finished_at', '<', $to->utc())->where('correct_count', '>', 0)
                 ->distinct()->count('game'),
             'exams' => $this->exams->qualifying($user, $from, $to)->count(),

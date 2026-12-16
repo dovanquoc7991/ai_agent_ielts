@@ -37,9 +37,10 @@ function storage() {
 export default function FlashcardPage() {
   const [params] = useSearchParams()
   const deckId = params.get('deck')
-  /** `?source=mine` practises the learner's own saved words, `?source=review` the ones that need review. */
+  /** `?source=mine` practises the learner's own saved words, `review` the ones that need review, `due` those due by
+   *  time only (not answered wrong) and `missed` those last answered wrong. */
   const source = params.get('source')
-  const mine = deckId === null && (source === 'mine' || source === 'review')
+  const mine = deckId === null && source !== null && source in MY_WORDS
   const sound = useFeedbackSound()
   const [answerSetting, setAnswerSetting] = useState<AnswerSetting>(() => readSetting(storage()))
   const changeSetting = (next: AnswerSetting) => {
@@ -48,7 +49,7 @@ export default function FlashcardPage() {
   }
   return (
     <PracticeShell sound={sound} exitPath={EXIT_PATH} answer={deckId || mine ? { value: answerSetting, onChange: changeSetting } : undefined}>
-      {deckId ? <DeckBody deckId={deckId} sound={sound} answerSetting={answerSetting} /> : mine ? <MyWordsBody due={source === 'review'} sound={sound} answerSetting={answerSetting} /> : <ReviewBody sound={sound} params={params} />}
+      {deckId ? <DeckBody deckId={deckId} sound={sound} answerSetting={answerSetting} /> : mine ? <MyWordsBody source={source as keyof typeof MY_WORDS} sound={sound} answerSetting={answerSetting} /> : <ReviewBody sound={sound} params={params} />}
     </PracticeShell>
   )
 }
@@ -58,11 +59,19 @@ function DeckBody({ deckId, sound, answerSetting }: { deckId: string; sound: Ret
   return <PracticeBody query={query} source={query.data} emptyKey="deckPractice.empty" sound={sound} answerSetting={answerSetting} />
 }
 
-/** The learner's own words (newest 50, or the 50 most overdue ones to review), practised like a deck. */
-function MyWordsBody({ due, sound, answerSetting }: { due: boolean; sound: ReturnType<typeof useFeedbackSound>; answerSetting: AnswerSetting }) {
-  const query = useMyWords(due ? { due: true, per_page: 50 } : { sort: 'recent', per_page: 50 })
+/** Which of the learner's own words each `source` practises. */
+const MY_WORDS = {
+  mine: { sort: 'recent' },
+  review: { due: true },
+  due: { due: true, missed: false },
+  missed: { missed: true },
+} as const
+
+/** The learner's own words (50 at most), practised like a deck. */
+function MyWordsBody({ source, sound, answerSetting }: { source: keyof typeof MY_WORDS; sound: ReturnType<typeof useFeedbackSound>; answerSetting: AnswerSetting }) {
+  const query = useMyWords({ ...MY_WORDS[source], per_page: 50 })
   const words: DeckEntry[] | undefined = query.data?.data.filter((w) => !w.suspended).map((w, i) => ({ position: i + 1, word: w.word, user_word: w }))
-  return <PracticeBody query={query} source={words && { id: null, words }} emptyKey={due ? 'deckPractice.emptyReview' : 'deckPractice.emptyMine'} sound={sound} answerSetting={answerSetting} />
+  return <PracticeBody query={query} source={words && { id: null, words }} emptyKey={source === 'mine' ? 'deckPractice.emptyMine' : 'deckPractice.emptyReview'} sound={sound} answerSetting={answerSetting} />
 }
 
 interface QueryState {

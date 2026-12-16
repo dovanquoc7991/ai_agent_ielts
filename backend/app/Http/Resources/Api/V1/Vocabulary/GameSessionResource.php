@@ -14,7 +14,7 @@ class GameSessionResource extends JsonResource
         $s = $this->resource;
 
         return [
-            'id' => $s->public_id, 'game' => $s->game->value, 'difficulty' => $s->difficulty->value, 'source_kind' => $s->source_kind->value,
+            'id' => $s->public_id, 'purpose' => $s->purpose->value, 'game' => $s->game->value, 'difficulty' => $s->difficulty->value, 'source_kind' => $s->source_kind->value,
             'source_ref' => $s->source_ref, 'status' => $s->status->value, 'round_count' => $s->round_count, 'correct_count' => $s->correct_count,
             'accuracy' => $s->correct_count === null || $s->round_count < 1 ? null : round($s->correct_count / $s->round_count, 4),
             'score' => $s->score, 'duration_ms' => $s->duration_ms, 'xp_awarded' => $s->xp_awarded,

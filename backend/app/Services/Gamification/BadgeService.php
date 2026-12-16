@@ -3,6 +3,7 @@
 namespace App\Services\Gamification;
 
 use App\Enums\AttemptStatus;
+use App\Enums\GameSessionPurpose;
 use App\Enums\GameSessionStatus;
 use App\Enums\ScoringStatus;
 use App\Enums\Skill;
@@ -89,7 +90,7 @@ class BadgeService
         return match ($name) {
             'reviews' => VocabReview::query()->where('user_id', $user->id)->count(),
             'learned_words' => UserWord::query()->where('user_id', $user->id)->where('reps', '>', 0)->count(),
-            'games' => GameSession::query()->where('user_id', $user->id)->where('status', GameSessionStatus::FINISHED->value)->count(),
+            'games' => GameSession::query()->where('user_id', $user->id)->where('purpose', GameSessionPurpose::NORMAL->value)->where('status', GameSessionStatus::FINISHED->value)->count(),
             'lab_sessions' => SpellSession::query()->where('user_id', $user->id)->where('status', SpellSessionStatus::SUBMITTED->value)->count(),
             'lab_correct' => (int) SpellSession::query()->where('user_id', $user->id)->where('status', SpellSessionStatus::SUBMITTED->value)->sum('correct_count'),
             'goal_days' => DB::table('daily_activity')->where('user_id', $user->id)->where('goal_met', true)->count(),

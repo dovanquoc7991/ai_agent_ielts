@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\GameDifficulty;
+use App\Enums\GameSessionPurpose;
 use App\Enums\GameSessionStatus;
 use App\Enums\GameSourceKind;
 use App\Enums\GameType;
@@ -19,13 +20,16 @@ class GameSession extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'user_id', 'game', 'difficulty', 'source_kind', 'source_ref', 'seed', 'status', 'round_count', 'correct_count',
+        'user_id', 'purpose', 'need_correct', 'hearts_awarded', 'game', 'difficulty', 'source_kind', 'source_ref', 'seed', 'status', 'round_count', 'correct_count',
         'score', 'duration_ms', 'xp_awarded', 'started_at', 'finished_at', 'expires_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'purpose' => GameSessionPurpose::class,
+            'need_correct' => 'integer',
+            'hearts_awarded' => 'integer',
             'game' => GameType::class,
             'difficulty' => GameDifficulty::class,
             'source_kind' => GameSourceKind::class,

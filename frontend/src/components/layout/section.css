@@ -1,6 +1,5 @@
 .section {
   padding-block: var(--section-pad-y);
-  scroll-margin-top: calc(var(--header-h) + 16px);
 }
 .section--subtle {
   background: var(--bg-subtle);
@@ -31,7 +30,6 @@
   margin: 0 0 var(--space-3);
   font-size: var(--fs-h2);
   line-height: var(--lh-h2);
-  scroll-margin-top: calc(var(--header-h) + 16px);
 }
 .section__title:focus {
   outline: none;
@@ -41,7 +39,7 @@
   max-width: 60ch;
   color: var(--text-muted);
 }
-/* Two-tone gradient highlight inside an overview h2 (the step tones a and b): How it works, Latest tests, Play and learn, AI feedback. */
+/* Two-tone gradient highlight inside a home panel h2. */
 .section__hl {
   position: relative;
   display: inline-block;

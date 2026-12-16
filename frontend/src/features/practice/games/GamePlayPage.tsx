@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router'
-import { answerGameRound, finishGame, isApiError, queryKeys, startGame, type GameAnswerResponse, type GameSession, type RoundResult } from '../../../api'
+import { answerGameRound, finishGame, isApiError, queryKeys, startGame, startHeartRestore, type GameAnswerResponse, type GameSession, type RoundResult } from '../../../api'
+import heartIcon from '../../../assets/dashboard/heart.svg'
 import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { Skeleton } from '../../../components/ui/Skeleton'
 import { useT } from '../../../i18n/i18nContext'
 import { QueryError } from '../../../pages/QueryError'
+import { HeartRestoreButton } from '../../plan/HeartRestoreButton'
+import { useHeartNotice } from '../../plan/heartNotice'
+import { useMyPlan } from '../../plan/usePlan'
 import { useGameSession, useVocabSettings } from '../../vocabulary/hooks'
 import {
   answerAccepted, answerFailed, answeredCount, beginFinish, canAnswer, currentResult, currentRound, finishFailed, finishSucceeded,
@@ -28,6 +32,7 @@ import { GameChoice } from './GameChoice'
 import { GameMatch } from './GameMatch'
 import { GameType } from './GameType'
 import { GameResult } from './GameResult'
+import { HeartRestoreResult } from './HeartRestoreResult'
 import { gamePath, GAMES_HUB, gamesPlayPath } from './gameCatalog'
 import '../spelling/spelling.css'
 import './games.css'
@@ -62,6 +67,9 @@ function GameRunner({ session, sound }: { session: GameSession; sound: ReturnTyp
   const { t } = useT()
   const qc = useQueryClient()
   const navigate = useNavigate()
+  const heartRestore = session.purpose === 'HEART_RESTORE'
+  const notice = useHeartNotice()
+  const balance = useMyPlan(false).data?.hearts
   // The pure machine is the source of truth; the ref keeps handlers free of stale closures and double effects.
   const [state, setState] = useState<GameState>(() => startGameSession(session, Date.now()))
   const ref = useRef<GameState>(state)
@@ -106,6 +114,13 @@ function GameRunner({ session, sound }: { session: GameSession; sound: ReturnTyp
       const summary = await finishGame(session.id)
       update((s) => finishSucceeded(s, summary))
       sound.play('done')
+      if (summary.restore) {
+        void qc.invalidateQueries({ queryKey: queryKeys.me.plan })
+        const { hearts } = summary.restore
+        if (summary.restore.hearts_awarded > 0 && session.status !== 'FINISHED' && typeof hearts.remaining === 'number' && typeof hearts.daily_limit === 'number') {
+          notice('restored', hearts.remaining, hearts.daily_limit)
+        }
+      }
       for (const key of [queryKeys.vocab.gamification, queryKeys.vocab.progress, queryKeys.vocab.gameStats, ['vocab', 'games'], ['vocab', 'my-words']]) {
         void qc.invalidateQueries({ queryKey: key })
       }
@@ -189,13 +204,15 @@ function GameRunner({ session, sound }: { session: GameSession; sound: ReturnTyp
     setAgain('sending')
     loader.play()
     try {
-      const next = await startGame({
-        game: session.game,
-        source_kind: session.source_kind,
-        ...(session.source_ref ? { source_ref: session.source_ref } : {}),
-        difficulty: session.difficulty,
-        round_count: session.round_count,
-      })
+      const next = heartRestore
+        ? await startHeartRestore()
+        : await startGame({
+            game: session.game,
+            source_kind: session.source_kind,
+            ...(session.source_ref ? { source_ref: session.source_ref } : {}),
+            difficulty: session.difficulty,
+            round_count: session.round_count,
+          })
       void qc.invalidateQueries({ queryKey: queryKeys.vocab.gamification })
       void navigate(gamesPlayPath(next.id))
     } catch {
@@ -218,7 +235,9 @@ function GameRunner({ session, sound }: { session: GameSession; sound: ReturnTyp
   const result = currentResult(state)
   const total = Math.max(1, state.rounds.length)
   const done = answeredCount(state)
-  usePracticeProgress(done, total, Math.min(done + 1, total), !state.summary && !state.expired)
+  const need = session.need_correct ?? 0
+  const heartProgress = useMemo(() => (heartRestore ? { need, answered: done > 0 } : undefined), [heartRestore, need, done])
+  usePracticeProgress(done, total, Math.min(done + 1, total), !state.summary && !state.expired, heartProgress)
   // Continue gets focus once the round is graded.
   useEffect(() => {
     if (result) nextBtn.current?.focus()
@@ -229,6 +248,7 @@ function GameRunner({ session, sound }: { session: GameSession; sound: ReturnTyp
       <EmptyState hideIcon title={t('gamesPractice.expiredTitle')} description={t('gamesPractice.expiredText')} action={<Button to={gamePath(session.game)}>{t('gamesPractice.backToGame')}</Button>} />
     )
   }
+  if (state.summary?.restore) return <HeartRestoreResult summary={state.summary} restore={state.summary.restore} again={again} onAgain={() => void playAgain()} />
   if (state.summary) return <GameResult summary={state.summary} again={again} onAgain={() => void playAgain()} />
   if (!round) return finishError ? <Alert tone="error"><p>{t('gamesPractice.loadFailed')}</p></Alert> : null
 
@@ -241,6 +261,12 @@ function GameRunner({ session, sound }: { session: GameSession; sound: ReturnTyp
   return (
     <section className="fc-play fc-play--bar" aria-label={t('gamesPractice.title')}>
       <div className="fc-q gp-q">
+        {heartRestore && (
+          <p className="hr-intro">
+            <span className="hr-tag"><img src={heartIcon} alt="" draggable={false} />{t('heartRestore.tag')}</span>
+            <span className="hr-need">{t('heartRestore.need', { count: need })}</span>
+          </p>
+        )}
         {round.kind === 'CHOICE' ? (
           <GameChoice key={round.position} round={round} result={result} picked={picked} canPick={open && !pending} onPick={setPicked} onSpeak={speech.speak} />
         ) : round.kind === 'TYPE' ? (
@@ -251,6 +277,7 @@ function GameRunner({ session, sound }: { session: GameSession; sound: ReturnTyp
         {state.heartsExhausted && (
           <Alert tone="error">
             <p>{t('gamesPractice.heartsExhausted')}</p>
+            {balance && <HeartRestoreButton balance={balance} />}
           </Alert>
         )}
         {state.pending?.failed && (

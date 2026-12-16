@@ -92,9 +92,9 @@ const GROUPS: PracticeGroup[] = [
 /** `/dashboard/practice`: the practice hub. The vocabulary and old-mistakes cards link on; the others are informational for now. */
 export default function PracticePage() {
   const { t } = useT()
-  /** Words that need review, shown as a red count on the old-mistakes card. */
+  /** Words and spelling answered wrong, shown as a red count on the old-mistakes card. Due words are not mistakes. */
   const spellMistakes = useSpellMistakes().data?.count ?? 0
-  const due = (useMyWords({ due: true, per_page: 1 }).data?.counts.due ?? 0) + spellMistakes
+  const mistakes = (useMyWords({ missed: true, per_page: 1 }).data?.counts.missed ?? 0) + spellMistakes
   return (
     <div className="practice-page">
       <Seo title={t('practicePage.seoTitle')} noindex canonicalPath={false} />
@@ -121,9 +121,9 @@ export default function PracticePage() {
                   )}
                 </h3>
                 <p className="practice-card__text">{t(card.textKey)}</p>
-                {card.id === 'mistakes' && due > 0 && (
-                  <span className="practice-card__badge" role="img" aria-label={t('practicePage.cards.mistakes.due', { count: due })}>
-                    {due > 99 ? '99+' : due}
+                {card.id === 'mistakes' && mistakes > 0 && (
+                  <span className="practice-card__badge" role="img" aria-label={t('practicePage.cards.mistakes.due', { count: mistakes })}>
+                    {mistakes > 99 ? '99+' : mistakes}
                   </span>
                 )}
                 {card.art}

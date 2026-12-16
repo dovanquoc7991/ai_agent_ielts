@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { SOCIAL_PROVIDER_NAMES, SOCIAL_PROVIDERS, socialRedirectUrl, type SocialProvider } from '../../api'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -72,6 +72,16 @@ export function SocialSignIn({ next }: { next: string | null }) {
           {t('auth.social.continueWith', { provider: SOCIAL_PROVIDER_NAMES[p] })}
         </Button>
       ))}
+      <p className="social-signin__terms">
+        {t('legal.socialAgree')}{' '}
+        <Link to="/terms" target="_blank">
+          {t('legal.termsLink')}
+        </Link>
+        {' · '}
+        <Link to="/privacy-policy" target="_blank">
+          {t('legal.privacyLink')}
+        </Link>
+      </p>
     </div>
   )
 }

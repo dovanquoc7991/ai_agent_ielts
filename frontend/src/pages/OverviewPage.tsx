@@ -1,12 +1,11 @@
-// Temporary overview page for guests; to be redesigned when Phase 2+ learning features ship (see docs/product/FEATURE_CATALOG.md).
+// Guest home page: six panels, matching the guest header links (features/home/sections.ts).
 import { PageTransition } from '../components/motion/PageTransition'
 import { FaqSection } from '../features/faq/FaqSection'
-import { AiFeedback } from '../features/home/AiFeedback'
-import { HeroSlider } from '../features/home/HeroSlider'
-import { LatestTests } from '../features/home/LatestTests'
+import { CommitmentsPanel } from '../features/home/CommitmentsPanel'
 import { ContactCta } from '../features/home/ContactCta'
-import { HowItWorks } from '../features/home/HomeSections'
-import { PlayLearn } from '../features/home/PlayLearn'
+import { HeroSlider } from '../features/home/HeroSlider'
+import { ShowcasePanel } from '../features/home/ShowcasePanel'
+import { useHashScroll } from '../features/home/useHashScroll'
 import { settingString } from '../api'
 import { useT } from '../i18n/i18nContext'
 import { useSiteInfo } from '../layouts/siteInfo'
@@ -16,6 +15,7 @@ import './pages.css'
 export default function OverviewPage() {
   const { siteName, tagline, settings } = useSiteInfo()
   const { t } = useT()
+  useHashScroll()
   const title = settingString(settings, 'seo_title') ?? (tagline ? `${siteName}: ${tagline}` : siteName)
   const description =
     settingString(settings, 'seo_description') ??
@@ -29,10 +29,9 @@ export default function OverviewPage() {
         jsonLd={[organizationLd(siteName, settings), websiteLd(siteName)]}
       />
       <HeroSlider />
-      <HowItWorks />
-      <LatestTests />
-      <PlayLearn />
-      <AiFeedback />
+      <ShowcasePanel name="library" />
+      <ShowcasePanel name="practice" />
+      <CommitmentsPanel />
       <FaqSection scope="home" variant="home" />
       <ContactCta />
     </PageTransition>

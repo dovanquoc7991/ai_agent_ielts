@@ -211,6 +211,7 @@ class SocialSignInService
                 'avatar_image_path' => null,
                 'onboarding_completed_at' => null,
             ])->save();
+            $user->recordTermsAcceptance();
             $user->socialAccounts()->delete();
             DB::table(config('auth.passwords.users.table', 'password_reset_tokens'))->where('email', $email)->delete();
             $user->socialAccounts()->create([
@@ -273,6 +274,8 @@ class SocialSignInService
                 'status' => UserStatus::ACTIVE,
                 'email_verified_at' => now(),
             ])->save();
+            // The sign-up screen says that continuing with a provider accepts the terms.
+            $user->recordTermsAcceptance();
 
             $user->socialAccounts()->create([
                 'provider' => $provider->value,

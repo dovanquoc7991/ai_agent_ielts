@@ -43,8 +43,8 @@ function OwnRow({ me, entry }: { me: Leaderboard['me']; entry?: LeaderboardEntry
   return (
     <li className="lb-mini__row lb-mini__row--apart is-me" data-tone="me">
       <Place rank={me.rank} change={me.rank_change} />
-      {entry ? <EntryAvatar entry={entry} size={32} /> : <span className="lb-avatar"><UserAvatar name={user?.name} size={32} /></span>}
-      <span className="lb-name">{entry ? name(entry) : user?.nickname || user?.name}</span>
+      {entry ? <EntryAvatar entry={entry} size={32} /> : <span className="lb-avatar"><UserAvatar name={user?.nickname ?? undefined} size={32} /></span>}
+      <span className="lb-name">{entry ? name(entry) : user?.nickname || t('leaderboard.anonymous')}</span>
       <span className="lb-xp">{t('leaderboard.xp', { xp: formatNumber(me.xp) })}</span>
     </li>
   )

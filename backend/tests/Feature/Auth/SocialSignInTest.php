@@ -149,6 +149,7 @@ class SocialSignInTest extends AuthTestCase
         $this->assertNotNull($user->last_login_at);
         $this->assertSame('en', $user->locale);
         $this->assertFalse($user->isOnboarded()); // gated like an email sign-up (ADR-014)
+        $this->assertSame(config('legal.terms_version'), $user->terms_version);
         $this->assertFalse(Hash::check('', $user->password));
         $this->assertDatabaseHas('social_accounts', ['user_id' => $user->id, 'provider' => 'google', 'provider_user_id' => 'g-1', 'email' => 'new.user@example.test']);
         $this->assertAuthenticatedAs($user, 'web');

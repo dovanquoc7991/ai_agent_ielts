@@ -194,6 +194,7 @@ class LeaderboardService
         return [
             'rank' => $rank,
             'key' => $row->leaderboard_key,
+            // Only the name the learner asked to be called by; never the full name. Null is shown as an anonymous learner.
             'nickname' => filled($row->nickname) ? $row->nickname : null,
             'code' => substr($row->leaderboard_key, -4),
             'avatar_url' => $row->avatar_image_path ? route('leaderboard.avatar', $row->leaderboard_key) : null,

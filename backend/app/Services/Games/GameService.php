@@ -3,9 +3,11 @@
 namespace App\Services\Games;
 
 use App\Enums\GameDifficulty;
+use App\Enums\GameSessionPurpose;
 use App\Enums\GameSessionStatus;
 use App\Enums\GameSourceKind;
 use App\Enums\GameType;
+use App\Enums\PlanTier;
 use App\Enums\XpEventType;
 use App\Exceptions\ApiProblemException;
 use App\Exceptions\ReasonedValidationException;
@@ -56,13 +58,17 @@ class GameService
      *
      * @throws ApiProblemException 422 not_enough_words
      */
-    public function create(User $user, array $data): array
+    public function create(User $user, array $data, ?bool &$created = null): array
     {
+        $created = true;
+        if (! empty($data['restore'])) {
+            return $this->createRestore($user, $data, $created);
+        }
         $this->plans->assertHasHearts($user);
         $game = GameType::from($data['game']);
         $kind = GameSourceKind::from($data['source_kind']);
         $difficulty = GameDifficulty::tryFrom((string) ($data['difficulty'] ?? '')) ?? GameDifficulty::NORMAL;
-        $ref = in_array($kind, [GameSourceKind::MY_WORDS, GameSourceKind::REVIEW], true) ? null : ($data['source_ref'] ?? null);
+        $ref = in_array($kind, [GameSourceKind::MY_WORDS, GameSourceKind::REVIEW, GameSourceKind::MISTAKES], true) ? null : ($data['source_ref'] ?? null);
         $isMatch = $game === GameType::MATCH_PAIRS;
         $count = (int) ($data['round_count'] ?? config($isMatch ? 'vocabulary.games.match_rounds' : 'vocabulary.games.round_count'));
         $count = max(1, min($count, (int) config($isMatch ? 'vocabulary.games.match_rounds_max' : 'vocabulary.games.round_count_max')));
@@ -80,23 +86,86 @@ class GameService
                     ['minimum' => $min, 'available' => count($eligible)]);
             }
 
-            $now = CarbonImmutable::now();
-            $session = GameSession::query()->create([
-                'user_id' => $user->id, 'game' => $game, 'difficulty' => $difficulty, 'source_kind' => $kind, 'source_ref' => $ref, 'seed' => $seed,
-                'status' => GameSessionStatus::ACTIVE, 'round_count' => count($rounds), 'xp_awarded' => 0, 'started_at' => $now,
-                'expires_at' => $now->addMinutes((int) config('vocabulary.games.session_ttl_minutes', 60)),
-            ]);
-            foreach ($rounds as $i => $r) {
-                GameRound::query()->create([
-                    'session_id' => $session->id, 'position' => $i + 1, 'user_word_id' => $r['word']['uw'] ?? null,
-                    'word_id' => $r['word']['w'] ?? null, 'payload' => $r['payload'],
-                ]);
-            }
-
-            return $session;
+            return $this->persist($user, $game, $kind, $ref, $difficulty, $seed, $rounds, (int) config('vocabulary.games.session_ttl_minutes', 60));
         });
 
         return $this->detail($session->refresh());
+    }
+
+    /**
+     * Heart restore session (HRT-01..06): FREE learners below the daily limit, 8 rounds from the learner's own mistakes, a game type
+     * picked at random among those that can run on them (MATCH_PAIRS never: its boards are too large). Never spends a heart.
+     * An ACTIVE restore session of the learner is returned instead of a new one ($created = false).
+     *
+     * @throws ApiProblemException 403 not_applicable; 422 not_needed / restore_cap_reached / no_mistakes
+     */
+    private function createRestore(User $user, array $data, bool &$created): array
+    {
+        if ($this->plans->tierFor($user) !== PlanTier::FREE) {
+            throw new ApiProblemException(403, 'Heart restoration is only available on the free plan.', 'not_applicable');
+        }
+        $cfg = (array) config('vocabulary.hearts.restore');
+        $difficulty = GameDifficulty::tryFrom((string) ($data['difficulty'] ?? '')) ?? GameDifficulty::NORMAL;
+
+        $session = DB::transaction(function () use ($user, $data, $cfg, $difficulty, &$created) {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $restore = fn () => GameSession::query()->where('user_id', $user->id)->where('purpose', GameSessionPurpose::HEART_RESTORE->value);
+            $restore()->where('status', GameSessionStatus::ACTIVE->value)->where('expires_at', '<=', now())->update(['status' => GameSessionStatus::ABANDONED->value]);
+
+            $hearts = $this->plans->heartQuota($user);
+            if ($hearts['remaining'] >= $hearts['daily_limit']) {
+                throw new ApiProblemException(422, 'Your hearts are already full.', 'not_needed', ['hearts' => $hearts]);
+            }
+            $restored = $this->plans->restoredToday($user);
+            if ($restored >= (int) $cfg['daily_cap']) {
+                throw new ApiProblemException(422, 'You have restored the maximum number of hearts today.', 'restore_cap_reached',
+                    ['restored_today' => $restored, 'restore_cap' => (int) $cfg['daily_cap']]);
+            }
+            $existing = $restore()->where('status', GameSessionStatus::ACTIVE->value)->orderByDesc('id')->first();
+            if ($existing !== null) {
+                $created = false;
+
+                return $existing;
+            }
+
+            $min = (int) $cfg['min_mistakes'];
+            $seed = random_int(1, 2147483647);
+            $rng = new SeededRandom($seed);
+            $loaded = $this->pool->load($user, GameSourceKind::MISTAKES, null, $seed);
+            $types = isset($data['game']) ? [GameType::from($data['game'])] : $rng->shuffle([GameType::MULTIPLE_CHOICE, GameType::TYPE_WORD, GameType::CLOZE]);
+            foreach ($types as $type) {
+                $generator = $this->generator($type);
+                $eligible = array_values(array_filter($loaded['words'], fn ($w) => $generator->eligible($w)));
+                $rounds = count($eligible) < $min ? [] : $generator->rounds($eligible, $loaded['fallback'], $rng, $difficulty, min((int) $cfg['items'], count($eligible)));
+                if (count($rounds) >= $min) {
+                    return $this->persist($user, $type, GameSourceKind::MISTAKES, null, $difficulty, $seed, $rounds, (int) $cfg['session_minutes'],
+                        ['purpose' => GameSessionPurpose::HEART_RESTORE, 'need_correct' => PlanService::needCorrect(count($rounds))]);
+                }
+            }
+
+            throw new ApiProblemException(422, "You need at least {$min} words you got wrong before you can restore hearts.", 'no_mistakes', ['minimum' => $min]);
+        });
+
+        return $this->detail($session->refresh());
+    }
+
+    /** @param list<array{word: ?array<string, mixed>, payload: array<string, mixed>}> $rounds */
+    private function persist(User $user, GameType $game, GameSourceKind $kind, ?string $ref, GameDifficulty $difficulty, int $seed, array $rounds, int $ttlMinutes, array $extra = []): GameSession
+    {
+        $now = CarbonImmutable::now();
+        $session = GameSession::query()->create($extra + [
+            'user_id' => $user->id, 'game' => $game, 'difficulty' => $difficulty, 'source_kind' => $kind, 'source_ref' => $ref, 'seed' => $seed,
+            'status' => GameSessionStatus::ACTIVE, 'round_count' => count($rounds), 'xp_awarded' => 0, 'started_at' => $now,
+            'expires_at' => $now->addMinutes($ttlMinutes),
+        ]);
+        foreach ($rounds as $i => $r) {
+            GameRound::query()->create([
+                'session_id' => $session->id, 'position' => $i + 1, 'user_word_id' => $r['word']['uw'] ?? null,
+                'word_id' => $r['word']['w'] ?? null, 'payload' => $r['payload'],
+            ]);
+        }
+
+        return $session;
     }
 
     /**
@@ -120,12 +189,15 @@ class GameService
                 return $this->result($generator, $round, $generator->evaluate($round->payload['key'], $round->response['value'] ?? null), true);
             }
             $this->assertActive($session);
-            $this->plans->assertHasHearts($user);
+            $restore = $session->purpose === GameSessionPurpose::HEART_RESTORE;
+            if (! $restore) {
+                $this->plans->assertHasHearts($user);
+            }
 
             // Skip: counts as a wrong answer (the key is revealed, a heart is spent) without a response to validate.
             $score = $skipped ? ['correct' => false, 'pairs_correct' => null] : ($generator->evaluate($round->payload['key'], $response)
                 ?? throw ReasonedValidationException::reason('invalid_response', ['response' => 'This response does not fit the round.']));
-            if (! $score['correct']) {
+            if (! $score['correct'] && ! $restore) {
                 $this->plans->chargeHeart($user, CarbonImmutable::now());
             }
             $round->forceFill(['response' => ['value' => $skipped ? null : $response], 'is_correct' => $score['correct'], 'response_ms' => $responseMs])->save();
@@ -154,6 +226,9 @@ class GameService
             $this->assertActive($session);
 
             $rounds = GameRound::query()->where('session_id', $session->id)->orderBy('position')->get();
+            if ($session->purpose === GameSessionPurpose::HEART_RESTORE) {
+                return $this->finishRestore($user, $session, $rounds);
+            }
             $generator = $this->generator($session->game);
             $answered = $rounds->whereNotNull('is_correct');
             $correct = $answered->where('is_correct', true)->count();
@@ -196,6 +271,26 @@ class GameService
 
             return $this->summary($session);
         }, 3);
+    }
+
+    /**
+     * Grades a restore session from the stored answers (unanswered = wrong) and awards at most one heart (HRT-04..06). No XP,
+     * quest, badge, daily activity or leaderboard rows, and no change to word counters or SRS state (HRT-08/09).
+     *
+     * @return array<string, mixed>
+     */
+    private function finishRestore(User $user, GameSession $session, $rounds): array
+    {
+        $correct = $rounds->where('is_correct', true)->count();
+        $awarded = $correct >= (int) $session->need_correct && $this->plans->restoreHeart($user);
+        $now = CarbonImmutable::now();
+        $session->forceFill([
+            'status' => GameSessionStatus::FINISHED, 'correct_count' => $correct, 'hearts_awarded' => $awarded ? 1 : 0,
+            'score' => $correct * (int) config('vocabulary.games.points_per_correct', 10), 'xp_awarded' => 0, 'finished_at' => $now,
+            'duration_ms' => (int) max(0, $session->started_at->diffInMilliseconds($now, false)),
+        ])->save();
+
+        return $this->summary($session);
     }
 
     /**
@@ -263,7 +358,7 @@ class GameService
     public function stats(User $user): array
     {
         $since = CarbonImmutable::now()->subDays(30);
-        $rows = GameSession::query()->where('user_id', $user->id)->where('status', GameSessionStatus::FINISHED->value)->get();
+        $rows = GameSession::query()->where('user_id', $user->id)->where('purpose', GameSessionPurpose::NORMAL->value)->where('status', GameSessionStatus::FINISHED->value)->get();
         $pct = fn (GameSession $s) => $s->round_count > 0 ? (int) round((int) $s->correct_count * 100 / $s->round_count) : 0;
         $out = [];
         foreach (GameType::cases() as $game) {
@@ -287,7 +382,7 @@ class GameService
         $limit = config('vocabulary.plans.'.$tier->value.'.games_per_day');
         $limit = $limit === null ? null : (int) $limit;
         [$start, $end] = $this->dayWindow();
-        $used = GameSession::query()->where('user_id', $user->id)->where('started_at', '>=', $start)->where('started_at', '<', $end)->count();
+        $used = GameSession::query()->where('user_id', $user->id)->where('purpose', GameSessionPurpose::NORMAL->value)->where('started_at', '>=', $start)->where('started_at', '<', $end)->count();
 
         return ['plan' => $tier->value, 'games_per_day' => $limit, 'used_today' => $used,
             'remaining' => $limit === null ? null : max(0, $limit - $used), 'resets_at' => $end->setTimezone(SrsScheduler::timezone())->toIso8601String()];
@@ -342,7 +437,8 @@ class GameService
             'source_ref' => $s->source_ref, 'status' => $s->status->value, 'round_count' => $s->round_count,
             'started_at' => $s->started_at->toIso8601String(), 'expires_at' => $s->expires_at->toIso8601String(),
             'finished_at' => $s->finished_at?->toIso8601String(),
-        ];
+            'purpose' => $s->purpose->value, 'need_correct' => $s->need_correct,
+        ] + ($s->purpose === GameSessionPurpose::HEART_RESTORE ? ['restore' => true] : []);
     }
 
     /** Session with rounds: prompts and options only; the key of an answered round comes with its stored result. */
@@ -375,12 +471,20 @@ class GameService
             }
         }
 
-        return $this->head($s) + [
+        $summary = $this->head($s) + [
             'answered' => $rounds->whereNotNull('is_correct')->count(), 'correct_count' => $s->correct_count,
             'accuracy' => $s->round_count > 0 ? round((int) $s->correct_count / $s->round_count, 4) : null,
             'score' => $s->score, 'duration_ms' => $s->duration_ms, 'avg_response_ms' => $this->averageMs($rounds), 'best_streak' => $this->bestStreak($rounds),
-            'xp_awarded' => $s->xp_awarded,
-            'xp' => $this->xp->levelInfo($s->user ?? User::query()->findOrFail($s->user_id)), 'missed' => $missed,
+            'missed' => $missed,
         ];
+        if ($s->purpose !== GameSessionPurpose::HEART_RESTORE) {
+            return $summary + ['xp_awarded' => $s->xp_awarded, 'xp' => $this->xp->levelInfo($s->user ?? User::query()->findOrFail($s->user_id))];
+        }
+
+        // A restore session earns no XP: the result is the pass mark and the heart.
+        return ['restore' => [
+            'passed' => (int) $s->correct_count >= (int) $s->need_correct, 'hearts_awarded' => (int) $s->hearts_awarded,
+            'need_correct' => (int) $s->need_correct, 'hearts' => $this->plans->hearts(User::query()->findOrFail($s->user_id)),
+        ]] + $summary;
     }
 }

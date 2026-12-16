@@ -156,8 +156,8 @@ describe('Header mobile menu', () => {
   it('closes when a link is followed (route change)', async () => {
     const burger = await setup()
     await userEvent.click(burger)
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('link', { name: 'Contact' }))
-    await screen.findByRole('heading', { level: 1, name: 'Contact us' })
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('link', { name: 'Pricing' }))
+    await screen.findByRole('heading', { level: 1, name: /pricing|plan|package/i })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
@@ -254,12 +254,12 @@ describe('Brand logo (F1)', () => {
 describe('Header mobile menu: current-page link (F18)', () => {
   it('closes when the link of the current page is clicked (no route change)', async () => {
     mockApi({ '/api/v1/settings/public': { body: { data: { site_name: 'Test Site' } } } })
-    const { router } = renderApp('/contact')
-    await screen.findByRole('heading', { level: 1, name: 'Contact us' })
+    const { router } = renderApp('/packages')
+    await screen.findByRole('heading', { level: 1 })
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }))
-    await userEvent.click(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'Contact' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'Pricing' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull())
-    expect(router.state.location.pathname).toBe('/contact')
+    expect(router.state.location.pathname).toBe('/packages')
     expect(screen.getByRole('main')).not.toHaveAttribute('inert')
   })
 })
@@ -281,8 +281,8 @@ describe('Header tabs and actions', () => {
     renderApp('/')
     await screen.findByRole('link', { name: 'Sign In' })
     const home = within(mainNavEl()).getByRole('link', { name: 'Home' })
-    expect(home).toHaveAttribute('href', '/')
-    expect(home).toHaveAttribute('aria-current', 'page')
+    expect(home).toHaveAttribute('href', '/#top')
+    expect(home).toHaveAttribute('aria-current', 'location')
     expect(home).toHaveClass('hdr__link--icon')
     // The label is visually hidden; the icon is decorative.
     expect(within(home).getByText('Home')).toHaveClass('visually-hidden')
@@ -294,7 +294,8 @@ describe('Header tabs and actions', () => {
     renderApp('/contact')
     await screen.findByRole('heading', { level: 1, name: 'Contact us' })
     expect(within(mainNavEl()).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
-    expect(within(mainNavEl()).getByRole('link', { name: 'Contact' })).toHaveAttribute('aria-current', 'page')
+    // A guest's Contact tab points at the home panel, so no tab is current on the contact page.
+    expect(within(mainNavEl()).getByRole('link', { name: 'Contact' })).not.toHaveAttribute('aria-current')
   })
 
   it('the Home icon link is named "Trang chủ" in Vietnamese', async () => {
@@ -303,7 +304,7 @@ describe('Header tabs and actions', () => {
     renderApp('/about')
     await screen.findByRole('link', { name: 'Đăng nhập' })
     const home = within(mainNavEl()).getByRole('link', { name: 'Trang chủ' })
-    expect(home).toHaveAttribute('href', '/')
+    expect(home).toHaveAttribute('href', '/#top')
     expect(home).toHaveClass('hdr__link--icon')
   })
 
@@ -313,7 +314,7 @@ describe('Header tabs and actions', () => {
     await screen.findByRole('heading', { level: 1, name: /^About/ })
     await within(header()).findByRole('link', { name: 'Sign In' })
     const nav = mainNavEl()
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Pricing', 'Contact'])
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Library', 'Practice', 'Commitments', 'Contact', 'Pricing'])
     const logo = within(header()).getByRole('link', { name: 'Test Site' })
     const right = header().querySelector<HTMLElement>('.hdr__right')!
     expect(logo.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -581,7 +582,7 @@ describe('Dashboard shell: compact bar counters', () => {
     // Keyboard activation; a click on the sheet's content keeps it open.
     await user.keyboard('{Enter}')
     expect(dialog()).toHaveAccessibleName('Hearts')
-    await user.click(within(dialog()!).getByText('You have full hearts (5 of 5 remaining)'))
+    await user.click(within(dialog()!).getByText('You have 5 heart(s)'))
     expect(dialog()).toBeInTheDocument()
     await user.click(within(dialog()!).getByRole('button', { name: 'Close' }))
     expect(dialog()).not.toBeInTheDocument()
@@ -776,10 +777,10 @@ describe('Heart balance in the customer right rail', () => {
     const popover = rail.querySelector<HTMLElement>('.dash__hearts-popover')!
     expect(popover.querySelector('[role="region"]')).toHaveTextContent('Hearts')
     expect(popover.querySelectorAll('.dash__hearts-lives img')).toHaveLength(5)
-    expect(popover).toHaveTextContent('You have full hearts (5 of 5 remaining)')
+    expect(popover).toHaveTextContent('You have 5 heart(s)')
     expect(popover).not.toHaveTextContent(/midnight/i)
     expect(popover.querySelector('.dash__hearts-reset')).toBeNull()
-    expect(popover).toHaveTextContent('Keep learning')
+    expect(popover).not.toHaveTextContent('Keep learning')
     expect(popover).not.toHaveTextContent('Practice to restore hearts')
     const unlimitedHearts = within(popover).getByRole('link', { name: 'Unlimited hearts' })
     expect(unlimitedHearts).toHaveAttribute('href', '/packages')
@@ -817,7 +818,7 @@ describe('Heart balance in the customer right rail', () => {
     const partialPopover = rail.querySelector<HTMLElement>('.dash__hearts-popover')!
     expect(partialPopover.querySelectorAll('.dash__hearts-lives img')).toHaveLength(5)
     expect(partialPopover.querySelectorAll('.dash__hearts-life--empty')).toHaveLength(2)
-    expect(partialPopover).toHaveTextContent('3 of 5 hearts remaining')
+    expect(partialPopover).toHaveTextContent('You have 3 heart(s)')
     expect(partialPopover).toHaveTextContent('Practice to restore hearts')
 
     cleanup()
@@ -838,7 +839,7 @@ describe('Heart balance in the customer right rail', () => {
     expect(unlimited.querySelector('.dash__hearts-icon img')?.getAttribute('src')).toContain('heart-infinity')
     expect(screen.getByText('Unlimited hearts')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Unlimited hearts' })).toBeNull()
-    expect(document.querySelector('.dash__hearts-practice')).toBeNull()
+    expect(document.querySelector('.dash__hearts-restore')).toBeNull()
     expect(document.querySelector('.dash__hearts-lives .dash__hearts-infinity')).toBeInTheDocument()
 }, 20000)
 

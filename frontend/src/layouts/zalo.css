@@ -4,7 +4,8 @@
   --zalo-offset: var(--space-4);
   position: fixed;
   right: calc(var(--zalo-offset) + env(safe-area-inset-right));
-  bottom: calc(var(--zalo-offset) + env(safe-area-inset-bottom));
+  /* --cookie-notice-h: height of the cookie bar while it shows, so the button sits above it. */
+  bottom: calc(var(--zalo-offset) + var(--cookie-notice-h, 0px) + env(safe-area-inset-bottom));
   /* Above the page content, below the sticky header (and its mobile menu), dropdowns, dialogs and toasts. */
   z-index: calc(var(--z-sticky) - 1);
   display: grid;
@@ -44,7 +45,7 @@ body:has(.zalo) .ftr {
 /* Phones: sit above the package-detail sticky buy bar while it shows. */
 @media (max-width: 639.98px) {
   body:has(.sticky-bar:not([hidden])) .zalo {
-    bottom: calc(var(--sticky-bar-h) + var(--space-3) + env(safe-area-inset-bottom));
+    bottom: calc(var(--sticky-bar-h) + var(--cookie-notice-h, 0px) + var(--space-3) + env(safe-area-inset-bottom));
   }
 }
 /* The mobile menu is modal (it makes the page inert): hide the button meanwhile. */

@@ -67,13 +67,13 @@ describe('AuthProvider states', () => {
     })
     const { router } = renderApp('/about')
     await screen.findByRole('heading', { level: 1, name: /^About/ })
-    await userEvent.click(screen.getAllByRole('link', { name: 'Contact' })[0])
-    await screen.findByRole('heading', { level: 1, name: 'Contact us' })
+    await userEvent.click(screen.getAllByRole('link', { name: 'Pricing' })[0])
+    await screen.findByRole('heading', { level: 1, name: /pricing|plan|package/i })
     await userEvent.click(await screen.findByRole('button', { name: 'Ann, account menu' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Profile' }))
 
     expect(await screen.findByRole('dialog', { name: 'Your profile' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/contact')
+    expect(router.state.location.pathname).toBe('/packages')
   })
 })
 
