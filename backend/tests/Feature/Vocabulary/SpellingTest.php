@@ -414,6 +414,6 @@ class SpellingTest extends VocabularyTestCase
             $limited += $this->answer($id, 1, 'A')->status() === 429 ? 1 : 0;
         }
         $this->assertGreaterThan(0, $limited);
-        $this->assertLessThan(95, $limited, 'the global 60/min bucket does not apply to answers');
+        $this->assertLessThan(95, $limited, 'the global limit does not apply to answers');
     }
 }

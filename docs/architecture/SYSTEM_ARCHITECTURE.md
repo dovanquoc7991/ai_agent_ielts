@@ -74,7 +74,7 @@ See `docs/api/API_CONTRACT.md` and ADR-003.
 - Envelopes are `{data}` or `{data, links, meta}`.
 - The error envelope is `{message, code, reason?, errors?, request_id}`.
 - Writes that may be retried use an `Idempotency-Key` header.
-- About 20 named rate limiters sit on top of a global limit of 60 requests per minute.
+- About 20 named rate limiters sit on top of a global limit of 240 requests per minute per signed-in user (60 per IP for guests).
 
 ## 8. Shared Modules
 

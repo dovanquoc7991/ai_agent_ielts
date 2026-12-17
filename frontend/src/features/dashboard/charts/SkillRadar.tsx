@@ -12,7 +12,7 @@ export interface SkillRadarProps {
 /** Radar of band per skill. Decorative SVG + text summary. */
 export function SkillRadar({ data, max = 9, summary, height = 260 }: SkillRadarProps) {
   const reduced = useReducedMotion()
-  const colors = useTokenColors(['primary', 'border', 'text-muted'])
+  const colors = useTokenColors(['primary-text', 'border', 'text-muted'])
 
   return (
     <div className="dh-chart dh-radar">
@@ -24,11 +24,11 @@ export function SkillRadar({ data, max = 9, summary, height = 260 }: SkillRadarP
             <PolarRadiusAxis domain={[0, max]} tick={false} axisLine={false} tickCount={4} />
             <Radar
               dataKey="band"
-              stroke={colors.primary}
+              stroke={colors['primary-text']}
               strokeWidth={2}
-              fill={colors.primary}
+              fill={colors['primary-text']}
               fillOpacity={0.22}
-              dot={{ r: 3, fill: colors.primary }}
+              dot={{ r: 3, fill: colors['primary-text'] }}
               isAnimationActive={!reduced}
             />
           </RadarChart>

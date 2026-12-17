@@ -14,6 +14,7 @@ import { ipaText } from '../vocabulary/vocabLogic'
 import { entryView } from './deckEntries'
 import './vocabReview.css'
 import './addWords.css'
+import { deckLabel } from './roadmap/levels'
 
 const PER_PAGE = 8
 type Source = 'mine' | 'deck'
@@ -110,7 +111,7 @@ function MySource({ inDeck, accent, picked, onToggle, onSpeak }: SourceProps) {
 function DeckSource({ inDeck, accent, picked, onToggle, onSpeak }: SourceProps) {
   const { t, locale } = useT()
   const [deckId, setDeckId] = useState('')
-  const decks = useVocabDecks({ per_page: 50 })
+  const decks = useVocabDecks({ per_page: 150 })
   const deck = useVocabDeck(deckId)
   const rows: Row[] = (deck.data?.words ?? []).flatMap((e) => {
     const v = entryView(e, locale)
@@ -122,7 +123,7 @@ function DeckSource({ inDeck, accent, picked, onToggle, onSpeak }: SourceProps) 
         label={t('vocabulary.decks.words.deckSelect')}
         placeholder={t('vocabulary.decks.words.deckPlaceholder')}
         value={deckId}
-        options={(decks.data?.data ?? []).map((d) => ({ value: d.id, label: d.title }))}
+        options={(decks.data?.data ?? []).map((d) => ({ value: d.id, label: deckLabel(d, locale, t) }))}
         error={decks.isError ? t('vocabulary.decks.words.deckLoadFailed') : undefined}
         onChange={(e) => setDeckId(e.target.value)}
       />

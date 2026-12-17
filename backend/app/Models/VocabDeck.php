@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\IeltsVocabLevel;
 use App\Enums\VocabDeckStatus;
 use App\Models\Concerns\HasPublicId;
 use App\Services\Vocabulary\DeckCoverService;
@@ -16,7 +17,7 @@ class VocabDeck extends Model
 {
     use HasFactory, HasPublicId, SoftDeletes;
 
-    protected $fillable = ['owner_user_id', 'title', 'description', 'topic_id', 'level', 'status', 'position'];
+    protected $fillable = ['owner_user_id', 'title', 'description', 'topic_id', 'level', 'ielts_level', 'status', 'position'];
 
     protected static function booted(): void
     {
@@ -27,6 +28,7 @@ class VocabDeck extends Model
     {
         return [
             'status' => VocabDeckStatus::class,
+            'ielts_level' => IeltsVocabLevel::class,
             'position' => 'integer',
         ];
     }
@@ -44,5 +46,11 @@ class VocabDeck extends Model
     public function deckWords(): HasMany
     {
         return $this->hasMany(VocabDeckWord::class, 'deck_id')->orderBy('position');
+    }
+
+    /** Titles are stored in English only; a system deck named after its topic can show the topic's Vietnamese name. */
+    public function titleVi(): ?string
+    {
+        return $this->owner_user_id === null && $this->topic?->name_en === $this->title ? $this->topic->name_vi : null;
     }
 }

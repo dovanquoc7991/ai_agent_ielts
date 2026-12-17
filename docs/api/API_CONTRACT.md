@@ -67,7 +67,7 @@ Public. Body: `name` (required, 2..120), `email` (required, valid, max 254), `ph
   - token missing: `errors.turnstile_token = ["Please complete the robot check."]`;
   - token rejected by Cloudflare, in production a token whose `hostname` differs from the host of the configured frontend URL (`FRONTEND_URL`), or Cloudflare unreachable / timed out / non-2xx (fails closed; a warning is logged without the token or personal data): `errors.turnstile_token = ["The robot check failed. Please try again."]`.
   Example: `{ "message": "The given data was invalid.", "code": "validation_failed", "errors": { "turnstile_token": ["The robot check failed. Please try again."] }, "request_id": "..." }`.
-- 429 `rate_limited` with `Retry-After`: limit 5 per hour per IP + email (in addition to the global limit).
+- 429 `rate_limited` with `Retry-After`: limit 5 per hour per IP + email (in addition to the global limit (`api`: 240/min per signed-in user, 60/min per IP for guests; raised from 60 on 2026-12-17)).
 - A notification mail is queued to env `MAIL_SUPPORT_ADDRESS`, else the public `contact_email` setting; if neither is configured the message is stored and a log line is written. Response never reveals either.
 
 ## GET /api/v1/faqs
@@ -95,7 +95,7 @@ Not under `/api`. `application/xml` sitemap with absolute URLs built from env `F
 
 Mode: Sanctum SPA cookie auth, no tokens. Flow: `GET /sanctum/csrf-cookie` (204, sets `XSRF-TOKEN`), then send header `X-XSRF-TOKEN` (the decoded cookie value) on every POST/PUT/PATCH/DELETE, with `credentials: 'include'`. Missing/invalid CSRF gives 419 `csrf_token_mismatch`. Sessions are stored server-side (database driver, table `sessions`). Guests calling an auth-required endpoint get 401 `unauthenticated`.
 
-Common error codes: 401 `unauthenticated`, 403 `forbidden`, 419 `csrf_token_mismatch`, 422 `validation_failed` (with `errors`), 429 `rate_limited` (with `Retry-After`; same envelope). Throttle buckets are in addition to the global 60/min (except `GET /auth/session`, which has its own 120/min bucket instead).
+Common error codes: 401 `unauthenticated`, 403 `forbidden`, 419 `csrf_token_mismatch`, 422 `validation_failed` (with `errors`), 429 `rate_limited` (with `Retry-After`; same envelope). Throttle buckets are in addition to the global limit (except `GET /auth/session`, which has its own 120/min bucket instead).
 
 User object (`data` of register/login/me/profile):
 
@@ -137,7 +137,7 @@ Public session probe for the SPA bootstrap. Uses the stateful session guard (sen
 - Guest (no/expired session, or a request without a stateful origin): `200 { "data": null }`.
 - Suspended account (status changed after login): `200 { "data": null }` and the session is ended (consistent with `account.active`, which makes `/me` return 403).
 - Headers: `Cache-Control: no-store, private`, `Pragma: no-cache`, `Vary: Origin, Cookie`. The usual framework session/XSRF cookies may be set as for any stateful request; nothing else.
-- Throttle `session-probe`: 120/min per IP, separate bucket from the global 60/min `api` limiter (the probe does not consume it). 429 `rate_limited` with `Retry-After` beyond that.
+- Throttle `session-probe`: 120/min per IP, separate bucket from the global `api` limiter (the probe does not consume it). 429 `rate_limited` with `Retry-After` beyond that.
 - `GET /api/v1/me` is unchanged: 401 `unauthenticated` for guests, 403 for suspended accounts.
 
 ## POST /api/v1/auth/logout
@@ -229,7 +229,7 @@ Body: `current_password`, `password`, `password_confirmation`. 200 `{ "message":
 - `DELETE /api/v1/me/sessions` -> 200 `{ "data": { "revoked": 2 } }`: revokes all sessions except the current one and rotates the remember token. Remembered devices whose session has already expired are not listed but are signed out by this rotation.
 
 ## Google / Facebook sign-in (ADR-012)
-`{provider}` is `google` or `facebook` (lowercase); anything else is 404 `not_found` (JSON envelope). Both GET routes are TOP-LEVEL BROWSER NAVIGATIONS (`<a href>` / `window.location`), never fetch/XHR. They always use the web session (cookie) whatever the `Origin`/`Referer`, need no CSRF header, and always answer 302. Throttle `social-auth`: 20/min per IP (shared by both routes), plus the global 60/min; when it trips, the answer is a 302 to `{FRONTEND_URL}/login?social_error=rate_limited` (with `Retry-After`), not a JSON 429.
+`{provider}` is `google` or `facebook` (lowercase); anything else is 404 `not_found` (JSON envelope). Both GET routes are TOP-LEVEL BROWSER NAVIGATIONS (`<a href>` / `window.location`), never fetch/XHR. They always use the web session (cookie) whatever the `Origin`/`Referer`, need no CSRF header, and always answer 302. Throttle `social-auth`: 20/min per IP (shared by both routes), plus the global limit; when it trips, the answer is a 302 to `{FRONTEND_URL}/login?social_error=rate_limited` (with `Retry-After`), not a JSON 429.
 
 `GET /api/v1/auth/{provider}/redirect?next=/path`
 - Provider not configured (id or secret missing): 302 to `{FRONTEND_URL}/login?social_error=unavailable` (plus `&next=` when a safe next was given, see signed-out errors).
@@ -309,7 +309,7 @@ Everything below is under `/api/v1`, uses the standard error envelope and `Money
 | `amount_mismatch` | 422 | payment confirmation (webhook amount/currency differs from the payment) |
 
 ## Cart (auth, owner-scoped, `Cache-Control: no-store, private`)
-The cart is resolved from the session user; there is no cart id. Another user's cart item id gives 404. Throttle `cart-write` 40/min per user on mutations (plus the global 60/min), `coupon` 10/min per user on `POST /cart/coupon`.
+The cart is resolved from the session user; there is no cart id. Another user's cart item id gives 404. Throttle `cart-write` 40/min per user on mutations (plus the global limit), `coupon` 10/min per user on `POST /cart/coupon`.
 
 Cart object (every cart endpoint returns `{ "data": Cart }`):
 
@@ -435,7 +435,7 @@ No HTTP endpoint is needed by the SPA: `GET /account/overview` and `GET /account
 - Effective state is computed (expired/exhausted/scheduled/revoked) and never depends on the sweep: Artisan `entitlements:expire` (scheduled every 5 minutes) only flips stored status to `EXPIRED` / `EXHAUSTED`.
 
 ## Throttles added in Sprint 4
-`cart-write` 40/min per user, `coupon` 10/min per user, `checkout` 10/min per user, `order-cancel` 10/min per user, `test-payment` 20/min per user, `admin-confirm` 30/min per user, `webhooks` 120/min per IP and provider. 429 `rate_limited` with `Retry-After`. All are in addition to the global 60/min (the webhook route uses only its own bucket).
+`cart-write` 40/min per user, `coupon` 10/min per user, `checkout` 10/min per user, `order-cancel` 10/min per user, `test-payment` 20/min per user, `admin-confirm` 30/min per user, `webhooks` 120/min per IP and provider. 429 `rate_limited` with `Retry-After`. All are in addition to the global limit (the webhook route uses only its own bucket).
 
 ## Notes and decisions to confirm (reversible defaults)
 - Order number format `ORD-` + 8 chars from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`; payment reference = order number.
@@ -534,7 +534,7 @@ PRIVATE keys (never in `/settings/public`; only here and inside owner-scoped ord
 Admin audit actions added: `package.created|updated|archived|restored`, `user.suspended|activated|role_changed`, `order.cancelled|refunded`, `coupon.created|updated|enabled|disabled|deleted`, `settings.updated|logo_updated|logo_removed`, `faq.created|updated|deleted|reordered`, `contact_message.status_changed`, plus the Sprint 4 payment actions (now also written for admin fail, confirm and refund).
 
 ## Throttles added in Sprint 5
-`admin-write` 60/min per admin (other admin mutations), `admin-upload` 10/min (logo), `admin-sensitive` 5/min (role change, refund), `admin-confirm` 30/min (unchanged). All in addition to the global 60/min; 429 `rate_limited`.
+`admin-write` 60/min per admin (other admin mutations), `admin-upload` 10/min (logo), `admin-sensitive` 5/min (role change, refund), `admin-confirm` 30/min (unchanged). All in addition to the global limit; 429 `rate_limited`.
 
 ## Environment variables (complete list, Sprints 1-5)
 | Variable | Default | Meaning |
@@ -559,7 +559,7 @@ No new migrations in Sprint 5 (all tables already existed). One-off step per env
 
 Status: implemented (backend only; no frontend yet). Design: `docs/architecture/QUESTION_BANK_DESIGN.md`, `EXAM_ENGINE_ARCHITECTURE.md`, ADR-015. Tables: `docs/database/SCHEMA.md` section 11. There are NO student-facing endpoints, attempts, entitlement consumption or scoring in this sprint; Phase 1 behavior is unchanged.
 
-All routes live in the single `/api/v1/admin` group (see "Admin API (Sprint 5)": guest 401, customer 403, suspended admin 403; the router-wide authorization test covers every route below). Ids in paths and bodies are ULID `public_id` strings (`[A-Za-z0-9]{26}`), never internal ids; `{version}` is the 1-based version number of the set (`[0-9]{1,5}`). Lists are paginated with the standard `{data, links, meta}` envelope (`page`, `per_page` default 15, max 50; Laravel resource-collection `meta`). `q` is a `LIKE` search with `% _ \` removed. Invalid enum filters are 422. Writes use throttle `admin-write` (60/min), media upload `admin-upload` (10/min), publish `admin-publish` (10/min per admin), and `GET .../validate` plus `GET .../preview` share their own bucket `admin-exam-check` (30/min per admin); all in addition to the global 60/min, 429 `rate_limited`. Errors use the standard envelope; 409 conflicts add a `reason`, publish failures are 422 with `reason: publish_validation_failed`.
+All routes live in the single `/api/v1/admin` group (see "Admin API (Sprint 5)": guest 401, customer 403, suspended admin 403; the router-wide authorization test covers every route below). Ids in paths and bodies are ULID `public_id` strings (`[A-Za-z0-9]{26}`), never internal ids; `{version}` is the 1-based version number of the set (`[0-9]{1,5}`). Lists are paginated with the standard `{data, links, meta}` envelope (`page`, `per_page` default 15, max 50; Laravel resource-collection `meta`). `q` is a `LIKE` search with `% _ \` removed. Invalid enum filters are 422. Writes use throttle `admin-write` (60/min), media upload `admin-upload` (10/min), publish `admin-publish` (10/min per admin), and `GET .../validate` plus `GET .../preview` share their own bucket `admin-exam-check` (30/min per admin); all in addition to the global limit, 429 `rate_limited`. Errors use the standard envelope; 409 conflicts add a `reason`, publish failures are 422 with `reason: publish_validation_failed`.
 
 Enumerations: `Skill` LISTENING, READING, WRITING, SPEAKING; `Module` ACADEMIC, GENERAL_TRAINING, BOTH; `ExamMode` FULL_MOCK, SKILL_TEST, PART_TEST (also the set `kind`; product decision 2026-12-08: exactly these three test kinds. `SKILL_TEST` replaces the former `PRACTICE` value, which is now rejected with 422; stored data was converted by migration `2026_12_11_100000`); content status DRAFT, READY, ARCHIVED (passages, groups); publication status DRAFT, PUBLISHED, ARCHIVED (sets, versions); media kind AUDIO, IMAGE, DIAGRAM.
 
@@ -775,7 +775,7 @@ The progress summary adds website time to active attempt time. The full-screen e
 ### Plan lapse and quota (ADR-018)
 Starting a new attempt is the only plan check. A running attempt can always be resumed (also by a start that resumes), its audio and images granted, answers saved, submitted and its result read, even when the month's quota is used up or the subscription lapsed since the start. Idle no-deadline attempts are closed by the sweep (see the scheduler section).
 
-## PUT /api/v1/attempts/{id}/answers (auth, owner only; throttle `exam-autosave` 90/min per user, the global 60/min bucket does not apply)
+## PUT /api/v1/attempts/{id}/answers (auth, owner only; throttle `exam-autosave` 90/min per user, the global limit does not apply)
 Body: `client_id` (required, must be the active client), `answers` (1..60 items; was 100), `last_position?` (`{question_id?, number?, part?}`). Item: `{ question_id, client_seq (int >= 1), value?, flagged? }`; at least one of `value` / `flagged` is required. `value` is a string (max 500; max `exam.writing.max_chars`, default 20000, for a Writing task answer) or null to clear. A Writing answer is stored as `{text}` with a server-computed `attempt_answers.word_count` (whitespace-separated tokens, `App\Support\WordCount`, the only counting rule; null when cleared); any other answer over 500 characters is 422 `errors.answers.N.value`; for option-based question types it must be one of the option labels (tri-state: `TRUE|FALSE|NOT_GIVEN` or `YES|NO|NOT_GIVEN`), otherwise 422 `errors.answers.N.value`; free text is trimmed. `question_id` must belong to the attempt's exam (422 otherwise).
 
 Writes are accepted while `IN_PROGRESS` and `now <= deadline_at + autosave.grace_seconds` (default 10). Per question the row is written only when `client_seq` is greater than the stored one (duplicates and older writes are accepted as no-ops), so retrying a batch is always safe and reordered batches cannot overwrite newer answers. A flag-only change therefore needs a new `client_seq`. Response 200:
@@ -875,7 +875,7 @@ Configuration (`config/exam.php` `writing`, `config/services.php` `gemini`, `ope
 Filters `status`, `mode`, `version`, `q` (user name or email), `page`, `per_page`. Item: `{ id, mode, status, result_status, version, user: {id, name, email}, started_at, deadline_at, submitted_at, expired_at, raw_score, raw_max }`. No answers and no keys. `AdminExamSet` additionally carries `attempts_count` and `in_use` (`attempts_count > 0`) in the list and detail responses.
 
 ## Throttles, scheduler and configuration (Sprint 8)
-- Throttles: `exam-start` 10/min, `exam-autosave` 90/min (replaces the global 60/min on that route; the player autosaves about every 3 s, roughly 20/min per tab), `exam-submit` 10/min, `exam-media` 30/min (per user), `exam-stream` 120/min per IP and attempt (replaces the global bucket; leaves room for Range/seek bursts). 429 `rate_limited` with `Retry-After`.
+- Throttles: `exam-start` 10/min, `exam-autosave` 90/min (replaces the global limit on that route; the player autosaves about every 3 s, roughly 20/min per tab), `exam-submit` 10/min, `exam-media` 30/min (per user), `exam-stream` 120/min per IP and attempt (replaces the global bucket; leaves room for Range/seek bursts). 429 `rate_limited` with `Retry-After`.
 - Artisan `attempts:expire` (every minute, `withoutOverlapping(10)`): for every `IN_PROGRESS` attempt whose `deadline_at` has passed it locks the row, re-checks `deadline_at + grace`, sets `EXPIRED` and grades. It then abandons attempts WITHOUT a deadline whose `last_activity_at` (or `started_at`) is older than `exam.attempt.idle_abandon_days` (7; 0 disables): `status = ABANDONED`, no grading, no scoring record. Each attempt is processed in isolation (a failing row is reported through the exception handler and retried on the next run). Expiry never depends on it having run (lazy expiry) and no queue worker is needed. Unanswered questions get no `attempt_answers` row (grading writes only to existing rows); the review reads them as `answer: null, is_correct: false, marks_awarded: 0`.
 - `config/exam.php` gains `modes.*.autosave` (`interval_ms` 3000, `grace_seconds` 10, overridable per version) and `attempt.*` (media grant slack 60 s and default 3600 s, sweep batch size, `idle_abandon_days`, `start_limit` (was `practice_start_limit`), `start_window_hours` (was `practice_start_window_hours`)). ADR-018 adds `plan_quotas`, `quota_timezone` (`Asia/Ho_Chi_Minh`), `quota_count_threshold` (0.10) and `new_badge_days` (7), and `served_skills` becomes `['LISTENING', 'READING']`. The version `config` validator accepts `autosave.interval_ms` (500..60000) and `autosave.grace_seconds` (0..120).
 - Publish validation (admin): a version that allows PART_TEST or FULL_MOCK must resolve `entitlement.cost >= 1` for that mode (defaults, `config[MODE]`, and for a single-section version its section override); otherwise 422 `publish_validation_failed` with `errors` keyed `config.PART_TEST.entitlement.cost` (or `sections.0.config.entitlement.cost`). Note 2026-12-08: every mode now defaults to `entitlement.cost: 1` (SKILL_TEST, formerly PRACTICE, was 0); this publish check is not present in the current `ExamPublishService` (monthly quotas, ADR-018, replaced per-attempt cost).
@@ -937,7 +937,7 @@ Per-account sessions stored on the server (they replace the old browser-only sto
 | `PATCH /me/study-sessions/{id}` | Any subset of the same fields; when only one of `starts_at`/`ends_at` is sent it is checked against the stored value. 200 `{ data: item }`. 404 for an unknown or another user's id. 422 `schedule_conflict` when a changed start or end overlaps (see below). |
 | `DELETE /me/study-sessions/{id}` | 204. 404 for an unknown or another user's id. |
 
-Writes are throttled by `study-session-write` (60/min per user, in addition to the global 60/min).
+Writes are throttled by `study-session-write` (60/min per user, in addition to the global limit).
 
 No overlaps: a session may not overlap another study session of the same user, or a session of a PUBLISHED, non-deleted course the user is enrolled in. The ranges are half-open (`existing.starts_at < new.ends_at` and `existing.ends_at > new.starts_at`), so touching times are allowed. Exams and events never block. Checked on create, and on update only when the start or end changes (the session itself is excluded), so existing overlapping sessions can still be renamed. Enrolling in a course, or an admin adding or moving a course session, is not blocked. The refusal has no `errors` key and reports the earliest-starting conflict:
 
@@ -982,7 +982,7 @@ Unified list for the admin Schedule page, newest `starts_at` first (then id), pa
 Exams are listed only when they have `scheduled_start_at` (`starts_at`; `ends_at` = `scheduled_end_at`). A course uses its first session start and last session end; a course without sessions has `starts_at: null` and sorts last.
 
 ## Notes (ADR-019, DRAFT)
-- Throttles added: `notification-read` 60/min, `course-enroll` 30/min, `study-session-write` 60/min (per user, in addition to the global 60/min). `GET /me/notifications` polling every 60 s uses the global bucket.
+- Throttles added: `notification-read` 60/min, `course-enroll` 30/min, `study-session-write` 60/min (per user, in addition to the global limit). `GET /me/notifications` polling every 60 s uses the global bucket.
 - Audit actions added: `event.created|updated|deleted`, `course.created|updated|deleted`, `exam_set.schedule_updated`.
 - Schema: tables and columns were added by the Database Engineer in `2026_12_08_100000_create_schedule_tables.php`; this step adds none. `schedule_changed_at` (events, exam sets, course sessions, study sessions) was added by `2026_12_10_100000_add_schedule_changed_at.php`; it is not exposed by any endpoint.
 
@@ -990,7 +990,7 @@ Exams are listed only when they have `scheduled_start_at` (`starts_at`; `ends_at
 
 # Vocabulary Track VT-1 (DRAFT)
 
-Aligned with `docs/features/vocabulary-learning.md` (VOC-20..23, 26, 27, 29..33) and `docs/architecture/VOCABULARY_ARCHITECTURE.md`; both are DRAFT, so this section is DRAFT too. All additive. Learner routes need `auth:sanctum`, `account.active` and a completed onboarding (like `/attempts`), are owner-scoped (another user's row or deck is 404, never 403), have no entitlement gate in VT-1 and send `Cache-Control: no-store, private`. Learners only ever see PUBLISHED words and PUBLISHED system decks. Per-learner caps (`config/vocabulary.php`, `limits.user_words` 5000, `limits.decks` 100, `limits.deck_words` 500) are enforced inside the creating transaction and return 422 with `reason: limit_reached` (removing an item frees a slot; restoring a removed word counts). Learner writes are throttled by `vocab-write` (60/min per user, in addition to the global 60/min). Public ids are ULIDs (26 chars). Text input is plain text: tags are stripped, whitespace collapsed, trimmed. Duplicate keys use the normalised form (Unicode NFC, lower case, collapsed whitespace, boundary punctuation stripped), so `Break  Even` equals `break even`.
+Aligned with `docs/features/vocabulary-learning.md` (VOC-20..23, 26, 27, 29..33) and `docs/architecture/VOCABULARY_ARCHITECTURE.md`; both are DRAFT, so this section is DRAFT too. All additive. Learner routes need `auth:sanctum`, `account.active` and a completed onboarding (like `/attempts`), are owner-scoped (another user's row or deck is 404, never 403), have no entitlement gate in VT-1 and send `Cache-Control: no-store, private`. Learners only ever see PUBLISHED words and PUBLISHED system decks. Per-learner caps (`config/vocabulary.php`, `limits.user_words` 5000, `limits.decks` 100, `limits.deck_words` 500) are enforced inside the creating transaction and return 422 with `reason: limit_reached` (removing an item frees a slot; restoring a removed word counts). Learner writes are throttled by `vocab-write` (60/min per user, in addition to the global limit). Public ids are ULIDs (26 chars). Text input is plain text: tags are stripped, whitespace collapsed, trimmed. Duplicate keys use the normalised form (Unicode NFC, lower case, collapsed whitespace, boundary punctuation stripped), so `Break  Even` equals `break even`.
 
 New error reasons (envelope `{message, code, reason, request_id}`): `already_saved` (409, `data.id` = existing user word), `limit_reached` (422, on the field of the capped resource: `term`, `title` or `word`), `duplicate_word` (409, `data.id` = existing bank word), `invalid_transition` (409), `topic_in_use` (409), `word_not_publishable` (422, `errors` keyed by field), `invalid_header`, `invalid_encoding`, `too_many_rows` (422 on `errors.file`).
 
@@ -1016,8 +1016,10 @@ Deck: `{ id, title, description, kind: "SYSTEM"|"PERSONAL", topic (slug|null), l
 
 | Method + path | Notes |
 |---|---|
-| `GET /vocabulary/decks` | PUBLISHED system decks, then the learner's own decks. Paginated (`per_page` max 50, default 20). Optional `scope` (`all` default, `mine` = own decks only); `sort` (`newest`: `created_at` desc within each group; `alpha`: title A-Z then id; `words`: `word_count` desc then title; without `sort` the existing `position`, title, id order is preserved); `word` (26-char public id of a bank word or own saved word): each item then gets `has_word` (boolean, one query). Unknown `scope`/`sort` values and `per_page` > 50 are 422. Each deck has `cover_url` (absolute URL of the cover route with a `?v=` cache-buster, or null). `word_count` counts visible (PUBLISHED bank, non-removed own) words. |
-| `GET /vocabulary/decks/{id}` | Deck plus `words: [ { position, word: WordItem|null, user_word: UserWord|null } ]` (exactly one is set). 404 for another user's deck and for non-published system decks. |
+| `GET /vocabulary/decks` | PUBLISHED system decks, then the learner's own decks. Paginated (`per_page` max 150, default 20). Optional `scope` (`all` default, `mine` = own decks only); `sort` (`newest`: `created_at` desc within each group; `alpha`: title A-Z then id; `words`: `word_count` desc then title; without `sort` the existing `position`, title, id order is preserved); `word` (26-char public id of a bank word or own saved word): each item then gets `has_word` (boolean, one query); `q` (title contains, literal `%` and `_`). Unknown `scope`/`sort` values and `per_page` > 50 are 422. Each deck has `cover_url` (absolute URL of the cover route with a `?v=` cache-buster, or null). `word_count` counts visible (PUBLISHED bank, non-removed own) words. |
+| `GET /vocabulary/decks/{id}` | Deck plus `words: [ { position, word: WordItem|null, user_word: UserWord|null } ]` (exactly one is set). 404 for another user's deck and for non-published system decks. System decks add `title_vi` (the Vietnamese topic name when the deck is named after its topic, else null), `ielts_level` (its roadmap level), `steps: [ { kind: SESSION|QUIZ, number, from, to, questions, completed, unlocked, best_correct, best_total } ]` (`from`/`to` are 1-based places in `words`) and `progress: { steps_done, steps_total, percent, status: NOT_STARTED|IN_PROGRESS|COMPLETED }`. |
+| `GET /vocabulary/roadmap` (DRAFT) | IELTS roadmap: `{ current_level, levels: [ { level: BASIC|FUNDAMENTAL|ADVANCED, steps_done, steps_total, percent, stages: [ Deck + title_vi + steps_done, steps_total, percent, status ] } ], steps_done, steps_total, percent }`. Stages are the PUBLISHED system decks with at least one visible word, by `position`; a deck without `ielts_level` counts as FUNDAMENTAL. `current_level` is the level practised last, else the first one with stages. `percent` is rounded down. |
+| `POST /vocabulary/decks/{id}/steps` (DRAFT) | `{ kind, number, correct, total }` marks a session or quiz as finished; answers `{ steps, progress }`. Repeating it keeps the best score. The score is reported by the client and gives no reward. 404 for personal and non-published decks; 422 with reason `step_unknown`, `step_locked` (the previous step is not finished) or `step_total` (more than the step's words). Throttle `vocab-write`. Step sizes: `config/vocabulary.php` `steps`. |
 | `GET /vocabulary/decks/{id}/cover` | Streams the deck cover (`Cache-Control: private, no-cache`, `X-Content-Type-Options: nosniff`). Own deck or PUBLISHED system deck, else 404; 404 when the deck has no cover. |
 | `POST /vocabulary/decks` | `{ title (1..120), description? (500), cover? (PNG/JPEG file, multipart, <= 2048 KB, 64..2048 px per side), remove_cover? (boolean) }`, 201. JSON-only requests still work. A `cover` upload replaces the old file; `remove_cover` deletes it (`cover` wins if both are sent); invalid covers are 422 on `cover`. Covers are re-encoded and stored on the private disk. Learner create/update are limited to 10 per minute per user (429, admin: `admin-upload`). Soft delete of a personal deck removes its cover; a system deck keeps it until hard delete. Personal decks are always PUBLISHED. At most 100 decks per learner (422 `limit_reached` on `title`). |
 | `POST /vocabulary/decks/{id}/clone` | `{ title? (1..120) }`, 201 with the new personal deck. Copies a visible deck (PUBLISHED system or own) with its description and visible words in order; the cover is not copied. Title defaults to the source title. Same deck cap as create (422 `limit_reached` on `title`); a source longer than the deck-word cap is cut at the cap. Draft, archived or foreign decks are 404. Throttled by `vocab-write`. |
@@ -1027,45 +1029,27 @@ Deck: `{ id, title, description, kind: "SYSTEM"|"PERSONAL", topic (slug|null), l
 ## Learner: settings
 `GET /vocabulary/settings` returns `{ data: { daily_new_cards, accent, show_vi, sound, speech_rate } }` (defaults `10, en-GB, true, true, 1.0` until the first PUT; GET writes nothing). `PUT /vocabulary/settings` accepts any subset (omitted fields keep their value) and creates the row lazily: `daily_new_cards` in 5, 10, 15, 20; `accent` in `en-GB`, `en-AU`, `en-US`; `show_vi`, `sound` booleans; `speech_rate` 0.5..1.5 with at most one decimal. 422 otherwise.
 
-## Admin: word bank (auth + ADMIN, writes throttle `admin-write`, all writes audited)
-AdminWord: `{ id, headword, pos, ipa_uk, ipa_us, cefr, band_min, band_max, frequency_rank, word_family[], usage_note_en, usage_note_vi, status (DRAFT|IN_REVIEW|PUBLISHED|ARCHIVED), source, licence, reviewed_at, topics: [ { slug, name_en } ], senses: [...as above], created_at, updated_at }` (`senses` and `topics` are included on single-word responses; the list includes `topics`).
+## Admin: IELTS vocabulary (auth + ADMIN, writes throttle `admin-write`, all writes audited)
+Changed 2026-12-17 (DRAFT): replaces the word workflow (statuses), topic and deck management and CSV import/export. Topics are fixed: there is no route to add, change or delete one (developers add them, see Notes).
+
+AdminWord (same keys as the vocabulary JSON): `{ id, word, part_of_speech, ipa_uk|null, vietnamese_meaning, english_definition, examples[] }`. Levels are named `Basic`, `Fundamental`, `Advanced`. A word belongs to one topic and level, is unique by `word` + `part_of_speech` in the whole bank (accents and case ignored) and is visible to learners at once.
 
 | Method + path | Notes |
 |---|---|
-| `GET /admin/vocabulary/words` | Filters `status`, `topic` (slug), `cefr`, `pos`, `q` (headword), `page`, `per_page`. |
-| `POST /admin/vocabulary/words` | Required `headword` (1..120), `pos`, `source` (1..160), `licence` (1..80). Optional `ipa_uk`, `ipa_us` (80), `cefr`, `band_min`/`band_max` (0..9 in steps of 0.5, max >= min), `frequency_rank`, `word_family[]`, `usage_note_en`/`usage_note_vi` (300), `topics` (slugs, max 10), `senses` (max 10, each `definition_en` and `meaning_vi` required, `example_en`, `example_vi` up to 300, `collocations`, `synonyms`, `antonyms` string lists up to 20). Always created as DRAFT. 201. 409 `duplicate_word` when the same normalised headword + pos exists. Audit `vocab_word.created`. |
-| `GET /admin/vocabulary/words/{id}` | |
-| `PUT or PATCH /admin/vocabulary/words/{id}` | Any subset; `senses` and `topics`, when present, replace the whole list. A PUBLISHED word must stay publishable (422 `word_not_publishable` otherwise). Audit `vocab_word.updated` (before/after). |
-| `POST /admin/vocabulary/words/{id}/status` | `{ status }`. Allowed: DRAFT to IN_REVIEW; IN_REVIEW to PUBLISHED or DRAFT; PUBLISHED to ARCHIVED or IN_REVIEW; ARCHIVED to DRAFT; else 409 `invalid_transition`. Publishing needs headword, pos, source, licence, at least one sense, every sense with `definition_en` and `meaning_vi`, at least one `example_en`, and at least one topic, else 422 `word_not_publishable` (`errors` by field); it records `reviewed_by` and `reviewed_at`. Throttle `admin-publish`. Audit `vocab_word.status_changed`. There is no delete: ARCHIVED is the removal state and learner progress survives. |
+| `GET /admin/vocabulary/topics` | `{ data: [ { id (slug), name, name_vi, words_count, levels: [ { name, band_range, words_count } ] } ] }`, not paged. |
+| `GET /admin/vocabulary/topics/{id}` | `{ data: { id, name, name_vi, revision, levels: [ { name, band_range, words: AdminWord[] } ] } }` with words in deck order. `revision` changes with the content. |
+| `PUT /admin/vocabulary/topics/{id}` | `{ dry_run, revision, id?, levels: [ { name, words: [...] } ] }`. Each given level holds exactly these words in this order afterwards; a word left out is deleted, a level left out is untouched. A word is recognised by `id`, else by word + part of speech. At most 200 words per level. Returns `{ data: { added[], updated[], deleted[], unchanged, topic? } }` (`topic` as above, after a save only); `dry_run: true` writes nothing. 409 `stale` when `revision` is old; 422 `duplicate_word` or field errors keyed like `levels.0.words.3.examples`. Audit `vocab_topic.words_replaced`. |
+| `POST /admin/vocabulary/topics/{id}/words` | `{ level, ...word }`, added at the end of the level. 201 AdminWord. Audit `vocab_word.created`. |
+| `PUT /admin/vocabulary/words/{id}` | `{ level, ...word }` (all fields; `level` moves it). Audit `vocab_word.updated`. |
+| `DELETE /admin/vocabulary/words/{id}` | 204. Audit `vocab_word.deleted`. |
 
-## Admin: topics and system decks
-| Method + path | Notes |
-|---|---|
-| `GET /admin/vocabulary/topics` | `{ data: [ { id (number), slug, name_en, name_vi, position, words_count } ] }`, not paged. |
-| `POST`, `PUT or PATCH /admin/vocabulary/topics[/{id}]` | `slug` (unique, `a-z0-9-`, up to 60), `name_en`, `name_vi` (80), `position`. Audit `vocab_topic.created/updated`. |
-| `DELETE /admin/vocabulary/topics/{id}` | 204; 409 `topic_in_use` while words use it. Audit `vocab_topic.deleted`. |
-| `GET /admin/vocabulary/decks` | System decks only. Filters `status` (DRAFT|PUBLISHED|ARCHIVED), `q`, paging. |
-| `POST`, `GET`, `PUT or PATCH`, `DELETE /admin/vocabulary/decks[/{id}]` | `title`, `description`, `topic` (slug), `level` (A1..C2), `position`; created as DRAFT; DELETE is a soft delete (204). Detail includes `words: [ { position, word_id, headword, pos, status } ]` and `words_count`. Also `cover` (PNG/JPEG file, multipart, same rules as learner decks; send updates as `POST` with `_method=PATCH`) and `remove_cover`; `cover_url` in responses. Audit `vocab_deck.created/updated/deleted` (cover changes are not in the snapshot). |
-| `GET /admin/vocabulary/decks/{id}/cover` | Streams the cover of any system deck (`Cache-Control: no-store, private`); 404 when none. |
-| `POST /admin/vocabulary/decks/{id}/status` | `{ status }` DRAFT, PUBLISHED or ARCHIVED (no extra rule). Audit `vocab_deck.status_changed`. |
-| `PUT`, `DELETE /admin/vocabulary/decks/{id}/words/{wordId}` | Bank word public id, idempotent, 204. Audit `vocab_deck.word_added/word_removed`. |
+Rules: `word` 1..120, `part_of_speech` 1..24 (lower-case English), `ipa_uk` up to 80, meaning and definition 1..1000, `examples` 1..10 of up to 300 characters. 422 `duplicate_word` on `word` when it exists (any topic); 409 `word_gone` when another admin deleted it meanwhile.
 
-## Admin: CSV import and export
-CSV columns (header required, case-insensitive, any order, no other columns): `headword,pos,ipa_uk,ipa_us,cefr,band_min,band_max,topics,definition_en,meaning_vi,example_en,example_vi,collocations,synonyms,antonyms,usage_note_en,usage_note_vi,source,licence`. One row per sense; consecutive rows with the same headword + pos are senses of one word. Word-level columns are read from the first row; later rows may leave them blank or repeat them (a different value is a row error). `topics`, `collocations`, `synonyms`, `antonyms` are pipe-separated (`|`; topics are slugs). `source` and `licence` are required on the first row.
-
-`POST /admin/vocabulary/imports` (multipart, throttle `admin-upload` 10/min): `file` (csv or txt, at most 2 MB, UTF-8, at most 2000 data rows) and `dry_run` (required, `0|1|true|false`). The file is read from the PHP temp path and never stored; cell contents are never logged. Errors: 422 on `errors.file` with `reason` `invalid_header` (missing or unknown columns), `invalid_encoding`, `too_many_rows`, or normal validation. Response 200 for a dry run and 201 when committed:
-```json
-{ "data": { "dry_run": true, "rows_total": 3, "rows_with_errors": 1, "words_total": 2, "words_valid": 1, "words_created": 0,
-  "words_published": 0, "words_duplicate": 0, "words_skipped": 1,
-  "rows": [ { "line": 2, "headword": "x", "pos": "noun", "status": "ok|error|skipped|duplicate", "errors": ["..."] } ] } }
-```
-`line` is the record number with the header as 1. Partial behaviour: the unit of commit is the WORD. A word with any invalid row is skipped as a whole (the bad rows are `error`, its other rows `skipped`), every other valid word is committed as DRAFT in its own transaction. A headword + pos that already exists is `duplicate` (not an error) and is never overwritten; a headword + pos that reappears non-consecutively is a row error. Formula handling: text cells are stored verbatim (the app is not a spreadsheet, and `-ing` or `=` in a definition is legitimate data); only the apostrophe that export puts in front of `= + - @`, tab or CR is undone, so an export re-imports unchanged. `band_min` and `band_max` are validated on the raw value (digits with an optional decimal part, 0..9 in steps of 0.5): a leading `-` or `+` is a row error. HTTP import ALWAYS creates DRAFT words (`words_published` is 0); only the seeder publishes. Audit `vocab_import.completed` (counts only, not for dry runs).
-
-`GET /admin/vocabulary/export?status=&topic=` (throttle `admin-sensitive` 5/min): streamed `text/csv` attachment in the same format (word-level columns on the first row of a word only). Cells starting with `= + - @`, tab or CR get a leading apostrophe (CSV injection defence). Audit `vocab_export.downloaded`.
+Learners' saved copies: a rename renames them (a learner who already has another word with the new name keeps the old copy as a custom word); deleting a word turns them into custom words with their meaning, example, progress and place in the learner's decks. Adding the same word again links copies that are still unchanged.
 
 ## Notes (VT-1, DRAFT)
-- Throttle added: `vocab-write` 60/min per user. New audit actions: `vocab_word.*`, `vocab_topic.*`, `vocab_deck.*`, `vocab_import.completed`, `vocab_export.downloaded`.
-- Seeders (not in `DatabaseSeeder`): `VocabularyTopicSeeder` (14 topics) and `VocabularySeedSeeder` (imports `database/seeders/data/vocabulary_seed.csv`, publishes valid rows that meet the publish rules, one system deck per topic). Vietnamese meanings need native review before production use.
+- Throttle added: `vocab-write` 60/min per user. Audit actions: `vocab_word.created/updated/deleted`, `vocab_topic.words_replaced`.
+- Seeder (not in `DatabaseSeeder`): `VocabularySeeder` loads `database/seeders/data/ielts_vocabulary.json` (12 topics, 3 levels, 450 words): topics and one deck per level always, words only for a topic that is new, so a second run keeps what admins changed. More words for loaded topics come from a migration that calls `VocabularySeeder::extend()` once (first: `2026_12_29_100000`, 90 words for Education and Work). To add a topic, a developer adds it to the JSON, its Vietnamese name to `NAMES_VI` and its scene to `stationScene.ts`, then runs the seeder.
 - Not in VT-1: audio endpoints, review/SRS endpoints, saving from exam results, linking a custom word to a matching bank word (VOC-26 offer).
 
 # Vocabulary Track VT-2 (DRAFT): SRS flashcards, daily review, progress
@@ -1086,7 +1070,7 @@ Aligned with `docs/features/vocabulary-learning.md` (VOC-10..15, 40..47, 60 basi
 `senses` is empty for custom words and for bank words that are no longer PUBLISHED (`word_available` false). `goal` = `daily_new_cards` (VOC-12 daily target; no separate goal field or migration). `new_today` = SRS log rows of today with `box_before = 0`; `new_available` = new cards still startable today (allowance left, bounded by existing NEW cards). `due` counts all due reviews, not only the batch.
 
 ## Learner: submit reviews
-`POST /vocabulary/reviews` (throttle `vocab-review` 120/min per user, in addition to the global 60/min). Body:
+`POST /vocabulary/reviews` (throttle `vocab-review` 120/min per user, in addition to the global limit). Body:
 ```json
 { "events": [ { "client_event_id": "ULID (26)", "user_word_id": "ULID", "rating": "AGAIN|HARD|GOOD|EASY",
                 "client_reviewed_at": "ISO 8601|null", "latency_ms": 0 } ] }
@@ -1149,7 +1133,7 @@ Round kinds (the answer key is NEVER in this response): `CHOICE` (multiple choic
 Errors: 422 `not_enough_words` (fewer than `games.min_words` = 6 usable words for this game and source, `MATCH_PAIRS` at least 6 distinct meanings; extra top-level keys `minimum`, `available`; nothing is created); 404 unknown topic, or a deck that is not visible to the learner; 422 validation. Session start is not heart-charged and is available at zero balance.
 
 ## Learner: answer a round
-`POST /vocabulary/games/{id}/answer` (throttle `vocab-game` 90/min per user; the global 60/min bucket does not apply). Body `{ "position": 1, "response": ..., "response_ms": 1200 }` (`response_ms` optional, 0..3600000, stored only; no speed bonus exists). `response` by round kind: `CHOICE` an option index `0..3` (integer); `TYPE` a string up to 120 chars; `MATCH` a list of 6 integers, for each left tile (by index) the chosen right tile index. An accepted incorrect answer spends one heart (an incorrect Match Pairs board is one answer event, regardless of missed pairs); at zero, 403 `hearts_exhausted` with `hearts` quota metadata and the answer is not stored. Correct answers and duplicate re-sends do not spend a heart. Session start is always available. Response 200, the key is revealed only now and only for this round:
+`POST /vocabulary/games/{id}/answer` (throttle `vocab-game` 90/min per user; the global limit does not apply). Body `{ "position": 1, "response": ..., "response_ms": 1200 }` (`response_ms` optional, 0..3600000, stored only; no speed bonus exists). `response` by round kind: `CHOICE` an option index `0..3` (integer); `TYPE` a string up to 120 chars; `MATCH` a list of 6 integers, for each left tile (by index) the chosen right tile index. An accepted incorrect answer spends one heart (an incorrect Match Pairs board is one answer event, regardless of missed pairs); at zero, 403 `hearts_exhausted` with `hearts` quota metadata and the answer is not stored. Correct answers and duplicate re-sends do not spend a heart. Session start is always available. Response 200, the key is revealed only now and only for this round:
 ```json
 { "data": { "position": 1, "correct": true, "correct_answer": { "index": 2, "text": "..." }, "explanation": "example sentence|null",
             "pairs_correct": null, "duplicate": false } }
@@ -1251,7 +1235,7 @@ No external TTS and no clip bank exist yet: the client speaks with browser speec
 Errors: 422 `not_available` (SIMULATION while disabled, or a pool that cannot supply the category for this accent/level, nothing is created); 422 validation. Session start is not heart-charged, but a FREE learner with zero hearts is refused with 403 `hearts_exhausted` (ADR-020); a stored answer re-sent at zero balance still returns its result.
 
 ## Learner: answer an item
-`POST /vocabulary/spelling/sessions/{id}/answer` (throttle `spell-answer` 90/min per user; the global 60/min bucket does not apply). Body `{ "position": 1, "answer": "...", "plays": 2, "response_ms": 4200 }`: `answer` is required (may be an empty string), at most 120 characters; `plays` (0..50) and `response_ms` (0..3600000) are optional and stored only (plays beyond `max_plays` is a soft analytics flag, not an error). An incorrect answer spends one heart; at zero, 403 `hearts_exhausted` with `hearts` quota metadata and the answer is not stored. Correct answers and duplicate re-sends do not spend a heart. (If SIMULATION is enabled, this applies to the internally scored answer even though feedback remains hidden until submit.) TRAINING response 200:
+`POST /vocabulary/spelling/sessions/{id}/answer` (throttle `spell-answer` 90/min per user; the global limit does not apply). Body `{ "position": 1, "answer": "...", "plays": 2, "response_ms": 4200 }`: `answer` is required (may be an empty string), at most 120 characters; `plays` (0..50) and `response_ms` (0..3600000) are optional and stored only (plays beyond `max_plays` is a soft analytics flag, not an error). An incorrect answer spends one heart; at zero, 403 `hearts_exhausted` with `hearts` quota metadata and the answer is not stored. Correct answers and duplicate re-sends do not spend a heart. (If SIMULATION is enabled, this applies to the internally scored answer even though feedback remains hidden until submit.) TRAINING response 200:
 ```json
 { "data": { "position": 1, "recorded": true, "correct": false, "expected": "07700 900123",
   "diff": [ { "op": "match|sub|ins|del", "expected": "D", "actual": "T", "pos": 1 } ],

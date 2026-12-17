@@ -34,13 +34,16 @@ class UserDeckService
     /**
      * `$sort`: position (default order), newest (created_at desc within system/personal groups), alpha (title, id) or
      * words (visible word count desc, title). `$scope` mine = own decks only. `$word` is a bank-word or own-word public
-     * id: each deck then gets `has_word`.
+     * id: each deck then gets `has_word`. `$q` is a title search; its LIKE wildcards are matched literally.
      */
-    public function paginate(User $user, int $perPage, string $sort = 'position', string $scope = 'all', ?string $word = null): LengthAwarePaginator
+    public function paginate(User $user, int $perPage, string $sort = 'position', string $scope = 'all', ?string $word = null, ?string $q = null): LengthAwarePaginator
     {
         $query = $this->visible($user)->with('topic');
         if ($scope === 'mine') {
             $query->where('owner_user_id', $user->id);
+        }
+        if (($q = trim((string) $q)) !== '') {
+            $query->where('title', 'like', '%'.addcslashes($q, '%_\\').'%');
         }
         if ($sort === 'alpha') {
             $query->orderBy('title');
@@ -67,6 +70,16 @@ class UserDeckService
         }
 
         return $page;
+    }
+
+    /** @return Collection<int, VocabDeck> every PUBLISHED system deck in order, with `topic` and `word_count` */
+    public function publishedSystem(): Collection
+    {
+        $decks = VocabDeck::query()->whereNull('owner_user_id')->where('status', VocabDeckStatus::PUBLISHED->value)
+            ->with('topic')->orderBy('position')->orderBy('title')->orderBy('id')->get();
+        $this->countWords($decks);
+
+        return $decks;
     }
 
     /** Visible deck by public id (own, or PUBLISHED system). 404 otherwise, or null when $fail is false. */

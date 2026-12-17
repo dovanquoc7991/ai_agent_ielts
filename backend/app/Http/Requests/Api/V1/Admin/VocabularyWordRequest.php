@@ -2,120 +2,63 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Enums\IeltsVocabLevel;
+use App\Services\Vocabulary\TopicWordService;
 use App\Services\Vocabulary\VocabularyText;
 use Illuminate\Validation\Rule;
 
-/** Create/update of a bank word with its senses and topic slugs (DRAFT workflow, status changes use their own endpoint). */
+/** One word of an IELTS topic, with the keys of the vocabulary JSON, and its level (Basic, Fundamental, Advanced). */
 class VocabularyWordRequest extends AdminRequest
 {
-    private const WORD_TEXT = ['headword', 'pos', 'ipa_uk', 'ipa_us', 'usage_note_en', 'usage_note_vi', 'source', 'licence'];
-
-    private const SENSE_TEXT = ['definition_en', 'meaning_vi', 'example_en', 'example_vi'];
-
-    private const SENSE_LISTS = ['collocations', 'synonyms', 'antonyms'];
-
     protected function prepareForValidation(): void
     {
-        $merge = [];
-        foreach (self::WORD_TEXT as $k) {
-            if (is_string($this->input($k))) {
-                $merge[$k] = $k === 'pos' ? VocabularyText::pos($this->input($k)) : VocabularyText::clean($this->input($k));
-            }
-        }
-        if (is_string($this->input('cefr'))) {
-            $merge['cefr'] = mb_strtoupper(trim($this->input('cefr')));
-        }
-        foreach (['word_family'] as $list) {
-            if (is_array($this->input($list))) {
-                $merge[$list] = $this->cleanList($this->input($list));
-            }
-        }
-        if (is_array($this->input('senses'))) {
-            $senses = [];
-            foreach ($this->input('senses') as $s) {
-                if (! is_array($s)) {
-                    $senses[] = $s;
-
-                    continue;
-                }
-                foreach (self::SENSE_TEXT as $k) {
-                    if (is_string($s[$k] ?? null)) {
-                        $s[$k] = VocabularyText::clean($s[$k]);
-                    }
-                }
-                foreach (self::SENSE_LISTS as $k) {
-                    if (is_array($s[$k] ?? null)) {
-                        $s[$k] = $this->cleanList($s[$k]);
-                    }
-                }
-                $senses[] = $s;
-            }
-            $merge['senses'] = $senses;
-        }
-        $this->merge($merge);
-    }
-
-    /** @return array<int, mixed> strings cleaned, empty ones dropped; non-strings are left for validation to reject */
-    private function cleanList(array $items): array
-    {
-        $out = [];
-        foreach ($items as $i) {
-            $i = is_string($i) ? VocabularyText::clean($i) : $i;
-            if ($i !== '') {
-                $out[] = $i;
-            }
-        }
-
-        return $out;
+        $this->merge(self::clean($this->all()));
     }
 
     public function rules(): array
     {
-        $req = $this->isMethod('POST') ? 'required' : 'sometimes';
-        $band = ['sometimes', 'nullable', 'numeric', 'between:0,9', 'multiple_of:0.5'];
-        $list = ['sometimes', 'nullable', 'array', 'max:20'];
-
-        return [
-            'headword' => [$req, 'string', 'min:1', 'max:120'],
-            'pos' => [$req, 'string', 'min:1', 'max:24', 'regex:/^[a-z][a-z .\-]*$/'],
-            'ipa_uk' => ['sometimes', 'nullable', 'string', 'max:80'],
-            'ipa_us' => ['sometimes', 'nullable', 'string', 'max:80'],
-            'cefr' => ['sometimes', 'nullable', Rule::in(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])],
-            'band_min' => $band,
-            'band_max' => array_merge($band, ['gte:band_min']),
-            'frequency_rank' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000000'],
-            'word_family' => $list,
-            'word_family.*' => ['string', 'max:100'],
-            'usage_note_en' => ['sometimes', 'nullable', 'string', 'max:300'],
-            'usage_note_vi' => ['sometimes', 'nullable', 'string', 'max:300'],
-            'source' => [$req, 'string', 'min:1', 'max:160'],
-            'licence' => [$req, 'string', 'min:1', 'max:80'],
-            'topics' => ['sometimes', 'array', 'max:10'],
-            'topics.*' => ['string', 'distinct', 'exists:vocab_topics,slug'],
-            'senses' => ['sometimes', 'array', 'max:10'],
-            'senses.*' => ['array'],
-            'senses.*.definition_en' => ['required', 'string', 'min:1', 'max:1000'],
-            'senses.*.meaning_vi' => ['required', 'string', 'min:1', 'max:1000'],
-            'senses.*.example_en' => ['sometimes', 'nullable', 'string', 'max:300'],
-            'senses.*.example_vi' => ['sometimes', 'nullable', 'string', 'max:300'],
-            'senses.*.collocations' => $list,
-            'senses.*.collocations.*' => ['string', 'max:100'],
-            'senses.*.synonyms' => $list,
-            'senses.*.synonyms.*' => ['string', 'max:100'],
-            'senses.*.antonyms' => $list,
-            'senses.*.antonyms.*' => ['string', 'max:100'],
-        ];
+        return ['level' => ['required', 'string', Rule::in(IeltsVocabLevel::labels())]] + self::wordRules();
     }
 
-    /** Validated fields only; sense rows are limited to known keys. */
-    public function payload(): array
+    public function level(): IeltsVocabLevel
     {
-        $data = $this->validated();
-        if (isset($data['senses'])) {
-            $keys = array_flip([...self::SENSE_TEXT, ...self::SENSE_LISTS]);
-            $data['senses'] = array_map(fn (array $s) => array_intersect_key($s, $keys), $data['senses']);
+        return IeltsVocabLevel::fromLabel($this->validated('level'));
+    }
+
+    public function word(): array
+    {
+        return array_intersect_key($this->validated(), array_flip(TopicWordService::FIELDS));
+    }
+
+    /** Plain text in every field, empty examples dropped. Wrong types are left for the rules to reject. */
+    public static function clean(array $word): array
+    {
+        foreach (['word', 'part_of_speech', 'ipa_uk', 'vietnamese_meaning', 'english_definition'] as $k) {
+            if (is_string($word[$k] ?? null)) {
+                $word[$k] = $k === 'part_of_speech' ? VocabularyText::pos($word[$k]) : VocabularyText::clean($word[$k]);
+            }
+        }
+        if (($word['ipa_uk'] ?? null) === '') {
+            $word['ipa_uk'] = null;
+        }
+        if (is_array($word['examples'] ?? null)) {
+            $word['examples'] = array_values(array_filter(array_map(fn ($e) => is_string($e) ? VocabularyText::clean($e) : $e, $word['examples']), fn ($e) => $e !== '' && $e !== null));
         }
 
-        return $data;
+        return $word;
+    }
+
+    /** @return array<string, array<int, mixed>> */
+    public static function wordRules(string $prefix = ''): array
+    {
+        return [
+            $prefix.'word' => ['required', 'string', 'max:120', 'regex:/[\p{L}\p{N}]/u'],
+            $prefix.'part_of_speech' => ['required', 'string', 'max:24', 'regex:/^[a-z][a-z .\-\/()]*$/'],
+            $prefix.'ipa_uk' => ['nullable', 'string', 'max:80'],
+            $prefix.'vietnamese_meaning' => ['required', 'string', 'max:1000'],
+            $prefix.'english_definition' => ['required', 'string', 'max:1000'],
+            $prefix.'examples' => ['required', 'array', 'min:1', 'max:10'],
+            $prefix.'examples.*' => ['string', 'max:300'],
+        ];
     }
 }

@@ -117,7 +117,7 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
   - Breakpoint outliers (768/1023px).
   - `robots.txt` does not disallow `/admin`, `/cart` or `/checkout`.
   - Lint warnings.
-  - Dashboard home sends about 16 API requests per load; in dev, React StrictMode mounts twice and TanStack Query aborts and re-sends every request that takes a `signal`, so about 30. The `api` limiter is 60/min per user, so two or three reloads within a minute give 429 on several cards ("Couldn't load ..."); it clears after the minute. Observed 2026-12-09; no change made (raising the limit or reducing dashboard requests needs a decision).
+  - Dashboard home sends about 16 API requests per load; in dev, React StrictMode mounts twice and TanStack Query aborts and re-sends every request that takes a `signal`, so about 30. The `api` limiter was raised from 60 to 240/min per signed-in user on 2026-12-17 (the user's decision) because a few page loads within a minute gave 429. Reducing the number of requests is still open.
 
 ### ISSUE-011 - Backend hygiene
 
@@ -329,3 +329,11 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
   - **Banner illustration:** `frontend/src/assets/dashboard/hero-student*.webp` was provided by the product owner; confirm ownership/licence before release.
   - **UI-003 (2026-12-01):** the Dashboard no longer shows recent transactions, so `/dashboard/payments` also has no in-shell link. Dashboard blocks other than the package card show static sample data until Phase 2 APIs exist. `firstName()` greets "Nguyễn Văn An" as "Chào Nguyễn" (first word); product decision needed for Vietnamese names. Chart palette uses interim tokens (no `--chart-*` tokens; `--warning` reads brownish). Third-party notices cover Fluent Emoji and Recharts + its bundled deps only; pre-existing runtime deps (React, react-router, TanStack Query, zod, lucide, fontsource) are not listed yet.
 - **References:** `docs/design-system/README.md`, `.claude/context/execution/PROGRESS.md` (2026-12-01 UI-002)
+
+### ISSUE-024 - Vocabulary: conversational group and content checks
+
+- **Status:** Open
+- **Severity:** Low
+- **Discovered:** 2026-12-17
+- **Description:** (1) Conversational vocabulary has no content or group field: every published system deck counts as IELTS and the group shows "coming soon". (2) `animal` and `commuter` have only examples with the plural, so the gap-fill game skips them until an admin adds a sentence with the singular. (3) The licence of the dataset is not stated and is stored as "Not specified"; confirm it before production. Admin editing by topic and the JSON data were delivered on 2026-12-17. Cloning a system deck is no longer offered in the learner interface (the API stays).
+- **References:** `docs/features/vocabulary-learning.md` section 2.3a

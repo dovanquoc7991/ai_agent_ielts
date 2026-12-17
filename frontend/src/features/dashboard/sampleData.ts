@@ -20,10 +20,10 @@ export const SKILL_EMOJI: Record<Skill, EmojiName> = {
 
 /** Interim chart colour per series (design-system README, until chart tokens exist). */
 export const SERIES_TOKEN: Record<Skill | 'overall', string> = {
-  overall: 'primary',
+  overall: 'primary-text',
   listening: 'info',
   reading: 'success',
-  writing: 'accent',
+  writing: 'step-b-fg',
   speaking: 'warning',
 }
 

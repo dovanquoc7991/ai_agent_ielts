@@ -26,6 +26,7 @@ export const queryKeys = {
     myWords: (params: MyWordParams) => ['vocab', 'my-words', params] as const,
     decks: (params: VocabDeckParams = {}) => ['vocab', 'decks', params] as const,
     deck: (id: string) => ['vocab', 'deck', id] as const,
+    roadmap: ['vocab', 'roadmap'] as const,
     settings: ['vocab', 'settings'] as const,
     progress: ['vocab', 'progress'] as const,
     gamification: ['vocab', 'gamification'] as const,

@@ -154,7 +154,7 @@ class MyWordsTest extends VocabularyTestCase
     public function test_writes_are_throttled_by_the_vocab_write_limiter(): void
     {
         $this->actingAs($this->learner);
-        // Fill only the named limiter's bucket (the global 60/min bucket stays empty), then a write is refused.
+        // Fill only the named limiter's bucket (the global limit bucket stays empty), then a write is refused.
         $key = md5('vocab-write'.'u:'.$this->learner->id);
         for ($i = 0; $i < 60; $i++) {
             RateLimiter::hit($key, 60);

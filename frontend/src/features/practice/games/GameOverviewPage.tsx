@@ -23,6 +23,7 @@ import '../practice.css'
 import '../vocabReview.css'
 import '../spelling/spelling.css'
 import './games.css'
+import { deckLabel } from '../roadmap/levels'
 
 const SOURCES = ['MY_WORDS', 'REVIEW', 'DECK'] as const satisfies readonly PracticeSourceKind[]
 
@@ -35,14 +36,14 @@ export default function GameOverviewPage() {
 }
 
 function GameOverview({ game }: { game: GameType }) {
-  const { t, formatDate } = useT()
+  const { t, locale, formatDate } = useT()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const toast = useToast()
   const loader = useLoader()
   const stats = useGameStats()
   const history = useGameHistory(1)
-  const decks = useVocabDecks({ scope: 'all' })
+  const decks = useVocabDecks({ scope: 'all', per_page: 150 })
   const heartsOut = useHeartsOut()
   const hue = GAME_HUE[game]
   const mine = stats.data?.find((s) => s.game === game)
@@ -131,7 +132,7 @@ function GameOverview({ game }: { game: GameType }) {
                   setDeck(e.target.value)
                   setNeedDeck(false)
                 }}
-                options={[{ value: '', label: t('gamesPractice.deckPlaceholder') }, ...(decks.data?.data ?? []).map((d) => ({ value: d.id, label: d.title }))]}
+                options={[{ value: '', label: t('gamesPractice.deckPlaceholder') }, ...(decks.data?.data ?? []).map((d) => ({ value: d.id, label: deckLabel(d, locale, t) }))]}
                 error={needDeck ? t('gamesPractice.pickDeck') : undefined}
               />
             </div>

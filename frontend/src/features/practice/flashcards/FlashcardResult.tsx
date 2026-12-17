@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Heart } from 'lucide-react'
 import type { WordItem } from '../../../api'
 import { Button } from '../../../components/ui/Button'
@@ -33,6 +34,8 @@ export interface FlashcardResultProps {
   /** Answers still waiting to be saved (review practice only). */
   unsynced?: { retry: () => void }
   onMore: () => void
+  /** Replaces the two buttons at the end (sessions and quizzes have their own ways on). */
+  actions?: ReactNode
 }
 
 type Level = 'good' | 'mid' | 'bad'
@@ -40,7 +43,7 @@ type Level = 'good' | 'mid' | 'bad'
 const levelOf = (ratio: number): Level => (ratio >= 0.8 ? 'good' : ratio >= 0.5 ? 'mid' : 'bad')
 
 /** The page after the last card: a cheer, how it went and the words to look at again. */
-export function FlashcardResult({ reviewed, accuracy, remembered, toReview, missed, unsynced, onMore }: FlashcardResultProps) {
+export function FlashcardResult({ reviewed, accuracy, remembered, toReview, missed, unsynced, onMore, actions }: FlashcardResultProps) {
   const { t, formatNumber } = useT()
   useResultScreen()
   const exitLoader = useExitLoader()
@@ -121,12 +124,14 @@ export function FlashcardResult({ reviewed, accuracy, remembered, toReview, miss
           </Button>
         </p>
       )}
-      <div className="fc-result__actions">
-        <Button onClick={onMore}>{t('flashcards.result.more')}</Button>
-        <Button variant="secondary" onClick={exitLoader} to="/dashboard/practice/vocabulary">
-          {t('flashcards.result.back')}
-        </Button>
-      </div>
+      {actions ?? (
+        <div className="fc-result__actions">
+          <Button onClick={onMore}>{t('flashcards.result.more')}</Button>
+          <Button variant="secondary" onClick={exitLoader} to="/dashboard/practice/vocabulary">
+            {t('flashcards.result.back')}
+          </Button>
+        </div>
+      )}
     </section>
   )
 }

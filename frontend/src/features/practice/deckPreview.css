@@ -1,5 +1,11 @@
 .dp-head { display: flex; flex-wrap: wrap; gap: var(--space-4); }
 .dp-head__cover { flex: 0 0 240px; max-width: 100%; border-radius: 12px; border: 1px solid var(--border); }
+.dp-head__station { flex: 0 0 220px; max-width: 100%; }
+/* A station: the text block is centred beside the picture, its level label next to the name. */
+.dp-head--stage { align-items: center; }
+.dp-head--stage .dp-head__actions { margin-top: 0; padding-top: 0; }
+.dp-head__name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.dp-head__level { margin: 0; padding: 3px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-size: 14px; font-weight: 600; }
 .dp-head__body { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: var(--space-2); }
 .dp-head__title { margin: 0; font-size: 24px; font-weight: 700; }
 .dp-head__meta { margin: 0; color: var(--text-muted); }
@@ -11,10 +17,24 @@
 .dp-words__more { display: block; margin-top: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); text-align: center; font-weight: 600; color: var(--accent); text-decoration: none; }
 .dp-words__more:hover { text-decoration: underline; }
 
+.dp-steps { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
+.dp-step { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.dp-step:first-child { border-top: 0; }
+.dp-step__icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--neutral-soft); color: var(--text-muted); }
+.dp-step.is-done .dp-step__icon { background: #0f6e56; color: #fff; }
+.dp-step.is-next .dp-step__icon { background: #0272ad; color: #fff; }
+.dp-step__body { flex: 1; min-width: 0; }
+.dp-step__name { margin: 0; font-size: 15px; font-weight: 600; }
+.dp-step__info { margin: 0; font-size: 13px; color: var(--text-muted); }
+.dp-step__score { font-size: 13px; color: var(--success); white-space: nowrap; text-decoration: none; }
+.dp-step__score:hover { text-decoration: underline; }
+
 /* Phones upright: the cover stays on the left, name, count, description and both buttons beside it. */
 @media (orientation: portrait) and (max-width: 599px) {
   .dp-head { display: grid; grid-template-columns: clamp(88px, 30vw, 160px) minmax(0, 1fr); align-items: center; gap: var(--space-3); }
   .dp-head__cover { width: 100%; }
+  .dp-head__level { padding: 2px 10px; font-size: 12px; }
+  .dp-head__station .rm-station__percent { font-size: 22px; } /* the drawing is about half size here */
   .dp-head__body { min-width: 0; gap: var(--space-1); }
   .dp-head__title { font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; }
   .dp-head__meta { font-size: 13px; }
@@ -23,7 +43,20 @@
   .dp-head__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-top: var(--space-1); }
   .dp-head__actions > :nth-child(3) { grid-column: 1 / -1; }
   .dp-head__actions .btn { justify-content: center; min-width: 0; padding-inline: 6px; font-size: 13px; white-space: nowrap; }
+  /* A station: the level stays beside the name and the two buttons shrink to share the row under the count. */
+  .dp-head--stage .dp-head__name { flex-wrap: nowrap; gap: 8px; }
+  .dp-head--stage .dp-head__title { font-size: 17px; }
+  .dp-head--stage .dp-head__level { flex: none; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+  .dp-head--stage .dp-head__actions { display: flex; flex-wrap: nowrap; margin-top: var(--space-1); }
+  .dp-head--stage .dp-head__actions .btn { flex: 1 1 auto; min-height: 36px; padding: 4px 8px; font-size: 12px; line-height: 1.2; }
+  /* A long step name takes two lines instead of pushing the other button away. */
+  .dp-head--stage .dp-head__actions > :first-child { white-space: normal; }
+  .dp-head--stage .dp-head__actions > :last-child { flex-shrink: 0; }
+}
+@media (orientation: portrait) and (max-width: 419px) {
+  .dp-head--stage .dp-head__actions .btn .btn__icon { display: none; }
 }
 @media (orientation: portrait) and (max-width: 359px) {
   .dp-head__actions .btn svg { display: none; }
+  .dp-head--stage .dp-head__actions .btn { padding-inline: 5px; font-size: 11px; }
 }

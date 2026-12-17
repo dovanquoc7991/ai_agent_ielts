@@ -311,7 +311,7 @@
 .sidebar-upgrade__title {
   width: fit-content;
   color: var(--accent-text);
-  background-image: linear-gradient(100deg, var(--accent-text), var(--primary));
+  background-image: linear-gradient(100deg, var(--accent-text), var(--accent));
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;

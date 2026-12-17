@@ -250,6 +250,7 @@ export function NotificationBell({ sheet = false }: { sheet?: boolean }) {
     <Modal
       open={open}
       onClose={() => close(false)}
+      closeOnBackdrop
       title={t('notifications.title')}
       className="dash-sheet dash-sheet--full"
       // The title, not "Mark all read": a repeated Enter must not mark everything read. (A tall target would scroll the sheet.)

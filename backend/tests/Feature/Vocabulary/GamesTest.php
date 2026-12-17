@@ -110,7 +110,7 @@ class GamesTest extends VocabularyTestCase
     {
         for ($i = 1; $i <= 8; $i++) {
             $w = $this->word('bankword'.chr(96 + $i));
-            $w->senses()->update(['definition_en' => "Definition $i of the bank word.", 'example_en' => 'A bankword'.chr(96 + $i).' example.']);
+            $w->senses->first()->update(['definition_en' => "Definition $i of the bank word.", 'examples' => ['A bankword'.chr(96 + $i).' example.']]);
         }
         $this->create(['source_kind' => 'TOPIC', 'source_ref' => 'education'])->assertCreated()->assertJsonPath('data.round_count', 8);
         $this->create(['source_kind' => 'TOPIC', 'source_ref' => 'no-such-topic'])->assertNotFound();
@@ -436,6 +436,6 @@ class GamesTest extends VocabularyTestCase
             $limited += $this->answer($id, 1, 0)->status() === 429 ? 1 : 0;
         }
         $this->assertGreaterThan(0, $limited);
-        $this->assertLessThan(95, $limited, 'the global 60/min bucket does not apply to answers');
+        $this->assertLessThan(95, $limited, 'the global limit does not apply to answers');
     }
 }

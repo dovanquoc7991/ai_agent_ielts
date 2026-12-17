@@ -20,7 +20,7 @@ class VocabularyListRequest extends FormRequest
         $enum = fn (string $e) => Rule::in(array_column($e::cases(), 'value'));
         $common = [
             'page' => ['sometimes', 'integer', 'min:1'],
-            'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:'.$this->maxPerPage()],
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
         ];
 
@@ -47,8 +47,14 @@ class VocabularyListRequest extends FormRequest
         };
     }
 
+    /** Deck pickers load every deck at once: 36 system decks plus the learner's own (config `vocabulary.limits.decks`). */
+    private function maxPerPage(): int
+    {
+        return ($this->route()?->defaults['resource'] ?? '') === 'decks' ? 150 : 50;
+    }
+
     public function perPage(int $default = 20): int
     {
-        return min(50, max(1, (int) $this->input('per_page', $default)));
+        return min($this->maxPerPage(), max(1, (int) $this->input('per_page', $default)));
     }
 }

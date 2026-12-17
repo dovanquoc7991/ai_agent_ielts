@@ -8,6 +8,14 @@ return [
         'deck_words' => 500,
     ],
 
+    /* IELTS vocabulary roadmap (DRAFT): how a system deck is split into practice sessions and quizzes (DeckStepService). */
+    'steps' => [
+        'session_words' => 10,
+        'session_min_words' => 5,     // a shorter last group joins the session before it
+        'sessions_per_quiz' => 3,     // plus one quiz after the last session
+        'quiz_words' => 20,           // at most this many random words of the sessions since the last quiz
+    ],
+
     /* VT-2 (DRAFT): the learner's "day" (due_on, day_key, daily caps). null = config('exam.quota_timezone'). */
     'timezone' => null,
 

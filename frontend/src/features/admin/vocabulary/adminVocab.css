@@ -1,0 +1,12 @@
+/* Admin: the words of an IELTS topic. */
+@media (max-width: 639px) { /* four tabs fit a phone */
+  .av-topic .tabs__tab { padding-inline: var(--space-1); font-size: var(--fs-sm); }
+}
+.av-form { display: grid; gap: var(--space-3); }
+.av-examples { display: grid; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.av-examples legend { padding: 0; font-weight: 600; }
+.av-examples__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: end; }
+.av-json { font-family: var(--font-mono); font-size: var(--fs-sm); white-space: pre; overflow-x: auto; }
+.av-list { margin: 0; padding-left: var(--space-4); overflow-wrap: anywhere; }
+.av-report__title { margin: 0 0 var(--space-3); font-size: var(--fs-h4); }
+.av-report__deleted { color: var(--error); }

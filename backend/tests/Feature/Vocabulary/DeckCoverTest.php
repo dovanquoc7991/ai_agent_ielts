@@ -13,8 +13,6 @@ class DeckCoverTest extends VocabularyTestCase
 {
     private const URL = '/api/v1/vocabulary/decks';
 
-    private const ADMIN = '/api/v1/admin/vocabulary/decks';
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -91,8 +89,9 @@ class DeckCoverTest extends VocabularyTestCase
         $other = User::factory()->create(['password' => self::PASSWORD]);
         $this->actingAs($other)->getJson(self::URL."/{$mine}/cover")->assertNotFound();
 
-        $this->actingAs($this->admin)->post(self::ADMIN, ['title' => 'Sys', 'cover' => $this->png()], ['Accept' => 'application/json'])->assertCreated();
-        $sys = VocabDeck::query()->whereNull('owner_user_id')->firstOrFail();
+        // The same deck as a system deck: hidden while DRAFT, served to everyone once PUBLISHED.
+        $sys = VocabDeck::query()->where('public_id', $mine)->firstOrFail();
+        $sys->update(['owner_user_id' => null, 'status' => 'DRAFT']);
         $this->actingAs($other)->getJson(self::URL."/{$sys->public_id}/cover")->assertNotFound(); // DRAFT
         $sys->update(['status' => 'PUBLISHED']);
         $this->actingAs($other)->get(self::URL."/{$sys->public_id}/cover")->assertOk();
@@ -124,16 +123,6 @@ class DeckCoverTest extends VocabularyTestCase
         $this->assertNull(VocabDeck::withTrashed()->where('public_id', $id)->value('cover_path'));
     }
 
-    public function test_soft_deleting_a_system_deck_keeps_its_cover_and_hard_delete_removes_it(): void
-    {
-        $this->actingAs($this->admin)->post(self::ADMIN, ['title' => 'Sys', 'cover' => $this->png()], ['Accept' => 'application/json'])->assertCreated();
-        $deck = VocabDeck::query()->whereNull('owner_user_id')->firstOrFail();
-        $this->deleteJson(self::ADMIN."/{$deck->public_id}")->assertNoContent();
-        $this->assertCount(1, $this->files());
-        VocabDeck::withTrashed()->whereKey($deck->id)->firstOrFail()->forceDelete();
-        $this->assertSame([], $this->files());
-    }
-
     public function test_cover_writes_are_throttled_at_ten_per_minute(): void
     {
         $this->actingAs($this->learner);
@@ -150,34 +139,6 @@ class DeckCoverTest extends VocabularyTestCase
         VocabDeckWord::create(['deck_id' => $deck->id, 'word_id' => $draft->id, 'position' => 1]);
         $res = $this->actingAs($this->learner)->getJson(self::URL.'?word='.$draft->public_id)->assertOk();
         $this->assertFalse($res->json('data.0.has_word'));
-    }
-
-    public function test_admin_uploads_replaces_serves_and_removes_a_system_cover(): void
-    {
-        $this->actingAs($this->admin);
-        $accept = ['Accept' => 'application/json'];
-        $res = $this->post(self::ADMIN, ['title' => 'Sys', 'cover' => $this->png()], $accept)->assertCreated();
-        $id = $res->json('data.id');
-        $this->assertStringContainsString("/api/v1/admin/vocabulary/decks/{$id}/cover", $res->json('data.cover_url'));
-        $this->assertStringContainsString('no-store', $this->get(self::ADMIN."/{$id}/cover")->assertOk()->headers->get('Cache-Control'));
-        $old = $this->files()[0];
-
-        $this->post(self::ADMIN."/{$id}", ['_method' => 'PATCH', 'cover' => $this->png(150)], $accept)->assertOk();
-        $this->assertCount(1, $this->files());
-        $this->assertNotSame($old, $this->files()[0]);
-        $this->audit('vocab_deck.updated');
-
-        $this->post(self::ADMIN."/{$id}", ['_method' => 'PATCH', 'remove_cover' => '1'], $accept)->assertOk()->assertJsonPath('data.cover_url', null);
-        $this->get(self::ADMIN."/{$id}/cover", $accept)->assertNotFound();
-        $this->assertSame([], $this->files());
-
-        $this->post(self::ADMIN."/{$id}", ['_method' => 'PATCH', 'cover' => $this->png(10)], $accept)->assertStatus(422)->assertJsonValidationErrors('cover');
-    }
-
-    public function test_learner_cannot_use_the_admin_cover_route(): void
-    {
-        $sys = VocabDeck::factory()->create(['status' => 'PUBLISHED']);
-        $this->actingAs($this->learner)->getJson(self::ADMIN."/{$sys->public_id}/cover")->assertForbidden();
     }
 
     public function test_scope_and_sort_filters(): void
@@ -198,7 +159,7 @@ class DeckCoverTest extends VocabularyTestCase
         $this->assertSame(['beta sys', 'alpha', 'Zeta'], $titles('?scope=all&sort=newest'));
         $this->getJson(self::URL.'?scope=other')->assertUnprocessable()->assertJsonValidationErrors('scope');
         $this->getJson(self::URL.'?sort=bogus')->assertUnprocessable()->assertJsonValidationErrors('sort');
-        $this->getJson(self::URL.'?per_page=51')->assertUnprocessable();
+        $this->getJson(self::URL.'?per_page=151')->assertUnprocessable();
     }
 
     public function test_has_word_flag_for_bank_and_own_words(): void

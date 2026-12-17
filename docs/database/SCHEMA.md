@@ -499,14 +499,15 @@ Columns, keys and indexes are exactly those of architecture section 1.2/1.3/1.7 
 | table | notes |
 |---|---|
 | `vocab_words` | no soft delete (ARCHIVED is the removal state); `source` and `licence` NOT NULL; unique(`headword_key`,`pos`) rejects duplicate bank words; `status` default DRAFT; audio asset FKs restrict, `reviewed_by`/`created_by` nullOnDelete |
-| `vocab_senses`, `vocab_topics` | no timestamps; senses cascade from the word; JSON lists never filtered by SQL |
+| `vocab_senses`, `vocab_topics` | no timestamps; senses cascade from the word; `vocab_senses.examples` JSON (ordered list of English sentences, used by the games; replaced `example_en`); JSON lists never filtered by SQL |
 | `vocab_word_topic` | PK(`topic_id`,`word_id`); the word_id FK index serves topic-of-word lookups; both FKs cascade |
-| `vocab_decks` | `owner_user_id` null = system deck; soft delete; `topic_id` nullOnDelete; `cover_path` string(255) null (private `local` disk, `deck-covers/{deck public_id}/cover-{hex32}.{png\|jpg}`) |
+| `vocab_decks` | `owner_user_id` null = system deck; soft delete; `topic_id` nullOnDelete; `cover_path` string(255) null (private `local` disk, `deck-covers/{deck public_id}/cover-{hex32}.{png\|jpg}`); `ielts_level` null = FUNDAMENTAL on the learner roadmap (separate from the CEFR `level`; set by `VocabularySeeder`, one system deck per topic and level) |
 | `vocab_deck_words` | `word_id` cascade (deviation: architecture left the action open), `user_word_id` cascade; "exactly one of the two is set" is a service rule, not a check constraint (MySQL unique keys allow several NULLs) |
+| `vocab_deck_steps` | finished practice sessions and quizzes of a system deck: `kind`, `number`, `best_correct`/`total` of the best score, first `completed_at`; unique(`user_id`,`deck_id`,`kind`,`number`); both FKs cascade; step boundaries are computed from the deck's visible words, not stored |
 | `user_words` | `pos` is NOT NULL default `''` (decision: a missing part of speech is stored as `''`, so unique(`user_id`,`term_key`,`pos`) also rejects duplicates without POS; no generated column needed); `word_id` restrict (a bank word saved by a learner cannot be hard-deleted); `state` default NEW, `box`/counters default 0, `leech`/`suspended` default 0; soft delete keeps the unique key, so saving again must restore the row (service rule); due queue served by index(`user_id`,`suspended`,`due_on`) |
 | `user_learning_settings` | PK = `user_id` (cascade), timestamps added, defaults `daily_new_cards` 10, `accent` `en-GB`, `show_vi` 1, `sound` 1, `speech_rate` 1.0; created lazily |
 
-Enums (string-stored PHP backed enums): `VocabWordStatus` DRAFT, IN_REVIEW, PUBLISHED, ARCHIVED; `VocabDeckStatus` DRAFT, PUBLISHED, ARCHIVED; `UserWordSource` MANUAL, BANK, READING, LISTENING, MISTAKE; `UserWordState` NEW, LEARNING, REVIEWING, MASTERED.
+Enums (string-stored PHP backed enums): `VocabWordStatus` DRAFT, IN_REVIEW, PUBLISHED, ARCHIVED; `VocabDeckStatus` DRAFT, PUBLISHED, ARCHIVED; `UserWordSource` MANUAL, BANK, READING, LISTENING, MISTAKE; `UserWordState` NEW, LEARNING, REVIEWING, MASTERED; `IeltsVocabLevel` BASIC, FUNDAMENTAL, ADVANCED; `DeckStepKind` SESSION, QUIZ.
 
 Notes:
 - Account deletion cascades to `user_words`, learner decks (and their pivot rows) and settings; the global bank is untouched.

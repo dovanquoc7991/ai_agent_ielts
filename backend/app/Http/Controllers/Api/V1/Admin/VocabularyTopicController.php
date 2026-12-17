@@ -4,41 +4,37 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\AdminActionRequest;
-use App\Http\Requests\Api\V1\Admin\VocabularyTopicRequest;
-use App\Http\Resources\Api\V1\Admin\AdminVocabTopicResource;
+use App\Http\Requests\Api\V1\Admin\VocabularyTopicWordsRequest;
 use App\Models\VocabTopic;
-use App\Services\Vocabulary\WordAdminService;
+use App\Services\Vocabulary\TopicWordService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-/** Admin CRUD of vocabulary topics (a few dozen rows, not paginated). */
+/** The IELTS vocabulary topics. They are part of the system: admins read them and change their words, never the topics. */
 class VocabularyTopicController extends Controller
 {
-    public function __construct(private readonly WordAdminService $words) {}
+    public function __construct(private readonly TopicWordService $topics) {}
 
-    public function index(AdminActionRequest $request): AnonymousResourceCollection
+    public function index(AdminActionRequest $request): JsonResponse
     {
-        return AdminVocabTopicResource::collection(VocabTopic::query()->withCount('words')->orderBy('position')->orderBy('name_en')->get());
+        return response()->json(['data' => $this->topics->topics()]);
     }
 
-    public function store(VocabularyTopicRequest $request): JsonResponse
+    public function show(AdminActionRequest $request, string $slug): JsonResponse
     {
-        $topic = $this->words->createTopic($request->validated() + ['position' => 0], $request->user(), $request);
-
-        return (new AdminVocabTopicResource($topic))->response()->setStatusCode(201);
+        return response()->json(['data' => $this->topics->topic($this->find($slug))]);
     }
 
-    public function update(VocabularyTopicRequest $request, string $id): AdminVocabTopicResource
+    /** Saves the words of a topic from JSON, or only reports the changes with `dry_run`. */
+    public function replace(VocabularyTopicWordsRequest $request, string $slug): JsonResponse
     {
-        $topic = VocabTopic::query()->withCount('words')->findOrFail($id);
+        $topic = $this->find($slug);
+        $report = $this->topics->replace($topic, $request->validated('revision'), $request->levels(), $request->boolean('dry_run'), $request->user(), $request);
 
-        return new AdminVocabTopicResource($this->words->updateTopic($topic, $request->validated(), $request->user(), $request));
+        return response()->json(['data' => $report]);
     }
 
-    public function destroy(AdminActionRequest $request, string $id): JsonResponse
+    private function find(string $slug): VocabTopic
     {
-        $this->words->deleteTopic(VocabTopic::query()->findOrFail($id), $request->user(), $request);
-
-        return response()->json(null, 204);
+        return VocabTopic::query()->where('slug', $slug)->firstOrFail();
     }
 }

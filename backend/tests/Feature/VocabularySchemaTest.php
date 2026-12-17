@@ -38,7 +38,7 @@ class VocabularySchemaTest extends TestCase
             'created_by']));
         $this->assertFalse(Schema::hasColumn('vocab_words', 'deleted_at'), 'ARCHIVED is the removal state');
         $this->assertTrue(Schema::hasColumns('vocab_senses', ['word_id', 'position', 'definition_en', 'meaning_vi',
-            'example_en', 'example_vi', 'collocations', 'synonyms', 'antonyms']));
+            'examples', 'example_vi', 'collocations', 'synonyms', 'antonyms']));
         $this->assertTrue(Schema::hasColumns('vocab_topics', ['slug', 'name_en', 'name_vi', 'position']));
         $this->assertTrue(Schema::hasColumns('vocab_decks', ['public_id', 'owner_user_id', 'title', 'description',
             'topic_id', 'level', 'status', 'position', 'deleted_at']));

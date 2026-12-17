@@ -19,12 +19,7 @@
 .vr-card__foot a { font-weight: 600; }
 .vr-card__foot span, .vr-note { color: var(--text-muted); font-size: 13px; }
 
-.vr-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.vr-pill { border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: var(--tint); color: var(--text); }
-.vr-pill[aria-pressed='true'] { background: var(--accent); color: var(--on-accent, #fff); }
-.vr-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.vr-words, .vr-decks { list-style: none; margin: 0; padding: 0; }
+.vr-words, .vr-decks, .vr-deck-rows { list-style: none; margin: 0; padding: 0; }
 .vr-word { display: flex; align-items: center; gap: 14px; padding: 12px 8px; border-top: 1px solid var(--border); border-radius: 10px; }
 .vr-word:hover { background: var(--tint); }
 .vr-word .vocab-speak { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--tint); }
@@ -59,6 +54,37 @@
 .vr-deck--plain .vr-deck__title, .vr-deck--plain .vr-deck__meta { text-shadow: none; }
 .vr-deck--plain .vr-deck__meta { color: var(--text-muted); }
 .vr-card .vr-filter { font-weight: 400; }
+.vr-card .tabpanel .vr-card__sub { margin: 0; font-size: 14px; }
+
+/* Vocabulary groups: two pictures side by side in one card. */
+.vr-groups__title { margin-bottom: 14px; }
+.vr-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 14px; }
+.vr-group { display: block; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; }
+a.vr-group { transition: transform 0.15s, box-shadow 0.15s; }
+a.vr-group:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(11, 16, 48, 0.12); }
+a.vr-group:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vr-group svg { display: block; width: 100%; height: auto; }
+.vr-group__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 14px; }
+.vr-group__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 14px; }
+.vr-group__name { font-size: 16px; font-weight: 700; }
+.vr-group__note { font-size: 13px; color: var(--text-muted); }
+.vr-group__soon { flex: none; padding: 3px 10px; border-radius: 8px; background: var(--teal-t); color: var(--text); font-size: 12px; white-space: nowrap; }
+
+/* My decks as rows: cover, title over count, menu. */
+.vr-deck-row { display: flex; align-items: center; gap: 8px; padding: 10px 8px; border-top: 1px solid var(--border); border-radius: 10px; }
+.vr-deck-row:hover { background: var(--tint); }
+.vr-deck-row__link { flex: 1; display: flex; align-items: center; gap: 14px; min-width: 0; border-radius: 8px; color: var(--text); text-decoration: none; }
+.vr-deck-row__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vr-deck-row .pdc { flex: none; width: 72px; border-radius: 8px; border: 1px solid var(--border); }
+.vr-deck-row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vr-deck-row__title { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vr-deck-row__meta { font-size: 13px; color: var(--text-muted); }
+.vr-deck-row .vr-deck__menu { flex: none; color: var(--text); }
+
+.vr-search { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.vr-search > .field { flex: 1; min-width: 0; margin: 0; }
+/* The placeholder shows the same words; the label stays for screen readers. */
+.vr-search .field__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .vr-page [data-hue='violet'] { --tint: var(--violet-t); --edge: var(--violet-e); }
 .vr-page [data-hue='teal'] { --tint: var(--teal-t); --edge: var(--teal-e); }
@@ -71,7 +97,7 @@
   .vr-banner .vr-banner__art { width: 160px; height: 124px; right: 8px; }
   .vr-card { padding: 18px 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .vr-deck { transition: none; } .vr-deck:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vr-deck, a.vr-group { transition: none; } .vr-deck:hover, a.vr-group:hover { transform: none; } }
 .vr-filter-menu [role^='menuitem'] { font-weight: 400; }
 
 /* Phones upright: the picture sits beside the title and lead; the button uses the full width below. */
@@ -86,17 +112,23 @@
   .vr-banner:not(.sp-banner) .vr-banner__art { position: static; grid-column: 2; grid-row: 1 / span 2; width: clamp(96px, 30vw, 140px); height: auto; aspect-ratio: 160 / 124; }
 }
 
-/* Phones upright: the main button stays on the title's row, sort and filter sit under it, decks two to a row. */
+/* Phones upright: the count, the main button and the sort menu share one row, decks two to a row. */
 @media (orientation: portrait) and (max-width: 599px) {
   .vr-card { padding: 16px 12px; }
-  .vr-card__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 8px; }
-  .vr-card__tools { display: contents; }
-  .vr-card__tools > :first-child { grid-area: 1 / 2; justify-self: end; }
-  .vr-card__tools > :nth-child(n + 2) { grid-area: 2 / 1 / 3 / -1; justify-self: end; }
+  /* The buttons always stay together; a count too long for their row goes above them. */
+  .vr-card__head { gap: 8px; }
+  .vr-card__tools { flex-wrap: nowrap; gap: 6px; margin-left: auto; }
+  .vr-card__tools .btn { padding-inline: 10px; font-size: 13px; white-space: nowrap; }
+  .vr-card .tabpanel .vr-card__sub { font-size: 13px; white-space: nowrap; }
   .vr-decks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   /* The menu's empty inline wrapper would otherwise add a blank line under each tile. */
   .vr-deck-item { display: flex; flex-direction: column; }
   .vr-deck { flex: 1; }
   .vr-deck--plain .vr-deck__text { padding: 8px 10px 10px; }
   .vr-deck__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 14px; }
+}
+@media (orientation: portrait) and (max-width: 399px) {
+  .vr-card [role='tab'] { padding-inline: 4px; font-size: 14px; white-space: nowrap; }
+  .vr-card__tools .btn { padding-inline: 8px; }
+  .vr-card__tools > .btn:first-child .btn__icon { display: none; }
 }

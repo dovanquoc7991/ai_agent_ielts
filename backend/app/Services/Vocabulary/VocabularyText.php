@@ -10,9 +10,6 @@ use App\Services\QuestionBank\AnswerNormalizer;
  */
 class VocabularyText
 {
-    /** Characters that make a spreadsheet read a cell as a formula (CSV injection). */
-    private const FORMULA_START = ['=', '+', '-', '@', "\t", "\r"];
-
     /** Plain text: tags stripped, whitespace collapsed, trimmed. */
     public static function clean(?string $value): string
     {
@@ -37,27 +34,5 @@ class VocabularyText
         $q = trim(str_replace(['%', '_', '\\'], '', self::clean($term)));
 
         return $q === '' ? null : '%'.$q.'%';
-    }
-
-    /** CSV export: a cell that could start a formula gets a leading apostrophe. */
-    public static function exportCell(?string $value): string
-    {
-        $value = (string) $value;
-
-        return $value !== '' && in_array($value[0], self::FORMULA_START, true) ? "'".$value : $value;
-    }
-
-    /**
-     * CSV import: text is stored verbatim (the app is not a spreadsheet; export escapes it). Only the apostrophe
-     * that export puts in front of a formula character is undone.
-     */
-    public static function importCell(?string $value): string
-    {
-        $value = self::clean($value);
-        if (strlen($value) > 1 && $value[0] === "'" && in_array($value[1], self::FORMULA_START, true)) {
-            $value = substr($value, 1);
-        }
-
-        return $value;
     }
 }

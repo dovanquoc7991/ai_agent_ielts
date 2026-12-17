@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Models\VocabSense;
 use App\Models\VocabTopic;
 use App\Models\VocabWord;
-use App\Services\Vocabulary\WordCsvService;
 use Tests\Feature\Auth\AuthTestCase;
 
 abstract class VocabularyTestCase extends AuthTestCase
@@ -46,43 +45,5 @@ abstract class VocabularyTestCase extends AuthTestCase
         $this->assertNotNull($row, "No audit row for {$action}");
 
         return $row;
-    }
-
-    protected function validWordBody(array $over = []): array
-    {
-        $this->topic();
-
-        return $over + [
-            'headword' => 'Sustainable', 'pos' => 'adjective', 'cefr' => 'C1', 'band_min' => 6.5, 'band_max' => 8,
-            'source' => 'Project original', 'licence' => 'Original', 'topics' => ['education'],
-            'senses' => [['definition_en' => 'Able to continue over time.', 'meaning_vi' => 'ben vung', 'example_en' => 'Sustainable growth matters.',
-                'synonyms' => ['viable', 'lasting']]],
-        ];
-    }
-
-    /** CSV text from a header (default: the real one) and rows. */
-    protected function csv(array $rows, ?array $header = null): string
-    {
-        $header ??= WordCsvService::COLUMNS;
-        $out = fopen('php://temp', 'r+');
-        fputcsv($out, $header, ',', '"', '');
-        foreach ($rows as $r) {
-            fputcsv($out, $r, ',', '"', '');
-        }
-        rewind($out);
-
-        return stream_get_contents($out);
-    }
-
-    /** A CSV row for the real header from named overrides. */
-    protected function row(array $over = []): array
-    {
-        $base = ['headword' => 'resilient', 'pos' => 'adjective', 'ipa_uk' => '', 'ipa_us' => '', 'cefr' => 'C1', 'band_min' => '6.5', 'band_max' => '8',
-            'topics' => 'education', 'definition_en' => 'Able to recover quickly.', 'meaning_vi' => 'kien cuong', 'example_en' => 'Resilient people adapt.',
-            'example_vi' => '', 'collocations' => 'highly resilient|remain resilient', 'synonyms' => 'tough', 'antonyms' => '', 'usage_note_en' => '',
-            'usage_note_vi' => '', 'source' => 'Project original', 'licence' => 'Original'];
-        $row = $over + $base;
-
-        return array_map(fn ($c) => $row[$c], WordCsvService::COLUMNS);
     }
 }

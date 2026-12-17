@@ -117,7 +117,7 @@
   justify-items: start;
 }
 .authcard__icon {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 .authcard__icon--success {
   color: var(--success);

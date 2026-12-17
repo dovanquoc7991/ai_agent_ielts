@@ -2,11 +2,15 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class ErrorEnvelopeTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_unknown_api_route_is_404_envelope_with_request_id_header(): void
     {
         $res = $this->get('/api/v1/nope')->assertNotFound()
@@ -55,5 +59,11 @@ class ErrorEnvelopeTest extends TestCase
         }
 
         $this->getJson('/api/v1/settings/public')->assertStatus(429)->assertJsonPath('code', 'rate_limited');
+    }
+
+    public function test_a_signed_in_user_has_240_requests_per_minute(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->getJson('/api/v1/me')->assertOk()->assertHeader('X-RateLimit-Limit', 240);
     }
 }
