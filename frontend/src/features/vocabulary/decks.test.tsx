@@ -127,7 +127,7 @@ describe('Create deck dialog', () => {
       },
     })
     const user = userEvent.setup()
-    renderApp('/dashboard/practice/vocabulary')
+    renderApp('/dashboard/practice/vocabulary?tab=decks')
     await user.click(await screen.findByRole('button', { name: 'Create deck' }, wait))
     const dialog = await screen.findByRole('dialog', { name: 'New deck' }, wait)
     await user.type(within(dialog).getByLabelText(/Deck name/), 'My deck')
@@ -152,7 +152,7 @@ describe('Create deck dialog', () => {
       [`PUT ${V}/decks/D2/words/U2`]: { status: 204 },
     })
     const user = userEvent.setup()
-    renderApp('/dashboard/practice/vocabulary')
+    renderApp('/dashboard/practice/vocabulary?tab=decks')
     await user.click(await screen.findByRole('button', { name: 'Create deck' }, wait))
     const dialog = await screen.findByRole('dialog', { name: 'New deck' }, wait)
     await user.type(within(dialog).getByLabelText(/Deck name/), 'My deck')
@@ -188,7 +188,7 @@ describe('Create deck dialog: words from an existing deck', () => {
       },
     })
     const user = userEvent.setup()
-    renderApp('/dashboard/practice/vocabulary')
+    renderApp('/dashboard/practice/vocabulary?tab=decks')
     await user.click(await screen.findByRole('button', { name: 'Create deck' }, wait))
     const dialog = await screen.findByRole('dialog', { name: 'New deck' }, wait)
     await user.type(within(dialog).getByLabelText(/Deck name/), 'My deck')

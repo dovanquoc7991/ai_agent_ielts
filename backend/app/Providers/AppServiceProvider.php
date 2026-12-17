@@ -32,7 +32,10 @@ class AppServiceProvider extends ServiceProvider
         // lookup for an `Authorization: Bearer ...` header would fail with a 500 instead of a plain 401.
         Sanctum::getAccessTokenFromRequestUsing(fn () => null);
 
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
+        // A signed-in page sends about 16 requests (twice that in development), so browsing needs more room than a guest.
+        RateLimiter::for('api', fn (Request $request) => $request->user()
+            ? Limit::perMinute(240)->by($request->user()->getAuthIdentifier())
+            : Limit::perMinute(60)->by($request->ip()));
         $emailKey = fn (Request $r) => Str::limit(Str::lower(trim((string) $r->input('email'))), 120, '');
 
         // Login is limited by App\Http\Middleware\ThrottleLoginFailures (failed attempts only).
@@ -79,14 +82,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('spell-answer', fn (Request $r) => Limit::perMinute(90)->by($uid($r)));
         RateLimiter::for('spell-write', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         RateLimiter::for('admin-confirm', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
-        // Admin (Sprint 5). Per admin user, in addition to the global 60/min.
+        // Admin (Sprint 5). Per admin user, in addition to the global limit.
         RateLimiter::for('admin-write', fn (Request $r) => Limit::perMinute(60)->by($uid($r)));
         RateLimiter::for('admin-upload', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('admin-sensitive', fn (Request $r) => Limit::perMinute(5)->by($uid($r)));
         // Sprint 7 exam management: publish locks and re-validates a whole version; validate and preview compose one.
         RateLimiter::for('admin-publish', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('admin-exam-check', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
-        // Sprint 8 student attempts. Autosave and the media stream have their own buckets (the route removes the global 60/min).
+        // Sprint 8 student attempts. Autosave and the media stream have their own buckets (the route removes the global limit).
         RateLimiter::for('exam-start', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('billing-checkout', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('exam-heartbeat', fn (Request $r) => Limit::perMinute(12)->by($uid($r).'|'.$r->route('id')));

@@ -30,6 +30,24 @@ None recorded.
 
 ## Recent Changes
 
+### 2026-12-17 - Dialogs no longer close on an outside click
+
+- **Change:** `Modal` ignores backdrop clicks by default; X, Cancel and Esc still close. New opt-in prop `closeOnBackdrop`, used only by the phone sheets that replace popovers (notifications, hearts, rail cards).
+- **Verified:** type check, lint, Vitest, build; sign-in dialog in the browser. Phone sheets were not seen in the browser.
+
+### 2026-12-17 - Primary buttons use the deeper blue
+
+- **Change:** the user preferred the "Ôn ngay" blue to the light blue, so `--primary` now equals `--accent`: `#0272ad` with a white label (dark: `#5cc8fa` with a dark label). This replaces the light blue `--primary` values in the entry below.
+- **Verified:** type check, lint, Vitest and build; public home page and sign-in dialog in the browser. Signed-in pages were not seen.
+
+### 2026-12-17 - Primary colour changed to light blue
+
+- **Tokens:** `--primary` is light blue (`#38bdf8`, dark `#7dd3fc`) with a dark label. The violet `--accent` family and brand gradient are now sky blue.
+- **New token:** `--primary-text` (`#0369a1`, dark `#7dd3fc`) for links, text and thin lines, because light blue on white is only 2.1:1. A scope that overrides `--primary` must override it too.
+- **After code review:** schedule exams are violet (`--schedule-exam`) so they differ from blue study blocks; white-on-accent labels in the games now use `--on-accent` for dark mode.
+- **Unchanged on purpose:** logo, navy header band, per-card and per-game decorative hues, illustrations, the profile's teal/coral.
+- **Verified:** type check, lint, Vitest 1723/1723 and build pass. Public pages seen in the browser in light and dark. Signed-in pages were not seen in the browser.
+
 ### 2026-12-09 - Progress goal tabs: active tab stands out
 
 - **Problem:** the selected tab was white on a near-white track.
@@ -654,3 +672,12 @@ Record meaningful milestones using this format:
 - 2026-12-16: recorded the Library and Practice clips (e2e/capture-home-media.mjs, frontend/public/home/) with a local test account home-media@example.test.
 - 2026-12-16: home page feedback applied: video controls, new art for slides 1–2, text links in the library/practice panels, "latest test library" title, commitment cards. vitest 1720/1720, tsc, lint, build OK. Not committed.
 - 2026-12-16: "Past mistakes" lists words last answered wrong (new `missed` filter and `counts.missed` on GET /vocabulary/my-words) plus spelling mistakes; words only due by time are reviewed from the home "Review" card (`due=1&missed=0`, `source=due`), which shows mistakes only when none is due. Frontend 1721/1721; backend 5 failures outside vocabulary (admin route matrix, seeder plan list, study-time boundary), not investigated. Not committed.
+- 2026-12-17: vocabulary page redesign (learner side only; admin unchanged): groups card, My words / My decks tabs, My decks page with search, IELTS railway roadmap (3 levels, day and night), stage sessions and quizzes. Code-review findings fixed. Vitest 1729/1729 without the admin vocabulary test, tsc, lint, build OK; learner vocabulary backend tests pass, full backend suite not run. Checked in the browser with mock data only. Needs `php artisan migrate` and `php artisan db:seed --class=VocabularyLevelSeeder` on the dev DB. Admin follow-ups: ISSUE-024. Not committed.
+- 2026-12-17: `api` rate limit raised from 60 to 240/min per signed-in user (guests stay at 60/min per IP).
+- 2026-12-17: station page: the roadmap drawing with its progress ring (`StationPicture`) replaces the default cover and the bar; level label next to the name; step count removed.
+- 2026-12-17: IELTS vocabulary data and admin by topic: 12 topics / 36 decks / 360 words from the user's JSON (`VocabularySeeder`, run on the dev DB); sample data, its seeders, CSV import/export, deck and topic management removed; admins edit the words of a topic in a form or as JSON; games use all example sentences. Independent review done, findings fixed. Vitest 1743/1743; backend 1204 passed, 5 failures that existed before (admin route matrix x3, plan list, study-time day boundary).
+- 2026-12-17: roadmap pictures for 88 more stations (13-100), frontend only: scenes in `roadmap/stations/*.ts`, buildings in `roadmap/stationHouse.ts`, dev gallery `/dev/ui/stations`. No topics or words yet; the user will send the vocabulary. Vitest 1745/1745 (one `MyWordsPage` test failed once and passed on rerun: timing), tsc and build clean.
+- 2026-12-17: all 100 stations are on the roadmap at each level; those without words are marked "Soon" and cannot be opened (`roadmap/upcoming.ts` holds their names). Pictures are drawn only near the screen. Checked in the browser: day, night, vi, phone.
+- 2026-12-17: dataset v3 (partial: topics 1-2) replaces `ielts_vocabulary.json`: 90 more words, Education and Work have 25 per level, 450 in all. Loaded topics get them from migration `2026_12_29_100000` (run on the dev DB). The user's message said "first 12 topics", but the file only extends two; topics 3-12 are still to come.
+- 2026-12-17: the IELTS card on the vocabulary page counts the topics on the map (100), not the stations of all levels (36).
+- 2026-12-17: portrait phones: the buttons of the My words / My decks tabs share one row; on a station page the level stays beside the name and the two buttons shrink onto one row beside the picture.

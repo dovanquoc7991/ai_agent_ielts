@@ -27,8 +27,6 @@ use App\Http\Controllers\Api\V1\Admin\RefundRequestController as AdminRefundRequ
 use App\Http\Controllers\Api\V1\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
-use App\Http\Controllers\Api\V1\Admin\VocabularyDeckController as AdminVocabularyDeckController;
-use App\Http\Controllers\Api\V1\Admin\VocabularyImportController as AdminVocabularyImportController;
 use App\Http\Controllers\Api\V1\Admin\VocabularySpellPoolController as AdminVocabularySpellPoolController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyTopicController as AdminVocabularyTopicController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyWordController as AdminVocabularyWordController;
@@ -57,6 +55,7 @@ use App\Http\Controllers\Api\V1\Schedule\ScheduleController;
 use App\Http\Controllers\Api\V1\Schedule\StudySessionController;
 use App\Http\Controllers\Api\V1\Vocabulary\AchievementController;
 use App\Http\Controllers\Api\V1\Vocabulary\DeckController as VocabularyDeckController;
+use App\Http\Controllers\Api\V1\Vocabulary\DeckStepController;
 use App\Http\Controllers\Api\V1\Vocabulary\GameController;
 use App\Http\Controllers\Api\V1\Vocabulary\MyWordController;
 use App\Http\Controllers\Api\V1\Vocabulary\ReviewController as VocabularyReviewController;
@@ -83,7 +82,7 @@ Route::prefix('v1')->group(function () {
     Route::prefix('auth')->group(function () {
         Route::post('/register', RegisterController::class)->middleware('throttle:register');
         Route::post('/login', LoginController::class)->middleware('throttle.login');
-        // Public session probe: always 200 `{data: User|null}`; own 120/min limiter instead of the global 60/min.
+        // Public session probe: always 200 `{data: User|null}`; own 120/min limiter instead of the global limit.
         Route::get('/session', CurrentSessionController::class)
             ->withoutMiddleware([ThrottleRequests::class.':api'])
             ->middleware('throttle:session-probe');
@@ -110,7 +109,7 @@ Route::prefix('v1')->group(function () {
     });
 
     // Signed media stream (Sprint 8): the signature, not a session, authorizes it (audio element and Range requests).
-    // Own limiter; the global 60/min would break seeking. Issued only by POST /attempts/{id}/media/{mediaId}/grant.
+    // Own limiter; the global limit would break seeking. Issued only by POST /attempts/{id}/media/{mediaId}/grant.
     Route::get('/attempts/{id}/media/{mediaId}/stream', [AttemptMediaController::class, 'stream'])
         ->where('id', '[A-Za-z0-9]{26}')->where('mediaId', '[A-Za-z0-9]{26}')
         ->withoutMiddleware([ThrottleRequests::class.':api'])
@@ -204,13 +203,17 @@ Route::prefix('v1')->group(function () {
             Route::post('/decks/{id}/practice-misses', [VocabularyDeckController::class, 'practiceMiss'])->where('id', $ulid)->middleware($v);
             Route::post('/practice-misses', [VocabularyDeckController::class, 'wordsMiss'])->middleware($v);
 
+            // IELTS vocabulary roadmap (DRAFT): stages, and the finished practice sessions and quizzes of a system deck.
+            Route::get('/roadmap', [DeckStepController::class, 'roadmap']);
+            Route::post('/decks/{id}/steps', [DeckStepController::class, 'store'])->where('id', $ulid)->middleware($v);
+
             // VT-2: daily review. Reviews use their own, higher burst limit.
             Route::get('/review/queue', [VocabularyReviewController::class, 'queue']);
             Route::post('/reviews', [VocabularyReviewController::class, 'submit'])->middleware('throttle:vocab-review');
             Route::post('/practice-results', [VocabularyReviewController::class, 'practiceResults'])->middleware($v);
             Route::get('/progress', [VocabularyReviewController::class, 'progress']);
 
-            // VT-3: games and gamification. Answers get their own limit (a fast round sends many), not the global 60/min.
+            // VT-3: games and gamification. Answers get their own limit (a fast round sends many), not the global limit.
             Route::get('/games', [GameController::class, 'index'])->defaults('resource', 'games');
             Route::get('/games/stats', [GameController::class, 'stats']);
             Route::post('/games', [GameController::class, 'store'])->middleware($v);
@@ -387,31 +390,14 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/exam-sets/{publicId}/versions/{version}/preview', [AdminExamVersionController::class, 'preview'])->where('publicId', $ulid)->where('version', $ver)->middleware('throttle:admin-exam-check');
 
-            // --- Vocabulary Track VT-1 (DRAFT): word bank, topics, system decks, CSV import/export ---
-            $topicId = '[0-9]{1,18}';
-            Route::get('/vocabulary/words', [AdminVocabularyWordController::class, 'index'])->defaults('resource', 'vocab_words');
-            Route::post('/vocabulary/words', [AdminVocabularyWordController::class, 'store'])->middleware($w);
-            Route::get('/vocabulary/words/{publicId}', [AdminVocabularyWordController::class, 'show'])->where('publicId', $ulid);
-            Route::match(['put', 'patch'], '/vocabulary/words/{publicId}', [AdminVocabularyWordController::class, 'update'])->where('publicId', $ulid)->middleware($w);
-            Route::post('/vocabulary/words/{publicId}/status', [AdminVocabularyWordController::class, 'status'])->where('publicId', $ulid)->defaults('kind', 'word')->middleware('throttle:admin-publish');
-
+            // --- IELTS vocabulary: the topics are fixed by the system, admins edit the words of each topic (one by one or as JSON) ---
+            $topic = '[a-z0-9-]{1,60}';
             Route::get('/vocabulary/topics', [AdminVocabularyTopicController::class, 'index']);
-            Route::post('/vocabulary/topics', [AdminVocabularyTopicController::class, 'store'])->middleware($w);
-            Route::match(['put', 'patch'], '/vocabulary/topics/{id}', [AdminVocabularyTopicController::class, 'update'])->where('id', $topicId)->middleware($w);
-            Route::delete('/vocabulary/topics/{id}', [AdminVocabularyTopicController::class, 'destroy'])->where('id', $topicId)->middleware($w);
-
-            Route::get('/vocabulary/decks', [AdminVocabularyDeckController::class, 'index'])->defaults('resource', 'vocab_decks');
-            Route::post('/vocabulary/decks', [AdminVocabularyDeckController::class, 'store'])->middleware([$w, 'throttle:admin-upload']);
-            Route::get('/vocabulary/decks/{publicId}', [AdminVocabularyDeckController::class, 'show'])->where('publicId', $ulid);
-            Route::get('/vocabulary/decks/{publicId}/cover', [AdminVocabularyDeckController::class, 'cover'])->where('publicId', $ulid)->name('admin.vocab.deck.cover');
-            Route::match(['put', 'patch'], '/vocabulary/decks/{publicId}', [AdminVocabularyDeckController::class, 'update'])->where('publicId', $ulid)->middleware([$w, 'throttle:admin-upload']);
-            Route::delete('/vocabulary/decks/{publicId}', [AdminVocabularyDeckController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
-            Route::post('/vocabulary/decks/{publicId}/status', [AdminVocabularyDeckController::class, 'status'])->where('publicId', $ulid)->defaults('kind', 'deck')->middleware('throttle:admin-publish');
-            Route::put('/vocabulary/decks/{publicId}/words/{wordId}', [AdminVocabularyDeckController::class, 'addWord'])->where('publicId', $ulid)->where('wordId', $ulid)->middleware($w);
-            Route::delete('/vocabulary/decks/{publicId}/words/{wordId}', [AdminVocabularyDeckController::class, 'removeWord'])->where('publicId', $ulid)->where('wordId', $ulid)->middleware($w);
-
-            Route::post('/vocabulary/imports', [AdminVocabularyImportController::class, 'import'])->middleware('throttle:admin-upload');
-            Route::get('/vocabulary/export', [AdminVocabularyImportController::class, 'export'])->middleware('throttle:admin-sensitive');
+            Route::get('/vocabulary/topics/{slug}', [AdminVocabularyTopicController::class, 'show'])->where('slug', $topic);
+            Route::put('/vocabulary/topics/{slug}', [AdminVocabularyTopicController::class, 'replace'])->where('slug', $topic)->middleware($w);
+            Route::post('/vocabulary/topics/{slug}/words', [AdminVocabularyWordController::class, 'store'])->where('slug', $topic)->middleware($w);
+            Route::put('/vocabulary/words/{publicId}', [AdminVocabularyWordController::class, 'update'])->where('publicId', $ulid)->middleware($w);
+            Route::delete('/vocabulary/words/{publicId}', [AdminVocabularyWordController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
 
             // VT-4: Spelling Lab pools (DRAFT); entries are disabled, not deleted.
             Route::get('/vocabulary/spell-pool', [AdminVocabularySpellPoolController::class, 'index'])->defaults('resource', 'spell_pool');

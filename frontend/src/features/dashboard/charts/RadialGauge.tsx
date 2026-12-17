@@ -17,10 +17,10 @@ export interface RadialGaugeProps {
 /** A 240° gauge: outer ring = target, inner ring = current value. Decorative SVG + text summary. */
 export function RadialGauge({ value, target, max, center, summary, size = 168 }: RadialGaugeProps) {
   const reduced = useReducedMotion()
-  const colors = useTokenColors(['primary', 'border-strong', 'neutral-soft'])
+  const colors = useTokenColors(['primary-text', 'border-strong', 'neutral-soft'])
   // RadialBarChart draws the first entry innermost.
   const data = [
-    { name: 'value', value, fill: colors.primary },
+    { name: 'value', value, fill: colors['primary-text'] },
     { name: 'target', value: target, fill: colors['border-strong'] },
   ]
 

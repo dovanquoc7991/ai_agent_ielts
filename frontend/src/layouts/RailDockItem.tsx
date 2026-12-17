@@ -153,7 +153,7 @@ export function RailDockItem({ label, icon, visual, count, countVariant = 'badge
       <div className="rail-dock__item">
         {trigger}
         {/* The card has its own visible heading; the dialog's title only names it. */}
-        <Modal open={open} onClose={hide} title={label} className="dash-sheet dash-sheet--card">
+        <Modal open={open} onClose={hide} closeOnBackdrop title={label} className="dash-sheet dash-sheet--card">
           <div
             onClick={(e) => {
               if (e.target instanceof Element && e.target.closest('a[href]')) hide()

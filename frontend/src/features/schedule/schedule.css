@@ -1,3 +1,7 @@
+/* Exams are violet so they stay distinct from study blocks, which use the blue accent. */
+:root { --schedule-exam: #5b2fd9; }
+[data-theme='dark'] { --schedule-exam: #c4b5ff; }
+
 .schedule-page {
   display: grid;
   gap: var(--space-4);
@@ -36,8 +40,8 @@
 }
 
 .dash .schedule-page .card.schedule-summary-card--exam:not(.card--featured):not(.card--glass) {
-  border-color: color-mix(in srgb, var(--info) 20%, var(--border));
-  background: linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--info) 9%, var(--surface)));
+  border-color: color-mix(in srgb, var(--schedule-exam) 20%, var(--border));
+  background: linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--schedule-exam) 9%, var(--surface)));
 }
 
 .dash .schedule-page .card.schedule-summary-card--event:not(.card--featured):not(.card--glass) {
@@ -62,8 +66,8 @@
 }
 
 .schedule-summary-card--exam .schedule-summary-card__icon {
-  color: var(--info);
-  background: color-mix(in srgb, var(--info) 12%, var(--surface));
+  color: var(--schedule-exam);
+  background: color-mix(in srgb, var(--schedule-exam) 12%, var(--surface));
 }
 
 .schedule-summary-card--event .schedule-summary-card__icon {
@@ -259,8 +263,8 @@
 }
 
 .schedule-allday-chip--exam {
-  color: var(--info);
-  background: color-mix(in srgb, var(--info) 12%, var(--surface));
+  color: var(--schedule-exam);
+  background: color-mix(in srgb, var(--schedule-exam) 12%, var(--surface));
 }
 
 .schedule-allday-chip--course {
@@ -372,8 +376,8 @@
 }
 
 .schedule-event--exam {
-  color: var(--info);
-  background: color-mix(in srgb, color-mix(in srgb, var(--info) 12%, var(--surface)) 78%, transparent);
+  color: var(--schedule-exam);
+  background: color-mix(in srgb, color-mix(in srgb, var(--schedule-exam) 12%, var(--surface)) 78%, transparent);
 }
 
 .schedule-event--event {
@@ -506,7 +510,7 @@ button.schedule-slot__row:hover {
 
 .schedule-legend__study { background: var(--accent); }
 .schedule-legend__course { background: var(--success); }
-.schedule-legend__exam { background: var(--info); }
+.schedule-legend__exam { background: var(--schedule-exam); }
 .schedule-legend__event { background: var(--warning); }
 
 .schedule-form {

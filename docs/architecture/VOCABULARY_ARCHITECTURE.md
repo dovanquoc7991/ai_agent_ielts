@@ -44,7 +44,7 @@ Decision: system decks and learner decks share ONE table `vocab_decks` (`owner_u
 | Table | Columns | Keys / indexes | Notes |
 |---|---|---|---|
 | `vocab_words` | id, public_id, `headword` string(120), `headword_key` string(120) (AnswerNormalizer-style key), `pos` string(24), `ipa_uk` string(80) null, `ipa_us` string(80) null, `cefr` string(2) null, `band_min`/`band_max` decimal(2,1) null, `frequency_rank` int null, `word_family` JSON null, `usage_note_en`/`usage_note_vi` string(300) null, `audio_uk_asset_id` FK media_assets null, `audio_us_asset_id` null, `status` (DRAFT, IN_REVIEW, PUBLISHED, ARCHIVED), `source` string(160), `licence` string(80), `reviewed_by` FK users null, `reviewed_at` null, `created_by` FK users (nullOnDelete), timestamps | unique(`headword_key`,`pos`); unique(public_id); index(`status`,`headword_key`) (browse, prefix search); index(`cefr`,`status`) | No soft delete: ARCHIVED is the removal state (VOC-32: learner progress survives; avoids a unique-key clash with soft-deleted rows). `source` + `licence` are NOT NULL (VOC-33). |
-| `vocab_senses` | id, word_id (cascade), `position` smallint, `definition_en` text, `meaning_vi` text, `example_en` string(300) null, `example_vi` string(300) null, `collocations` JSON null, `synonyms` JSON null, `antonyms` JSON null | index(word_id, position) | Lists are JSON string arrays: displayed whole, never filtered by SQL in MVP. If "find by synonym" becomes a requirement, add a relational table (recorded as ASSUMPTION). |
+| `vocab_senses` | id, word_id (cascade), `position` smallint, `definition_en` text, `meaning_vi` text, `examples` JSON null (list; replaced `example_en` on 2026-12-17), `example_vi` string(300) null, `collocations` JSON null, `synonyms` JSON null, `antonyms` JSON null | index(word_id, position) | Lists are JSON string arrays: displayed whole, never filtered by SQL in MVP. If "find by synonym" becomes a requirement, add a relational table (recorded as ASSUMPTION). |
 | `vocab_topics` | id, `slug` unique, `name_en`, `name_vi`, `position` | unique(slug) | ~10-20 rows. |
 | `vocab_word_topic` | word_id, topic_id | PK(topic_id, word_id), index(word_id) | Topic filter is a real query, hence a pivot. |
 | `vocab_decks` | id, public_id, `owner_user_id` FK null (cascade; null = system), `title` string(120), `description` string(500) null, `topic_id` null, `level` string(2) null, `status` (DRAFT, PUBLISHED, ARCHIVED; user decks always PUBLISHED), `position` int, timestamps, deleted_at | unique(public_id); index(owner_user_id, status); index(status, topic_id) | Soft delete for user decks; system decks use ARCHIVED. |
@@ -301,16 +301,14 @@ Conventions per `API_CONTRACT.md`: `{data}` / `{data, links, meta}` envelopes, `
 
 | Method and path | Purpose |
 |---|---|
-| GET/POST/PATCH `/admin/vocabulary/words`, `/{id}` | List by status/topic; create/edit with senses |
-| POST `/admin/vocabulary/words/{id}/transition` | DRAFT -> IN_REVIEW -> PUBLISHED -> ARCHIVED with publish validation; records reviewer |
-| GET/POST/PATCH `/admin/vocabulary/topics`, `/admin/vocabulary/decks` | Taxonomy and system decks |
-| POST `/admin/vocabulary/imports` (`dry_run=1\|0`, multipart CSV) | Import (5.3) |
-| GET `/admin/vocabulary/export` | CSV export |
+| `/admin/vocabulary/topics`, `/admin/vocabulary/words` | Words of the fixed IELTS topics, one by one or a topic as JSON (2026-12-17; replaces the status workflow, deck management and CSV). See `API_CONTRACT.md` |
 | GET/POST/PATCH `/admin/spelling/pool`, `/admin/spelling/preview` | Pool CRUD, enable/disable, 20-item preview |
 | POST `/admin/spelling/clips` | Attach a generated clip to an atom/pool entry (uses `MediaAssetService`) |
 | GET `/admin/vocabulary/stats` | VOC-62 counts |
 
 ### 5.3 CSV import design
+
+> Superseded 2026-12-17: CSV import and export were removed; admins edit a topic as JSON (`API_CONTRACT.md`, Admin: IELTS vocabulary).
 
 Template columns: `headword, pos, ipa_uk, ipa_us, cefr, band_min, band_max, topics (;-separated slugs), definition_en, meaning_vi, example_en, example_vi, collocations (;), synonyms (;), antonyms (;), source, licence, sense_position`. Limits: UTF-8, 5 MB, 2,000 rows. Flow: parse and validate every row in memory (field lengths, enum values, topic slugs exist, `source` and `licence` present, duplicate keys inside the file); `dry_run=1` returns `{rows_total, will_create, will_update, errors:[{row, field, message}]}` and writes nothing. A real run upserts in one transaction per row batch by `(headword_key, pos)` (sense by `sense_position`), always as DRAFT, and returns the same report. Rows with errors are skipped and reported, valid rows are imported (partial success); nothing is published automatically (VOC-30: "no partial publish of invalid rows" is satisfied because import only creates DRAFT). Cell values beginning with `= + - @` are treated as plain text and exported with a leading quote to avoid CSV formula injection. Each run writes one `audit_logs` entry (actor, file sha256, row counts, no row contents) through the existing audit mechanism. Reuse the same endpoint shape for `spell_pool_entries` (`category` column).
 

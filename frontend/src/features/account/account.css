@@ -327,6 +327,7 @@
   --primary: var(--profile-coral);
   --primary-hover: var(--profile-coral-hover);
   --on-primary: var(--on-profile-coral);
+  --primary-text: var(--profile-coral);
   --focus-ring: var(--profile-teal);
   /* The dashboard tints every `.dash .card` with an accent mix (layouts/dashboard.css), resolved
      on .dash before the remap above; the expanded account cards stay plain surface. */

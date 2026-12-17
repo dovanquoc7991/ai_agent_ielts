@@ -14,6 +14,7 @@ import {
   listSpelling,
   getSpellRecommendations,
   getVocabProgress,
+  getVocabRoadmap,
   listGames,
   getVocabSettings,
   listMyWords,
@@ -46,6 +47,10 @@ export function useVocabDecks(params: VocabDeckParams = {}) {
 
 export function useVocabDeck(id: string) {
   return useQuery({ queryKey: queryKeys.vocab.deck(id), queryFn: ({ signal }) => getVocabDeck(id, signal) })
+}
+
+export function useVocabRoadmap() {
+  return useQuery({ queryKey: queryKeys.vocab.roadmap, queryFn: ({ signal }) => getVocabRoadmap(signal) })
 }
 
 /** Settings with the documented defaults while loading or if the request fails (display only). */

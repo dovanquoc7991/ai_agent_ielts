@@ -9,7 +9,6 @@ const A = '/api/v1/admin/vocabulary'
 const seg = (v: string | number) => encodeURIComponent(String(v))
 
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
-export const CEFR_LEVELS: readonly CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 
 export interface WordTopicRef {
   slug: string
@@ -133,6 +132,9 @@ export interface VocabDeck {
   kind: 'SYSTEM' | 'PERSONAL'
   topic: string | null
   level: CefrLevel | null
+  /** System decks only (else null): the Vietnamese topic name when the deck is named after its topic, and its roadmap level. */
+  title_vi?: string | null
+  ielts_level?: IeltsLevel | null
   word_count: number
   /** Authenticated image route (load with `crossOrigin="use-credentials"`); null shows the default art. */
   cover_url: string | null
@@ -149,6 +151,54 @@ export interface DeckEntry {
 
 export interface VocabDeckDetail extends VocabDeck {
   words: DeckEntry[]
+  /** System decks only: the practice sessions and quizzes in order, and the learner's progress. */
+  steps?: DeckStep[]
+  progress?: StageProgress
+}
+
+/* ---------- IELTS roadmap: a system deck is a stage, learned in sessions and quizzes ---------- */
+
+export type DeckStepKind = 'SESSION' | 'QUIZ'
+
+export interface DeckStep {
+  kind: DeckStepKind
+  number: number
+  /** 1-based places in the deck's word list. */
+  from: number
+  to: number
+  /** Words asked: all of a session, at most 20 random ones in a quiz. */
+  questions: number
+  completed: boolean
+  unlocked: boolean
+  best_correct: number | null
+  best_total: number | null
+}
+
+export interface StepTotals {
+  steps_done: number
+  steps_total: number
+  /** Rounded down: 100 only when everything is finished. */
+  percent: number
+}
+
+export interface StageProgress extends StepTotals {
+  status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED'
+}
+
+export type IeltsLevel = 'BASIC' | 'FUNDAMENTAL' | 'ADVANCED'
+export const IELTS_LEVELS: readonly IeltsLevel[] = ['BASIC', 'FUNDAMENTAL', 'ADVANCED']
+
+export type RoadmapStage = VocabDeck & StageProgress & { title_vi: string | null }
+
+export interface RoadmapLevel extends StepTotals {
+  level: IeltsLevel
+  stages: RoadmapStage[]
+}
+
+export interface VocabRoadmap extends StepTotals {
+  /** The level practised last, else the first one with stages. */
+  current_level: IeltsLevel
+  levels: RoadmapLevel[]
 }
 
 export interface VocabDeckParams extends QueryParams {
@@ -157,6 +207,8 @@ export interface VocabDeckParams extends QueryParams {
   /** `all`: system decks and the learner's own; `mine`: personal decks only. */
   scope?: 'all' | 'mine'
   sort?: 'newest' | 'alpha' | 'words'
+  /** Title search. */
+  q?: string
   /** Bank word or user word public id: every item then carries `has_word`. */
   word?: string
 }
@@ -185,6 +237,10 @@ export const listVocabDecks = (params: VocabDeckParams = {}, signal?: AbortSigna
   api.get<Paginated<VocabDeck>>(`${V}/decks`, { query: { per_page: 50, ...params }, signal })
 export const getVocabDeck = (id: string, signal?: AbortSignal) =>
   api.get<{ data: VocabDeckDetail }>(`${V}/decks/${seg(id)}`, { signal }).then((r) => r.data)
+export const getVocabRoadmap = (signal?: AbortSignal) => api.get<{ data: VocabRoadmap }>(`${V}/roadmap`, { signal }).then((r) => r.data)
+/** Marks a session or quiz as finished; repeating it keeps the best score. */
+export const completeDeckStep = (deckId: string, body: { kind: DeckStepKind; number: number; correct: number; total: number }) =>
+  api.post<{ data: { steps: DeckStep[]; progress: StageProgress } }>(`${V}/decks/${seg(deckId)}/steps`, body).then((r) => r.data)
 export const createVocabDeck = (body: { title: string; description?: string } & DeckCoverInput) => {
   const { json, form } = deckPayload(body)
   return api.post<{ data: VocabDeck }>(`${V}/decks`, form ?? json).then((r) => r.data)
@@ -225,172 +281,56 @@ export const getVocabSettings = (signal?: AbortSignal) =>
 export const updateVocabSettings = (body: Partial<VocabSettings>) =>
   api.put<{ data: VocabSettings }>(`${V}/settings`, body).then((r) => r.data)
 
-/* ---------- Admin: words ---------- */
+/* ---------- Admin: the words of the fixed IELTS topics, in the format of the vocabulary JSON ---------- */
 
-export type WordStatus = 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED' | 'ARCHIVED'
-export const WORD_STATUSES: readonly WordStatus[] = ['DRAFT', 'IN_REVIEW', 'PUBLISHED', 'ARCHIVED']
+export const ADMIN_LEVELS = ['Basic', 'Fundamental', 'Advanced'] as const
+export type AdminLevelName = (typeof ADMIN_LEVELS)[number]
 
-export interface AdminWord {
-  id: string
-  headword: string
-  pos: string
+export interface AdminWordFields {
+  word: string
+  part_of_speech: string
   ipa_uk: string | null
-  ipa_us: string | null
-  cefr: CefrLevel | null
-  band_min: number | null
-  band_max: number | null
-  frequency_rank: number | null
-  word_family: string[]
-  usage_note_en: string | null
-  usage_note_vi: string | null
-  status: WordStatus
-  source: string
-  licence: string
-  reviewed_at: string | null
-  topics: { slug: string; name_en: string }[]
-  senses?: WordSense[]
-  created_at: string
-  updated_at: string
+  vietnamese_meaning: string
+  english_definition: string
+  examples: string[]
 }
-
-export interface AdminSenseBody {
-  definition_en: string
-  meaning_vi: string
-  example_en?: string | null
-  example_vi?: string | null
-  collocations: string[]
-  synonyms: string[]
-  antonyms: string[]
-}
-
-export interface AdminWordBody {
-  headword: string
-  pos: string
-  source: string
-  licence: string
-  ipa_uk?: string | null
-  ipa_us?: string | null
-  cefr?: CefrLevel | null
-  band_min?: number | null
-  band_max?: number | null
-  usage_note_en?: string | null
-  usage_note_vi?: string | null
-  topics: string[]
-  senses: AdminSenseBody[]
-}
-
-export const listAdminVocabWords = (params: QueryParams, signal?: AbortSignal) =>
-  api.get<Paginated<AdminWord>>(`${A}/words`, { query: params, signal })
-export const getAdminVocabWord = (id: string, signal?: AbortSignal) =>
-  api.get<{ data: AdminWord }>(`${A}/words/${seg(id)}`, { signal }).then((r) => r.data)
-export const createAdminVocabWord = (body: AdminWordBody) =>
-  api.post<{ data: AdminWord }>(`${A}/words`, body).then((r) => r.data)
-export const updateAdminVocabWord = (id: string, body: Partial<AdminWordBody>) =>
-  api.patch<{ data: AdminWord }>(`${A}/words/${seg(id)}`, body).then((r) => r.data)
-export const setAdminVocabWordStatus = (id: string, status: WordStatus) =>
-  api.post<{ data: AdminWord }>(`${A}/words/${seg(id)}/status`, { status }).then((r) => r.data)
-
-/* ---------- Admin: topics ---------- */
-
-export interface AdminVocabTopic {
-  id: number
-  slug: string
-  name_en: string
-  name_vi: string
-  position: number
-  words_count: number
-}
-export type AdminVocabTopicBody = Pick<AdminVocabTopic, 'slug' | 'name_en' | 'name_vi' | 'position'>
-
-export const listAdminVocabTopics = (signal?: AbortSignal) =>
-  api.get<{ data: AdminVocabTopic[] }>(`${A}/topics`, { signal }).then((r) => r.data)
-export const createAdminVocabTopic = (body: AdminVocabTopicBody) => api.post<{ data: AdminVocabTopic }>(`${A}/topics`, body)
-export const updateAdminVocabTopic = (id: number, body: Partial<AdminVocabTopicBody>) =>
-  api.patch<{ data: AdminVocabTopic }>(`${A}/topics/${seg(id)}`, body)
-export const deleteAdminVocabTopic = (id: number) => api.delete<void>(`${A}/topics/${seg(id)}`)
-
-/* ---------- Admin: system decks ---------- */
-
-export type DeckStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
-export const DECK_STATUSES: readonly DeckStatus[] = ['DRAFT', 'PUBLISHED', 'ARCHIVED']
-
-export interface AdminDeck {
+export interface AdminWord extends AdminWordFields {
   id: string
-  title: string
-  description: string | null
-  topic: string | null
-  level: CefrLevel | null
-  position: number
-  status: DeckStatus
+}
+export type AdminWordBody = AdminWordFields & { level: AdminLevelName }
+
+export interface AdminTopicSummary {
+  id: string
+  name: string
+  name_vi: string
   words_count: number
-  cover_url: string | null
-  words?: { position: number; word_id: string; headword: string; pos: string; status: WordStatus }[]
+  levels: { name: AdminLevelName; band_range: string; words_count: number }[]
 }
-export interface AdminDeckBody {
-  title: string
-  description?: string | null
-  topic?: string | null
-  level?: CefrLevel | null
+export interface AdminTopic {
+  id: string
+  name: string
+  name_vi: string
+  /** Changes with the content; a save with an old one is refused (409 `stale`). */
+  revision: string
+  levels: { name: AdminLevelName; band_range: string; words: AdminWord[] }[]
 }
-export type AdminDeckInput = AdminDeckBody & DeckCoverInput
-
-export const listAdminVocabDecks = (params: QueryParams, signal?: AbortSignal) =>
-  api.get<Paginated<AdminDeck>>(`${A}/decks`, { query: params, signal })
-export const getAdminVocabDeck = (id: string, signal?: AbortSignal) =>
-  api.get<{ data: AdminDeck }>(`${A}/decks/${seg(id)}`, { signal }).then((r) => r.data)
-export const createAdminVocabDeck = (body: AdminDeckInput) => {
-  const { json, form } = deckPayload(body)
-  return api.post<{ data: AdminDeck }>(`${A}/decks`, form ?? json).then((r) => r.data)
-}
-export const updateAdminVocabDeck = (id: string, body: Partial<AdminDeckInput>) => {
-  const { json, form } = deckPayload(body, 'PATCH')
-  return (form ? api.post<{ data: AdminDeck }>(`${A}/decks/${seg(id)}`, form) : api.patch<{ data: AdminDeck }>(`${A}/decks/${seg(id)}`, json)).then((r) => r.data)
-}
-export const deleteAdminVocabDeck = (id: string) => api.delete<void>(`${A}/decks/${seg(id)}`)
-export const setAdminVocabDeckStatus = (id: string, status: DeckStatus) =>
-  api.post<{ data: AdminDeck }>(`${A}/decks/${seg(id)}/status`, { status }).then((r) => r.data)
-export const addAdminDeckWord = (deckId: string, wordId: string) => api.put<void>(`${A}/decks/${seg(deckId)}/words/${seg(wordId)}`)
-export const removeAdminDeckWord = (deckId: string, wordId: string) => api.delete<void>(`${A}/decks/${seg(deckId)}/words/${seg(wordId)}`)
-
-/* ---------- Admin: CSV import and export ---------- */
-
-export const IMPORT_COLUMNS = [
-  'headword', 'pos', 'ipa_uk', 'ipa_us', 'cefr', 'band_min', 'band_max', 'topics', 'definition_en', 'meaning_vi',
-  'example_en', 'example_vi', 'collocations', 'synonyms', 'antonyms', 'usage_note_en', 'usage_note_vi', 'source', 'licence',
-] as const
-export const IMPORT_MAX_BYTES = 2 * 1024 * 1024
-
-export type ImportRowStatus = 'ok' | 'error' | 'skipped' | 'duplicate'
-export interface ImportRow {
-  line: number
-  headword: string
-  pos: string
-  status: ImportRowStatus
-  errors: string[]
-}
-export interface ImportReport {
-  dry_run: boolean
-  rows_total: number
-  rows_with_errors: number
-  words_total: number
-  words_valid: number
-  words_created: number
-  words_published: number
-  words_duplicate: number
-  words_skipped: number
-  rows: ImportRow[]
+export interface AdminTopicReport {
+  added: string[]
+  updated: string[]
+  deleted: string[]
+  unchanged: number
+  /** The stored topic, after a save. */
+  topic?: AdminTopic
 }
 
-/** dry_run is sent as the strings "1" / "0" in the multipart body. */
-export const importAdminVocabCsv = (file: File, dryRun: boolean) => {
-  const form = new FormData()
-  form.append('file', file)
-  form.append('dry_run', dryRun ? '1' : '0')
-  return api.post<{ data: ImportReport }>(`${A}/imports`, form).then((r) => r.data)
-}
-
-/** The export is a streamed CSV download: a plain link (same-origin cookies), not a fetch. */
-export const ADMIN_VOCAB_EXPORT_PATH = `${A}/export`
+export const listAdminVocabTopics = (signal?: AbortSignal) => api.get<{ data: AdminTopicSummary[] }>(`${A}/topics`, { signal }).then((r) => r.data)
+export const getAdminVocabTopic = (id: string, signal?: AbortSignal) => api.get<{ data: AdminTopic }>(`${A}/topics/${seg(id)}`, { signal }).then((r) => r.data)
+/** Makes the given levels hold exactly the given words; `dry_run` only reports the changes. `levels` is what the admin typed. */
+export const replaceAdminVocabTopic = (id: string, body: { id?: unknown; revision: string; levels: unknown; dry_run: boolean }) =>
+  api.put<{ data: AdminTopicReport }>(`${A}/topics/${seg(id)}`, body).then((r) => r.data)
+export const createAdminVocabWord = (topic: string, body: AdminWordBody) => api.post<{ data: AdminWord }>(`${A}/topics/${seg(topic)}/words`, body).then((r) => r.data)
+export const updateAdminVocabWord = (id: string, body: AdminWordBody) => api.put<{ data: AdminWord }>(`${A}/words/${seg(id)}`, body).then((r) => r.data)
+export const deleteAdminVocabWord = (id: string) => api.delete<void>(`${A}/words/${seg(id)}`)
 
 /* ---------- Review (VT-2, DRAFT) ---------- */
 

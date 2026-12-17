@@ -18,7 +18,7 @@ class VocabSenseFactory extends Factory
             'position' => 1,
             'definition_en' => 'An original sample definition written for tests.',
             'meaning_vi' => 'Nghia mau viet cho kiem thu.',
-            'example_en' => 'An original example sentence.',
+            'examples' => ['An original example sentence.'],
         ];
     }
 }

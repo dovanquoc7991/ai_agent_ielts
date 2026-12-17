@@ -2,185 +2,239 @@
 
 namespace Tests\Feature\Vocabulary;
 
+use App\Models\User;
+use App\Models\UserWord;
 use App\Models\VocabDeck;
+use App\Models\VocabTopic;
 use App\Models\VocabWord;
+use App\Services\Vocabulary\TopicWordService;
 
+/** Admin side of the IELTS vocabulary: fixed topics, words one by one and a whole topic as JSON. */
 class AdminVocabularyTest extends VocabularyTestCase
 {
-    private const WORDS = '/api/v1/admin/vocabulary/words';
+    private const URL = '/api/v1/admin/vocabulary';
 
-    public function test_guest_and_student_are_refused_on_every_admin_route(): void
+    private function body(array $over = []): array
+    {
+        return $over + ['level' => 'Basic', 'word' => 'school', 'part_of_speech' => 'noun', 'ipa_uk' => '/skuːl/', 'vietnamese_meaning' => 'trường học',
+            'english_definition' => 'a place to learn', 'examples' => ['I walk to school.', 'The school is big.']];
+    }
+
+    private function row(string $word, array $over = []): array
+    {
+        return array_diff_key($this->body($over + ['word' => $word]), ['level' => 1]);
+    }
+
+    private function addWord(string $word, string $level = 'Basic', string $topic = 'education'): string
+    {
+        return $this->actingAs($this->admin)->postJson(self::URL."/topics/{$topic}/words", $this->body(['word' => $word, 'level' => $level]))->assertCreated()->json('data.id');
+    }
+
+    private function topicJson(string $slug = 'education'): array
+    {
+        return $this->actingAs($this->admin)->getJson(self::URL."/topics/{$slug}")->assertOk()->json('data');
+    }
+
+    private function save(array $levels, array $over = [], string $slug = 'education')
+    {
+        return $this->actingAs($this->admin)->putJson(self::URL."/topics/{$slug}", $over + ['dry_run' => false, 'revision' => $this->topicJson($slug)['revision'], 'levels' => $levels]);
+    }
+
+    /** @return list<string> */
+    private function words(int $level = 0, string $slug = 'education'): array
+    {
+        return array_column($this->topicJson($slug)['levels'][$level]['words'], 'word');
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->topic('education');
+    }
+
+    public function test_guest_and_student_are_refused_and_topics_cannot_be_created_or_deleted(): void
     {
         $id = str_repeat('A', 26);
-        $calls = [['get', '/words'], ['post', '/words'], ['get', "/words/$id"], ['patch', "/words/$id"], ['post', "/words/$id/status"],
-            ['get', '/topics'], ['post', '/topics'], ['patch', '/topics/1'], ['delete', '/topics/1'], ['get', '/decks'], ['post', '/decks'],
-            ['get', "/decks/$id"], ['patch', "/decks/$id"], ['delete', "/decks/$id"], ['post', "/decks/$id/status"], ['put', "/decks/$id/words/$id"],
-            ['delete', "/decks/$id/words/$id"], ['post', '/imports'], ['get', '/export']];
+        $calls = [['get', '/topics'], ['get', '/topics/education'], ['put', '/topics/education'], ['post', '/topics/education/words'], ['put', "/words/$id"], ['delete', "/words/$id"]];
         foreach ($calls as [$m, $p]) {
-            $this->{$m.'Json'}('/api/v1/admin/vocabulary'.$p, [])->assertStatus(401);
+            $this->{$m.'Json'}(self::URL.$p)->assertStatus(401);
         }
         $this->actingAs($this->learner);
         foreach ($calls as [$m, $p]) {
-            $this->{$m.'Json'}('/api/v1/admin/vocabulary'.$p, [])->assertStatus(403);
+            $this->{$m.'Json'}(self::URL.$p)->assertStatus(403);
         }
+        $this->actingAs($this->admin);
+        $this->postJson(self::URL.'/topics', ['slug' => 'new', 'name_en' => 'New', 'name_vi' => 'Moi'])->assertStatus(405);
+        $this->deleteJson(self::URL.'/topics/education')->assertStatus(405);
+        $this->assertSame(1, VocabTopic::query()->count());
     }
 
-    public function test_create_word_as_draft_with_senses_topics_and_audit(): void
+    public function test_a_word_is_added_to_its_level_and_is_live_at_once(): void
     {
-        $this->actingAs($this->admin);
-        $res = $this->postJson(self::WORDS, $this->validWordBody())->assertStatus(201)
-            ->assertJsonPath('data.status', 'DRAFT')->assertJsonPath('data.headword', 'Sustainable')->assertJsonPath('data.topics.0.slug', 'education')
-            ->assertJsonPath('data.senses.0.synonyms.1', 'lasting')->assertJsonPath('data.band_min', 6.5);
-        $word = VocabWord::query()->firstOrFail();
-        $this->assertSame('sustainable', $word->headword_key);
-        $this->assertSame($this->admin->id, $word->created_by);
-        $this->assertSame($word->id, $this->audit('vocab_word.created')->subject_id);
-        $this->assertSame($res->json('data.id'), $word->public_id);
+        $id = $this->addWord('school');
+        $this->audit('vocab_word.created');
+        $topic = $this->topicJson();
+        $this->assertSame(['id', 'word', 'part_of_speech', 'ipa_uk', 'vietnamese_meaning', 'english_definition', 'examples'], array_keys($topic['levels'][0]['words'][0]));
+        $this->assertSame([['Basic', '3.0–4.5'], ['Fundamental', '5.0–6.0'], ['Advanced', '6.5–8.0']], array_map(fn ($l) => [$l['name'], $l['band_range']], $topic['levels']));
+        $this->getJson(self::URL.'/topics')->assertOk()->assertJsonPath('data.0.words_count', 1)->assertJsonPath('data.0.levels.0.words_count', 1);
 
-        // DRAFT is invisible to learners.
-        $this->actingAs($this->learner)->getJson('/api/v1/vocabulary/words')->assertJsonCount(0, 'data');
+        $this->actingAs($this->learner)->getJson('/api/v1/vocabulary/roadmap')->assertJsonPath('data.levels.0.stages.0.word_count', 1);
+        $this->getJson("/api/v1/vocabulary/words/{$id}")->assertOk()->assertJsonPath('data.senses.0.example_en', 'I walk to school.');
     }
 
-    public function test_create_validation(): void
+    public function test_word_validation_and_duplicates(): void
     {
-        $this->actingAs($this->admin);
-        $this->postJson(self::WORDS, [])->assertStatus(422)->assertJsonValidationErrors(['headword', 'pos', 'source', 'licence']);
-        foreach ([['cefr' => 'D1'], ['band_min' => 9.5], ['band_min' => 6.3], ['band_min' => 7, 'band_max' => 6], ['topics' => ['nope']],
-            ['pos' => 'Noun!'], ['senses' => [['definition_en' => 'x']]], ['senses' => [['meaning_vi' => '']]], ['headword' => str_repeat('a', 121)]] as $bad) {
-            $this->postJson(self::WORDS, $this->validWordBody($bad))->assertStatus(422);
+        $this->topic('work');
+        $this->addWord('school');
+        $url = self::URL.'/topics/work/words';
+        $this->postJson($url, [])->assertStatus(422)->assertJsonValidationErrors(['level', 'word', 'part_of_speech', 'vietnamese_meaning', 'english_definition', 'examples']);
+        foreach ([['level' => 'Hard'], ['word' => '!!'], ['word' => ['x']], ['part_of_speech' => 'no un1'], ['examples' => []], ['examples' => ['', ' ']], ['examples' => [str_repeat('a', 301)]], ['examples' => [['x']]]] as $bad) {
+            $this->postJson($url, $this->body($bad + ['word' => 'job']))->assertStatus(422);
         }
+        $this->postJson($url, $this->body(['word' => ' SCHOOL ']))->assertStatus(422)->assertJsonPath('reason', 'duplicate_word')->assertJsonValidationErrors('word');
+        $this->postJson($url, $this->body(['part_of_speech' => 'noun/verb']))->assertCreated(); // another part of speech is another word
+        $this->postJson(self::URL.'/topics/nope/words', $this->body())->assertNotFound();
+    }
+
+    public function test_a_word_is_changed_and_moved_to_another_level(): void
+    {
+        $id = $this->addWord('school');
+        $this->addWord('pupil');
+        $saved = UserWord::factory()->create(['user_id' => $this->learner->id, 'word_id' => VocabWord::query()->where('public_id', $id)->value('id'), 'term' => 'school', 'term_key' => 'school', 'pos' => 'noun']);
+        $this->putJson(self::URL."/words/{$id}", $this->body(['word' => 'College', 'level' => 'Advanced', 'examples' => ['<b>New</b>  college.']]))
+            ->assertOk()->assertJsonPath('data.id', $id)->assertJsonPath('data.examples', ['New college.']);
+        $this->assertSame(['pupil'], $this->words(0));
+        $this->assertSame(['College'], $this->words(2));
+        $this->assertSame('8.0', VocabWord::query()->where('public_id', $id)->value('band_max'));
+        $this->assertSame(['College', 'college'], [$saved->fresh()->term, $saved->fresh()->term_key]);
+        $this->assertSame('school', $this->audit('vocab_word.updated')->before['word']);
+        $this->putJson(self::URL."/words/{$id}", $this->body(['word' => 'pupil']))->assertStatus(422)->assertJsonPath('reason', 'duplicate_word');
+    }
+
+    public function test_a_deleted_word_stays_with_the_learners_who_saved_it_and_links_again_when_it_comes_back(): void
+    {
+        $id = $this->addWord('school');
+        $this->actingAs($this->learner)->postJson('/api/v1/vocabulary/my-words', ['word_id' => $id])->assertCreated();
+        $this->actingAs($this->admin)->deleteJson(self::URL."/words/{$id}")->assertNoContent();
+        $this->audit('vocab_word.deleted');
         $this->assertSame(0, VocabWord::query()->count());
+        $mine = fn () => $this->actingAs($this->learner)->getJson('/api/v1/vocabulary/my-words')->assertOk()->assertJsonCount(1, 'data');
+        $mine()->assertJsonPath('data.0.kind', 'custom')->assertJsonPath('data.0.meaning', 'trường học')->assertJsonPath('data.0.example', 'I walk to school.');
+
+        $this->addWord('school', 'Advanced');
+        $mine()->assertJsonPath('data.0.kind', 'bank');
+        $this->actingAs($this->admin)->deleteJson(self::URL."/words/{$id}")->assertNotFound();
     }
 
-    public function test_duplicate_headword_and_pos_is_409_with_existing_id(): void
+    public function test_json_replaces_the_given_levels_only(): void
     {
-        $this->actingAs($this->admin);
-        $id = $this->postJson(self::WORDS, $this->validWordBody())->json('data.id');
-        $this->postJson(self::WORDS, $this->validWordBody(['headword' => ' SUSTAINABLE ']))->assertStatus(409)
-            ->assertJson(['reason' => 'duplicate_word', 'data' => ['id' => $id]]);
-        $this->postJson(self::WORDS, $this->validWordBody(['pos' => 'noun']))->assertStatus(201);
+        $a = $this->addWord('school');
+        $this->addWord('pupil');
+        $this->addWord('thesis', 'Advanced');
+        $levels = [['name' => 'Basic', 'words' => [
+            $this->row('teacher'),                                   // new
+            ['id' => $a, 'topic' => 'ignored'] + $this->row('college'), // renamed by id, moved to second place
+        ]]];
+        $this->save($levels, ['dry_run' => true])->assertOk()->assertExactJson(['data' => ['added' => ['teacher'], 'updated' => ['college'], 'deleted' => ['pupil'], 'unchanged' => 0]]);
+        $this->assertSame(['school', 'pupil'], $this->words(0));
+
+        $this->save($levels)->assertOk();
+        $this->assertSame(['teacher', 'college'], $this->words(0));
+        $this->assertSame(['thesis'], $this->words(2));
+        $this->assertSame($a, $this->topicJson()['levels'][0]['words'][1]['id']);
+        $this->assertSame(['pupil'], $this->audit('vocab_topic.words_replaced')->after['deleted']);
+
+        // Saving what was read changes nothing.
+        $this->save($this->topicJson()['levels'])->assertJson(['data' => ['added' => [], 'updated' => [], 'deleted' => [], 'unchanged' => 3]]);
     }
 
-    public function test_update_replaces_senses_and_topics_and_audits(): void
+    public function test_json_can_swap_names_move_levels_and_reorder(): void
     {
-        $this->topic('health');
-        $this->actingAs($this->admin);
-        $id = $this->postJson(self::WORDS, $this->validWordBody())->json('data.id');
-        $this->patchJson(self::WORDS."/$id", ['cefr' => 'B2', 'topics' => ['health'], 'senses' => [
-            ['definition_en' => 'd1', 'meaning_vi' => 'm1'], ['definition_en' => 'd2', 'meaning_vi' => 'm2', 'example_en' => 'e2']]])
-            ->assertOk()->assertJsonPath('data.cefr', 'B2')->assertJsonCount(2, 'data.senses')->assertJsonPath('data.topics.0.slug', 'health')
-            ->assertJsonPath('data.senses.1.position', 2);
-        $row = $this->audit('vocab_word.updated');
-        $this->assertSame('C1', $row->before['cefr']);
-        $this->assertSame('B2', $row->after['cefr']);
-
-        $this->patchJson(self::WORDS."/$id", ['headword' => 'Sustainably'])->assertOk()->assertJsonPath('data.headword', 'Sustainably');
-        $this->assertSame('sustainably', VocabWord::query()->first()->headword_key);
-        $this->getJson(self::WORDS.'/'.str_repeat('B', 26))->assertStatus(404);
+        $a = $this->addWord('alpha');
+        $b = $this->addWord('beta');
+        $this->addWord('gamma', 'Advanced');
+        $this->save([['name' => 'Basic', 'words' => [$this->row('gamma'), ['id' => $a] + $this->row('beta'), ['id' => $b] + $this->row('alpha')]], ['name' => 'Advanced', 'words' => []]])
+            ->assertOk()->assertJsonPath('data.deleted', [])->assertJsonPath('data.added', []);
+        $this->assertSame(['gamma', 'beta', 'alpha'], $this->words(0));
+        $this->assertSame([], $this->words(2));
+        $this->assertSame($a, $this->topicJson()['levels'][0]['words'][1]['id']);
+        $this->assertSame(3, VocabWord::query()->count());
+        $this->assertSame(0, VocabWord::query()->where('headword_key', 'like', '~%')->count());
     }
 
-    public function test_status_workflow_and_publish_validation(): void
+    public function test_json_can_give_a_word_the_spelling_of_another_one_with_a_new_part_of_speech(): void
     {
-        $this->actingAs($this->admin);
-        $id = $this->postJson(self::WORDS, ['headword' => 'bare', 'pos' => 'noun', 'source' => 's', 'licence' => 'l'])->json('data.id');
-        $status = fn (string $to) => $this->postJson(self::WORDS."/$id/status", ['status' => $to]);
-
-        $status('BOGUS')->assertStatus(422);
-        $status('PUBLISHED')->assertStatus(409)->assertJson(['reason' => 'invalid_transition']); // DRAFT -> PUBLISHED is not allowed
-        $status('IN_REVIEW')->assertOk()->assertJsonPath('data.status', 'IN_REVIEW');
-        $status('PUBLISHED')->assertStatus(422)->assertJson(['reason' => 'word_not_publishable'])->assertJsonValidationErrors(['senses', 'topics']);
-        $this->assertSame('IN_REVIEW', VocabWord::query()->first()->status->value);
-
-        // A sense without example still fails; with example and topic it publishes.
-        $this->topic();
-        $this->patchJson(self::WORDS."/$id", ['topics' => ['education'], 'senses' => [['definition_en' => 'd', 'meaning_vi' => 'm']]])->assertOk();
-        $status('PUBLISHED')->assertStatus(422)->assertJsonPath('errors.senses.0', 'At least one example sentence is required to publish.');
-        $this->patchJson(self::WORDS."/$id", ['senses' => [['definition_en' => 'd', 'meaning_vi' => 'm', 'example_en' => 'An example.']]])->assertOk();
-        $status('PUBLISHED')->assertOk()->assertJsonPath('data.status', 'PUBLISHED')->assertJsonStructure(['data' => ['reviewed_at']]);
-        $word = VocabWord::query()->first();
-        $this->assertSame($this->admin->id, $word->reviewed_by);
-        $this->assertSame('PUBLISHED', $this->audit('vocab_word.status_changed')->after['status']);
-
-        $this->actingAs($this->learner)->getJson('/api/v1/vocabulary/words')->assertJsonCount(1, 'data');
-        // A published word cannot be edited into an unpublishable state.
-        $this->actingAs($this->admin)->patchJson(self::WORDS."/$id", ['senses' => []])->assertStatus(422);
-        $this->patchJson(self::WORDS."/$id", ['topics' => []])->assertStatus(422);
-        $this->assertCount(1, $word->fresh()->senses);
-
-        $status('ARCHIVED')->assertOk();
-        $this->actingAs($this->learner)->getJson('/api/v1/vocabulary/words')->assertJsonCount(0, 'data');
-        $this->actingAs($this->admin);
-        $status('PUBLISHED')->assertStatus(409);
-        $status('DRAFT')->assertOk()->assertJsonPath('data.status', 'DRAFT');
+        $a = $this->addWord('study');
+        $b = $this->addWord('work');
+        $this->save([['name' => 'Basic', 'words' => [['id' => $a] + $this->row('work', ['part_of_speech' => 'verb']), ['id' => $b] + $this->row('work')]]])
+            ->assertOk()->assertJsonPath('data.updated', ['work'])->assertJsonPath('data.topic.levels.0.words.0.part_of_speech', 'verb');
     }
 
-    public function test_list_filters(): void
+    public function test_saved_copies_follow_a_rename_unless_the_learner_already_has_that_word(): void
     {
-        $this->word('alpha');
-        $this->word('beta', 'DRAFT', ['cefr' => 'C1']);
-        $this->actingAs($this->admin);
-        $this->getJson(self::WORDS)->assertOk()->assertJsonCount(2, 'data')->assertJsonStructure(['meta', 'links']);
-        $this->getJson(self::WORDS.'?status=DRAFT')->assertJsonCount(1, 'data')->assertJsonPath('data.0.headword', 'beta');
-        $this->getJson(self::WORDS.'?q=alp')->assertJsonCount(1, 'data');
-        $this->getJson(self::WORDS.'?cefr=C1&topic=education')->assertJsonCount(1, 'data');
-        $this->getJson(self::WORDS.'?status=NOPE')->assertStatus(422);
+        $a = $this->addWord('alpha');
+        $b = $this->addWord('beta');
+        $id = fn (string $publicId) => VocabWord::query()->where('public_id', $publicId)->value('id');
+        $copy = fn (string $term, ?int $wordId, $user) => UserWord::factory()->create(['user_id' => $user->id, 'word_id' => $wordId, 'term' => $term, 'term_key' => $term, 'pos' => 'noun']);
+        $both = [$copy('alpha', $id($a), $this->learner), $copy('beta', $id($b), $this->learner)];
+        $other = User::factory()->create();
+        $custom = [$copy('beta', null, $other), $copy('alpha', $id($a), $other)];
+        $this->save([['name' => 'Basic', 'words' => [['id' => $a] + $this->row('beta'), ['id' => $b] + $this->row('alpha')]]])->assertOk();
+
+        $this->assertSame([['beta', $id($a)], ['alpha', $id($b)]], array_map(fn ($c) => [$c->fresh()->term_key, $c->fresh()->word_id], $both));
+        // Their own "beta" is in the way: the copy of "alpha" becomes their own word, with the meaning it had.
+        $this->assertSame([['beta', null], ['alpha', null]], array_map(fn ($c) => [$c->fresh()->term_key, $c->fresh()->word_id], $custom));
+        $this->assertSame('trường học', $custom[1]->fresh()->meaning);
     }
 
-    public function test_topics_crud(): void
+    public function test_a_deleted_word_stays_in_the_decks_of_learners_who_saved_it_and_their_edits_survive(): void
     {
-        $this->actingAs($this->admin);
-        $id = $this->postJson('/api/v1/admin/vocabulary/topics', ['slug' => 'law', 'name_en' => 'Law', 'name_vi' => 'Luat'])->assertStatus(201)->json('data.id');
-        $this->postJson('/api/v1/admin/vocabulary/topics', ['slug' => 'law', 'name_en' => 'x', 'name_vi' => 'y'])->assertStatus(422)->assertJsonValidationErrors('slug');
-        $this->postJson('/api/v1/admin/vocabulary/topics', ['slug' => 'Bad Slug', 'name_en' => 'x', 'name_vi' => 'y'])->assertStatus(422);
-        $this->patchJson("/api/v1/admin/vocabulary/topics/$id", ['name_vi' => 'Phap luat', 'slug' => 'law'])->assertOk()->assertJsonPath('data.name_vi', 'Phap luat');
-        $this->getJson('/api/v1/admin/vocabulary/topics')->assertOk()->assertJsonPath('data.0.slug', 'law');
-        $this->audit('vocab_topic.created');
-        $this->audit('vocab_topic.updated');
+        $id = $this->addWord('school');
+        $this->actingAs($this->learner)->postJson('/api/v1/vocabulary/my-words', ['word_id' => $id])->assertCreated();
+        $copy = UserWord::query()->sole();
+        $deck = VocabDeck::factory()->ownedBy($this->learner)->create();
+        $deck->deckWords()->create(['word_id' => $copy->word_id, 'position' => 1]);
+        $this->actingAs($this->admin)->deleteJson(self::URL."/words/{$id}")->assertNoContent();
+        $this->assertSame([null, $copy->id], [$deck->deckWords()->sole()->word_id, $deck->deckWords()->sole()->user_word_id]);
 
-        $used = $this->topic('education');
-        $this->word('alpha');
-        $this->deleteJson("/api/v1/admin/vocabulary/topics/{$used->id}")->assertStatus(409)->assertJson(['reason' => 'topic_in_use']);
-        $this->deleteJson("/api/v1/admin/vocabulary/topics/$id")->assertStatus(204);
-        $this->audit('vocab_topic.deleted');
-        $this->deleteJson("/api/v1/admin/vocabulary/topics/$id")->assertStatus(404);
+        $copy->fresh()->update(['meaning' => 'của tôi']);
+        $this->addWord('school');
+        $this->assertSame([null, 'của tôi'], [$copy->fresh()->word_id, $copy->fresh()->meaning]);
     }
 
-    public function test_system_deck_crud_membership_and_publish(): void
+    public function test_json_errors_name_the_row_and_change_nothing(): void
     {
-        $w = $this->word('alpha');
-        $this->actingAs($this->admin);
-        $base = '/api/v1/admin/vocabulary/decks';
-        $this->postJson($base, [])->assertStatus(422)->assertJsonValidationErrors('title');
-        $this->postJson($base, ['title' => 'T', 'topic' => 'nope'])->assertStatus(422);
-        $id = $this->postJson($base, ['title' => 'Education core', 'topic' => 'education', 'level' => 'B2'])->assertStatus(201)
-            ->assertJsonPath('data.status', 'DRAFT')->assertJsonPath('data.topic', 'education')->json('data.id');
-        $this->assertNull(VocabDeck::query()->first()->owner_user_id);
-
-        $this->putJson("$base/$id/words/{$w->public_id}")->assertStatus(204);
-        $this->putJson("$base/$id/words/{$w->public_id}")->assertStatus(204);
-        $this->putJson("$base/$id/words/".str_repeat('C', 26))->assertStatus(404);
-        $this->getJson("$base/$id")->assertJsonPath('data.words_count', 1)->assertJsonPath('data.words.0.headword', 'alpha');
-
-        $this->actingAs($this->learner)->getJson('/api/v1/vocabulary/decks')->assertJsonCount(0, 'data');
-        $this->actingAs($this->admin)->postJson("$base/$id/status", ['status' => 'PUBLISHED'])->assertOk()->assertJsonPath('data.status', 'PUBLISHED');
-        $this->actingAs($this->learner)->getJson('/api/v1/vocabulary/decks')->assertJsonCount(1, 'data')->assertJsonPath('data.0.word_count', 1);
-
-        $this->actingAs($this->admin);
-        $this->patchJson("$base/$id", ['title' => 'Renamed', 'status' => 'ARCHIVED'])->assertOk()->assertJsonPath('data.title', 'Renamed')->assertJsonPath('data.status', 'PUBLISHED');
-        $this->postJson("$base/$id/status", ['status' => 'NOPE'])->assertStatus(422);
-        $this->deleteJson("$base/$id/words/{$w->public_id}")->assertStatus(204);
-        $this->getJson("$base/$id")->assertJsonPath('data.words_count', 0);
-        $this->deleteJson("$base/$id")->assertStatus(204);
-        $this->getJson("$base/$id")->assertStatus(404);
-        foreach (['vocab_deck.created', 'vocab_deck.updated', 'vocab_deck.status_changed', 'vocab_deck.word_added', 'vocab_deck.word_removed', 'vocab_deck.deleted'] as $a) {
-            $this->audit($a);
-        }
+        $this->topic('work');
+        $this->addWord('career', 'Basic', 'work');
+        $this->addWord('school');
+        $this->addWord('thesis', 'Advanced');
+        $basic = fn (array $words) => [['name' => 'Basic', 'words' => $words]];
+        $this->save($basic([$this->row('pupil'), $this->row('class', ['examples' => []])]))->assertStatus(422)->assertJsonValidationErrors('levels.0.words.1.examples');
+        $this->save($basic([$this->row('pupil'), $this->row('Pupil')]))->assertJsonPath('reason', 'duplicate_word')->assertJsonValidationErrors('levels.0.words.1.word');
+        $this->save($basic([$this->row('career')]))->assertJsonPath('reason', 'duplicate_word')->assertJsonValidationErrors('levels.0.words.0.word');
+        $this->save($basic([$this->row('cafe'), $this->row('café')]), ['dry_run' => true])->assertStatus(422)->assertJsonValidationErrors('levels.0.words.1.word');
+        $this->save($basic([$this->row('çareer')]), ['dry_run' => true])->assertStatus(422)->assertJsonValidationErrors('levels.0.words.0.word');
+        $id = $this->topicJson()['levels'][0]['words'][0]['id'];
+        $this->save($basic([['id' => $id] + $this->row('thesis')]))->assertJsonPath('reason', 'duplicate_word');
+        $this->save($basic([['id' => $id] + $this->row('one'), ['id' => $id] + $this->row('two')]))->assertJsonPath('reason', 'duplicate_word');
+        $this->save($basic([]), ['id' => 'work'])->assertStatus(422)->assertJsonValidationErrors('id');
+        $this->save([['name' => 'Hard', 'words' => []]])->assertStatus(422);
+        $this->save([['name' => 'Basic', 'words' => []], ['name' => 'Basic', 'words' => []]])->assertStatus(422);
+        $this->save([])->assertStatus(422);
+        $this->save($basic(['x']))->assertStatus(422);
+        $this->save($basic([]), ['revision' => 'old'])->assertStatus(409)->assertJsonPath('reason', 'stale');
+        $this->assertSame(['school'], $this->words(0));
+        $this->assertSame(['career'], $this->words(0, 'work'));
     }
 
-    public function test_admin_cannot_reach_a_learners_deck_through_admin_routes(): void
+    public function test_a_deck_of_a_learner_keeps_its_words_when_a_word_moves(): void
     {
-        $mine = VocabDeck::factory()->ownedBy($this->learner)->create();
-        $this->actingAs($this->admin)->getJson('/api/v1/admin/vocabulary/decks/'.$mine->public_id)->assertStatus(404);
-        $this->deleteJson('/api/v1/admin/vocabulary/decks/'.$mine->public_id)->assertStatus(404);
+        $id = $this->addWord('school');
+        $word = VocabWord::query()->where('public_id', $id)->firstOrFail();
+        $deck = VocabDeck::factory()->ownedBy($this->learner)->create();
+        $deck->deckWords()->create(['word_id' => $word->id, 'position' => 1]);
+        $this->actingAs($this->admin)->putJson(self::URL."/words/{$id}", $this->body(['level' => 'Advanced']))->assertOk();
+        $this->assertSame(1, $deck->deckWords()->count());
+        $this->assertSame(TopicWordService::FIELDS, array_slice(array_keys(app(TopicWordService::class)->present($word->fresh()->load('senses'))), 1));
     }
 }

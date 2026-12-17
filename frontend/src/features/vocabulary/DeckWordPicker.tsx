@@ -6,6 +6,7 @@ import type { Locale } from '../../i18n/types'
 import { useMyWords, useVocabDeck, useVocabDecks } from './hooks'
 import { Pager } from './VocabularyShared'
 import { userWordMeaning } from './vocabLogic'
+import { deckLabel } from '../practice/roadmap/levels'
 
 const PICKER_PER_PAGE = 6
 type Source = 'mine' | 'deck'
@@ -27,7 +28,7 @@ function entryRow(e: DeckEntry, locale: Locale): PickerRow | null {
 function DeckSource({ selected, toggle, setMany }: { selected: Picked; toggle: (ref: string, term: string, on: boolean) => void; setMany: (rows: PickerRow[], on: boolean) => void }) {
   const { t, locale } = useT()
   const [deckId, setDeckId] = useState('')
-  const decks = useVocabDecks({ per_page: 50 })
+  const decks = useVocabDecks({ per_page: 150 })
   const deck = useVocabDeck(deckId)
   const rows = (deck.data?.words ?? []).flatMap((e) => entryRow(e, locale) ?? [])
   const picked = rows.filter((r) => r.ref in selected).length
@@ -37,7 +38,7 @@ function DeckSource({ selected, toggle, setMany }: { selected: Picked; toggle: (
         label={t('vocabulary.decks.words.deckSelect')}
         placeholder={t('vocabulary.decks.words.deckPlaceholder')}
         value={deckId}
-        options={(decks.data?.data ?? []).map((d) => ({ value: d.id, label: d.title }))}
+        options={(decks.data?.data ?? []).map((d) => ({ value: d.id, label: deckLabel(d, locale, t) }))}
         error={decks.isError ? t('vocabulary.decks.words.deckLoadFailed') : undefined}
         onChange={(e) => setDeckId(e.target.value)}
       />

@@ -12,6 +12,7 @@ use App\Http\Resources\Api\V1\Vocabulary\UserWordResource;
 use App\Http\Resources\Api\V1\Vocabulary\WordResource;
 use App\Services\Entitlements\PlanService;
 use App\Services\Vocabulary\DeckCoverService;
+use App\Services\Vocabulary\DeckStepService;
 use App\Services\Vocabulary\UserDeckService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,11 +27,11 @@ class DeckController extends Controller
     public function index(VocabularyListRequest $request): AnonymousResourceCollection
     {
         return DeckResource::collection(
-            $this->decks->paginate($request->user(), $request->perPage(20), $request->validated('sort', 'position'), $request->validated('scope', 'all'), $request->validated('word')),
+            $this->decks->paginate($request->user(), $request->perPage(20), $request->validated('sort', 'position'), $request->validated('scope', 'all'), $request->validated('word'), $request->validated('q')),
         );
     }
 
-    public function show(Request $request, string $id): JsonResponse
+    public function show(Request $request, string $id, DeckStepService $steps): JsonResponse
     {
         $deck = $this->decks->findVisible($request->user(), $id);
         $items = $this->decks->items($request->user(), $deck)->map(fn ($i) => [
@@ -39,7 +40,12 @@ class DeckController extends Controller
             'user_word' => $i['user_word'] ? (new UserWordResource($i['user_word']))->toArray($request) : null,
         ]);
 
-        return response()->json(['data' => (new DeckResource($deck))->toArray($request) + ['words' => $items->all()]]);
+        // Only system decks are stages of the roadmap; a personal deck is practised as a whole.
+        $extra = $deck->owner_user_id === null
+            ? $steps->forDeck($request->user(), $deck, $items->count())
+            : [];
+
+        return response()->json(['data' => (new DeckResource($deck))->toArray($request) + ['words' => $items->all()] + $extra]);
     }
 
     public function cover(Request $request, string $id, DeckCoverService $covers)

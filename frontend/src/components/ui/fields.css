@@ -193,7 +193,7 @@
 .check__input:checked + .check__box,
 .check__input:indeterminate + .check__box {
   background: var(--primary);
-  border-color: var(--primary);
+  border-color: var(--primary-text);
 }
 .check__input:checked + .check__box::after {
   content: '';
@@ -359,7 +359,7 @@
   height: 20px;
   border-radius: var(--r-full);
   background: var(--accent);
-  color: var(--on-primary);
+  color: var(--on-accent);
 }
 .choice-group--tiles .choice__check {
   position: absolute;
@@ -419,7 +419,7 @@
 }
 .switch__track[aria-checked='true'] {
   background: var(--primary);
-  border-color: var(--primary);
+  border-color: var(--primary-text);
 }
 .switch__thumb {
   position: absolute;

@@ -70,7 +70,7 @@ h4 {
   max-width: 68ch;
 }
 a {
-  color: var(--primary);
+  color: var(--primary-text);
   text-underline-offset: 3px;
 }
 .prose a {

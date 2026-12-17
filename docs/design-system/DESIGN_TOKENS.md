@@ -60,21 +60,22 @@ Files FE creates: `frontend/src/styles/tokens.css` (sections 2-5), `base.css` (s
 | `--text` | `#0B1030` | |
 | `--text-muted` | `#4A5072` | |
 | `--text-faint` | `#5F6585` | placeholder, captions (changed) |
-| `--primary` | `#2B2F8F` | |
-| `--primary-hover` | `#22267A` | |
+| `--primary` | `#0272AD` | fills; same blue as `--accent` |
+| `--primary-hover` | `#075985` | |
 | `--on-primary` | `#FFFFFF` | |
-| `--accent` | `#6D3DF2` | accent button fill, focus ring |
-| `--accent-hover` | `#5B2FD9` | |
+| `--primary-text` | `#0369A1` | links, text, thin lines and control borders; a scope that overrides `--primary` must override this too |
+| `--accent` | `#0272AD` | accent button fill, focus ring |
+| `--accent-hover` | `#075985` | |
 | `--on-accent` | `#FFFFFF` | |
-| `--accent-soft` | `#EFEAFE` | chip background |
-| `--accent-text` | `#5B2FD9` | accent-colored text on light surfaces |
+| `--accent-soft` | `#E0F2FE` | chip background |
+| `--accent-text` | `#0369A1` | accent-colored text on light surfaces |
 | `--success` / `--success-soft` | `#0B7A4B` / `#E3F6EC` | |
 | `--warning` / `--warning-soft` | `#8A5A00` / `#FFF3D6` | |
 | `--error` / `--error-soft` | `#C0262D` / `#FDE8E9` | |
 | `--info` / `--info-soft` | `#1F5FD6` / `#E4EEFF` | |
 | `--neutral-soft` | `#EEF0F7` | neutral badge background (new) |
 | `--on-error` | `#FFFFFF` | danger button text (new) |
-| `--focus-ring` | `#6D3DF2` | |
+| `--focus-ring` | `#0272AD` | |
 | `--scrim` | `rgba(10,14,36,.55)` | modal backdrop |
 
 #### 2.2 Dark (`:root[data-theme="dark"]`)
@@ -90,22 +91,23 @@ Files FE creates: `frontend/src/styles/tokens.css` (sections 2-5), `base.css` (s
 | `--text` | `#E8EAF8` |
 | `--text-muted` | `#A3A9CC` |
 | `--text-faint` | `#8D94BD` (changed from #8087B0) |
-| `--primary` | `#8FA0FF` |
-| `--primary-hover` | `#A9B6FF` |
+| `--primary` | `#5CC8FA` |
+| `--primary-hover` | `#7DD3FC` |
 | `--on-primary` | `#0A0E24` |
-| `--accent` | `#A58BFF` |
-| `--accent-hover` | `#B9A5FF` |
+| `--primary-text` | `#7DD3FC` |
+| `--accent` | `#5CC8FA` |
+| `--accent-hover` | `#7DD3FC` |
 | `--on-accent` | `#0A0E24` |
-| `--accent-soft` | `#251D5C` |
-| `--accent-text` | `#C4B5FF` |
+| `--accent-soft` | `#0C3350` |
+| `--accent-text` | `#A5E0FD` |
 | `--success` / `--warning` / `--error` / `--info` | `#3DDC97` / `#F5B83D` / `#FF7A80` / `#6EA2FF` |
 | `--*-soft` | `color-mix(in srgb, var(--success) 16%, var(--surface))` (same for warning, error, info) |
 | `--neutral-soft` | `color-mix(in srgb, #A3A9CC 16%, var(--surface))` |
 | `--on-error` | `#0A0E24` |
-| `--focus-ring` | `#B9A5FF` |
+| `--focus-ring` | `#7DD3FC` |
 | `--scrim` | `rgba(2,4,14,.7)` |
 
-Gradients (both themes, text on them is always `#FFFFFF`): `--grad-aurora: linear-gradient(135deg,#1B1F6B 0%,#3A32C8 55%,#7C4DFF 100%)`. In dark the featured edge uses the same gradient. Do not place text over the gradient stop lighter than #7C4DFF.
+Gradients (both themes, text on them is always `#FFFFFF`): `--grad-aurora: linear-gradient(135deg,#0B3A6E 0%,#0369A1 55%,#0A7AB5 100%)`. In dark the featured edge uses the same gradient. Do not place text over the gradient stop lighter than #0A7AB5.
 
 ### 3. Typography tokens
 
@@ -254,7 +256,7 @@ Current file is the Vite template: `#root{width:1126px;border-inline;text-align:
    - `html{ -webkit-text-size-adjust:100%; scroll-padding-top: calc(var(--header-h) + 16px); }`, `body{ font: 400 var(--fs-body)/var(--lh-body) var(--font-body); background:var(--bg); color:var(--text); text-align:left; overflow-wrap:break-word; -webkit-font-smoothing:antialiased; font-synthesis:none; }`. Base font 16px (not 18), no letter-spacing.
    - `#root{ min-height:100dvh; display:flex; flex-direction:column; }` (no width, no border, no text-align:center).
    - Headings: `h1..h4` use `--font-heading`, sizes from section 3, `color:var(--text)`, `margin:0`, `text-wrap:balance`. `p{margin:0; max-width:68ch}` only inside `.prose`.
-   - `a{color:var(--primary); text-underline-offset:3px}`; in `.prose` underlined.
+   - `a{color:var(--primary-text); text-underline-offset:3px}`; in `.prose` underlined.
    - `code,kbd,samp{font-family:var(--font-mono); font-size:.9em; background:var(--bg-subtle); border-radius:var(--r-xs); padding:.1em .4em}`.
    - Global focus: `:focus-visible{outline:2px solid var(--focus-ring); outline-offset:2px}`; `:focus:not(:focus-visible){outline:none}`.
    - `::selection{background:var(--accent-soft); color:var(--text)}`; `::placeholder{color:var(--text-faint); opacity:1}`.

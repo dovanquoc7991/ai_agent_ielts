@@ -20,6 +20,9 @@ No unfinished implementation state has been documented.
 
 ## Remaining Work
 
+- Vocabulary redesign and IELTS vocabulary admin (2026-12-17) on branch `vobcabulary`, uncommitted. The dev DB is migrated and seeded; elsewhere run `php artisan migrate` (deletes the old sample vocabulary) and `php artisan db:seed --class=VocabularySeeder`. Open: ISSUE-024.
+- Dataset v3 for topics 3-12 is still to come: replace the JSON and add a migration like `2026_12_29_100000` (check the `source_version` and slugs).
+- Vocabulary for stations 13-100 (pictures are done): when the user sends it, each topic `id` in `ielts_vocabulary.json` must equal its picture's slug (keys in `frontend/src/features/practice/roadmap/stations/`), and `NAMES_VI` in `VocabularySeeder` needs the Vietnamese names (copy from `roadmap/upcoming.ts`).
 - Uncommitted on `improve-ui`: earlier Buy now / header / slider work (see PROGRESS.md, DEC-009) plus UI-001 Overview redesign (2026-11-30). The user has not asked for a commit.
 - UI-001 open items are in KNOWN_ISSUES ISSUE-015 (copy claim "real questions", stale sample months, CTA focus visibility during fade-in, 1024px header fit not covered by e2e, intro overline duplicates fallback title).
 - Not run: Playwright e2e (needs backend). Vietnamese copy needs native review.

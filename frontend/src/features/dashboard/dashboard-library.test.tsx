@@ -153,15 +153,16 @@ describe('Dashboard vocabulary block', () => {
     expect(within(vocabulary).queryByRole('link', { name: /Deck 5/ })).toBeNull()
   })
 
-  it('shows the newest system decks and real word counts with the due review action', async () => {
+  it('shows the first system deck of each topic with its level, and the due review action', async () => {
     mockServer({
       'GET /api/v1/vocabulary/decks': {
         body: listOf([
-          deck('old', 'Older system deck', 'SYSTEM', 4),
-          deck('third', 'Third system deck', 'SYSTEM', 3, 'technology'),
+          { ...deck('newest', 'Education', 'SYSTEM', 1, 'education-learning'), ielts_level: 'BASIC' },
+          deck('again', 'Education again', 'SYSTEM', 1, 'education-learning'),
           deck('second', 'Second system deck', 'SYSTEM', 2, 'work-career'),
+          deck('third', 'Third system deck', 'SYSTEM', 3, 'technology-media'),
+          deck('old', 'Fourth system deck', 'SYSTEM', 4, 'culture-arts'),
           deck('personal', 'Newest personal deck', 'PERSONAL', 0),
-          deck('newest', 'Newest system deck', 'SYSTEM', 1, 'environment'),
         ]),
       },
       'GET /api/v1/account/overview': {
@@ -181,13 +182,13 @@ describe('Dashboard vocabulary block', () => {
     renderBlock(<VocabularyBlock />)
 
     const vocabulary = await screen.findByRole('region', { name: 'Vocabulary' }, wait)
-    const newestDeckLink = await within(vocabulary).findByRole('link', { name: /Newest system deck/ }, wait)
+    const newestDeckLink = await within(vocabulary).findByRole('link', { name: /Education.*Basic/ }, wait)
     expect(newestDeckLink).toHaveAttribute('href', '/dashboard/practice/vocabulary/decks/newest')
     const deckTitles = within(vocabulary)
       .getAllByRole('link')
       .map((link) => link.querySelector('.dh-vocab__deck-title')?.textContent)
       .filter(Boolean)
-    expect(deckTitles).toEqual(['Newest system deck', 'Second system deck', 'Third system deck'])
+    expect(deckTitles).toEqual(['Education', 'Second system deck', 'Third system deck'])
     expect(within(vocabulary).getByText('Your words: 186')).toBeInTheDocument()
     expect(within(vocabulary).getByText('Mastered 81')).toBeInTheDocument()
     expect(within(vocabulary).getByText('Learning 60')).toBeInTheDocument()
@@ -199,7 +200,7 @@ describe('Dashboard vocabulary block', () => {
       '/practice/flashcards',
     )
     expect(within(vocabulary).queryByText('Newest personal deck')).toBeNull()
-    expect(within(vocabulary).queryByText('Older system deck')).toBeNull()
+    expect(within(vocabulary).queryByText('Fourth system deck')).toBeNull()
   })
 
   it('keeps vocabulary progress available and exposes retry when the deck request fails', async () => {

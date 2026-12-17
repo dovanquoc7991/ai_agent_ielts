@@ -108,7 +108,7 @@ describe('fields', () => {
 })
 
 describe('Modal', () => {
-  it('is labelled, closes on Escape and backdrop, and restores focus', async () => {
+  it('is labelled, closes on Escape but not on a backdrop click, and restores focus', async () => {
     const user = userEvent.setup()
     function Host() {
       const [open, setOpen] = useState(false)
@@ -132,7 +132,29 @@ describe('Modal', () => {
     expect(opener).toHaveFocus()
     await user.click(opener)
     await user.click(screen.getByRole('dialog', { hidden: true })) // backdrop (the dialog element itself)
+    expect(screen.getByText('Inside')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Close', hidden: true }))
     expect(screen.queryByText('Inside')).not.toBeInTheDocument()
+  })
+
+  it('closes on a backdrop click only with closeOnBackdrop, and not while not dismissible', async () => {
+    const onClose = vi.fn()
+    const { rerender } = render(
+      <Modal open onClose={onClose} title="Sheet" closeOnBackdrop dismissible={false}>
+        body
+      </Modal>,
+    )
+    await userEvent.click(screen.getByRole('dialog', { hidden: true }))
+    expect(onClose).not.toHaveBeenCalled()
+    rerender(
+      <Modal open onClose={onClose} title="Sheet" closeOnBackdrop>
+        body
+      </Modal>,
+    )
+    await userEvent.click(screen.getByText('body'))
+    expect(onClose).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('dialog', { hidden: true }))
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('does not close while not dismissible', async () => {

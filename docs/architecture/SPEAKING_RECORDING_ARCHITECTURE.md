@@ -71,7 +71,7 @@ Entities: `speaking_recordings` (one take) and `recording_segments` (one chunk) 
 
 Client uploader: a FIFO queue, one in-flight segment at a time (preserves order, low memory; parallelism is not needed for 30 KB chunks), exponential backoff with jitter (1, 2, 4, 8 s, cap 30 s), unlimited retries until the section upload grace ends. Segments stay in memory until acknowledged; they are mirrored to IndexedDB (native API) to survive a refresh (section 7). On reconnect call step 3 and send only missing seqs. Segment PUTs carry the Sanctum cookie and `X-XSRF-TOKEN`; a 419 is retried once after refreshing the CSRF cookie (existing client behavior); a 401 pauses the queue and prompts re-authentication without discarding data.
 
-Rate limiting: a dedicated limiter for segment PUT (about 30/min per user per recording, to be tuned) so it does not consume the global 60/min bucket.
+Rate limiting: a dedicated limiter for segment PUT (about 30/min per user per recording, to be tuned) so it does not consume the global limit.
 
 Server handling details: read the raw stream (`$request->getContent(true)` / `php://input`), not multipart; check `Content-Length` before reading; PHP `post_max_size` and the web server body limit must exceed `segment_max_bytes` (a deployment note for `docs/operations/RUNBOOK.md`).
 

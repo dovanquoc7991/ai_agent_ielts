@@ -132,7 +132,7 @@ export function HeartBalance({ sheet = false }: { sheet?: boolean }) {
         >
           {heart}
         </button>
-        <Modal open={sheetOpen} onClose={() => setSheetOn(null)} title={t('nav.heartBalance')} className="dash-sheet">
+        <Modal open={sheetOpen} onClose={() => setSheetOn(null)} closeOnBackdrop title={t('nav.heartBalance')} className="dash-sheet">
           <div
             className="dash__hearts-sheet"
             onClick={(e) => {

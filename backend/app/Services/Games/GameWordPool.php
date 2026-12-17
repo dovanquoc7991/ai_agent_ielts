@@ -152,7 +152,7 @@ class GameWordPool
         $meaning = trim($sense->definition_en) !== '' ? $sense->definition_en : $sense->meaning_vi;
 
         return $this->entry($userWordId, $w->id, $w->headword, (string) $w->pos, (string) $meaning,
-            $w->senses->pluck('example_en')->filter()->values()->all(), $w->relationLoaded('topics') ? $w->topics->pluck('id')->all() : []);
+            $w->senses->flatMap(fn ($s) => $s->examples ?? [])->filter()->values()->all(), $w->relationLoaded('topics') ? $w->topics->pluck('id')->all() : []);
     }
 
     private function entry(?int $uw, ?int $w, string $term, string $pos, string $meaning, array $examples, array $topics): array

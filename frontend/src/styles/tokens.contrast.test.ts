@@ -75,14 +75,14 @@ const pairs = (t: Record<string, string>, dark: boolean): Pair[] => {
   const add = (name: string, fg: string, bg: string, min: number) => p.push([name, t[fg], t[bg], min])
   for (const fg of ['text', 'text-muted', 'text-faint'])
     for (const bg of ['bg', 'bg-subtle', 'surface']) add(`${fg}/${bg}`, fg, bg, 4.5)
-  add('primary/bg', 'primary', 'bg', 4.5)
-  add('primary/surface', 'primary', 'surface', 4.5)
+  // --primary is a fill; links, text and thin lines use --primary-text.
+  for (const bg of ['bg', 'bg-subtle', 'surface']) add(`primary-text/${bg}`, 'primary-text', bg, 4.5)
   add('on-primary/primary', 'on-primary', 'primary', 4.5)
   add('on-primary/primary-hover', 'on-primary', 'primary-hover', 4.5)
   add('on-accent/accent', 'on-accent', 'accent', 4.5)
   add('on-accent/accent-hover', 'on-accent', 'accent-hover', 4.5)
   add('accent-text/accent-soft', 'accent-text', 'accent-soft', 4.5)
-  add('primary/accent-soft', 'primary', 'accent-soft', 4.5)
+  add('primary-text/accent-soft', 'primary-text', 'accent-soft', 4.5)
   add('accent/bg', 'accent', 'bg', 4.5)
   for (const bg of ['bg', 'surface', 'bg-subtle']) add(`border-strong/${bg}`, 'border-strong', bg, 3)
   add('focus-ring/bg', 'focus-ring', 'bg', 3)
@@ -128,7 +128,7 @@ describe.each([
 
 describe('gradient', () => {
   it('white text passes on the aurora stops used for text', () => {
-    expect(ratio('#ffffff', '#3a32c8')).toBeGreaterThanOrEqual(4.5)
-    expect(ratio('#ffffff', '#7c4dff')).toBeGreaterThanOrEqual(3)
+    expect(ratio('#ffffff', '#0369a1')).toBeGreaterThanOrEqual(4.5)
+    expect(ratio('#ffffff', '#0a7ab5')).toBeGreaterThanOrEqual(4.5)
   })
 })

@@ -13,8 +13,10 @@ export interface ModalProps {
   size?: 'sm' | 'md' | 'lg'
   /** 'end' is a right-hand drawer from 640px up (bottom sheet below). */
   placement?: 'center' | 'end'
-  /** Set false while submitting: disables Esc, backdrop click and the close button. */
+  /** Set false while submitting: disables Esc, the close button and, with `closeOnBackdrop`, the backdrop click. */
   dismissible?: boolean
+  /** A click outside closes it. Off for dialogs (a stray click must not lose work); on for popovers shown as a phone sheet. */
+  closeOnBackdrop?: boolean
   /** Set false to leave the close (X) button out entirely (required steps such as onboarding). */
   showClose?: boolean
   /** Shows a back-arrow button before the title (multi-step dialogs). */
@@ -60,6 +62,7 @@ export function Modal({
   size = 'md',
   placement = 'center',
   dismissible = true,
+  closeOnBackdrop = false,
   showClose = true,
   onBack,
   backLabel,
@@ -123,7 +126,7 @@ export function Modal({
     requestClose()
   }
   const onBackdrop = (e: MouseEvent<HTMLDialogElement>) => {
-    if (e.target === e.currentTarget) requestClose()
+    if (closeOnBackdrop && e.target === e.currentTarget) requestClose()
   }
   // The browser can close a modal dialog itself (e.g. a repeated Esc "close request" that skips
   // `cancel`). The parent still owns the state: a dismissible dialog reports the close, a required

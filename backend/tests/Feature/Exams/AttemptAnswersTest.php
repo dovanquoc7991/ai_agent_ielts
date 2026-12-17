@@ -191,10 +191,10 @@ class AttemptAnswersTest extends AttemptTestCase
 
     public function test_autosave_is_not_counted_against_the_global_api_bucket(): void
     {
-        // 62 saves in a minute exceed the global 60/min but stay under the dedicated 120/min bucket.
-        foreach (range(1, 62) as $seq) {
+        RateLimiter::for('api', fn () => Limit::perMinute(1)->by('test'));
+        foreach (range(1, 5) as $seq) {
             $this->putAnswers($this->user, $this->id, [$this->answer(1, "v$seq", $seq)])->assertOk();
         }
-        $this->assertSame(['text' => 'v62'], AttemptAnswer::firstOrFail()->answer);
+        $this->assertSame(['text' => 'v5'], AttemptAnswer::firstOrFail()->answer);
     }
 }

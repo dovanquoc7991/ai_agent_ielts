@@ -39,7 +39,7 @@
 .gp-tile { flex: 1; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-align: left; font: inherit; font-size: 16px; font-weight: 600; color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: 14px; box-shadow: 0 3px 0 var(--border); cursor: pointer; }
 .gp-tile__tag { flex: none; font-weight: 800; color: var(--text-muted); }
 .gp-tile__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.gp-tile__pair { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; }
+.gp-tile__pair { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 800; }
 .gp-tile:hover:not([aria-disabled='true']) { border-color: var(--accent); }
 .gp-tile[aria-pressed='true'] { border-color: var(--accent); background: var(--tint); box-shadow: 0 3px 0 var(--accent); }
 .gp-tile[data-paired='true'] { border-color: var(--accent); }

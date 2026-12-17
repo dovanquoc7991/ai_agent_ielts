@@ -67,7 +67,7 @@ class SessionProbeTest extends AuthTestCase
     public function test_probe_has_its_own_120_per_minute_limiter_separate_from_global(): void
     {
         RateLimiter::clear('session-probe:127.0.0.1');
-        // 70 calls would exceed the global 60/min api limiter.
+        // 70 calls would exceed the guest limit of the `api` limiter.
         for ($i = 0; $i < 70; $i++) {
             $this->getJson('/api/v1/auth/session')->assertOk();
         }

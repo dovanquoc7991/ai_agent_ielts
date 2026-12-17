@@ -1,0 +1,81 @@
+.rm-card { overflow: hidden; }
+.rm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px var(--space-3); margin-bottom: var(--space-3); }
+.rm-head__title { margin: 0; font-size: 22px; font-weight: 700; }
+.rm-head__summary { margin: 2px 0 0; font-size: 14px; color: var(--text-muted); }
+.rm-defs { position: absolute; }
+
+/* Level switch. Vertical swipes still scroll the page. */
+.rm-levels { display: block; width: 100%; height: 100px; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border-radius: 8px; outline-offset: 4px; }
+.rm-levels:active { cursor: grabbing; }
+.rm-levels:focus-visible { outline: 2px solid var(--accent); }
+.rm-levels text { pointer-events: none; fill: var(--text); }
+.rm-levels__name { font-size: 13px; font-weight: 700; }
+.rm-levels text.rm-levels__band { font-size: 11px; fill: var(--text-muted); }
+.rm-levels__train { transition: transform 0.6s ease-out; }
+
+.rm-stage { margin-top: var(--space-3); transition: opacity 0.4s; }
+.rm-stage.is-leaving { opacity: 0.25; }
+.rm-map { display: block; width: 100%; height: auto; border-radius: 12px; overflow: hidden; }
+.rm-ontop { pointer-events: none; }
+
+/* Text on the drawing follows the drawing, so its colours are fixed per version. */
+.rm-station { cursor: pointer; outline: none; text-decoration: none; }
+.rm-station__status { font-size: 13px; fill: #27500a; }
+.rm-station__name { font-size: 18px; font-weight: 600; fill: #173404; }
+.rm-station__percent { font-size: 15px; font-weight: 600; fill: #fff; }
+.is-night .rm-station__status { fill: #c0dd97; }
+.is-night .rm-station__name { fill: #fff; }
+.is-compact .rm-station__status { font-size: 12px; }
+.is-compact .rm-station__name { font-size: 15.5px; }
+.is-compact .rm-station__percent { font-size: 19px; }
+.rm-station.is-soon { cursor: default; }
+.is-compact .is-soon .rm-station__percent { font-size: 16px; }
+a.rm-station:hover .rm-station__name { text-decoration: underline; }
+.rm-picture svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rm-station__focus { fill: none; stroke: none; stroke-width: 5; }
+.rm-station:focus-visible .rm-station__focus { stroke: #0272ad; }
+.is-night .rm-station:focus-visible .rm-station__focus { stroke: #fff; }
+
+.rm-travel { display: block; width: 100%; margin-top: var(--space-3); padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: none; cursor: pointer; }
+.rm-travel:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.rm-travel__art { display: block; width: 100%; height: auto; }
+.rm-travel__title { font-size: 18px; font-weight: 600; fill: #042c53; }
+.rm-travel__info { font-size: 13px; fill: #0c447c; }
+.is-compact .rm-travel__title { font-size: 15.5px; }
+.is-night .rm-travel__title { fill: #fff; }
+.is-night .rm-travel__info { fill: #b5d4f4; }
+.rm-plane { animation: rm-bob 1.2s infinite; transition: none; }
+.rm-plane.is-flying { transform: translate(560px, -90px); transition: transform 1.1s ease-in; }
+
+/* Night. */
+.rm-tw { animation: rm-twinkle 2.6s infinite; }
+.rm-firefly { animation: rm-firefly 6s infinite; pointer-events: none; }
+.rm-shooting { animation: rm-shooting 7s infinite; }
+.rm-fl { animation: rm-flame 0.7s infinite; transform-box: fill-box; transform-origin: bottom; }
+/* Day. */
+.rm-petal, .rm-seed, .rm-wings { transform-box: fill-box; transform-origin: center; }
+.rm-petal { animation: rm-petal 8s linear infinite; }
+.rm-seed { animation: rm-seed 10s linear infinite; }
+.rm-butterfly { animation: rm-butterfly 11s ease-in-out infinite; }
+.rm-wings { animation: rm-wings 0.45s infinite; }
+.rm-petal, .rm-seed, .rm-butterfly { pointer-events: none; }
+
+@keyframes rm-bob { 50% { translate: 0 -3px; } }
+@keyframes rm-twinkle { 50% { opacity: 0.2; } }
+@keyframes rm-firefly { 0%, 100% { opacity: 0; translate: 0 0; } 30% { opacity: 1; } 60% { opacity: 0.3; translate: 14px -18px; } 80% { opacity: 1; translate: -6px -26px; } }
+@keyframes rm-shooting { 0%, 82% { opacity: 0; translate: 0 0; } 85% { opacity: 1; } 100% { opacity: 0; translate: -90px 50px; } }
+@keyframes rm-flame { 50% { scale: 1 1.25; } }
+@keyframes rm-petal { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 10% { opacity: 1; } 50% { translate: 34px 80px; rotate: 160deg; } 85% { opacity: 1; } 100% { opacity: 0; translate: 14px 170px; rotate: 330deg; } }
+@keyframes rm-butterfly { 0%, 100% { translate: 0 0; } 25% { translate: 38px -26px; } 50% { translate: 78px 4px; } 75% { translate: 34px 22px; } }
+@keyframes rm-wings { 50% { scale: 0.25 1; } }
+@keyframes rm-seed { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 0.9; } 100% { opacity: 0; translate: 150px -70px; } }
+
+/* Stations off screen rest. */
+.rm-paused * { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-levels__train, .rm-stage, .rm-plane.is-flying { transition: none; }
+  .rm-plane, .rm-stage *, .rm-picture * { animation: none !important; }
+  .rm-travel * { animation: none !important; }
+  .rm-shooting, .rm-firefly, .rm-petal, .rm-seed { opacity: 0; }
+}

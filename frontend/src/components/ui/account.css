@@ -57,7 +57,7 @@
 .meter__fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--primary);
+  background: var(--primary-text);
   animation: meter-in 400ms var(--ease-out) both;
 }
 .meter__fill.is-low {
@@ -108,7 +108,7 @@
 }
 .tabs__tab.is-active {
   color: var(--text);
-  border-bottom-color: var(--primary);
+  border-bottom-color: var(--primary-text);
 }
 .tabpanel {
   padding-top: var(--space-4);

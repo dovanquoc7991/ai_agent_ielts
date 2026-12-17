@@ -40,64 +40,81 @@ const server = (sorts: string[] = []) => ({
 const manyDecks = (n: number): VocabDeck[] =>
   Array.from({ length: n }, (_, i) => ({ ...deck, id: `D${i + 1}`, title: `Deck ${i + 1}`, cover_url: i === 0 ? 'https://x.test/c.png?v=1' : null }))
 
-describe('VocabReviewPage word decks', () => {
+const deckServer = (decks: VocabDeck[], queries: URLSearchParams[] = []) => ({
+  ...server(),
+  [`GET ${V}/decks`]: (url: URL) => {
+    queries.push(url.searchParams)
+    const q = (url.searchParams.get('q') ?? '').toLowerCase()
+    const rows = decks.filter((d) => d.title.toLowerCase().includes(q))
+    const perPage = Number(url.searchParams.get('per_page'))
+    const page = Number(url.searchParams.get('page'))
+    return {
+      body: listOf(rows.slice((page - 1) * perPage, page * perPage), { current_page: page, per_page: perPage, total: rows.length, last_page: Math.max(1, Math.ceil(rows.length / perPage)) }),
+    }
+  },
+})
+
+describe('VocabReviewPage groups', () => {
+  it('links the IELTS group to the roadmap with its progress; the conversational one is not clickable', async () => {
+    mockServer({ ...server(), [`GET ${V}/roadmap`]: { body: { data: { current_level: 'BASIC', steps_done: 2, steps_total: 7, percent: 28, levels: [{ level: 'BASIC', steps_done: 2, steps_total: 7, percent: 28, stages: [{ id: 'S1', topic: 'education-learning' }, { id: 'S2', topic: 'food-nutrition' }] }] } } } })
+    renderApp('/dashboard/practice/vocabulary')
+    const region = await screen.findByRole('region', { name: 'Vocabulary groups' }, wait)
+    expect(await within(region).findByText('89 topics, 28% learned')).toBeInTheDocument()
+    const links = within(region).getAllByRole('link')
+    expect(links).toHaveLength(1)
+    expect(links[0]).toHaveAttribute('href', '/dashboard/practice/vocabulary/ielts')
+    expect(within(region).getByText('Coming soon')).toBeInTheDocument()
+  })
+})
+
+describe('VocabReviewPage My decks tab', () => {
   beforeEach(() => {
     setXsrfCookie()
     polyfillDialog()
   })
-  afterEach(() => localStorage.removeItem('locale'))
 
-  const deckServer = (decks: VocabDeck[], queries: string[] = []) => ({
-    ...server(),
-    [`GET ${V}/decks`]: (url: URL) => {
-      queries.push(url.search)
-      const rows = url.searchParams.get('scope') === 'mine' ? decks.filter((d) => d.kind === 'PERSONAL') : decks
-      const perPage = Number(url.searchParams.get('per_page') ?? 50)
-      const page = Number(url.searchParams.get('page') ?? 1)
-      return {
-        body: listOf(rows.slice((page - 1) * perPage, page * perPage), { current_page: page, per_page: perPage, total: rows.length, last_page: Math.max(1, Math.ceil(rows.length / perPage)) }),
-      }
-    },
+  it('keeps the tab in the address and asks only for the own decks, six at a time', async () => {
+    const queries: URLSearchParams[] = []
+    mockServer(deckServer(manyDecks(8), queries))
+    const user = userEvent.setup()
+    const { router } = renderApp('/dashboard/practice/vocabulary')
+    expect(await screen.findByRole('tab', { name: 'My words' }, wait)).toHaveAttribute('aria-selected', 'true')
+    expect(queries).toHaveLength(0)
+    await user.click(screen.getByRole('tab', { name: 'My decks' }))
+    const list = await screen.findByRole('list', { name: 'My decks' }, wait)
+    expect(router.state.location.search).toBe('?tab=decks')
+    expect(within(list).getAllByRole('listitem')).toHaveLength(6)
+    expect(Object.fromEntries(queries[0])).toMatchObject({ scope: 'mine', sort: 'newest', per_page: '6' })
+    expect(screen.getByText('Decks: 8')).toBeInTheDocument()
+    expect(screen.getByText('Showing 6 of 8')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View all decks' })).toHaveAttribute('href', '/dashboard/practice/vocabulary/decks')
+    const first = within(list).getByRole('link', { name: /Deck 1/ })
+    expect(first).toHaveAttribute('href', '/dashboard/practice/vocabulary/decks/D1')
+    expect(first.querySelector('img')).toHaveAttribute('crossorigin', 'use-credentials')
+    fireEvent.error(first.querySelector('img') as HTMLImageElement)
+    expect(first.querySelector('.pdc img.site-logo')).not.toBeNull()
   })
-  const chooseFilter = async (user: ReturnType<typeof userEvent.setup>, region: HTMLElement, item: string) => {
-    await user.click(within(region).getByRole('button', { name: / · / }))
-    await user.click(await screen.findByRole('menuitemradio', { name: item }))
-  }
 
-  it('shows the cover image or a default illustration, and sends 10 per page, newest-first explicitly', async () => {
-    const queries: string[] = []
+  it('sorts from the drop-down, also by keyboard', async () => {
+    const queries: URLSearchParams[] = []
     mockServer(deckServer(manyDecks(2), queries))
-    renderApp('/dashboard/practice/vocabulary')
-    const region = await screen.findByRole('region', { name: 'Word decks' }, wait)
-    const withCover = (await within(region).findByRole('link', { name: /Deck 1/ }, wait)) as HTMLElement
-    const img = withCover.querySelector('img')
-    expect(img).toHaveAttribute('src', 'https://x.test/c.png?v=1')
-    expect(img).toHaveAttribute('crossorigin', 'use-credentials')
-    const plain = within(region).getByRole('link', { name: /Deck 2/ })
-    expect(plain.querySelector('img:not(.site-logo)')).toBeNull()
-    expect(plain.querySelector('.pdc img.site-logo')).not.toBeNull()
-    expect(queries[0]).toContain('sort=newest')
-    expect(queries[0]).toContain('scope=all')
-    expect(queries[0]).toContain('per_page=10')
-    expect(queries[0]).toContain('page=1')
+    const user = userEvent.setup()
+    renderApp('/dashboard/practice/vocabulary?tab=decks')
+    const trigger = await screen.findByRole('button', { name: 'Sort decks: Newest' }, wait)
+    trigger.focus()
+    await user.keyboard('{ArrowDown}')
+    expect(await screen.findByRole('menuitemradio', { name: 'Newest' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    await user.click(trigger)
+    await user.click(await screen.findByRole('menuitemradio', { name: 'A to Z' }))
+    await waitFor(() => expect(queries.some((q) => q.get('sort') === 'alpha')).toBe(true))
   })
 
-  it('falls back to the logo when the cover image fails to load', async () => {
-    mockServer(deckServer(manyDecks(1)))
-    renderApp('/dashboard/practice/vocabulary')
-    const region = await screen.findByRole('region', { name: 'Word decks' }, wait)
-    const link = (await within(region).findByRole('link', { name: /Deck 1/ }, wait)) as HTMLElement
-    fireEvent.error(link.querySelector('img') as HTMLImageElement)
-    expect(link.querySelector('img:not(.site-logo)')).toBeNull()
-    expect(link.querySelector('.pdc img.site-logo')).not.toBeNull()
-  })
-
-  it('offers Clone on every deck and Delete only on custom decks; clone posts a copy title, delete asks first', async () => {
+  it('edits, copies and deletes a deck from its row; delete asks first', async () => {
     const calls: string[] = []
-    const decks: VocabDeck[] = [{ ...deck, id: 'S1', title: 'System deck' }, { ...deck, id: 'P1', title: 'Mine one', kind: 'PERSONAL' }]
     mockServer({
-      ...deckServer(decks),
-      [`POST ${V}/decks/S1/clone`]: (_url: URL, init?: { body?: unknown }) => {
+      ...deckServer([{ ...deck, id: 'P1', title: 'Mine one', kind: 'PERSONAL' }]),
+      [`POST ${V}/decks/P1/clone`]: (_url: URL, init?: { body?: unknown }) => {
         calls.push(`clone ${String(init?.body ?? '')}`)
         return { status: 201, body: { data: { ...deck, id: 'N1', kind: 'PERSONAL' } } }
       },
@@ -107,96 +124,61 @@ describe('VocabReviewPage word decks', () => {
       },
     })
     const user = userEvent.setup()
-    renderApp('/dashboard/practice/vocabulary')
-    const region = await screen.findByRole('region', { name: 'Word decks' }, wait)
-    await user.click(await within(region).findByRole('button', { name: 'Actions for System deck' }, wait))
-    expect(screen.queryByRole('menuitem', { name: 'Delete deck' })).toBeNull()
-    expect(screen.queryByRole('menuitem', { name: 'Edit deck' })).toBeNull()
-    await user.click(await screen.findByRole('menuitem', { name: 'Clone' }))
-    await waitFor(() => expect(calls.some((c) => c.startsWith('clone'))).toBe(true), wait)
-    expect(calls[0]).toContain('System deck (copy)')
-
-    await user.click(within(region).getByRole('button', { name: 'Actions for Mine one' }))
+    renderApp('/dashboard/practice/vocabulary?tab=decks')
+    await user.click(await screen.findByRole('button', { name: 'Actions for Mine one' }, wait))
     expect(await screen.findByRole('menuitem', { name: 'Edit deck' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('menuitem', { name: 'Clone' }))
+    await waitFor(() => expect(calls[0]).toContain('Mine one (copy)'), wait)
+    await user.click(screen.getByRole('button', { name: 'Actions for Mine one' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Delete deck' }))
     expect(calls).not.toContain('delete')
     await user.click(await screen.findByRole('button', { name: 'Delete deck' }))
     await waitFor(() => expect(calls).toContain('delete'), wait)
   })
 
-  it('sends scope and sort from the filter dropdown', async () => {
-    const queries: string[] = []
-    mockServer(deckServer([...manyDecks(2), { ...deck, id: 'P1', title: 'Mine one', kind: 'PERSONAL' }], queries))
+  it('shows a text-only empty state, and Create deck opens the form', async () => {
+    mockServer(deckServer([]))
     const user = userEvent.setup()
-    renderApp('/dashboard/practice/vocabulary')
-    const region = await screen.findByRole('region', { name: 'Word decks' }, wait)
-    expect(await within(region).findByRole('button', { name: 'All decks · Newest' }, wait)).toBeInTheDocument()
-    await chooseFilter(user, region, 'My decks')
-    await waitFor(() => expect(queries.some((q) => q.includes('scope=mine'))).toBe(true))
-    expect(await within(region).findByRole('link', { name: /Mine one/ }, wait)).toBeInTheDocument()
-    expect(within(region).getByRole('button', { name: 'My decks · Newest' })).toBeInTheDocument()
-    await chooseFilter(user, region, 'A to Z')
-    await waitFor(() => expect(queries.some((q) => q.includes('sort=alpha'))).toBe(true))
-    await chooseFilter(user, region, 'Word count')
-    await waitFor(() => expect(queries.some((q) => q.includes('sort=words'))).toBe(true))
-    await chooseFilter(user, region, 'Newest')
-    await waitFor(() => expect(queries[queries.length - 1]).toContain('sort=newest'))
-    expect(queries[queries.length - 1]).toContain('scope=mine')
-  })
-
-  it('opens the filter menu from the keyboard', async () => {
-    mockServer(deckServer(manyDecks(2)))
-    const user = userEvent.setup()
-    renderApp('/dashboard/practice/vocabulary')
-    const region = await screen.findByRole('region', { name: 'Word decks' }, wait)
-    const trigger = await within(region).findByRole('button', { name: / · / }, wait)
-    trigger.focus()
-    await user.keyboard('{ArrowDown}')
-    expect(await screen.findByRole('menuitemradio', { name: 'All decks' })).toHaveFocus()
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('menu')).toBeNull()
-    expect(trigger).toHaveFocus()
-  })
-
-  it('shows 10 decks, adds 10 more per Show more request, and collapses with Show less', async () => {
-    const queries: string[] = []
-    mockServer(deckServer(manyDecks(25), queries))
-    const user = userEvent.setup()
-    renderApp('/dashboard/practice/vocabulary')
-    const region = await screen.findByRole('region', { name: 'Word decks' }, wait)
-    await waitFor(() => expect(within(region).getAllByRole('link')).toHaveLength(10), wait)
-    expect(within(region).queryByRole('button', { name: 'Show less' })).toBeNull()
-    await user.click(within(region).getByRole('button', { name: 'Show more' }))
-    await waitFor(() => expect(within(region).getAllByRole('link')).toHaveLength(20), wait)
-    expect(queries.some((q) => q.includes('page=2'))).toBe(true)
-    await user.click(within(region).getByRole('button', { name: 'Show more' }))
-    await waitFor(() => expect(within(region).getAllByRole('link')).toHaveLength(25), wait)
-    expect(within(region).queryByRole('button', { name: 'Show more' })).toBeNull()
-    await user.click(within(region).getByRole('button', { name: 'Show less' }))
-    expect(within(region).getAllByRole('link')).toHaveLength(10)
-    expect(within(region).queryByRole('button', { name: 'Show less' })).toBeNull()
-  })
-
-  it('does not offer Show more or Show less for 10 decks or fewer', async () => {
-    mockServer(deckServer(manyDecks(10)))
-    renderApp('/dashboard/practice/vocabulary')
-    const region = await screen.findByRole('region', { name: 'Word decks' }, wait)
-    await waitFor(() => expect(within(region).getAllByRole('link')).toHaveLength(10), wait)
-    expect(within(region).queryByRole('button', { name: /Show/ })).toBeNull()
-  })
-
-  it('shows a text-only empty state and a Create deck call to action for My decks', async () => {
-    mockServer(deckServer(manyDecks(2)))
-    const user = userEvent.setup()
-    renderApp('/dashboard/practice/vocabulary')
-    const region = await screen.findByRole('region', { name: 'Word decks' }, wait)
-    await chooseFilter(user, region, 'My decks')
-    const title = await within(region).findByText('You have no decks yet', undefined, wait)
+    renderApp('/dashboard/practice/vocabulary?tab=decks')
+    const title = await screen.findByText('You have no decks yet', undefined, wait)
     expect(title.closest('.empty')?.querySelector('.empty__icon')).toBeNull()
-    expect(within(region).getAllByRole('button', { name: 'Create deck' })).toHaveLength(2)
-    await user.click(within(region).getAllByRole('button', { name: 'Create deck' })[1])
+    await user.click(screen.getByRole('button', { name: 'Create deck' }))
     expect(await screen.findByRole('dialog', { name: 'New deck' }, wait)).toBeInTheDocument()
   })
+})
+
+describe('MyDecksPage', () => {
+  it('lists the decks as a grid, 12 at a time', async () => {
+    const queries: URLSearchParams[] = []
+    mockServer(deckServer(manyDecks(15), queries))
+    const user = userEvent.setup()
+    renderApp('/dashboard/practice/vocabulary/decks')
+    const list = await screen.findByRole('list', { name: 'My decks' }, wait)
+    expect(within(list).getAllByRole('link')).toHaveLength(12)
+    expect(queries[0].get('scope')).toBe('mine')
+    expect(queries[0].has('q')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Show more' }))
+    await waitFor(() => expect(within(list).getAllByRole('link')).toHaveLength(15), wait)
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+  })
+
+  it('searches by name and says when nothing matches', async () => {
+    const queries: URLSearchParams[] = []
+    mockServer(deckServer([{ ...deck, id: 'A', title: 'Travel' }, { ...deck, id: 'B', title: 'Health' }], queries))
+    const user = userEvent.setup()
+    renderApp('/dashboard/practice/vocabulary/decks')
+    const box = await screen.findByRole('searchbox', { name: 'Search decks by name' }, wait)
+    await user.type(box, 'trav')
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Health/ })).toBeNull(), wait)
+    expect(screen.getByRole('link', { name: /Travel/ })).toBeInTheDocument()
+    expect(queries[queries.length - 1].get('q')).toBe('trav')
+    await user.type(box, 'zzz')
+    expect(await screen.findByText('No deck name contains "travzzz".', undefined, wait)).toBeInTheDocument()
+  })
+})
+
+describe('VocabReviewPage', () => {
+  afterEach(() => localStorage.removeItem('locale'))
 
   it('shows no picture in the empty words card', async () => {
     mockServer({ ...server(), [`GET ${V}/my-words`]: { body: { ...listOf([]), counts: { NEW: 0, LEARNING: 0, REVIEWING: 0, MASTERED: 0, total: 0, leech: 0, suspended: 0 } } } })
@@ -204,12 +186,8 @@ describe('VocabReviewPage word decks', () => {
     const title = await screen.findByText('No saved words yet', undefined, wait)
     expect(title.closest('.empty')?.querySelector('.empty__icon')).toBeNull()
   })
-})
 
-describe('VocabReviewPage', () => {
-  afterEach(() => localStorage.removeItem('locale'))
-
-  it('shows the words with a speaker button, the decks, and sends the sort to the API', async () => {
+  it('shows the words with a speaker button and sends the sort to the API', async () => {
     const sorts: string[] = []
     mockServer(server(sorts))
     const user = userEvent.setup()
@@ -218,13 +196,13 @@ describe('VocabReviewPage', () => {
     expect(screen.getAllByRole('link', { name: 'Practice' }).map((l) => l.getAttribute('href'))).toContain('/dashboard/practice')
     expect(screen.getByRole('link', { name: 'Start reviewing' })).toHaveAttribute('href', '/practice/flashcards?source=review')
     expect(screen.getByText('Revisit the words you have learned and keep them fresh.')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'My words' })).getByRole('link', { name: 'Practice' })).toHaveAttribute('href', '/practice/flashcards?source=mine')
+    expect(within(screen.getByRole('tabpanel', { name: 'My words' })).getByRole('link', { name: 'Practice' })).toHaveAttribute('href', '/practice/flashcards?source=mine')
     expect(await screen.findByText('mitigate', undefined, wait)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Play pronunciation of mitigate' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Environment core/ })).toHaveAttribute('href', '/dashboard/practice/vocabulary/decks/D1')
 
-    await user.click(screen.getByRole('button', { name: 'A to Z' }))
-    await screen.findByRole('button', { name: 'A to Z', pressed: true })
+    await user.click(screen.getByRole('button', { name: 'Sort words: Recently learned' }))
+    await user.click(await screen.findByRole('menuitemradio', { name: 'A to Z' }))
+    await screen.findByRole('button', { name: 'Sort words: A to Z' })
     expect(sorts).toContain('alpha')
     expect(sorts[0]).toBe('recent')
   })
@@ -244,7 +222,7 @@ describe('VocabReviewPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Ôn tập từ vựng' }, wait)).toBeInTheDocument()
     expect(await screen.findByText('giảm nhẹ', undefined, wait)).toBeInTheDocument()
     expect(screen.queryByText('to make something less harmful')).toBeNull()
-    expect(within(screen.getByRole('region', { name: 'Từ của tôi' })).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(screen.getByRole('tabpanel', { name: 'Từ của tôi' })).getAllByRole('listitem')).toHaveLength(2)
   })
 
   it('disables the banner start button when no word needs review', async () => {

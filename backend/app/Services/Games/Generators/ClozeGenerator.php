@@ -13,7 +13,7 @@ class ClozeGenerator extends MultipleChoiceGenerator
 {
     public function eligible(array $word): bool
     {
-        return $this->sentence($word) !== null;
+        return $this->sentences($word) !== [];
     }
 
     public function rounds(array $words, array $fallback, SeededRandom $rng, GameDifficulty $difficulty, int $count): array
@@ -24,7 +24,8 @@ class ClozeGenerator extends MultipleChoiceGenerator
             if (count($rounds) === $count) {
                 break;
             }
-            $sentence = $this->sentence($word);
+            $sentence = $this->sentences($word);
+            $sentence = $sentence === [] ? null : $rng->shuffle($sentence)[0]; // not always the same one
             $wrong = $sentence === null ? [] : $this->distractors($word, $words, $fallback, $options - 1, $rng, fn (array $w) => (string) $w['term']);
             if (count($wrong) < $options - 1) {
                 continue;
@@ -39,15 +40,9 @@ class ClozeGenerator extends MultipleChoiceGenerator
         return $rounds;
     }
 
-    /** The first example that contains the headword. */
-    private function sentence(array $word): ?string
+    /** The examples that contain the headword. @return list<string> */
+    private function sentences(array $word): array
     {
-        foreach ($word['examples'] as $example) {
-            if (preg_match(self::termPattern($word['term']), $example) === 1) {
-                return $example;
-            }
-        }
-
-        return null;
+        return array_values(array_filter($word['examples'], fn (string $e) => preg_match(self::termPattern($word['term']), $e) === 1));
     }
 }

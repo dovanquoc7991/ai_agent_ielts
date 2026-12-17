@@ -9,6 +9,7 @@ import { SiteLogo } from '../../components/ui/SiteLogo'
 import { PHONE_PORTRAIT_QUERY, useMediaQuery } from '../../components/ui/useMediaQuery'
 import { useT } from '../../i18n/i18nContext'
 import { useOverview } from '../account/hooks'
+import { stageName } from '../practice/roadmap/levels'
 import { useVocabDecks } from '../vocabulary/hooks'
 import { DonutChart } from './charts/DonutChart'
 import { DashboardCard, SoonButton } from './DashboardCard'
@@ -52,7 +53,8 @@ export function ContinueLearningBlock() {
 }
 
 function VocabularyDeck({ deck }: { deck: VocabDeck }) {
-  const { t, formatNumber } = useT()
+  const { t, locale, formatNumber } = useT()
+  const level = deck.ielts_level && t(`vocabRoadmap.level.${deck.ielts_level}`)
   return (
     <li className="dh-vocab__deck">
       <Link to={`/dashboard/practice/vocabulary/decks/${encodeURIComponent(deck.id)}`} className="dh-vocab__deck-link">
@@ -60,10 +62,10 @@ function VocabularyDeck({ deck }: { deck: VocabDeck }) {
           {deck.cover_url ? <img className="lib-card__image" src={deck.cover_url} alt="" loading="lazy" crossOrigin="use-credentials" /> : <SiteLogo variant="full" className="dh-vocab__logo" />}
         </span>
         <span className="dh-vocab__deck-copy">
-          <span className="dh-vocab__deck-title">{deck.title}</span>
+          <span className="dh-vocab__deck-title">{stageName(deck, locale)}</span>
           <span className="dh-vocab__deck-meta">
-            {deck.level && <span>{deck.level}</span>}
-            {deck.level && <span aria-hidden="true">·</span>}
+            {level && <span>{level}</span>}
+            {level && <span aria-hidden="true">·</span>}
             <span>{t('dashboardHome.vocabulary.deckWordCount', { count: formatNumber(deck.word_count) })}</span>
           </span>
         </span>
@@ -79,11 +81,11 @@ export function VocabularyBlock() {
   const upright = useMediaQuery(PHONE_PORTRAIT_QUERY)
   const tiles = upright ? 4 : 3
   const overviewQuery = useOverview()
-  const decksQuery = useVocabDecks({ sort: 'newest' })
+  const decksQuery = useVocabDecks()
   const v = overviewQuery.data?.vocabulary
-  const decks = [...(decksQuery.data?.data ?? [])]
-    .filter((deck) => deck.kind === 'SYSTEM')
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+  // One deck per topic: the first level of it, in the order of the roadmap.
+  const decks = (decksQuery.data?.data ?? [])
+    .filter((deck, i, all) => deck.kind === 'SYSTEM' && (deck.topic === null || all.findIndex((d) => d.topic === deck.topic) === i))
     .slice(0, tiles)
 
   const activeCount = (v?.learning ?? 0) + (v?.reviewing ?? 0)

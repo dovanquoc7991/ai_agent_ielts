@@ -48,12 +48,12 @@
   min-height: 190px;
   padding: 32px 220px 32px 36px;
   border-radius: 24px;
-  background: linear-gradient(120deg, #2b2f8f 0%, #6d3df2 100%);
+  background: var(--grad-aurora);
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 10px;
-  box-shadow: 0 20px 40px -16px rgba(43, 47, 143, 0.5);
+  box-shadow: 0 20px 40px -16px rgba(7, 89, 133, 0.5);
 }
 
 .practice-banner__title {

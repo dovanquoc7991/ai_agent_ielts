@@ -4,11 +4,11 @@
  * Schedule, the goal cards on Home, Progress, Library and Settings, the plan on Home and Settings...).
  *
  *   Happening now    rose      Up next / New tests   sky
- *   Streak           amber     Goal / activity       violet (accent)
+ *   Streak           amber     Goal / activity       blue (accent)
  *   Plan             teal      Courses / Continue    green
  *   Help             peach     Important days        peach
  *
- * Practice: due = sky, goal and words = violet, keep playing = green, misspelt = amber, review days = peach.
+ * Practice: due = sky, goal and words = accent blue, keep playing = green, misspelt = amber, review days = peach.
  */
 /* The phones' compact bar shows the streak too, so it needs the same hues. */
 .dash .dash__rail,

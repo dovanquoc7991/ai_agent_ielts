@@ -371,7 +371,7 @@
   font-weight: 800;
 }
 .sart__text--cert {
-  fill: var(--primary);
+  fill: var(--primary-text);
   font-family: var(--font-heading);
   font-size: 22px;
   font-weight: 800;

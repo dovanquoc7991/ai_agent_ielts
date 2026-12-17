@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Global word bank entry. No soft delete: ARCHIVED is the removal state so learner progress survives. */
+/** Global word bank entry. Admins write it through TopicWordService, which keeps learners' saved copies when a word is deleted. */
 class VocabWord extends Model
 {
     use HasFactory, HasPublicId;

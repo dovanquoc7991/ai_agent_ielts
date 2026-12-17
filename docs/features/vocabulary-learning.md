@@ -71,7 +71,21 @@ A word needs review when it is not suspended and its `due_on` day has come: eith
 - VOC-28 [Later] Sharing personal decks between learners, public deck marketplace, user-generated public content. **[REC]** Not in MVP: moderation, abuse and licensing obligations. **[PO]**
 - VOC-29 [MVP] Learning status per word per learner (New / Learning / Reviewing / Mastered / Difficult / Suspended).
 
+#### 2.3a IELTS roadmap and stage practice (DRAFT, implemented 2026-12-17 at the user's request)
+
+- The vocabulary page shows two groups: IELTS (a railway roadmap) and conversational ("coming soon", no content yet). Personal words and personal decks are two tabs below.
+- The roadmap has three levels: Basic (band 3.0-4.5), Fundamental (5.0-6.0), Advanced (6.5-8.0). Every published system deck with words is a station of its level; all levels and stations are open, the order is a suggestion.
+- A station is learned in sessions of 10 words in deck order (a last group under 5 words joins the previous session). A quiz of up to 20 random words follows every 3 sessions and the last one. A step opens when the one before it is finished; finished steps can be repeated and keep the best score. There is no pass mark.
+- Sessions follow the flashcard rules (missed words come back, wrong answers cost hearts). A quiz asks each word once and costs no hearts.
+- Progress is finished steps out of all steps, rounded down. Progress is stored per step number, so adding or removing words of a deck can move words between steps that are already finished.
+- The page of a station shows its drawing in a round frame with the progress ring, its level next to the name and the number of words.
+- Content: 12 fixed topics, each with one station per level (36 stations, 450 words at the start: 25 per station in Education and Work, 10 in the others; 3 example sentences per word). The gap-fill game uses any example that contains the word as written.
+- Pictures of stations 13 to 100 are drawn ahead of their vocabulary (88 scenes, each with its own building per level, day and night). Every level of the map that has words shows them after its own stations, marked "coming soon" and not clickable; they do not count in the progress or the number of stations. Such a station opens once a topic with the matching slug has words: the slug is the English topic name in lower case with hyphens, without "of" and "&" (`food-nutrition`, `happiness-quality-life`); the full list is the keys in `frontend/src/features/practice/roadmap/stations/`. In development all 100 can be viewed at `/dev/ui/stations`.
+- Open: content and grouping for conversational vocabulary; until then every published system deck counts as IELTS vocabulary.
+
 ### 2.4 Admin content authoring and QA
+> Changed 2026-12-17 at the user's request (DRAFT), this replaces VOC-30 to VOC-32 below: topics are part of the system and only developers add them. Admins add, edit and delete the words of each topic, in a form or by editing the topic as JSON (the changes are listed before saving). Words are live at once, without a review status. Learners who saved a deleted word keep their own copy with its progress. CSV import and export were removed.
+
 - VOC-30 [MVP] ADMIN can create, edit and bulk import entries by CSV (template provided; import preview with row errors; no partial publish of invalid rows; import can update existing rows by a stable key such as headword + POS + sense) and export CSV.
 - VOC-31 [MVP] Review workflow per entry: DRAFT -> IN_REVIEW -> PUBLISHED -> ARCHIVED. Only PUBLISHED entries are visible to learners. Publishing requires mandatory fields (headword, POS, Vietnamese meaning, English definition, at least one example, topic). A second admin review step is **[REC]** for Vietnamese meanings (see section 14). Whether a distinct reviewer role exists is **[PO]**; ADMIN is the only back-office role today.
 - VOC-32 [MVP] Archiving a word never deletes learners' progress; learners keep seeing their saved word with a note if it is no longer in the system bank **[REC]**.

@@ -111,6 +111,12 @@ class GameGeneratorsTest extends TestCase
         $this->assertSame('_____ is rare; a _____ appears. Lexemeab is different.', $mine['payload']['public']['prompt']);
         $this->assertSame($w['examples'][0], $mine['payload']['key']['explanation']);
 
+        // With several examples only those with the word are used, not always the same one.
+        $w['examples'] = ['Nothing relevant here.', 'One lexemea.', 'Two lexemea.'];
+        $prompts = array_map(fn (int $seed) => $g->rounds([$w, ...array_slice($this->words(), 1, 5)], [], new SeededRandom($seed), GameDifficulty::NORMAL, 6), range(1, 12));
+        $prompts = collect($prompts)->flatten(1)->filter(fn ($x) => $x['word']['term'] === 'lexemea')->pluck('payload.public.prompt')->unique()->sort()->values()->all();
+        $this->assertSame(['One _____.', 'Two _____.'], $prompts);
+
         $w['examples'] = ['Nothing relevant here.'];
         $this->assertFalse($g->eligible($w));
         $w['examples'] = [];

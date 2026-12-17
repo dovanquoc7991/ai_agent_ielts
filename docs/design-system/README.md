@@ -116,7 +116,7 @@ The `/dashboard` content column inside the signed-in shell. A casual, friendly f
 3. **Row: Goal | Package.**
    - Goal 🎯: radial gauge of current band against the target band, plus exam countdown (days).
    - Package 💎 (real data from `/account/overview`): donut of tests remaining / total, or a full "Unlimited" ring; expiry date; "View packages" / "Renew". Empty state: short text + "Browse packages".
-4. **Continue learning:** rows of skill emoji (20px), test name, progress bar (track `--neutral-soft`, fill `--primary`), "Continue" button.
+4. **Continue learning:** rows of skill emoji (20px), test name, progress bar (track `--neutral-soft`, fill `--primary-text`), "Continue" button.
 5. **Skills:** shares a two-column row with Recent results on wide content and stacks above it on narrow content. The light card uses a pale blue fill with a subtle light shape and four horizontal average-band meters. Each meter shows the real all-time average on a 0–9 scale; missing averages display localized "No data" / "Chưa có". There is no goal marker or target feature. The card has no title icon and links to Progress. Dark mode uses the shared card surface and raised meter tracks; loading and errors use the shared states.
 6. **Recent results:** shares the Skills row and uses a soft pink card (`#FBE9EF`) with a subtle light shape, three white rounded result rows, clear test titles and relative dates, and a band pill. The header's "See all" action links to `/dashboard/progress`. The card uses the three most recent submitted or expired attempts from the shared progress summary; missing bands display a dash. Loading, error/retry, and empty states are localized. Practice bands retain the estimate disclaimer.
 7. **Library:** a soft lavender card titled "Library · latest", with up to three newest tests from the student exam catalog. Each tile reuses the Library gradient cover treatment and watermark, uses the test thumbnail when available, and shows the live title, server-provided "New" status, test mode and duration. Up to two courses with the nearest future session appear as compact side-by-side tiles. "View library" opens `/dashboard/library`; tests and courses load and retry independently.
@@ -127,7 +127,7 @@ The `/dashboard` content column inside the signed-in shell. A casual, friendly f
 
 **Charts (Recharts)**
 
-- Colours come from tokens only, read from CSS variables so themes switch (no hex in components). Suggested mapping until chart tokens exist: overall `--primary`, Listening `--info`, Reading `--success`, Writing `--accent`, Speaking `--warning`, target band / grid `--border-strong` / `--border`, axis text `--text-muted`.
+- Colours come from tokens only, read from CSS variables so themes switch (no hex in components). Suggested mapping until chart tokens exist: overall `--primary-text`, Listening `--info`, Reading `--success`, Writing `--accent`, Speaking `--warning`, target band / grid `--border-strong` / `--border`, axis text `--text-muted`.
 - Each chart has a visually hidden text summary (values and trend). Tooltips are a bonus: all data is also present as text, so nothing depends on hover or keyboard tooltips.
 - Animation is off under `prefers-reduced-motion`.
 - Donut / ring centres show the key value as real text (for example "7 / 10").
@@ -165,7 +165,7 @@ Sign in, sign up and forgot password open as one dialog over the current page; a
 - Right: close (X) icon button with a translated label ("Close" / "Đóng"), hidden on non-dismissible steps.
 - Under the header on onboarding steps only: "Step x of 5" / "Bước x / 5" text (`--fs-sm`, `--text-muted`) plus decorative dots (`aria-hidden`; done/current `--accent`, upcoming `--neutral-soft`). The text carries the meaning.
 
-**Auth steps (dismissible: X, Esc and backdrop close)**
+**Auth steps (dismissible: X and Esc close; a backdrop click does not)**
 
 - **Login:** email, password (`PasswordField`), "Remember me" checkbox and the "Forgot password?" link button on one row (wrap in Vietnamese), primary "Sign In", then `SocialSignIn` ("or" divider, Google / Facebook), then "No account? Sign Up" switching to Register step 1 (no back arrow: it is a flow switch, not a step back).
 - **Forgot:** reached from Login (back arrow returns to Login). Email + primary "Send reset link"; on success the same step shows the sent confirmation (lucide `MailCheck` icon, email echoed, "Back to sign in" button). Reset itself happens on the reset-password page from the email link.
@@ -203,7 +203,7 @@ Sign in, sign up and forgot password open as one dialog over the current page; a
 **Responsive, theme and i18n**
 
 - Desktop/tablet: centred 640px dialog, body scrolls inside `max-height: 90dvh`. Below 640px: bottom sheet; footer buttons full-width and sticky; choice cards one per row (goal, level) or 2 columns (gender).
-- Dark mode: the same tokens (`--accent-soft` is dark violet, `--accent-text` light); check selected-state contrast and portrait tiles on `--neutral-soft`.
+- Dark mode: the same tokens (`--accent-soft` is dark blue, `--accent-text` light); check selected-state contrast and portrait tiles on `--neutral-soft`.
 - Vietnamese is longer ("Quên mật khẩu?", "Ghi nhớ đăng nhập", "Không muốn trả lời", "Du học"): titles and card labels wrap, buttons never truncate, segmented choices wrap to two rows rather than shrink text. UI language does not change the content of the answers stored.
 
 **Open questions**

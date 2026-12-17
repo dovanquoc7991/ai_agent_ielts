@@ -16,12 +16,12 @@ import { useMyWords, useVocabMutation, useVocabSettings } from '../vocabulary/ho
 import { PronounceButton } from '../vocabulary/PronounceButton'
 import { useSpeech } from '../vocabulary/useSpeech'
 import { ipaText, userWordMeaning } from '../vocabulary/vocabLogic'
+import { WordSortMenu, type WordSort } from './WordSortMenu'
 import './practice.css'
 import './vocabReview.css'
 import './deckWords.css'
 
 const PAGE_SIZE = 20
-type Sort = 'recent' | 'alpha'
 
 /** Every word the learner has saved, laid out like the words of a deck: pronounce, add to a deck, take out of your words. */
 export function MyWordsList({ missed = false, after }: { missed?: boolean; after?: ReactNode }) {
@@ -29,7 +29,7 @@ export function MyWordsList({ missed = false, after }: { missed?: boolean; after
   const toast = useToast()
   const { settings } = useVocabSettings()
   const speech = useSpeech(settings.accent, settings.speech_rate)
-  const [sort, setSort] = useState<Sort>('recent')
+  const [sort, setSort] = useState<WordSort>('recent')
   const [page, setPage] = useState(1)
   const [removing, setRemoving] = useState<UserWord | null>(null)
   const words = useMyWords(missed ? { missed: true, page, per_page: PAGE_SIZE } : { sort, page, per_page: PAGE_SIZE })
@@ -38,7 +38,7 @@ export function MyWordsList({ missed = false, after }: { missed?: boolean; after
   const total = (missed ? words.data?.counts.missed : words.data?.counts.total) ?? 0
   const last = words.data?.meta.last_page ?? 1
 
-  const choose = (next: Sort) => {
+  const choose = (next: WordSort) => {
     setSort(next)
     setPage(1)
   }
@@ -81,15 +81,7 @@ export function MyWordsList({ missed = false, after }: { missed?: boolean; after
       <Card as="section" className="vr-card" data-hue="violet" aria-label={t(missed ? 'myWords.missedTitle' : 'myWords.listLabel')}>
         <div className="vr-card__head">
           <span />
-          {!missed && (
-            <div className="vr-pills" role="group" aria-label={t('vocabReview.words.sortLabel')}>
-              {(['recent', 'alpha'] as const).map((key) => (
-                <button key={key} type="button" className="vr-pill" aria-pressed={sort === key} onClick={() => choose(key)}>
-                  {t(key === 'recent' ? 'vocabReview.words.recent' : 'vocabReview.words.alpha')}
-                </button>
-              ))}
-            </div>
-          )}
+          {!missed && <WordSortMenu value={sort} onChange={choose} />}
         </div>
         {!speech.supported && <p className="vr-note">{t('vocabulary.review.speechUnavailable')}</p>}
         {words.isPending ? (

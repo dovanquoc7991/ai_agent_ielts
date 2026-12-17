@@ -54,7 +54,7 @@
 /* Play screen */
 .fc-q.sp-q { align-items: stretch; justify-content: flex-start; gap: 22px; padding-top: var(--space-4); }
 .fc-q.sp-q .fc-q__title { margin: 0 0 8px; }
-.sp-play { align-self: center; display: grid; place-items: center; width: 128px; height: 128px; border: 0; border-radius: 50%; background: var(--accent); color: #fff; cursor: pointer; box-shadow: 0 6px 0 color-mix(in srgb, var(--accent) 60%, #000); transition: transform 0.08s, box-shadow 0.08s; }
+.sp-play { align-self: center; display: grid; place-items: center; width: 128px; height: 128px; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); cursor: pointer; box-shadow: 0 6px 0 color-mix(in srgb, var(--accent) 60%, #000); transition: transform 0.08s, box-shadow 0.08s; }
 .sp-play:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 60%, #000); }
 .sp-play:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 .sp-play:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }

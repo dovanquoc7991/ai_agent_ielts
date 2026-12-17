@@ -18,6 +18,7 @@ import { PronounceButton } from '../vocabulary/PronounceButton'
 import { useSpeech } from '../vocabulary/useSpeech'
 import { ipaText } from '../vocabulary/vocabLogic'
 import { entryView } from './deckEntries'
+import { stageName } from './roadmap/levels'
 import './practice.css'
 import './vocabReview.css'
 import './deckWords.css'
@@ -36,15 +37,16 @@ export default function DeckWordsPage() {
   const remove = useVocabMutation((ref: string) => removeDeckWord(deckId, ref))
   const data = deck.data
   const mine = data?.kind === 'PERSONAL'
+  const title = data && stageName(data, locale)
   const rows = (data?.words ?? []).map((e) => entryView(e, locale)).filter((r) => r !== null)
   const savedCount = rows.filter((r) => r.saved).length
 
   return (
     <div className="vr-page practice-page">
-      <Seo title={data?.title ?? t('vocabReview.seoTitle')} noindex canonicalPath={false} />
+      <Seo title={title ?? t('vocabReview.seoTitle')} noindex canonicalPath={false} />
       <Link to={`/dashboard/practice/vocabulary/decks/${encodeURIComponent(deckId)}`} className="vr-back">
         <ChevronLeft size={18} aria-hidden="true" />
-        {data?.title ?? t('deckPreview.back')}
+        {title ?? t('deckPreview.back')}
       </Link>
 
       {deck.isPending ? (
@@ -55,7 +57,7 @@ export default function DeckWordsPage() {
         <>
           <header className="dw-head">
             <div>
-              <h1 className="dw-head__title">{data.title}</h1>
+              <h1 className="dw-head__title">{title}</h1>
               <p className="dw-head__meta">{t('deckWords.summary', { count: rows.length, saved: savedCount })}</p>
             </div>
             <div className="dw-head__actions">

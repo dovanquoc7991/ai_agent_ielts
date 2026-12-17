@@ -121,9 +121,6 @@
 .fc-speaker:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .fc-speaker { transition: none; } }
 
-/* Flashcard buttons are purple, not the site's navy. */
-.fcp { --primary: var(--accent); --primary-hover: var(--accent-hover); --on-primary: #fff; }
-
 /* Answer panel: slides up from the bottom on a neutral background; only the text and buttons are green (right) or red (wrong). */
 .fc-bar--result { background: var(--surface); animation: fc-bar-up 0.28s ease-out; }
 .fc-bar--result.is-ok { --tone: var(--success); }
@@ -142,7 +139,7 @@
 .fc-bar--result .fc-bar__btn { background: var(--tone); color: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--tone) 65%, #000); }
 /* Continue takes focus by itself after an answer, so it shows no outline ring; a slightly darker fill marks it instead. */
 .fc-bar--result .fc-bar__btn.btn:focus-visible { outline: none; background: color-mix(in srgb, var(--tone) 88%, #000); }
-/* Keep the tone colour on hover (the site's primary hover is the purple). */
+/* Keep the tone colour on hover (the site's primary hover is blue). */
 .fc-bar--result .fc-bar__btn.btn:not(:disabled):not([aria-disabled='true']):hover { background: color-mix(in srgb, var(--tone) 88%, #000); }
 
 /* The plant picture: centred beside the message and options block; it grows with the run of right answers. */

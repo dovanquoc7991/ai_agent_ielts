@@ -52,7 +52,7 @@ Proposed capabilities:
 
 ### Phase 1 assumptions awaiting business confirmation
 
-- B6: Rate limits (global 60/min; login 5 failures/min; register 5/min and 10/hour; contact 5/hour; checkout 10/min).
+- B6: Rate limits (global 60/min per IP, 240/min per signed-in user; login 5 failures/min; register 5/min and 10/hour; contact 5/hour; checkout 10/min).
 - B7: Password policy of 10–72 characters with upper case, lower case and a number; verification and reset links valid for 60 minutes.
 - B8: Register reveals that an email exists (422), mitigated by throttling.
 - B9: Admins are created only by seeding; roles change only through a re-authenticated admin endpoint.

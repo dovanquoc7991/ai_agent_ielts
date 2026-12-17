@@ -973,7 +973,7 @@ button.xp-header__audio:focus-visible {
 }
 .xp-navitem.is-answered {
   background: var(--primary);
-  border-color: var(--primary);
+  border-color: var(--primary-text);
   color: var(--on-primary);
 }
 .xp-navitem.is-flagged {
@@ -1282,6 +1282,7 @@ button.xp-header__audio:focus-visible {
   --primary: #9ec1ff;
   --primary-hover: #c2d8ff;
   --on-primary: #000000;
+  --primary-text: #9ec1ff;
   --accent: #cdbfff;
   --accent-hover: #e0d7ff;
   --on-accent: #000000;
@@ -1318,6 +1319,7 @@ button.xp-header__audio:focus-visible {
   --primary: #ffe600;
   --primary-hover: #fff27a;
   --on-primary: #000000;
+  --primary-text: #ffe600;
   --accent: #ffc400;
   --accent-hover: #ffd75e;
   --on-accent: #000000;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Heart, Mic } from 'lucide-react'
 import { Link } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -79,8 +79,27 @@ function pickRound(cards: PracticeCard[]): QueueItem[] {
 /** What is practised: a deck, or the learner's own words (`id` null, no deck). */
 export type PracticeSource = Pick<VocabDeckDetail, 'words'> & { id: string | null }
 
+/** Set when one session or quiz of a stage is practised instead of a whole deck. */
+export interface PracticeStep {
+  /** Quiz rules: every word is asked once and wrong answers cost no hearts. */
+  quiz: boolean
+  /** Where the learner goes when the hearts run out. */
+  exitPath: string
+  /** Called once per round: words right on the first try, out of the words asked. */
+  onFinish: (correct: number, total: number) => void
+  /** The buttons of the result screen. */
+  actions: (again: () => void) => ReactNode
+}
+
+interface DeckPracticeProps {
+  deck: PracticeSource
+  sound: ReturnType<typeof useFeedbackSound>
+  answerSetting: AnswerSetting
+  step?: PracticeStep
+}
+
 /** Practise the words of one deck by typing their meaning (case and accents ignored, near meanings accepted). */
-export function DeckPractice({ deck, sound, answerSetting }: { deck: PracticeSource; sound: ReturnType<typeof useFeedbackSound>; answerSetting: AnswerSetting }) {
+export function DeckPractice({ deck, sound, answerSetting, step }: DeckPracticeProps) {
   const { locale } = useT()
   const { settings } = useVocabSettings()
   const [round, setRound] = useState(0)
@@ -88,13 +107,22 @@ export function DeckPractice({ deck, sound, answerSetting }: { deck: PracticeSou
   // The first round has already been behind the loading screen; each further one gets it again.
   return (
     <AfterLoader key={round} skip={round === 0}>
-      <DeckRound deckId={deck.id} cards={cards} settings={settings} sound={sound} answerSetting={answerSetting} onMore={() => setRound((r) => r + 1)} />
+      <DeckRound deckId={deck.id} cards={cards} settings={settings} sound={sound} answerSetting={answerSetting} step={step} onMore={() => setRound((r) => r + 1)} />
     </AfterLoader>
   )
 }
 
-function DeckRound({ deckId, cards, settings, sound, answerSetting, onMore }: { deckId: string | null; cards: PracticeCard[]; settings: VocabSettings; sound: ReturnType<typeof useFeedbackSound>; answerSetting: AnswerSetting; onMore: () => void }) {
+interface DeckRoundProps extends Omit<DeckPracticeProps, 'deck'> {
+  deckId: string | null
+  cards: PracticeCard[]
+  settings: VocabSettings
+  onMore: () => void
+}
+
+function DeckRound({ deckId, cards, settings, sound, answerSetting, step, onMore }: DeckRoundProps) {
   const { t } = useT()
+  const exitPath = step?.exitPath ?? EXIT_PATH
+  const maxAttempts = step?.quiz ? 1 : MAX_ATTEMPTS
   const qc = useQueryClient()
   const toast = useToast()
   /** The daily hearts ran out: the round stops after the answer that spent the last one. */
@@ -144,6 +172,7 @@ function DeckRound({ deckId, cards, settings, sound, answerSetting, onMore }: { 
   useEffect(() => {
     if (!done || reported.current) return
     reported.current = true
+    step?.onFinish(right, total)
     const missedRefs = new Set(missed.map((m) => m.id))
     const results = initial.flatMap(({ card: c }) => {
       const id = c.userWordId ? { user_word_id: c.userWordId } : c.word ? { word_id: c.word.id } : null
@@ -159,7 +188,7 @@ function DeckRound({ deckId, cards, settings, sound, answerSetting, onMore }: { 
         await qc.invalidateQueries({ queryKey: queryKeys.vocab.all })
       })
       .catch(() => toast.error(t('deckPractice.resultsFailed')))
-  }, [done, initial, missed, qc, t, toast])
+  }, [done, initial, missed, right, total, step, qc, t, toast])
 
   const submit = (e?: FormEvent, giveUp = false) => {
     e?.preventDefault()
@@ -169,7 +198,7 @@ function DeckRound({ deckId, cards, settings, sound, answerSetting, onMore }: { 
     setStreak((s) => (result === 'wrong' ? 0 : s + 1))
     setAnswers((n) => n + 1)
     sound.play(result === 'wrong' ? 'wrong' : 'correct')
-    if (result === 'wrong') void spendHeart()
+    if (result === 'wrong' && !step?.quiz) void spendHeart()
   }
 
   /** Type: near meanings count; choose: the right option; arrange: exactly the words of the meaning in order. */
@@ -200,7 +229,7 @@ function DeckRound({ deckId, cards, settings, sound, answerSetting, onMore }: { 
       if (wrong) setMissed((m) => [...m, { id: card.ref, term: card.term, pos: card.pos, ipa: card.ipa, meaning: card.shown, word: card.word, userWordId: words.savedId(card.ref, card.userWordId) }])
       else setRight((r) => r + 1)
     }
-    if (wrong && item.retry < MAX_ATTEMPTS - 1) {
+    if (wrong && item.retry < maxAttempts - 1) {
       rest.splice(Math.min(REQUEUE_GAP, rest.length), 0, { card, retry: item.retry + 1, seed: Math.floor(Math.random() * 2 ** 32) })
     } else {
       // Right on a retry, or wrong for the third time: the word leaves this round (a wrong one stays in the missed list).
@@ -222,6 +251,7 @@ function DeckRound({ deckId, cards, settings, sound, answerSetting, onMore }: { 
         toReview={missed.length}
         missed={missed}
         onMore={onMore}
+        actions={step?.actions(onMore)}
       />
     )
   }
@@ -229,7 +259,7 @@ function DeckRound({ deckId, cards, settings, sound, answerSetting, onMore }: { 
 
   const inWords = words.savedId(card.ref, card.userWordId) !== null
   const tone = checked ? (checked === 'wrong' ? 'bad' : 'ok') : ''
-  const message = checked && item ? t(feedbackKey(pickPool({ result: checked, retry: item.retry, streak, maxAttempts: MAX_ATTEMPTS }), answers - 1)) : ''
+  const message = checked && item ? t(feedbackKey(pickPool({ result: checked, retry: item.retry, streak, maxAttempts }), answers - 1)) : ''
 
   return (
     <section className="fc-play fc-play--bar" aria-label={t('flashcards.title')}>
@@ -271,7 +301,7 @@ function DeckRound({ deckId, cards, settings, sound, answerSetting, onMore }: { 
 
       {heartsOut && (
         <p className="fc-note" role="alert">
-          {t('flashcards.heartsOut')} <Link to={EXIT_PATH}>{t('flashcards.result.back')}</Link>
+          {t('flashcards.heartsOut')} <Link to={exitPath}>{t('flashcards.result.back')}</Link>
         </p>
       )}
       {heartsOut && hearts && <HeartRestoreButton balance={hearts} />}
@@ -307,7 +337,7 @@ function DeckRound({ deckId, cards, settings, sound, answerSetting, onMore }: { 
                 </div>
               </div>
               {heartsOut ? (
-                <Button to={EXIT_PATH} size="lg" className="fc-bar__btn">
+                <Button to={exitPath} size="lg" className="fc-bar__btn">
                   {t('flashcards.result.back')}
                 </Button>
               ) : (

@@ -275,17 +275,10 @@ button.hdr__link[aria-disabled='true'] {
   .hdr__right .theme-btn:hover {
     background: color-mix(in srgb, var(--header-fg) 12%, transparent);
   }
-  .hdr__auth .btn--primary:not(:disabled):not([aria-disabled='true']):hover {
-    background: color-mix(in srgb, var(--header-active-bg) 85%, var(--header-bg));
-  }
 }
-/* Sign In: outlined ghost; Sign Up: filled with the header accent (white text in both themes). */
+/* Sign In: outlined ghost; Sign Up: the standard primary button. */
 .hdr__auth .btn--ghost {
   border-color: color-mix(in srgb, var(--header-fg) 35%, transparent);
-}
-.hdr__auth .btn--primary {
-  background: var(--header-active-bg);
-  color: var(--header-fg);
 }
 .hdr__auth-skel .sk {
   background: color-mix(in srgb, var(--header-fg) 14%, transparent);
@@ -426,7 +419,7 @@ button.mmenu__link {
 }
 .mmenu__link[aria-current='page'],
 .mmenu__link[aria-current='location'] {
-  color: var(--primary);
+  color: var(--primary-text);
   font-weight: 600;
 }
 .mmenu__auth {

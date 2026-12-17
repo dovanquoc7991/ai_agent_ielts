@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1\Vocabulary;
 
+use App\Enums\IeltsVocabLevel;
 use App\Models\VocabDeck;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -16,6 +17,9 @@ class DeckResource extends JsonResource
         return [
             'id' => $d->public_id,
             'title' => $d->title,
+            // System decks only: the Vietnamese topic name and the level, since a topic has one deck per level.
+            'title_vi' => $d->titleVi(),
+            'ielts_level' => $d->owner_user_id === null ? ($d->ielts_level ?? IeltsVocabLevel::FUNDAMENTAL)->value : null,
             'description' => $d->description,
             'kind' => $d->owner_user_id === null ? 'SYSTEM' : 'PERSONAL',
             'topic' => $d->topic?->slug,

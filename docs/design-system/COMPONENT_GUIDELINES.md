@@ -48,7 +48,7 @@ Variants (light/dark via tokens):
 - secondary: transparent, 1px `--border-strong`, text `--text`; hover bg `--bg-subtle`.
 - ghost: transparent, text `--text`; hover bg `--bg-subtle`.
 - danger: bg `--error`, text `--on-error`; hover darken via `filter: brightness(.92)` (light) / `brightness(1.08)` (dark).
-- link: text `--primary`, underline, no padding, height auto.
+- link: text `--primary-text`, underline, no padding, height auto.
 
 Geometry: radius `--r-md` (sm: `--r-sm`), padding-inline 16/20/24px, font 600 `--fs-sm` (sm) / `--fs-body` (md, lg), gap 8px, `min-width` = height.
 
@@ -102,7 +102,7 @@ a11y: card is `<article aria-labelledby=nameId>`; only the name is the link (no 
 ### 4. Modal (`Modal.tsx`)
 
 Props: `open`, `onClose`, `title: string` (required), `description?`, `size: 'sm'|'md'|'lg'` (max-width 480/640/800), `dismissible?: boolean` (default true; false while submitting), `footer?: ReactNode`, `initialFocusRef?`, `role?: 'dialog'|'alertdialog'` (alertdialog for destructive confirms), `children`. Companion `ConfirmDialog` props: `title, description, confirmLabel, cancelLabel="Cancel", destructive?, loading?, onConfirm, onCancel`.
-Implementation: native `<dialog>` + `showModal()` (focus trap, inert background, Esc). `aria-labelledby` title id, `aria-describedby` description id. Backdrop `--scrim`; click on backdrop closes if dismissible. Lock body scroll (`overflow:hidden` + scrollbar-gutter stable). Restore focus to the trigger on close. Initial focus: first focusable in body, else title; for `alertdialog` the Cancel button.
+Implementation: native `<dialog>` + `showModal()` (focus trap, inert background, Esc). `aria-labelledby` title id, `aria-describedby` description id. Backdrop `--scrim`; a click on the backdrop does not close a dialog; only popovers shown as a phone sheet (notifications, hearts, rail cards) opt in with `closeOnBackdrop`. Lock body scroll (`overflow:hidden` + scrollbar-gutter stable). Restore focus to the trigger on close. Initial focus: first focusable in body, else title; for `alertdialog` the Cancel button.
 Layout (>= 640px): centered, radius `--r-xl`, glass panel (`--glass-bg`; if body has long text/forms use solid `--surface`), header (h2 `--fs-h3` + close icon button `aria-label="Close dialog"`), scrolling body, footer right-aligned (Cancel secondary, confirm primary), max-height `90dvh`.
 Layout (< 640px): bottom sheet: full width, bottom-anchored, radius `--r-xl` top corners only, max-height `90dvh`, drag handle (36x4px visual, decorative, no gesture requirement), padding-bottom `env(safe-area-inset-bottom)`, sticky footer, buttons full width stacked (confirm on top).
 Motion: enter 200ms fade + scale .96 to 1 (desktop) or 260ms translateY(100%) to 0 (sheet), `--ease-out`; exit 150ms `--ease-in`. Backdrop fade 200ms. RM: opacity only 100ms, no scale/slide.
@@ -178,7 +178,7 @@ Unknown status: neutral, label = status title-cased. Non-interactive; no focus. 
 Structure: `<header>` containing a skip link (first focusable in the document: "Skip to main content" targets `#main`), `<nav aria-label="Main">`.
 Height: 56px (< 1024px), 72px (>= 1024px). Sticky, `z-index: --z-sticky`. At scrollY 0: transparent over `--bg`; after scroll > 8px: glass + bottom 1px `--border` (class `is-scrolled`; solid `--surface` on mobile to avoid blur cost). Padding-inline `--gutter`, inner max-width `--container`. Landscape phone: never taller than 56px.
 Items from `website_settings` (nav labels default "Home", "IELTS Packages", "About", "Contact"): logo (wordmark `site_name`, optional `logo_url`, fallback ruler glyph + name) left; links; right cluster: ThemeToggle, Cart icon button (always visible; `aria-label="Cart, {n} items"`, count badge, hides badge at 0; label "Cart, empty"), then guest: [Log in] ghost + [Register] primary; logged in: user Menu (trigger shows avatar initials + name at >= 1024px, avatar only below; items "Dashboard", "Orders", "Profile", "Admin" (if admin), separator, "Log out").
-Active link: `aria-current="page"`, 2px `--primary` underline offset 6px, text `--text`; others `--text-muted` (hover `--text`).
+Active link: `aria-current="page"`, 2px `--primary-text` underline offset 6px, text `--text`; others `--text-muted` (hover `--text`).
 Breakpoints:
 - >= 1024px: inline links + right cluster as above.
 - < 1024px: links hidden; right cluster = ThemeToggle (icon), Cart, hamburger button.

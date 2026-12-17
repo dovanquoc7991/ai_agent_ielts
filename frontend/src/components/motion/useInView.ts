@@ -1,16 +1,16 @@
 import { useEffect, useState, type RefObject } from 'react'
 
-/** True while the element intersects the viewport. Always true when IntersectionObserver is missing. */
-export function useInView(ref: RefObject<Element | null>, threshold = 0): boolean {
+/** True while the element intersects the viewport (grown by `margin`). Always true when IntersectionObserver is missing. */
+export function useInView(ref: RefObject<Element | null>, threshold = 0, margin = '0px'): boolean {
   const supported = typeof IntersectionObserver !== 'undefined'
   const [inView, setInView] = useState(!supported)
   useEffect(() => {
     const el = ref.current
     if (!el || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold })
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold, rootMargin: margin })
     io.observe(el)
     return () => io.disconnect()
-  }, [ref, threshold])
+  }, [ref, threshold, margin])
   return inView
 }
 
