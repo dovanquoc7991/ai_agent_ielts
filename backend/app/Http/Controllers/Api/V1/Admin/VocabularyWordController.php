@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\AdminActionRequest;
 use App\Http\Requests\Api\V1\Admin\VocabularyWordRequest;
+use App\Http\Requests\Api\V1\Admin\VocabularyWordsBulkRequest;
 use App\Models\VocabTopic;
 use App\Models\VocabWord;
 use App\Services\Vocabulary\TopicWordService;
@@ -21,6 +22,14 @@ class VocabularyWordController extends Controller
         $word = $this->topics->add($topic, $request->level(), $request->word(), $request->user(), $request);
 
         return response()->json(['data' => $this->topics->present($word)], 201);
+    }
+
+    /** Adds up to 30 reviewed words; words that exist already are skipped and reported. */
+    public function storeMany(VocabularyWordsBulkRequest $request, string $slug): JsonResponse
+    {
+        $topic = VocabTopic::query()->where('slug', $slug)->firstOrFail();
+
+        return response()->json(['data' => $this->topics->addMany($topic, $request->words(), $request->user(), $request)], 201);
     }
 
     public function update(VocabularyWordRequest $request, string $publicId): JsonResponse

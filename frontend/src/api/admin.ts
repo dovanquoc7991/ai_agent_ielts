@@ -294,59 +294,108 @@ export type AiProviderId = 'gemini' | 'openai' | 'anthropic' | 'openai_compatibl
 /** `fake` (canned result) is offered only outside production. */
 export type AiProvider = AiProviderId | 'fake'
 
-export type AiNumberField = 'monthly_user_limit' | 'monthly_global_cap' | 'rate_per_minute' | 'timeout' | 'connect_timeout'
+export type AiNumberField = 'monthly_user_limit' | 'monthly_global_cap' | 'rate_per_minute'
+
+export interface AiModelOption {
+  id: string
+  label: string
+  note: string
+}
 
 export interface AiProviderInfo {
+  id: AiProviderId
   label: string
-  key_set: boolean
-  /** "****abcd" (last 4 characters) or null. The key itself is never returned. */
-  key_hint: string | null
+  /** Saved keys, tried in order; the key itself is never returned. */
+  keys: { id: string; masked: string }[]
+  key_count: number
+  /** Where the keys in use come from. Environment keys count in key_count but cannot be removed. */
+  source: 'website' | 'environment' | 'none'
+  /** Effective saved model (else the default). */
   model: string
-  /** Effective base URL (saved, else default). */
+  /** Catalog of selectable models; empty for a custom provider. */
+  models: AiModelOption[]
+  /** Only `openai_compatible` (null when unset). */
   base_url: string | null
-  base_url_required: boolean
-  /** Hints only: any model name is accepted. */
-  suggested_models: string[]
+  /** True = free-text model and base URL. */
+  custom_model: boolean
 }
 
 export interface AdminAiSettings {
   enabled: boolean
   active_provider: AiProvider
-  fallback_provider: AiProviderId | null
-  provider_options: { id: AiProvider; label: string }[]
-  providers: Partial<Record<AiProviderId, AiProviderInfo>>
+  providers: AiProviderInfo[]
   monthly_user_limit: number
   monthly_global_cap: number
   rate_per_minute: number
-  timeout: number
-  connect_timeout: number
-  overridden: Partial<Record<'enabled' | 'active_provider' | 'fallback_provider' | AiNumberField, boolean>> & {
-    providers?: Partial<Record<AiProviderId, { api_key?: boolean; model?: boolean; base_url?: boolean }>>
-  }
 }
 
 export interface AiProviderUpdate {
-  /** Absent, null or "" keeps the stored key. */
-  api_key?: string | null
-  clear_api_key?: true
-  model?: string | null
-  base_url?: string | null
+  model?: string
+  base_url?: string
 }
 
-/** Partial update: only sent fields change, `null` resets a field to its default. */
-export interface AiSettingsUpdate extends Partial<Record<AiNumberField, number | null>> {
-  enabled?: boolean | null
-  active_provider?: AiProvider | null
-  fallback_provider?: AiProviderId | null
+/** Partial update: only sent fields change. */
+export interface AiSettingsUpdate extends Partial<Record<AiNumberField, number>> {
+  enabled?: boolean
+  active_provider?: AiProvider
   providers?: Partial<Record<AiProviderId, AiProviderUpdate>>
 }
 
-export type AiTestErrorCode = 'provider_not_configured' | 'provider_timeout' | 'provider_rate_limited' | 'provider_unavailable' | 'provider_rejected'
+export type AiTestErrorCode =
+  | 'provider_not_configured'
+  | 'provider_timeout'
+  | 'provider_rate_limited'
+  | 'provider_unavailable'
+  | 'provider_rejected'
+  | 'provider_blocked'
+  | 'invalid_output'
+  | 'provider_connection_failed'
+  | 'provider_model_not_found'
+  | 'provider_error'
 
-export const getAiSettings = (signal?: AbortSignal) => api.get<{ data: AdminAiSettings }>(`${A}/ai-settings`, { signal }).then((r) => r.data)
+/** Vendor diagnostics of a failed provider call; null when it succeeded or no call was made. Parts may be null. */
+export interface AiErrorDetail {
+  http_status: number | null
+  vendor_code: string | null
+  message: string | null
+  keys_tried: number
+}
+
+export interface AiTestBody {
+  provider?: AiProvider
+  model?: string
+  prompt: string
+}
+
+export interface AiTestResult {
+  ok: boolean
+  provider: string
+  model: string
+  response_text: string | null
+  error_code: AiTestErrorCode | null
+  detail?: AiErrorDetail | null
+  latency_ms: number
+}
+
+/** Live model list of a provider (needs its saved key); `catalog` = the provider call failed and the built-in list is returned. */
+export interface AiModelsResult {
+  provider: string
+  source: 'provider' | 'catalog'
+  models: { id: string; label: string }[]
+  error_code: AiTestErrorCode | null
+  detail?: AiErrorDetail | null
+}
+
+export const getAiSettings =(signal?: AbortSignal) => api.get<{ data: AdminAiSettings }>(`${A}/ai-settings`, { signal }).then((r) => r.data)
 
 export const updateAiSettings = (body: AiSettingsUpdate) => api.put<{ data: AdminAiSettings }>(`${A}/ai-settings`, body).then((r) => r.data)
 
-/** Tests the SAVED settings of one provider (default: the active one) with one minimal call: save first. */
-export const testAiSettings = (provider?: AiProvider) =>
-  api.post<{ data: { ok: boolean; provider: string; error_code: AiTestErrorCode | null } }>(`${A}/ai-settings/test`, provider ? { provider } : undefined).then((r) => r.data)
+/** Free-text playground: uses the SAVED key (and base URL) of the provider; the model need not be saved. */
+export const testAiSettings = (body: AiTestBody) => api.post<{ data: AiTestResult }>(`${A}/ai-settings/test`, body).then((r) => r.data)
+
+/** Adds a key to a provider (duplicates are ignored); returns the settings. */
+export const addAiKey = (provider: AiProviderId, key: string) => api.post<{ data: AdminAiSettings }>(`${A}/ai-settings/providers/${provider}/keys`, { key }).then((r) => r.data)
+
+export const removeAiKey = (provider: AiProviderId, id: string) => api.delete<{ data: AdminAiSettings }>(`${A}/ai-settings/providers/${provider}/keys/${encodeURIComponent(id)}`).then((r) => r.data)
+
+export const listAiModels = (body: { provider?: AiProvider }) => api.post<{ data: AiModelsResult }>(`${A}/ai-settings/models`, body).then((r) => r.data)

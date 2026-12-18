@@ -13,15 +13,18 @@ class OpenAiCompatibleProvider extends OpenAiProvider
         return 'openai_compatible';
     }
 
-    public function isConfigured(): bool
+    protected function needsKey(): bool
     {
-        return $this->setting('model') !== '' && $this->setting('base_url') !== '';
+        return false;
     }
 
-    protected function body(string $model, string $system, string $user, bool $ping): array
+    protected function tokenLimitField(): string
     {
-        $body = parent::body($model, $system, $user, true);
+        return 'max_tokens'; // the widely supported name; `max_completion_tokens` is OpenAI-specific
+    }
 
-        return $ping ? $body : $body + ['temperature' => 0.2];
+    protected function rubricOptions(): array
+    {
+        return ['temperature' => 0.2];
     }
 }

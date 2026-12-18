@@ -52,10 +52,10 @@ class AdminVocabularyTest extends VocabularyTestCase
         $this->topic('education');
     }
 
-    public function test_guest_and_student_are_refused_and_topics_cannot_be_created_or_deleted(): void
+    public function test_guest_and_student_are_refused_and_topics_cannot_be_deleted(): void
     {
         $id = str_repeat('A', 26);
-        $calls = [['get', '/topics'], ['get', '/topics/education'], ['put', '/topics/education'], ['post', '/topics/education/words'], ['put', "/words/$id"], ['delete', "/words/$id"]];
+        $calls = [['get', '/topics'], ['get', '/topics/education'], ['put', '/topics/education'], ['post', '/topics'], ['post', '/topics/education/words'], ['post', '/topics/education/words/bulk'], ['post', '/ai/topics/draft'], ['post', '/ai/words/draft'], ['put', "/words/$id"], ['delete', "/words/$id"]];
         foreach ($calls as [$m, $p]) {
             $this->{$m.'Json'}(self::URL.$p)->assertStatus(401);
         }
@@ -64,7 +64,6 @@ class AdminVocabularyTest extends VocabularyTestCase
             $this->{$m.'Json'}(self::URL.$p)->assertStatus(403);
         }
         $this->actingAs($this->admin);
-        $this->postJson(self::URL.'/topics', ['slug' => 'new', 'name_en' => 'New', 'name_vi' => 'Moi'])->assertStatus(405);
         $this->deleteJson(self::URL.'/topics/education')->assertStatus(405);
         $this->assertSame(1, VocabTopic::query()->count());
     }

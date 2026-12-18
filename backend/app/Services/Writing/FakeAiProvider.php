@@ -40,4 +40,10 @@ class FakeAiProvider implements AiEvaluationProvider
             'feedback' => $input['language'] === 'vi' ? 'Nhan xet mau.' : 'Sample feedback.',
         ];
     }
+
+    /** Admin playground stand-in: a canned reply (no call is made). */
+    public function generate(string $prompt, ?string $model = null, ?int $maxTokens = null): string
+    {
+        return 'Fake provider reply: no external AI service was called.';
+    }
 }

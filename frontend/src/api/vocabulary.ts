@@ -763,3 +763,86 @@ export interface SpellRecommendations {
 }
 export const getSpellRecommendations = (attempt: string, signal?: AbortSignal) =>
   api.get<{ data: SpellRecommendations }>(`${S}/recommendations`, { query: { attempt }, signal }).then((r) => r.data)
+
+/** A topic created by an admin: same item as the list. */
+export interface AdminTopicBody {
+  slug: string
+  name: string
+  name_vi: string
+}
+export interface AiDraftMeta {
+  requested: number
+  dropped: { invalid: number; duplicate: number }
+  provider: string
+  model: string
+}
+export type AiTopicDraft = AdminTopicBody
+export interface AiWordDraft extends AdminWordFields {
+  level: AdminLevelName
+  /** The word already exists: where. Never sent back on save. */
+  duplicate_of: { id: string; word: string; part_of_speech: string; topic: string } | null
+}
+export interface AiTopicDraftBody {
+  theme: string
+  count: number
+  language?: string
+}
+export interface AiWordDraftBody {
+  topic_slug: string
+  count: number
+  level?: AdminLevelName
+  notes?: string
+}
+export interface BulkWordsResult {
+  created: { index: number; id: string; word: string }[]
+  skipped: { index: number; word: string; reason: string; message: string }[]
+}
+
+export const createAdminVocabTopic = (body: AdminTopicBody) => api.post<{ data: AdminTopicSummary }>(`${A}/topics`, body).then((r) => r.data)
+/** Drafts are not saved; the admin reviews them first. */
+export const draftAdminVocabTopics = (body: AiTopicDraftBody) =>
+  api.post<{ data: AiDraftMeta & { drafts: AiTopicDraft[] } }>(`${A}/ai/topics/draft`, body).then((r) => r.data)
+export const draftAdminVocabWords = (body: AiWordDraftBody) =>
+  api.post<{ data: AiDraftMeta & { drafts: AiWordDraft[] } }>(`${A}/ai/words/draft`, body).then((r) => r.data)
+export const bulkCreateAdminVocabWords = (topic: string, words: AdminWordBody[]) =>
+  api.post<{ data: BulkWordsResult }>(`${A}/topics/${seg(topic)}/words/bulk`, { words }).then((r) => r.data)
+
+/* ---------- Admin: the pools behind the Spelling lab (names, streets, towns, postcode/phone formats, e-mail hosts) ---------- */
+
+export const SPELL_POOL_KINDS = ['NAME', 'STREET', 'TOWN', 'POSTCODE_PATTERN', 'PHONE_FORMAT', 'EMAIL_DOMAIN'] as const
+export type SpellPoolKind = (typeof SPELL_POOL_KINDS)[number]
+export const SPELL_POOL_ACCENTS = ['en-GB', 'en-AU', 'en-US'] as const
+export type SpellPoolAccent = (typeof SPELL_POOL_ACCENTS)[number]
+
+export interface AdminSpellPoolEntry {
+  id: string
+  category: SpellPoolKind
+  value: string
+  /** Accents the item suits; a NAME also carries exactly one of `first` / `surname`. */
+  locale_tags: string[]
+  difficulty: number
+  spoken_hint: string | null
+  enabled: boolean
+  source: string
+  licence: string
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface AdminSpellPoolBody {
+  category?: SpellPoolKind
+  value?: string
+  locale_tags?: string[]
+  difficulty?: number
+  spoken_hint?: string | null
+  enabled?: boolean
+  source?: string
+  licence?: string
+}
+
+export const listAdminSpellPool = (params: QueryParams, signal?: AbortSignal) =>
+  api.get<Paginated<AdminSpellPoolEntry>>(`${A}/spell-pool`, { query: params, signal })
+export const createAdminSpellPoolEntry = (body: AdminSpellPoolBody) => api.post<{ data: AdminSpellPoolEntry }>(`${A}/spell-pool`, body).then((r) => r.data)
+/** Partial update: `{ enabled }` alone enables or disables an entry. */
+export const updateAdminSpellPoolEntry = (id: string, body: AdminSpellPoolBody) =>
+  api.put<{ data: AdminSpellPoolEntry }>(`${A}/spell-pool/${seg(id)}`, body).then((r) => r.data)

@@ -22,11 +22,16 @@ class AnthropicProvider extends HttpAiProvider
         return ['x-api-key' => $apiKey, 'anthropic-version' => self::VERSION];
     }
 
-    protected function body(string $model, string $system, string $user, bool $ping): array
+    protected function modelsQuery(): array
     {
-        $body = ['model' => $model, 'max_tokens' => $ping ? 8 : 2048, 'messages' => [['role' => 'user', 'content' => $user]]];
+        return ['limit' => 100];
+    }
 
-        return $ping ? $body : $body + ['system' => $system, 'temperature' => 0.2];
+    protected function body(string $model, string $system, string $user, ?int $maxTokens): array
+    {
+        $body = ['model' => $model, 'max_tokens' => $maxTokens ?? 2048, 'messages' => [['role' => 'user', 'content' => $user]]];
+
+        return $maxTokens !== null ? $body : $body + ['system' => $system, 'temperature' => 0.2];
     }
 
     protected function text(array $json): ?string

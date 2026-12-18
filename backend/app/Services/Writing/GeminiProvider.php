@@ -20,11 +20,38 @@ class GeminiProvider extends HttpAiProvider
         return ['x-goog-api-key' => $apiKey];
     }
 
-    protected function body(string $model, string $system, string $user, bool $ping): array
+    /** Pages through GET /models and keeps the models that support generateContent (without the `models/` prefix). */
+    public function listModels(): array
+    {
+        if ($this->apiKeys() === [] || $this->setting('base_url') === '') {
+            throw new AiProviderException('provider_not_configured', false);
+        }
+        $baseUrl = $this->safeBaseUrl();
+        $ids = [];
+        $token = null;
+        for ($page = 0; $page < 5; $page++) {
+            $query = ['pageSize' => 100] + ($token === null ? [] : ['pageToken' => $token]);
+            $json = $this->call(fn ($http) => $http->get($baseUrl.'/models', $query));
+            foreach ((array) ($json['models'] ?? []) as $model) {
+                $name = $model['name'] ?? null;
+                if (is_string($name) && in_array('generateContent', (array) ($model['supportedGenerationMethods'] ?? []), true)) {
+                    $ids[] = preg_replace('#^models/#', '', $name);
+                }
+            }
+            $token = $json['nextPageToken'] ?? null;
+            if (! is_string($token) || $token === '') {
+                break;
+            }
+        }
+
+        return $ids;
+    }
+
+    protected function body(string $model, string $system, string $user, ?int $maxTokens): array
     {
         $body = ['contents' => [['role' => 'user', 'parts' => [['text' => $user]]]]];
-        if ($ping) {
-            return $body + ['generationConfig' => ['maxOutputTokens' => 8, 'temperature' => 0]];
+        if ($maxTokens !== null) {
+            return $body + ['generationConfig' => ['maxOutputTokens' => $maxTokens]];
         }
         $number = ['type' => 'NUMBER'];
 

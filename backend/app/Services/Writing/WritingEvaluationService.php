@@ -52,7 +52,7 @@ class WritingEvaluationService
     public function consentState(User $user): array
     {
         $consent = AiConsent::query()->where('user_id', $user->id)->where('version', $this->consentVersion())->first();
-        // The disclosure names the vendor(s) that currently receive the essay (active provider and fallback, if any).
+        // The disclosure names the vendor(s) that currently receive the essay (the active provider).
         $providers = app(AiSettings::class)->disclosureProviders();
         $names = implode(' / ', array_column($providers, 'label'));
 

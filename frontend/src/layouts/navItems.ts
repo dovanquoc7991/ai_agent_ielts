@@ -17,6 +17,7 @@ import {
   Award,
   PenLine,
   Sparkles,
+  SpellCheck,
 } from 'lucide-react'
 import type { User as ApiUser } from '../api'
 import { defaultLanding } from '../features/auth/redirect'
@@ -109,6 +110,7 @@ export function adminNav(base = '/admin'): NavGroupDef[] {
       items: [
         { to: `${base}/question-bank`, labelKey: 'nav.adminArea.questionBank', icon: LibraryBig },
         { to: `${base}/vocabulary`, labelKey: 'nav.adminArea.vocabulary', icon: BookA },
+        { to: `${base}/spelling-practice`, labelKey: 'nav.adminArea.spellingPool', icon: SpellCheck },
         { to: `${base}/exam-sets`, labelKey: 'nav.adminArea.examSets', icon: ClipboardList },
         { to: `${base}/writing`, labelKey: 'nav.adminArea.writing', icon: PenLine },
         { to: `${base}/ai-settings`, labelKey: 'nav.adminArea.aiSettings', icon: Sparkles },

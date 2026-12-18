@@ -81,7 +81,7 @@ class ListRequest extends AdminRequest
                 'version' => ['sometimes', 'integer', 'min:1'],
             ],
             'spell_pool' => [
-                'category' => ['sometimes', Rule::in(['NAME', 'STREET', 'TOWN', 'POSTCODE_PATTERN', 'PHONE_FORMAT'])],
+                'category' => ['sometimes', Rule::in(['NAME', 'STREET', 'TOWN', 'POSTCODE_PATTERN', 'PHONE_FORMAT', 'EMAIL_DOMAIN'])],
                 'enabled' => ['sometimes', 'boolean'],
             ],
             'contact' => $dates + ['status' => ['sometimes', $enum(ContactStatus::class)]],

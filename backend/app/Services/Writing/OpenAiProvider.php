@@ -20,15 +20,29 @@ class OpenAiProvider extends HttpAiProvider
         return $apiKey === '' ? [] : ['Authorization' => 'Bearer '.$apiKey];
     }
 
-    protected function body(string $model, string $system, string $user, bool $ping): array
+    protected function body(string $model, string $system, string $user, ?int $maxTokens): array
     {
         $messages = array_values(array_filter([
             $system === '' ? null : ['role' => 'system', 'content' => $system],
             ['role' => 'user', 'content' => $user],
         ]));
         $body = ['model' => $model, 'messages' => $messages];
+        if ($maxTokens !== null) {
+            return $body + [$this->tokenLimitField() => $maxTokens];
+        }
 
-        return $ping ? $body : $body + ['response_format' => ['type' => 'json_object']];
+        return $body + $this->rubricOptions();
+    }
+
+    protected function tokenLimitField(): string
+    {
+        return 'max_completion_tokens';
+    }
+
+    /** @return array<string, mixed> extra options of the rubric request */
+    protected function rubricOptions(): array
+    {
+        return ['response_format' => ['type' => 'json_object']];
     }
 
     protected function text(array $json): ?string

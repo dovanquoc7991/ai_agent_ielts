@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useBlocker } from 'react-router'
+import type { AiErrorDetail } from '../../api'
 import { Alert } from '../../components/ui/Alert'
 import { Breadcrumb, type BreadcrumbItem } from '../../components/ui/Breadcrumb'
 import { Button } from '../../components/ui/Button'
@@ -265,3 +266,21 @@ export const titleCase = (s: string) =>
     .toLowerCase()
     .replace(/^\w|\s\w/g, (c) => c.toUpperCase())
 
+
+/** Vendor diagnostics of a failed AI call: only the non-null parts, the vendor message as plain pre-wrapped text. */
+export function AiDetail({ detail }: { detail: AiErrorDetail | null | undefined }) {
+  const { t } = useT()
+  if (!detail) return null
+  const parts = [
+    detail.http_status !== null ? t('adminAi.test.http', { status: detail.http_status }) : null,
+    detail.vendor_code,
+    detail.keys_tried > 0 ? t('adminAi.test.keysTried', { count: detail.keys_tried }) : null,
+  ].filter((p): p is string => p !== null && p !== '')
+  if (parts.length === 0 && !detail.message) return null
+  return (
+    <div className="adm-ai__detail" aria-label={t('adminAi.test.diagnostics')}>
+      {parts.length > 0 && <div>{parts.join(' · ')}</div>}
+      {detail.message && <p className="adm-ai__detail-message">{detail.message}</p>}
+    </div>
+  )
+}

@@ -92,6 +92,55 @@ class TopicWordService
         }, 'word');
     }
 
+    /**
+     * Adds many words to a topic in one transaction. A word that already exists (in the bank, or earlier in the same list)
+     * is skipped and reported; anything else unexpected rolls the whole batch back.
+     *
+     * @param  list<array<string, mixed>>  $rows  a word each, plus `level` (Basic, Fundamental, Advanced)
+     * @return array{created: list<array{index: int, id: string, word: string}>, skipped: list<array{index: int, word: string, reason: string, message: string}>}
+     */
+    public function addMany(VocabTopic $topic, array $rows, User $actor, Request $request): array
+    {
+        return DB::transaction(function () use ($topic, $rows, $actor, $request) {
+            $created = [];
+            $skipped = [];
+            foreach (array_values($rows) as $i => $row) {
+                try {
+                    $word = $this->add($topic, IeltsVocabLevel::fromLabel($row['level']), array_intersect_key($row, array_flip(self::FIELDS)), $actor, $request);
+                    $created[] = ['index' => $i, 'id' => $word->public_id, 'word' => $word->headword];
+                } catch (ReasonedValidationException $e) {
+                    $skipped[] = ['index' => $i, 'word' => $row['word'], 'reason' => $e->apiReason(), 'message' => (string) collect($e->errors())->flatten()->first()];
+                }
+            }
+
+            return ['created' => $created, 'skipped' => $skipped];
+        });
+    }
+
+    /** Creates a topic with its three (empty) system decks, at the end of the list. Audited. */
+    public function createTopic(string $slug, string $nameEn, string $nameVi, User $actor, Request $request): VocabTopic
+    {
+        try {
+            return DB::transaction(function () use ($slug, $nameEn, $nameVi, $actor, $request) {
+                $topic = VocabTopic::query()->create(['slug' => $slug, 'name_en' => $nameEn, 'name_vi' => $nameVi, 'position' => (int) VocabTopic::query()->max('position') + 1]);
+                foreach (IeltsVocabLevel::cases() as $level) {
+                    $this->deck($topic, $level);
+                }
+                AuditLogger::recordFor('vocab_topic.created', $topic, $actor, ['slug' => $slug, 'name' => $nameEn, 'name_vi' => $nameVi], request: $request);
+
+                return $topic;
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ReasonedValidationException::reason('duplicate_topic', ['slug' => 'A topic with this slug already exists.']);
+        }
+    }
+
+    /** @return array<string, mixed> one topic as listed by `topics()` */
+    public function topicSummary(VocabTopic $topic): array
+    {
+        return collect($this->topics())->firstWhere('id', $topic->slug);
+    }
+
     public function update(VocabWord $word, IeltsVocabLevel $level, array $data, User $actor, Request $request): VocabWord
     {
         // Read before the transaction: its first statement must be the lock, or it would go on seeing the older state.

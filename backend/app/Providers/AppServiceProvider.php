@@ -21,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(PaymentGateway::class, UnavailablePaymentGateway::class);
-        // Writing AI provider chosen by the admin settings (active provider, optional fallback); tests bind a FakeAiProvider instance.
+        // Writing AI provider chosen by the admin settings (the active provider); tests bind a FakeAiProvider instance.
         $this->app->scoped(AiSettings::class);
         $this->app->bind(AiEvaluationProvider::class, fn () => app(AiSettings::class)->resolveProvider());
     }
@@ -88,6 +88,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('admin-sensitive', fn (Request $r) => Limit::perMinute(5)->by($uid($r)));
         // Sprint 7 exam management: publish locks and re-validates a whole version; validate and preview compose one.
         RateLimiter::for('admin-publish', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
+        // Vocabulary AI drafting: each call is one paid AI request.
+        RateLimiter::for('admin-ai-draft', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('admin-exam-check', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         // Sprint 8 student attempts. Autosave and the media stream have their own buckets (the route removes the global limit).
         RateLimiter::for('exam-start', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));

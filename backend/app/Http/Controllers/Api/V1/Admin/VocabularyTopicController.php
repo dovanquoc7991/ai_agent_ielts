@@ -4,12 +4,13 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\AdminActionRequest;
+use App\Http\Requests\Api\V1\Admin\VocabularyTopicRequest;
 use App\Http\Requests\Api\V1\Admin\VocabularyTopicWordsRequest;
 use App\Models\VocabTopic;
 use App\Services\Vocabulary\TopicWordService;
 use Illuminate\Http\JsonResponse;
 
-/** The IELTS vocabulary topics. They are part of the system: admins read them and change their words, never the topics. */
+/** The IELTS vocabulary topics: admins read them, add new ones and change their words (topics are never renamed or deleted here). */
 class VocabularyTopicController extends Controller
 {
     public function __construct(private readonly TopicWordService $topics) {}
@@ -17,6 +18,14 @@ class VocabularyTopicController extends Controller
     public function index(AdminActionRequest $request): JsonResponse
     {
         return response()->json(['data' => $this->topics->topics()]);
+    }
+
+    public function store(VocabularyTopicRequest $request): JsonResponse
+    {
+        $v = $request->validated();
+        $topic = $this->topics->createTopic($v['slug'], $v['name'], $v['name_vi'], $request->user(), $request);
+
+        return response()->json(['data' => $this->topics->topicSummary($topic)], 201);
     }
 
     public function show(AdminActionRequest $request, string $slug): JsonResponse

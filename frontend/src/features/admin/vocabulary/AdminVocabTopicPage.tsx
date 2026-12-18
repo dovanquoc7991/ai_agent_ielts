@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Sparkles } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ADMIN_LEVELS, deleteAdminVocabWord, getAdminVocabTopic, isApiError, type AdminLevelName, type AdminTopic, type AdminWord } from '../../../api'
 import { Button } from '../../../components/ui/Button'
@@ -13,6 +14,7 @@ import { useT } from '../../../i18n/i18nContext'
 import { adminKeys } from '../keys'
 import { useAdminMutation } from '../useAdminMutation'
 import { AdminPageHeader, AdminSeo, FormAlert } from '../ui'
+import { AiWordsModal } from './AiWordsModal'
 import { TopicJsonEditor } from './TopicJsonEditor'
 import { WordModal } from './WordModal'
 import '../../../pages/pages.css'
@@ -23,6 +25,7 @@ export default function AdminVocabTopicPage() {
   const { topicId = '' } = useParams()
   const { t, locale } = useT()
   const [params, setParams] = useSearchParams()
+  const [aiOpen, setAiOpen] = useState(false)
   const query = useQuery({ queryKey: adminKeys.detail('vocab-topics', topicId), queryFn: ({ signal }) => getAdminVocabTopic(topicId, signal) })
 
   if (query.isPending) return <Skeleton variant="card" height={320} />
@@ -46,7 +49,15 @@ export default function AdminVocabTopicPage() {
   return (
     <div className="stack av-topic">
       <AdminSeo title={name} />
-      <AdminPageHeader title={name} breadcrumb={[{ label: t('admin.vocabulary.title'), to: '/admin/vocabulary' }, { label: name }]} />
+      <AdminPageHeader
+        title={name}
+        actions={
+          <Button variant="secondary" leftIcon={<Sparkles size={16} aria-hidden="true" />} onClick={() => setAiOpen(true)}>
+            {t('admin.vocabulary.aiWords.open')}
+          </Button>
+        }
+        breadcrumb={[{ label: t('admin.vocabulary.title'), to: '/admin/vocabulary' }, { label: name }]}
+      />
       <Tabs
         ariaLabel={t('admin.vocabulary.topic.tabs')}
         idPrefix="vocab-topic"
@@ -60,6 +71,7 @@ export default function AdminVocabTopicPage() {
       <TabPanel idPrefix="vocab-topic" id={tab}>
         {tab === 'json' ? <TopicJsonEditor key={topic.id} topic={topic} /> : <LevelWords key={tab} topic={topic} level={tab} />}
       </TabPanel>
+      {aiOpen && <AiWordsModal topicId={topic.id} onClose={() => setAiOpen(false)} />}
     </div>
   )
 }

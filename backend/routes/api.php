@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\V1\Admin\RefundRequestController as AdminRefundRequ
 use App\Http\Controllers\Api\V1\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Api\V1\Admin\VocabularyAiController as AdminVocabularyAiController;
 use App\Http\Controllers\Api\V1\Admin\VocabularySpellPoolController as AdminVocabularySpellPoolController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyTopicController as AdminVocabularyTopicController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyWordController as AdminVocabularyWordController;
@@ -287,6 +288,9 @@ Route::prefix('v1')->group(function () {
             // AI resources (provider, Gemini key, limits) editable by an admin instead of .env; the key is write-only.
             Route::get('/ai-settings', [AiSettingsController::class, 'show']);
             Route::put('/ai-settings', [AiSettingsController::class, 'update'])->middleware('throttle:admin-write');
+            Route::post('/ai-settings/providers/{provider}/keys', [AiSettingsController::class, 'storeKey'])->middleware('throttle:admin-write');
+            Route::delete('/ai-settings/providers/{provider}/keys/{id}', [AiSettingsController::class, 'destroyKey'])->middleware('throttle:admin-write');
+            Route::post('/ai-settings/models', [AiSettingsController::class, 'models'])->middleware('throttle:admin-write');
             Route::post('/ai-settings/test', [AiSettingsController::class, 'test'])->middleware('throttle:admin-write');
             Route::get('/overview', AdminOverviewController::class);
 
@@ -390,12 +394,17 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/exam-sets/{publicId}/versions/{version}/preview', [AdminExamVersionController::class, 'preview'])->where('publicId', $ulid)->where('version', $ver)->middleware('throttle:admin-exam-check');
 
-            // --- IELTS vocabulary: the topics are fixed by the system, admins edit the words of each topic (one by one or as JSON) ---
+            // --- IELTS vocabulary: admins add topics and edit the words of each topic (one by one or as JSON) ---
             $topic = '[a-z0-9-]{1,60}';
             Route::get('/vocabulary/topics', [AdminVocabularyTopicController::class, 'index']);
+            Route::post('/vocabulary/topics', [AdminVocabularyTopicController::class, 'store'])->middleware($w);
             Route::get('/vocabulary/topics/{slug}', [AdminVocabularyTopicController::class, 'show'])->where('slug', $topic);
             Route::put('/vocabulary/topics/{slug}', [AdminVocabularyTopicController::class, 'replace'])->where('slug', $topic)->middleware($w);
             Route::post('/vocabulary/topics/{slug}/words', [AdminVocabularyWordController::class, 'store'])->where('slug', $topic)->middleware($w);
+            Route::post('/vocabulary/topics/{slug}/words/bulk', [AdminVocabularyWordController::class, 'storeMany'])->where('slug', $topic)->middleware($w);
+            // AI drafts (nothing is saved); each call is one AI request.
+            Route::post('/vocabulary/ai/topics/draft', [AdminVocabularyAiController::class, 'topics'])->middleware('throttle:admin-ai-draft');
+            Route::post('/vocabulary/ai/words/draft', [AdminVocabularyAiController::class, 'words'])->middleware('throttle:admin-ai-draft');
             Route::put('/vocabulary/words/{publicId}', [AdminVocabularyWordController::class, 'update'])->where('publicId', $ulid)->middleware($w);
             Route::delete('/vocabulary/words/{publicId}', [AdminVocabularyWordController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
 

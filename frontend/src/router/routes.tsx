@@ -211,6 +211,7 @@ export const routes: RouteObject[] = [
               { path: 'exam-sets/:id/versions/:version/preview', lazy: page(() => import('../pages/admin/ExamPreviewPage')) },
               { path: 'vocabulary', lazy: page(() => import('../features/admin/vocabulary/AdminVocabTopicsPage')) },
               { path: 'vocabulary/topics/:topicId', lazy: page(() => import('../features/admin/vocabulary/AdminVocabTopicPage')) },
+              { path: 'spelling-practice', lazy: page(() => import('../features/admin/vocabulary/AdminSpellPoolPage')) },
               { path: 'messages', lazy: page(() => import('../pages/admin/MessagesPage')) },
               { path: 'faq', lazy: page(() => import('../pages/admin/FaqPage')) },
               { path: 'settings', lazy: page(() => import('../pages/admin/SettingsPage')) },

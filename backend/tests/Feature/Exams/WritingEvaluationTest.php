@@ -388,6 +388,9 @@ class WritingEvaluationTest extends AttemptTestCase
             if ($mode === 'timeout') {
                 throw new ConnectionException('timed out');
             }
+            if ($mode === 'ssl') {
+                throw new ConnectionException('cURL error 60: SSL certificate problem: unable to get local issuer certificate');
+            }
 
             return $mode === 'ok'
                 ? Http::response(['candidates' => [['content' => ['parts' => [['text' => json_encode(['criteria' => ['task_response' => 6], 'feedback' => 'ok'])]]]]]])
@@ -415,6 +418,15 @@ class WritingEvaluationTest extends AttemptTestCase
             $this->fail('expected timeout');
         } catch (AiProviderException $e) {
             $this->assertSame('provider_timeout', $e->errorCode);
+        }
+
+        // TLS/certificate and connection failures are not timeouts.
+        $mode = 'ssl';
+        try {
+            app(AiEvaluationProvider::class)->evaluate($input);
+            $this->fail('expected connection failure');
+        } catch (AiProviderException $e) {
+            $this->assertSame('provider_connection_failed', $e->errorCode);
         }
     }
 

@@ -87,14 +87,14 @@ describe('topic JSON', () => {
 })
 
 describe('Admin vocabulary', () => {
-  it('lists the fixed topics with their word counts and no way to add or delete one', async () => {
+  it('lists the topics with their word counts and no way to delete one', async () => {
     const { levels, ...head } = topic()
     mockServer({ ...admin, [`GET ${A}/topics`]: { body: { data: [{ ...head, words_count: 3, levels: levels.map((l) => ({ ...l, words_count: l.words.length })) }] } } })
     renderApp('/admin/vocabulary')
     expect(await screen.findByRole('link', { name: 'Education & Learning' }, wait)).toHaveAttribute('href', PAGE)
     const row = screen.getByRole('row', { name: /Education & Learning/ })
     expect(within(row).getAllByRole('cell').map((c) => c.textContent).slice(-4)).toEqual(['2', '0', '1', '3'])
-    expect(within(screen.getByRole('main')).queryByRole('button', { name: /new|add|delete/i })).toBeNull()
+    expect(within(screen.getByRole('main')).queryByRole('button', { name: /delete/i })).toBeNull()
   })
 
   it('adds a word to the open level after checking the required fields', async () => {

@@ -57,7 +57,6 @@ return [
         'ai' => [
             'enabled' => (bool) env('WRITING_AI_ENABLED', true),
             'provider' => env('WRITING_AI_PROVIDER', 'gemini'), // gemini | openai | anthropic | openai_compatible | fake (fake: canned result, non-production only)
-            'fallback_provider' => env('WRITING_AI_FALLBACK_PROVIDER', ''), // empty = none; used on a retryable primary failure
             'timeout' => (int) env('WRITING_AI_TIMEOUT', env('GEMINI_TIMEOUT', 45)), // HTTP seconds, all providers
             'connect_timeout' => (int) env('WRITING_AI_CONNECT_TIMEOUT', env('GEMINI_CONNECT_TIMEOUT', 10)),
             'consent_version' => 'v1',

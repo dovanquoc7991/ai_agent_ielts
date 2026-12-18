@@ -97,6 +97,7 @@ function topLevelDetails(body: Record<string, unknown>): Record<string, unknown>
   const out: Record<string, unknown> = {}
   if (isRecord(body.quota)) out.quota = body.quota
   if (isRecord(body.conflict)) out.conflict = body.conflict
+  if (isRecord(body.detail)) out.detail = body.detail
   if (typeof body.minimum === 'number') out.minimum = body.minimum
   if (typeof body.available === 'number') out.available = body.available
   return Object.keys(out).length > 0 ? out : undefined

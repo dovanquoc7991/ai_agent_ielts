@@ -1,16 +1,22 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ADMIN_LEVELS, listAdminVocabTopics, type AdminTopicSummary } from '../../../api'
+import { Plus, Sparkles } from 'lucide-react'
+import { Button } from '../../../components/ui/Button'
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { useT } from '../../../i18n/i18nContext'
 import { adminKeys } from '../keys'
 import { AdminPageHeader, AdminSeo } from '../ui'
+import { AiTopicsModal } from './AiTopicsModal'
+import { TopicFormModal } from './TopicFormModal'
 import '../../../pages/pages.css'
 
-/** The IELTS topics. They are fixed by the system, so there is nothing to add or delete here, only their words. */
+/** The IELTS topics: add one by hand or let AI suggest some, then open one to edit its words. */
 export default function AdminVocabTopicsPage() {
   const { t } = useT()
+  const [dialog, setDialog] = useState<'add' | 'ai' | null>(null)
   const query = useQuery({ queryKey: adminKeys.list('vocab-topics', {}), queryFn: ({ signal }) => listAdminVocabTopics(signal) })
   const columns: DataColumn<AdminTopicSummary>[] = [
     { key: 'name', header: t('admin.vocabulary.topics.topic'), priority: 1, isPrimary: true, render: (x) => <Link to={`/admin/vocabulary/topics/${x.id}`}>{x.name}</Link> },
@@ -27,7 +33,18 @@ export default function AdminVocabTopicsPage() {
   return (
     <div className="stack">
       <AdminSeo title={t('admin.vocabulary.title')} />
-      <AdminPageHeader title={t('admin.vocabulary.title')} description={t('admin.vocabulary.description')} />
+      <AdminPageHeader title={t('admin.vocabulary.title')} description={t('admin.vocabulary.description')}
+        actions={
+          <>
+            <Button variant="secondary" leftIcon={<Sparkles size={16} aria-hidden="true" />} onClick={() => setDialog('ai')}>
+              {t('admin.vocabulary.topics.suggestAi')}
+            </Button>
+            <Button leftIcon={<Plus size={16} aria-hidden="true" />} onClick={() => setDialog('add')}>
+              {t('admin.vocabulary.topics.add')}
+            </Button>
+          </>
+        }
+      />
       <DataTable
         caption={t('admin.vocabulary.topics.caption')}
         columns={columns}
@@ -38,6 +55,8 @@ export default function AdminVocabTopicsPage() {
         onRetry={() => void query.refetch()}
         emptyState={<EmptyState art="topics" title={t('admin.vocabulary.topics.empty.title')} description={t('admin.vocabulary.topics.empty.text')} />}
       />
+      {dialog === 'add' && <TopicFormModal onClose={() => setDialog(null)} />}
+      {dialog === 'ai' && <AiTopicsModal onClose={() => setDialog(null)} />}
     </div>
   )
 }
