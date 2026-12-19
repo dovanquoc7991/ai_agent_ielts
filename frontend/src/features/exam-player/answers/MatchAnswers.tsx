@@ -5,6 +5,7 @@ import { useT } from '../../../i18n/i18nContext'
 import { rec, str } from '../../exams/json'
 import { AttemptImage } from './AttemptImage'
 import { ChipBoard } from './ChipBoard'
+import { MatchTable } from './MatchTable'
 import { optionsOf } from './options'
 import type { AnswerProps } from './types'
 
@@ -22,7 +23,11 @@ function overlayAt(q: StudentQuestion): { x: number; y: number } | null {
  * the other types put a short gap beside each stem and the chips in a column to the right. On an image the gaps go
  * over it when every question has a position, else the markers are listed beside it.
  */
-export function MatchAnswer({ group, answers, readOnly, onChange, currentId }: AnswerProps) {
+export function MatchAnswer(props: AnswerProps) {
+  return rec(props.group.payload).display === 'TABLE' ? <MatchTable {...props} /> : <MatchBoard {...props} />
+}
+
+function MatchBoard({ group, answers, readOnly, onChange, currentId }: AnswerProps) {
   const { t } = useT()
   const p = rec(group.payload)
   const options = optionsOf(p.options ?? p.word_bank)
@@ -41,6 +46,7 @@ export function MatchAnswer({ group, answers, readOnly, onChange, currentId }: A
       readOnly={readOnly}
       onChange={onChange}
       currentId={currentId}
+      showLetter={group.question_type !== 'MATCHING_HEADINGS' && options.length > 0 && options.every((o) => o.label.length === 1 && o.text !== o.label)}
       className={cx(stacked && 'xp-match--stacked', group.question_type === 'MATCHING_HEADINGS' && 'xp-match--headings')}
     >
       {({ gap, bank, hosted }) => {

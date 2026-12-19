@@ -18,6 +18,8 @@ export { setOnboardingRequiredHandler, onWriteSucceeded,
 export * from './auth'
 export * from './admin'
 export * from './questionBank'
+export * from './examImport'
+export * from './examCompose'
 export * from './exams'
 export * from './speaking'
 export * from './plan'

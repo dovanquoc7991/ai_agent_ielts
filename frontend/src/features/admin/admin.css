@@ -189,3 +189,18 @@
 .adm-speaking__take p {
   margin: 0;
 }
+
+/* ---------- Exam import review: per-question table and student preview ---------- */
+.ei-table-wrap { overflow-x: auto; }
+.ei-table { width: 100%; border-collapse: collapse; }
+.ei-table th, .ei-table td { text-align: left; vertical-align: top; padding: var(--space-2); border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.ei-table thead th { color: var(--text-muted); font-size: var(--fs-sm); }
+.ei-table tbody th { width: 3rem; font-weight: 700; }
+.ei-table td:last-child { min-width: 12rem; }
+.ei-opts { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: grid; gap: 2px; font-size: var(--fs-sm); }
+.ei-bank { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ei-bank__box { border: 1px solid var(--border-strong); border-radius: 3px; background: var(--surface); color: var(--text); padding: 2px var(--space-2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.ei-flag { display: inline-flex; align-items: center; gap: var(--space-1); margin: var(--space-1) 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--warning-text, var(--text)); }
+.ei-preview { display: grid; grid-template-columns: 1fr; border: 1px solid var(--border); border-radius: var(--r-md, 8px); overflow: hidden; }
+.ei-preview > .xp-pane { max-height: 70vh; padding-bottom: 32px; }
+@media (min-width: 960px) { .ei-preview { grid-template-columns: 1fr 1fr; } .ei-preview > .xp-pane:only-child { grid-column: 1 / -1; } }

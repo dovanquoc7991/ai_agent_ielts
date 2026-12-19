@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\AdminActionRequest;
+use App\Http\Requests\Api\V1\Admin\ExamComposeRequest;
 use App\Http\Requests\Api\V1\Admin\ExamScheduleRequest;
 use App\Http\Requests\Api\V1\Admin\ExamSetRequest;
 use App\Http\Requests\Api\V1\Admin\ExamSetThumbnailRequest;
@@ -48,6 +49,14 @@ class ExamSetController extends Controller
     public function store(ExamSetRequest $request): JsonResponse
     {
         $set = $this->exams->createSet($request->validated(), $request->user(), $request);
+
+        return response()->json(['data' => new AdminExamSetResource($set->load(['currentVersion', 'versions']))], 201);
+    }
+
+    /** POST /admin/exam-sets/compose: full Reading/Listening test from existing parts (DRAFT SKILL_TEST set). */
+    public function compose(ExamComposeRequest $request): JsonResponse
+    {
+        $set = $this->exams->composeFromParts($request->validated(), $request->user(), $request);
 
         return response()->json(['data' => new AdminExamSetResource($set->load(['currentVersion', 'versions']))], 201);
     }

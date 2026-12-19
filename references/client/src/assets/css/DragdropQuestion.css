@@ -1,0 +1,2048 @@
+/* DragDropQuestion.css - Phiên bản với popup đáp án màu sáng */
+
+/* ===== VARIABLES ===== */
+:root {
+  --primary-color: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-light: #dbeafe;
+  --success-color: #22c55e;
+  --success-light: #dcfce7;
+  --error-color: #ef4444;
+  --error-light: #fee2e2;
+  --warning-color: #f59e0b;
+  --warning-light: #fef3c7;
+  --gray-50: #f9fafb;
+  --gray-100: #f3f4f6;
+  --gray-200: #e5e7eb;
+  --gray-300: #d1d5db;
+  --gray-400: #9ca3af;
+  --gray-500: #6b7280;
+  --gray-600: #4b5563;
+  --gray-700: #374151;
+  --gray-800: #1f2937;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  --border-radius-md: 0.5rem;
+  --border-radius-lg: 0.75rem;
+  --transition-base: all 0.2s ease;
+}
+
+/* ===== MAIN CONTAINER ===== */
+.dragdrop-question {
+  margin: 1rem 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+@media (min-width: 768px) {
+  .dragdrop-question {
+    margin: 0.75rem 0;
+    /* Fill as much viewport height as possible inside the test layout. */
+    height: calc(100dvh - var(--test-chrome-height, 180px));
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* ===== FLEX CONTAINER ===== */
+.dragdrop-flex-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-height: 500px;
+  background: #EEEDEE;
+  border-radius: var(--border-radius-lg);
+  padding: 1rem;
+  contain: layout size style;
+  will-change: transform;
+}
+
+.dragdrop-scroll-shell {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable both-edges;
+  min-height: 0;
+}
+
+.system-theme .dragdrop-flex-container {
+  background: #ffffff;
+}
+
+@media (min-width: 768px) {
+  .dragdrop-flex-container {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    flex-direction: row;
+    gap: min(10px, 0.8vw);
+    padding: 0;
+    background: transparent;
+    position: relative;
+    overflow: visible;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .dragdrop-scroll-shell {
+    height: 100%;
+  }
+}
+
+/* ===== PARAGRAPH PANEL ===== */
+.dragdrop-paragraph {
+  background: #EEEDEE;
+  border: none !important;
+  border-radius: var(--border-radius-lg);
+  padding: 1.25rem 1.5rem;
+  /* font-size: 1rem; */
+  line-height: 1.6;
+  color: var(--gray-800);
+  box-shadow: var(--shadow-sm);
+  overflow: auto;
+  transition: none;
+  will-change: width;
+  min-height: 0;
+  min-width: 260px;
+  /* Use the remaining viewport height (minus header + footer/progress) instead of a hard 70vh cap. */
+  max-height: none;
+  height: 100%;
+  width: fit-content;
+  flex: 0 0 auto;
+  max-width: clamp(280px, 40vw, 760px);
+  align-self: flex-start;
+}
+
+\\.dragdrop-paragraph *:not(.highlighted-text):not(.note-wrapper):not(.note-icon):not(.dragdrop-blank):not(.dragdrop-blank-highlight):not(.dragdrop-blank-correct):not(.dragdrop-blank-incorrect):not(.dragdrop-filled):not(.dragdrop-placeholder):not(.dragdrop-answer-text):not(.dragdrop-status-icon):not(.dragdrop-view-answer):not(.dragdrop-remove) {
+  background-color: #EEEDEE !important;
+}
+
+.system-theme .dragdrop-paragraph {
+  background: #ffffff;
+}
+
+.system-theme \\.dragdrop-paragraph *:not(.highlighted-text):not(.note-wrapper):not(.note-icon):not(.dragdrop-blank):not(.dragdrop-blank-highlight):not(.dragdrop-blank-correct):not(.dragdrop-blank-incorrect):not(.dragdrop-filled):not(.dragdrop-placeholder):not(.dragdrop-answer-text):not(.dragdrop-status-icon):not(.dragdrop-view-answer):not(.dragdrop-remove) {
+  background-color: #ffffff !important;
+}
+
+\.dragdrop-paragraph:not(.resizing) {
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+\.dragdrop-paragraph:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--gray-300);
+}
+
+/* ===== CHOICES PANEL ===== */
+.dragdrop-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  background: #EEEDEE;
+  border: none !important;
+  border-radius: var(--border-radius-lg);
+  padding: 1.25rem;
+  min-height: 120px;
+  align-content: flex-start;
+  box-shadow: var(--shadow-sm);
+  flex: 0 0 auto;
+  width: max-content;
+  min-width: 360px;
+  overflow-x: auto;
+  overflow-y: auto;
+  /* Match paragraph height cap so both panes feel balanced on large screens. */
+  max-height: none;
+  height: 100%;
+  min-height: 0;
+  will-change: transform;
+  margin-top: 5vh !important;
+
+}
+
+
+
+.system-theme .dragdrop-choices {
+  background: #ffffff;
+}
+
+/* ===== REMOVE OUTER PANELS BORDER ===== */
+.dragdrop-paragraph {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.dragdrop-choices {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Desktop/tablet: pane heights are driven by .dragdrop-question height above. */
+
+/* ===== CHOICE ITEMS ===== */
+.dragdrop-choice {
+  padding: 0.625rem 1.25rem;
+  background: white;
+  border: 2px solid var(--primary-color);
+  border-radius: 10px;
+  cursor: grab;
+  font-weight: 500;
+  user-select: none;
+  font-size: 0.9375rem;
+  color: var(--primary-color);
+  transition: all 0.2s ease;
+  box-shadow: var(--shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.6;
+}
+
+.dragdrop-choice-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--gray-100);
+  border-color: var(--gray-400);
+  color: var(--gray-500);
+  pointer-events: none;
+}
+
+/* ===== BLANK STYLES ===== */
+.dragdrop-blank {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  border: 2px dashed var(--gray-300);
+  border-radius: var(--border-radius-md);
+  padding: 0.375rem 0.75rem;
+  vertical-align: middle;
+  background: white;
+  position: relative;
+  transition: all 0.2s ease;
+  box-shadow: var(--shadow-sm);
+}
+
+.dragdrop-blank:hover:not(.dragdrop-blank-correct):not(.dragdrop-blank-incorrect) {
+  border-color: var(--primary-color);
+  background: var(--primary-light);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+}
+
+.dragdrop-blank-correct {
+  background: linear-gradient(135deg, var(--success-light) 0%, #bbf7d0 100%);
+  border: 2px solid var(--success-color);
+  box-shadow: 0 2px 8px rgba(34, 197, 94, 0.2);
+}
+
+.dragdrop-blank-incorrect {
+  background: linear-gradient(135deg, var(--error-light) 0%, #fecaca 100%);
+  border: 2px solid var(--error-color);
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.2);
+}
+
+.dragdrop-blank-highlight {
+  border: 2px solid var(--primary-color) !important;
+  background: var(--primary-light) !important;
+  animation: highlightPulse 1s ease;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.3) !important;
+  z-index: 10;
+}
+
+@keyframes highlightPulse {
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+.dragdrop-answer-text {
+  font-weight: 500;
+  color: var(--gray-800);
+  word-break: break-word;
+}
+
+.dragdrop-placeholder {
+  color: var(--gray-500);
+  font-style: italic;
+  font-size: 0.9rem;
+}
+
+/* ===== VIEW ANSWER BUTTON ===== */
+.dragdrop-view-answer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background: var(--gray-100);
+  color: var(--gray-600);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  border: 1px solid var(--gray-200);
+}
+
+.dragdrop-view-answer:hover {
+  background: var(--primary-light);
+  color: var(--primary-color);
+  transform: scale(1.1);
+  border-color: var(--primary-color);
+}
+
+.dragdrop-view-answer.active {
+  background: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+/* ===== CORRECT ANSWER POPUP - PHIÊN BẢN MÀU SÁNG ===== */
+.dragdrop-correct-answer-popup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 1rem;
+  background: white;
+  border: 1px solid var(--success-color);
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  animation: popIn 0.2s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.2);
+  color: var(--gray-700);
+  margin-left: 0.5rem;
+  position: relative;
+  backdrop-filter: blur(4px);
+}
+
+/* Thêm mũi tên chỉ vào blank */
+.dragdrop-correct-answer-popup::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 6px solid white;
+  filter: drop-shadow(-2px 0 2px rgba(34, 197, 94, 0.1));
+}
+
+/* Viền cho mũi tên */
+.dragdrop-correct-answer-popup::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  /* border-right: 6px solid var(--success-color); */
+  z-index: -1;
+}
+
+/* Icon trong popup */
+.dragdrop-correct-answer-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--success-light);
+  border-radius: 15px;
+  color: var(--success-color);
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
+/* Text đáp án */
+.dragdrop-correct-answer-text {
+  color: var(--success-color);
+  /* background: var(--success-light); */
+  padding: 0.125rem 0.5rem;
+  border-radius: 15px;
+  font-size: 0.5rem;
+}
+
+/* Animation cho popup */
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.8) translateX(-10px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) translateX(0);
+  }
+}
+
+/* ===== ALTERNATIVE STYLE - Gradient nhẹ ===== */
+.dragdrop-correct-answer-popup.gradient-style {
+  background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+  border: 1px solid #86efac;
+  color: #166534;
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.15);
+}
+
+.dragdrop-stats-container {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  color: white;
+  font-weight: 500;
+  flex-wrap: wrap;
+}
+
+.dragdrop-stats-total,
+.dragdrop-stats-correct,
+.dragdrop-stats-incorrect {
+  padding: 0.625rem 1.5rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(8px);
+  font-size: 1rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dragdrop-stats-correct {
+  background: rgba(34, 197, 94, 0.3);
+}
+
+.dragdrop-stats-incorrect {
+  background: rgba(239, 68, 68, 0.3);
+}
+
+/* ===== ERROR STATE ===== */
+.dragdrop-error {
+  padding: 2rem;
+  text-align: center;
+  color: var(--error-color);
+  background: var(--error-light);
+  border-radius: var(--border-radius-lg);
+  font-weight: 500;
+  border: 1px solid var(--error-color);
+  margin: 1rem 0;
+}
+
+/* ===== PRINT STYLES ===== */
+@media print {
+
+  .dragdrop-choices,
+  .dragdrop-resize-bar,
+  .dragdrop-remove,
+  .dragdrop-view-answer {
+    display: none !important;
+  }
+
+  .dragdrop-flex-container {
+    display: block;
+  }
+
+  \.dragdrop-paragraph {
+    width: 100% !important;
+    border: 1px solid #000;
+    box-shadow: none;
+  }
+}
+
+/* ===== ACCESSIBILITY ===== */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.dragdrop-choice:focus-visible,
+.dragdrop-blank:focus-visible,
+.dragdrop-remove:focus-visible,
+.dragdrop-view-answer:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.dragdrop-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  /* Giảm khoảng cách giữa các lựa chọn */
+  gap: 8px;
+  margin-bottom: 16px;
+  background-color: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+\.dragdrop-paragraph {
+  font-size: 1em;
+  line-height: 1.5;
+  background: #fff;
+  padding: 12px 50px;
+  border-radius: 8px;
+  border: 1px solid #e0e0e0;
+}
+
+.dragdrop-blank {
+  display: inline-block;
+  min-width: 180px;
+  border: 1.5px dashed #bbb;
+  border-radius: 6px;
+  vertical-align: middle;
+  background: #f8fafc!important;
+  text-align: center;
+  position: relative;
+}
+
+.dragdrop-placeholder {
+  color: #222;
+  font-style: italic;
+  font-size: 1em;
+  font-weight: bold;
+}
+
+.dragdrop-blank-matching-header .dragdrop-placeholder {
+  width: 100%;
+  text-align: center;
+  font-style: normal;
+  color: #6b7280;
+}
+
+
+.dragdrop-blank-highlight {
+  border: 2px solid #1976d2 !important;
+  transition: border 0.2s, background 0.2s;
+}
+
+.dragdrop-flex-container {
+  display: flex;
+  flex-direction: column;
+  /* Mặc định: xếp dọc, option trên, đoạn văn dưới */
+  gap: 16px;
+  min-height: 400px;
+  height: 100%;
+}
+
+.dragdrop-choices {
+  overflow: auto;
+  /* Đảm bảo chiều cao tối đa để xuất hiện scrollbar khi cần */
+  max-height: 60vh;
+}
+
+\.dragdrop-paragraph {
+  overflow: auto;
+  /* Đảm bảo chiều cao tối đa để xuất hiện scrollbar khi cần */
+  max-height: 60vh;
+}
+
+/* Responsive: Khi màn hình nhỏ, hai phần nằm ngang, mỗi phần chiếm 50% chiều rộng */
+@media (min-width: 480px) {
+  .dragdrop-flex-container {
+    flex-direction: row;
+    align-items: stretch;
+    /* Đảm bảo resize bar luôn cao bằng panel cao nhất */
+    height: 100%;
+    gap: 0;
+    /* Bỏ gap để resize bar nằm sát */
+  }
+
+  \.dragdrop-paragraph {
+    /* order: 1; Bỏ order để theo thứ tự DOM */
+    max-height: 100%;
+    /* flex: 1; Sẽ được điều khiển bằng inline style */
+    min-width: 300px;
+    /* Đặt chiều rộng tối thiểu */
+    overflow: auto;
+  }
+
+  .dragdrop-choices {
+    /* order: 2; Bỏ order để theo thứ tự DOM */
+    max-height: 100%;
+    flex: 1;
+    /* Cho phép co giãn và chia đều không gian */
+    min-width: 300px;
+    /* Đặt chiều rộng tối thiểu */
+    align-content: flex-start;
+    /* Gom các option lên trên khi có nhiều hàng */
+  }
+
+  .dragdrop-choices {
+    overflow: auto;
+    /* Đảm bảo chiều cao tối đa để xuất hiện scrollbar khi cần */
+    max-height: 60vh;
+  }
+
+  \.dragdrop-paragraph {
+    overflow: auto;
+    /* Đảm bảo chiều cao tối đa để xuất hiện scrollbar khi cần */
+    max-height: 60vh;
+  }
+}
+
+/* --- NEW: Styles for Resize Bar --- */
+.dragdrop-resize-bar {
+  position: relative;
+  width: 24px;
+  /* Tăng chiều rộng để dễ thao tác hơn */
+  height: 100%;
+  cursor: ew-resize;
+  z-index: 2;
+  background: #f1f3f5;
+  /* Màu nền mặc định rõ hơn */
+  border-left: 1px solid #dee2e6;
+  border-right: 1px solid #dee2e6;
+  display: none;
+  /* Ẩn trên mobile */
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+@media (min-width: 480px) {
+  .dragdrop-resize-bar {
+    display: flex;
+  }
+}
+
+body.resizing,
+body.resizing * {
+  cursor: ew-resize !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+}
+
+/* --- NEW: Styles for Matching Header Blanks --- */
+.dragdrop-blank-matching-header {
+  display: flex;
+  /* Sử dụng flexbox để căn giữa nội dung */
+  align-items: center;
+  justify-content: flex-start;
+  /* NEW: Căn nội dung về bên trái */
+  width:90%;
+  /* Quan trọng: Chiếm toàn bộ chiều rộng */
+  min-height: auto;
+  /* Chiều cao tối thiểu để dễ dàng kéo-thả */
+  border: 2px dashed #d1d5db;
+  /* Viền đứt nét */
+  border-radius: 6px;
+  margin: 70px 0 4px 0;
+  /* Khoảng cách trên và dưới */
+  padding: 4px 8px;
+  padding-right: 34px;
+  background-color: #ffffff !important;
+  text-align: left;
+  position: relative;
+  font-weight: normal;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+/* Ensure matching header blank stays white */
+.dragdrop-blank-matching-header {
+  background-color: #ffffff !important;
+}
+.dragdrop-blank-matching-header * {
+  background-color: transparent !important;
+}
+
+/* Ensure answer text is left-aligned for matching header */
+.dragdrop-blank-matching-header .dragdrop-filled,
+.dragdrop-blank-matching-header .dragdrop-answer-text {
+  text-align: left;
+}
+
+/* Override testLayout tinymce-content background for matching header blanks */
+.reading-app .tinymce-content .dragdrop-blank-matching-header,
+.listening-app .tinymce-content .dragdrop-blank-matching-header,
+.full-test-container .tinymce-content .dragdrop-blank-matching-header,
+.writing-app .tinymce-content .dragdrop-blank-matching-header {
+  background-color: #ffffff !important;
+}
+.reading-app .tinymce-content .dragdrop-blank-matching-header *,
+.listening-app .tinymce-content .dragdrop-blank-matching-header *,
+.full-test-container .tinymce-content .dragdrop-blank-matching-header *,
+.writing-app .tinymce-content .dragdrop-blank-matching-header * {
+  background-color: transparent !important;
+}
+
+.dragdrop-blank-matching-header .matching-header-answer-btn {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  border: 1px solid rgba(234, 179, 8, 0.55);
+  background: rgba(255, 255, 255, 0.96);
+  color: #eab308;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+.dragdrop-blank-matching-header .matching-header-answer-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(234, 179, 8, 0.12);
+  border-color: rgba(234, 179, 8, 0.75);
+}
+
+.dragdrop-blank-matching-header .matching-header-answer-btn:active {
+  transform: translateY(0);
+}
+
+.dragdrop-blank-matching-header .matching-header-answer-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.22), 0 2px 10px rgba(0, 0, 0, 0.12);
+}
+
+.dragdrop-blank-matching-header .matching-header-answer-btn.active {
+  background: #eab308;
+  border-color: #eab308;
+  color: #111827;
+}
+
+
+/* Container cho List of Headings */
+.matching-header-choices-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 10px;
+}
+
+/* Mỗi option */
+.matching-header-choice {
+  padding: 10px 12px;
+  background: #fff;
+  border: 1.5px solid #999;
+  border-radius: 6px;
+  cursor: grab;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: background 0.2s, border 0.2s;
+}
+
+.matching-header-choice:hover {
+  background: #f0f9ff;
+  border-color: #0077cc;
+}
+
+.matching-header-choice {
+  width: fit-content;
+  /* cần browser hỗ trợ */
+  padding: 10px 12px;
+}
+
+
+/*  */
+
+/* DragDropQuestion.css - Cập nhật phần dragdrop-blank */
+
+.dragdrop-blank {
+  display: inline-flex;
+  align-items: center;
+  border: 2px dashed #cbd5e0;
+  border-radius: 8px;
+  margin: 4px 5px;
+  padding: 4px 12px;
+  padding-right: 34px;
+  vertical-align: middle;
+  background: #ffffff !important;
+  position: relative;
+  transition: all 0.2s ease-in-out;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+}
+
+.dragdrop-blank .dragdrop-answer-btn {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  border: 1px solid rgba(234, 179, 8, 0.55);
+  background: rgba(255, 255, 255, 0.96);
+  color: #eab308;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+.dragdrop-blank .dragdrop-answer-btn:hover {
+  transform: translateY(-50%) translateY(-1px);
+  background: rgba(234, 179, 8, 0.12);
+  border-color: rgba(234, 179, 8, 0.75);
+}
+
+.dragdrop-blank .dragdrop-answer-btn:active {
+  transform: translateY(-50%);
+}
+
+.dragdrop-blank .dragdrop-answer-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.22), 0 2px 10px rgba(0, 0, 0, 0.12);
+}
+
+.dragdrop-blank .dragdrop-answer-btn.active {
+  background: #eab308;
+  border-color: #eab308;
+  color: #111827;
+}
+
+.dragdrop-blank:hover:not(.dragdrop-blank-correct):not(.dragdrop-blank-incorrect) {
+  border-color: #4299e1;
+  background: #ebf8ff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(66, 153, 225, 0.2);
+}
+
+/* Trạng thái đúng */
+.dragdrop-blank-correct {
+  background: linear-gradient(135deg, #f0fff4 0%, #e6fffa 100%);
+  box-shadow: 0 2px 8px rgba(72, 187, 120, 0.2);
+}
+
+/* Trạng thái sai */
+.dragdrop-blank-incorrect {
+
+
+  background: linear-gradient(135deg, #fff5f5 0%, #fed7d7 100%);
+  box-shadow: 0 2px 8px rgba(245, 101, 101, 0.2);
+}
+
+/* Highlight khi được chọn */
+.dragdrop-blank-highlight {
+  border: 2px solid #3182ce !important;
+  background: #ebf8ff !important;
+  animation: highlightPulse 1s ease-in-out;
+  box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.3) !important;
+}
+
+@keyframes highlightPulse {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.05);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Phần nội dung đã điền */
+.dragdrop-filled {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem; /* Tăng khoảng cách giữa các phần tử */
+  width: 100%;
+  font-size: 0.95rem;
+  flex-wrap: wrap; /* Cho phép các phần tử xuống dòng nếu không đủ chỗ */
+}
+
+
+/* Text câu trả lời */
+.dragdrop-answer-text {
+  flex: 1;
+  color: black;
+  word-break: break-word;
+}
+
+/* Placeholder */
+.dragdrop-placeholder {
+  color: black;
+  font-style: italic;
+  font-size: 0.9rem;
+  font-weight: normal;
+}
+
+/* Đáp án đúng hiển thị thêm */
+.dragdrop-correct-answer {
+  margin-left: 8px;
+  padding: 2px 8px;
+  background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+  color: white;
+  font-size: 0.8rem;
+  border-radius: 16px;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(72, 187, 120, 0.3);
+  animation: slideIn 0.2s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Nút xóa */
+.dragdrop-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: #a0aec0;
+  font-size: 1.2rem;
+  font-weight: bold;
+  cursor: pointer;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.dragdrop-remove:hover {
+  background: #fed7d7;
+  color: #f56565;
+  transform: rotate(90deg);
+}
+
+.dragdrop-blank-matching-header .dragdrop-remove {
+  display: none !important;
+}
+
+/* Thống kê kết quả */
+.dragdrop-stats {
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.dragdrop-stats-container {
+  display: flex;
+  gap: 24px;
+  justify-content: center;
+  color: white;
+  font-weight: 500;
+}
+
+.dragdrop-stats-total,
+.dragdrop-stats-correct,
+.dragdrop-stats-incorrect {
+  padding: 8px 20px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(5px);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dragdrop-stats-correct {
+  background: rgba(72, 187, 120, 0.3);
+}
+
+.dragdrop-stats-incorrect {
+  background: rgba(245, 101, 101, 0.3);
+}
+
+/* Choices */
+.dragdrop-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  background: #f7fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  min-height: 100px;
+  align-content: flex-start;
+}
+
+.dragdrop-choice:hover {
+  background: #4299e1;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(66, 153, 225, 0.3);
+  border-color: #80bdff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.dragdrop-choice:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(66, 153, 225, 0.2);
+}
+
+.dragdrop-choice-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: #e2e8f0;
+  border-color: #a0aec0;
+  color: #718096;
+}
+
+.dragdrop-choice-disabled:hover {
+  background: #e2e8f0;
+  color: #718096;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Resize bar */
+.dragdrop-resize-bar {
+  position: relative;
+  width: 24px;
+  height: 100%;
+  cursor: ew-resize;
+  z-index: 2;
+  background: linear-gradient(to right, #edf2f7, #e2e8f0);
+  border-left: 1px solid #cbd5e0;
+  border-right: 1px solid #cbd5e0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+@media (min-width: 768px) {
+  .dragdrop-resize-bar {
+    display: flex;
+  }
+}
+
+.dragdrop-resize-bar:hover {
+  background: linear-gradient(to right, #4299e1, #3182ce);
+  border-color: #2c5282;
+}
+
+.dragdrop-resize-icon {
+  color: #4a5568;
+  font-size: 1.2rem;
+  transition: color 0.2s ease;
+}
+
+.dragdrop-resize-bar:hover .dragdrop-resize-icon {
+  color: white;
+}
+
+/* ===== Force unified background for drag & drop (ignore pasted inline styles) ===== */
+.dragdrop-question,
+.dragdrop-flex-container,
+.dragdrop-choices {
+  background: #EEEDEE !important;
+}
+
+.system-theme .dragdrop-question,
+.system-theme .dragdrop-flex-container,
+.system-theme .dragdrop-choices {
+  background: #ffffff !important;
+}
+
+/* ===== Dark mode overrides for drag & drop ===== */
+.dark .dragdrop-question,
+.dark .dragdrop-flex-container,
+.dark .dragdrop-choices,
+.dark .dragdrop-paragraph {
+  background: #0b0b0b !important;
+  color: #ffffff !important;
+  border-color: #4b5563 !important;
+}
+
+.dark .dragdrop-paragraph,
+.dark .dragdrop-paragraph *:not(.highlighted-text):not(.note-wrapper):not(.note-icon):not(.dragdrop-blank):not(.dragdrop-blank-highlight):not(.dragdrop-blank-correct):not(.dragdrop-blank-incorrect):not(.dragdrop-filled):not(.dragdrop-placeholder):not(.dragdrop-answer-text):not(.dragdrop-status-icon):not(.dragdrop-view-answer):not(.dragdrop-remove) {
+  background-color: #0b0b0b !important;
+  color: #ffffff !important;
+}
+
+.dark .dragdrop-choice {
+  background: transparent !important;
+  border-color: #2f66ff !important;
+  color: #ffffff !important;
+}
+
+.dark .dragdrop-choice:hover {
+  background: rgba(47, 102, 255, 0.15) !important;
+  color: #ffffff !important;
+}
+
+.dark .dragdrop-blank {
+  background: #0b0b0b !important;
+  border-color: #cbd5e0 !important;
+  color: #ffffff !important;
+}
+
+.dark .dragdrop-blank-correct {
+  background: rgba(34, 197, 94, 0.18) !important;
+  border-color: #22c55e !important;
+}
+
+.dark .dragdrop-blank-incorrect {
+  background: rgba(239, 68, 68, 0.18) !important;
+  border-color: #ef4444 !important;
+}
+
+.dark .dragdrop-placeholder,
+.dark .dragdrop-answer-text {
+  color: #ffffff !important;
+}
+
+.dark .dragdrop-resize-bar {
+  background: #111111 !important;
+  border-left-color: #4b5563 !important;
+  border-right-color: #4b5563 !important;
+}
+
+/* ===== Grey theme polish ===== */
+.grey-theme .dragdrop-paragraph,
+.grey-theme .dragdrop-choices {
+  border-color: #bfc4c9;
+  background-color: #EEEDEE !important;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+}
+
+/* Force any pasted background inside dragdrop paragraph to match theme */
+\.dragdrop-paragraph,
+.dragdrop-paragraph *:not(.highlighted-text):not(.note-wrapper):not(.note-icon):not(.dragdrop-blank):not(.dragdrop-blank-highlight):not(.dragdrop-blank-correct):not(.dragdrop-blank-incorrect):not(.dragdrop-filled):not(.dragdrop-placeholder):not(.dragdrop-answer-text):not(.dragdrop-status-icon):not(.dragdrop-view-answer):not(.dragdrop-remove) {
+  background-color: #EEEDEE !important;
+}
+
+.system-theme \.dragdrop-paragraph,
+.system-theme .dragdrop-paragraph *:not(.highlighted-text):not(.note-wrapper):not(.note-icon):not(.dragdrop-blank):not(.dragdrop-blank-highlight):not(.dragdrop-blank-correct):not(.dragdrop-blank-incorrect):not(.dragdrop-filled):not(.dragdrop-placeholder):not(.dragdrop-answer-text):not(.dragdrop-status-icon):not(.dragdrop-view-answer):not(.dragdrop-remove) {
+  background-color: #ffffff !important;
+}
+
+/* Dragdrop layout polish */
+.dragdrop-flex-container {
+  border: none;
+  border-radius: 16px;
+  padding: 12px;
+  gap: 12px;
+}
+
+\.dragdrop-paragraph {
+  line-height: 1.6;
+  border-color: #e0e0e0;
+  box-shadow: none;
+}
+
+.dragdrop-choices {
+  border-color: #e0e0e0;
+  box-shadow: none;
+}
+
+.dragdrop-resize-bar {
+  background: #e8e8e8;
+  border-left-color: #d6d6d6;
+  border-right-color: #d6d6d6;
+}
+
+/* Override highlight text color inside dragdrop so it stays readable */
+
+
+/* ===== Blank should be white before filled ===== */
+.dragdrop-blank:not(.dragdrop-blank-correct):not(.dragdrop-blank-incorrect) {
+  background: #ffffff !important;
+}
+
+/* Make empty drag-drop blanks brighter */
+.dragdrop-blank:has(.dragdrop-placeholder) {
+  background: #ffffff !important;
+  border-color: #cbd5e0 !important;
+}
+
+/* Fix gray background behind blank number */
+.dragdrop-blank .dragdrop-placeholder,
+.dragdrop-blank .dragdrop-filled,
+.dragdrop-blank .dragdrop-answer-text,
+.dragdrop-blank {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+
+
+
+
+/* ===== Matching header icon colors ===== */
+.dragdrop-blank-matching-header .dragdrop-status-icon {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* ===== Matching header: keep blank white before filled ===== */
+.dragdrop-blank-matching-header.dragdrop-blank-empty {
+  background-color: #ffffff !important;
+}
+.dragdrop-blank-matching-header.dragdrop-blank-empty * {
+  background-color: transparent !important;
+}
+.dragdrop-blank-matching-header .dragdrop-status-icon.correct {
+  color: #22c55e !important;
+}
+.dragdrop-blank-matching-header .dragdrop-status-icon.incorrect {
+  color: #ef4444 !important;
+}
+.dragdrop-blank-matching-header .dragdrop-status-icon svg,
+.dragdrop-blank-matching-header .dragdrop-status-icon svg * {
+  color: currentColor !important;
+  fill: currentColor !important;
+  stroke: currentColor !important;
+}
+
+/* ===== Choices: one option per line ===== */
+.dragdrop-choices {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  width: max-content;
+  max-width: min(360px, 100%);
+}
+
+.dragdrop-choice {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  justify-content: flex-start;
+  box-sizing: border-box;
+}
+
+/* ===== Choice visual polish ===== */
+.dragdrop-choice {
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  border-width: 1.5px;
+  background: #ffffff;
+  color: #1d4ed8;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+}
+
+.dragdrop-choice:hover {
+  border-color: #2563eb;
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.12);
+  transform: translateY(-1px);
+}
+
+.dragdrop-choice:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
+}
+
+.grey-theme .dragdrop-choice {
+  border-color: #c1c7cd;
+  color: #1f2937;
+  background: #f8fafc;
+}
+
+.grey-theme .dragdrop-choice:hover {
+  border-color: #94a3b8;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+}
+
+/* ===== Yellow theme overrides for drag & drop ===== */
+.yellow-theme .dragdrop-question,
+.yellow-theme .dragdrop-flex-container,
+.yellow-theme .dragdrop-choices,
+.yellow-theme .dragdrop-paragraph {
+  background: #000000 !important;
+  color: #ffff00 !important;
+  border-color: #ffff00 !important;
+}
+
+.yellow-theme .dragdrop-paragraph *:not(.highlighted-text):not(.note-wrapper):not(.note-icon):not(.dragdrop-blank):not(.dragdrop-blank-highlight):not(.dragdrop-blank-correct):not(.dragdrop-blank-incorrect):not(.dragdrop-filled):not(.dragdrop-placeholder):not(.dragdrop-answer-text):not(.dragdrop-status-icon):not(.dragdrop-view-answer):not(.dragdrop-remove):not(.dragdrop-answer-btn) {
+  background-color: #000000 !important;
+  color: #ffff00 !important;
+}
+
+.yellow-theme .dragdrop-choice {
+  background: #111111 !important;
+  border-color: #ffff00 !important;
+  color: #ffff00 !important;
+}
+
+.yellow-theme .dragdrop-choice:hover {
+  background: #1a1a00 !important;
+  box-shadow: 0 6px 14px rgba(255, 255, 0, 0.15);
+  transform: translateY(-1px);
+}
+
+.yellow-theme .dragdrop-choice-disabled {
+  background: #1a1a1a !important;
+  border-color: #666666 !important;
+  color: #9ca3af !important;
+}
+
+.yellow-theme .dragdrop-blank {
+  background: #000000 !important;
+  border-color: #ffff00 !important;
+  color: #ffff00 !important;
+}
+
+.yellow-theme .dragdrop-blank:hover:not(.dragdrop-blank-correct):not(.dragdrop-blank-incorrect) {
+  background: #1a1a00 !important;
+  border-color: #ffff00 !important;
+  box-shadow: 0 4px 12px rgba(255, 255, 0, 0.15);
+}
+
+.yellow-theme .dragdrop-blank-correct {
+  background: rgba(255, 255, 0, 0.12) !important;
+  border-color: #ffff00 !important;
+  box-shadow: 0 2px 8px rgba(255, 255, 0, 0.18) !important;
+}
+
+.yellow-theme .dragdrop-blank-incorrect {
+  background: rgba(255, 77, 77, 0.18) !important;
+  border-color: #ff4d4d !important;
+  box-shadow: 0 2px 8px rgba(255, 77, 77, 0.18) !important;
+}
+
+.yellow-theme .dragdrop-blank-highlight {
+  background: #1a1a00 !important;
+  border-color: #ffff00 !important;
+  box-shadow: 0 0 0 4px rgba(255, 255, 0, 0.22) !important;
+}
+
+.yellow-theme .dragdrop-placeholder,
+.yellow-theme .dragdrop-answer-text {
+  color: #ffff00 !important;
+}
+
+.yellow-theme .dragdrop-remove {
+  color: #ffff00 !important;
+}
+
+.yellow-theme .dragdrop-remove:hover {
+  background: rgba(255, 255, 0, 0.12) !important;
+  color: #ffff00 !important;
+}
+
+.yellow-theme .dragdrop-answer-btn {
+  background: #000000 !important;
+  border-color: #ffff00 !important;
+  color: #ffff00 !important;
+}
+
+.yellow-theme .dragdrop-answer-btn:hover,
+.yellow-theme .dragdrop-answer-btn.active {
+  background: #ffff00 !important;
+  border-color: #ffff00 !important;
+  color: #000000 !important;
+}
+
+.yellow-theme .dragdrop-resize-bar {
+  background: #111111 !important;
+  border-left-color: #ffff00 !important;
+  border-right-color: #ffff00 !important;
+}
+
+.yellow-theme .dragdrop-resize-icon {
+  color: #ffff00 !important;
+}
+
+.yellow-theme .dragdrop-resize-bar:hover {
+  background: #1a1a00 !important;
+}
+
+/* ===== CLEAN FINAL VISUAL OVERRIDES ===== */
+.dragdrop-question {
+  background: transparent !important;
+}
+
+.dragdrop-flex-container {
+  background: transparent !important;
+}
+
+.dragdrop-paragraph,
+.dragdrop-choices {
+  background: #ffffff !important;
+  border: 1px solid #d7dbe0 !important;
+  box-shadow: none !important;
+}
+
+.dragdrop-paragraph {
+  border-radius: 14px !important;
+  padding: 1.25rem 1.4rem !important;
+  color: #1f2937 !important;
+}
+
+.dragdrop-choices {
+  border-radius: 14px !important;
+  padding: 0.8rem 0.9rem !important;
+  gap: 0.45rem !important;
+}
+
+.dragdrop-choice,
+.matching-header-choice {
+  background: #ffffff !important;
+  border: 1px solid #b8bcc3 !important;
+  border-radius: 8px !important;
+  color: #111111 !important;
+  box-shadow: none !important;
+  padding: 0.3rem 0.8rem !important;
+  font-size: 0.98rem !important;
+  line-height: 1.2 !important;
+  max-width: min(100%, 420px) !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+}
+
+.dragdrop-choice:hover,
+.dragdrop-choice:focus,
+.dragdrop-choice:focus-visible,
+.dragdrop-choice:active,
+.matching-header-choice:hover,
+.matching-header-choice:focus,
+.matching-header-choice:focus-visible,
+.matching-header-choice:active {
+  background: #ffffff !important;
+  border-color: #2f80ff !important;
+  box-shadow: 0 8px 16px rgba(15, 23, 42, 0.14) !important;
+  transform: none !important;
+}
+
+.dragdrop-choice-disabled {
+  opacity: 0.45 !important;
+  background: #fafafa !important;
+  border-color: #d5d9df !important;
+  color: #9aa1aa !important;
+}
+
+.dragdrop-blank,
+.dragdrop-blank-matching-header {
+  min-width: 150px !important;
+  min-height: 34px !important;
+  padding: 4px 12px !important;
+  border: 1px dashed #6d6d6d !important;
+  border-radius: 6px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.dragdrop-blank.dragdrop-blank-filled,
+.dragdrop-blank-matching-header.dragdrop-blank-filled {
+  border: 1px solid #2f80ff !important;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.10) !important;
+}
+
+.dragdrop-blank-highlight,
+.dragdrop-blank-matching-header.dragdrop-blank-highlight {
+  border-color: #2f80ff !important;
+  box-shadow: 0 0 0 2px rgba(47, 128, 255, 0.16) !important;
+}
+
+.dragdrop-answer-text,
+.dragdrop-placeholder {
+  color: #111111 !important;
+  font-weight: 400 !important;
+}
+
+@media (min-width: 768px) {
+  .dragdrop-flex-container {
+    gap: min(10px, 0.8vw) !important;
+  }
+
+  .dragdrop-paragraph {
+    flex: 0 0 auto !important;
+    width: fit-content !important;
+    max-width: var(--dragdrop-paragraph-width, clamp(280px, 40vw, 640px)) !important;
+    min-width: 260px !important;
+  }
+
+  .dragdrop-choices {
+    flex: 0 0 auto !important;
+    width: max-content !important;
+    max-width: none !important;
+    min-height: 0 !important;
+  }
+}
+
+@media (max-width: 1199px) {
+  .dragdrop-question {
+    overflow-x: hidden !important;
+    overflow-y: hidden !important;
+  }
+
+  .dragdrop-flex-container {
+    width: max-content !important;
+    min-width: 980px !important;
+    overflow: visible !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    gap: min(10px, 0.8vw) !important;
+  }
+
+  .dragdrop-paragraph {
+    min-width: 260px !important;
+  }
+
+  .dragdrop-choices {
+    min-width: 380px !important;
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+    min-height: 0 !important;
+  }
+
+  .dragdrop-choice,
+  .matching-header-choice {
+    width: max-content !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+  }
+}
+
+/* ===== FINAL BLANK BOX OVERRIDES ===== */
+.dragdrop-blank,
+.dragdrop-blank-matching-header {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 180px;
+  min-height: 34px;
+  padding: 4px 14px;
+  margin: 2px 6px;
+  background: #ffffff !important;
+  border: 2px dashed #6d6d6d !important;
+  border-image: none !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  vertical-align: middle;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dragdrop-blank-highlight,
+.dragdrop-blank-matching-header.dragdrop-blank-highlight {
+  border-color: #2f6df6 !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 2px rgba(47, 109, 246, 0.18) !important;
+  animation: none !important;
+  transform: none !important;
+}
+
+.dragdrop-blank-correct,
+.dragdrop-blank-incorrect {
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.dragdrop-placeholder,
+.dragdrop-blank-matching-header .dragdrop-placeholder {
+  color: #111111;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.dragdrop-filled,
+.dragdrop-blank-matching-header .dragdrop-filled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+}
+
+.dragdrop-answer-text,
+.dragdrop-blank-matching-header .dragdrop-answer-text {
+  color: #111111;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+/* ===== FINAL SPACING TUNE ===== */
+.dragdrop-flex-container {
+  gap: 0.35rem !important;
+}
+
+@media (max-width: 1199px) {
+  .dragdrop-flex-container {
+    gap: 0.35rem !important;
+  }
+}
+
+/* ===== SIMPLE OPTION STYLE OVERRIDES ===== */
+.dragdrop-choices,
+.matching-header-choices-container {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.dragdrop-choice,
+.matching-header-choice {
+  display: inline-flex;
+  width: fit-content;
+  max-width: min(100%, 420px);
+  background: #ffffff;
+  border: 1px solid #b7b7b7;
+  border-radius: 6px;
+  box-shadow: none;
+  padding: 6px 10px;
+  font-size: 1.05rem;
+  font-weight: 400;
+  color: #111111;
+  transition: none;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.dragdrop-choice:hover,
+.dragdrop-choice:active,
+.dragdrop-choice:focus,
+.dragdrop-choice:focus-visible,
+.matching-header-choice:hover,
+.matching-header-choice:active,
+.matching-header-choice:focus,
+.matching-header-choice:focus-visible {
+  background: #ffffff;
+  color: #111111;
+  border-color: #b7b7b7;
+  box-shadow: none;
+  transform: none;
+}
+
+.dragdrop-choice-disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  background: #ffffff;
+  border-color: #b8bcc3;
+  color: #111111;
+  pointer-events: none;
+}
+
+.dragdrop-choice-disabled:hover {
+  background: #ffffff;
+  border-color: #b8bcc3;
+  color: #111111;
+}
+
+/* Keep disabled options visually normal after submit */
+.dragdrop-choice-disabled,
+.dragdrop-choice-disabled:hover,
+.dragdrop-choice-disabled:focus,
+.dragdrop-choice-disabled:focus-visible,
+.dragdrop-choice-disabled:active {
+  opacity: 1 !important;
+  background: #ffffff !important;
+  border-color: #b8bcc3 !important;
+  color: #111111 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+  -webkit-text-fill-color: #111111 !important;
+}
+
+/* Submit: keep options normal-looking, only disable interaction */
+.dragdrop-choice-disabled {
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+}
+
+.dragdrop-choice-disabled * {
+  opacity: 1 !important;
+  color: inherit !important;
+  -webkit-text-fill-color: inherit !important;
+  filter: none !important;
+}
+
+/* ===== FINAL OPTION HOVER OVERRIDES ===== */
+.dragdrop-choice:hover,
+.dragdrop-choice:focus,
+.dragdrop-choice:focus-visible,
+.dragdrop-choice:active,
+.matching-header-choice:hover,
+.matching-header-choice:focus,
+.matching-header-choice:focus-visible,
+.matching-header-choice:active {
+  background: #ffffff !important;
+  border-color: #2f80ff !important;
+  color: #111111 !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18) !important;
+  transform: none !important;
+  outline: none !important;
+}
+
+.dragdrop-choice:hover,
+.matching-header-choice:hover {
+  border-width: 1px !important;
+}
+
+.dragdrop-choice-hidden {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.matching-header-choice-hidden {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* ===== FINAL FILL STATE OVERRIDES ===== */
+.dragdrop-blank.dragdrop-blank-filled,
+.dragdrop-blank-matching-header.dragdrop-blank-filled {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  min-width: 180px;
+  min-height: 34px;
+  padding: 4px 40px 4px 12px !important;
+  margin: 2px 6px;
+  background: #ffffff !important;
+  border: 1px solid #2f80ff !important;
+  border-radius: 6px !important;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.10) !important;
+  vertical-align: middle;
+}
+
+.dragdrop-blank.dragdrop-blank-filled:hover,
+.dragdrop-blank-matching-header.dragdrop-blank-filled:hover {
+  border-color: #2f80ff !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18) !important;
+}
+
+.dragdrop-blank.dragdrop-blank-filled .dragdrop-filled,
+.dragdrop-blank-matching-header.dragdrop-blank-filled .dragdrop-filled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+  padding-right: 8px;
+  box-sizing: border-box;
+}
+
+.dragdrop-blank.dragdrop-blank-filled .dragdrop-answer-btn,
+.dragdrop-blank-matching-header.dragdrop-blank-filled .matching-header-answer-btn {
+  right: 8px !important;
+}
+
+.dragdrop-blank.dragdrop-blank-filled .dragdrop-answer-text,
+.dragdrop-blank-matching-header.dragdrop-blank-filled .dragdrop-answer-text {
+  color: #111111;
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.dragdrop-blank.dragdrop-blank-filled .dragdrop-placeholder,
+.dragdrop-blank-matching-header.dragdrop-blank-filled .dragdrop-placeholder {
+  color: #111111;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+/* ===== FINAL RESIZE BAR TUNING ===== */
+.dragdrop-resize-bar {
+  width: 18px !important;
+  min-width: 18px !important;
+  max-width: 18px !important;
+  padding: 0 1px !important;
+  background: #ececec !important;
+  border-left: 1px solid #d4d4d4 !important;
+  border-right: 1px solid #d4d4d4 !important;
+  box-shadow: none !important;
+  background-clip: border-box !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  cursor: col-resize;
+  user-select: none;
+  touch-action: none;
+  pointer-events: auto !important;
+  z-index: 5;
+}
+
+.dragdrop-resize-bar:hover {
+  background: #d9d9d9 !important;
+  border-left-color: #c8c8c8 !important;
+  border-right-color: #c8c8c8 !important;
+}
+
+.dragdrop-resize-icon {
+  color: #7a7a7a !important;
+  font-size: 0.95rem !important;
+  line-height: 1 !important;
+  pointer-events: none;
+}
+
+.dragdrop-resize-bar:hover .dragdrop-resize-icon {
+  color: #666666 !important;
+}
+
+@media (min-width: 1600px) {
+  .dragdrop-resize-bar {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1599px) {
+  .dragdrop-resize-bar {
+    display: flex !important;
+  }
+}
+
+/* ===== REMOVE OUTER BORDER OF PARAGRAPH + OPTIONS PANELS ===== */
+.dragdrop-paragraph,
+.dragdrop-choices {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+@media (min-width: 1280px) {
+  .dragdrop-question {
+    height: auto !important;
+    margin: 0.5rem 0 1rem !important;
+    display: block !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .dragdrop-scroll-shell {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    max-width: 100% !important;
+  }
+
+  .dragdrop-flex-container {
+    height: auto !important;
+    min-height: 0 !important;
+    width: max-content !important;
+    min-width: 100% !important;
+    max-width: none !important;
+    align-items: stretch !important;
+    contain: none !important;
+    will-change: auto !important;
+  }
+
+  .dragdrop-paragraph,
+  .dragdrop-choices {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .dragdrop-paragraph {
+    max-width: clamp(320px, 42vw, 860px) !important;
+  }
+
+  .dragdrop-choices {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 360px !important;
+    margin-top: 30px !important;
+  }
+
+  .dragdrop-resize-bar {
+    height: auto !important;
+    align-self: stretch !important;
+  }
+}
+
+/* ===== Heading matching: Inspera-like design (layout/typography only; page background stays theme-driven) ===== */
+
+/* drop zone inside the passage */
+.dragdrop-blank-matching-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box;
+  width: 52% !important;
+  min-width: 280px;
+  max-width: 100%;
+  min-height: 44px !important;
+  margin: 14px 0 4px 0 !important;
+  padding: 4px 8px !important;
+  border: 2px dashed #2f80ff !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  font-family: Arial, Helvetica, sans-serif;
+  text-align: center;
+}
+
+.dragdrop-blank-matching-header .dragdrop-placeholder {
+  color: #111 !important;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+}
+
+/* once a heading is dropped: solid thin border, bold left-aligned text that wraps */
+.dragdrop-blank-matching-header.dragdrop-blank-filled {
+  justify-content: flex-start !important;
+  min-height: 0 !important;
+  padding: 2px 8px !important;
+  border: 1px solid #2f80ff !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  text-align: left;
+}
+
+.dragdrop-blank-matching-header.dragdrop-blank-filled:hover {
+  box-shadow: none !important;
+}
+
+.dragdrop-blank-matching-header.dragdrop-blank-filled .dragdrop-filled {
+  justify-content: flex-start !important;
+  gap: 6px;
+  padding-right: 0 !important;
+}
+
+.dragdrop-blank-matching-header.dragdrop-blank-filled .dragdrop-answer-text,
+.dragdrop-blank-matching-header .dragdrop-answer-text {
+  color: #111 !important;
+  font-size: 17px !important;
+  font-weight: 700 !important;       /* dropped heading text is bold */
+  line-height: 1.3 !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+/* list of headings the student drags from */
+.matching-header-choices-container {
+  gap: 6px !important;
+}
+
+.matching-header-choice {
+  max-width: 100% !important;
+  padding: 1px 8px !important;
+  border: 1px solid #8a8a8a !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+}
+
+.matching-header-choice:hover,
+.matching-header-choice:focus,
+.matching-header-choice:focus-visible,
+.matching-header-choice:active {
+  border-color: #2f80ff !important;
+  box-shadow: none !important;
+}
+
+/* Dropped heading: hover = "grab me" affordance (glow + grab cursor) so it can be dragged back out or swapped */
+.dragdrop-blank-matching-header.dragdrop-blank-filled {
+  cursor: grab;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.dragdrop-blank-matching-header.dragdrop-blank-filled .dragdrop-filled[draggable="true"] {
+  cursor: grab;
+  -webkit-user-drag: element;
+  user-select: none;
+}
+
+.dragdrop-blank-matching-header.dragdrop-blank-filled:hover {
+  border-color: #2f80ff !important;
+  box-shadow: 0 0 0 3px rgba(47, 128, 255, 0.28), 0 2px 8px rgba(47, 128, 255, 0.25) !important;
+}
+
+.dragdrop-blank-matching-header.dragdrop-blank-filled:active,
+.dragdrop-blank-matching-header.dragdrop-blank-filled .dragdrop-filled[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+/* the dropped heading is not draggable after submit */
+.dragdrop-blank-matching-header.dragdrop-blank-filled:has(.dragdrop-filled:not([draggable="true"])) {
+  cursor: default;
+}
+
+/* Option list (headings to drag): same hover affordance as a dropped heading */
+.matching-header-choice {
+  cursor: grab;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.matching-header-choice:hover,
+.matching-header-choice:focus,
+.matching-header-choice:focus-visible {
+  border-color: #2f80ff !important;
+  box-shadow: 0 0 0 3px rgba(47, 128, 255, 0.28), 0 2px 8px rgba(47, 128, 255, 0.25) !important;
+}
+
+.matching-header-choice:active {
+  cursor: grabbing;
+  border-color: #2f80ff !important;
+  box-shadow: 0 0 0 3px rgba(47, 128, 255, 0.28), 0 2px 8px rgba(47, 128, 255, 0.25) !important;
+}
+
+/* The editor writes "{15}<br>B. text" in one <p>. The drop zone is a block-level flex box, so the <br>
+   right after it produced an extra empty line (big gap). Hide that <br> and keep the box tight to the text. */
+.dragdrop-blank-matching-header + br {
+  display: none !important;
+}
+
+.dragdrop-blank-matching-header {
+  margin: 0 0 2px 0 !important;
+}
+
+/* A filled drop zone must stay block-level too (older rule made it inline-flex), otherwise the
+   paragraph text that follows it ("B. To really see why...") flows up onto the same line. */
+.dragdrop-blank-matching-header.dragdrop-blank-filled {
+  display: flex !important;
+  width: 52% !important;
+  min-width: 280px;
+  max-width: 100%;
+  margin: 0 0 2px 0 !important;
+}

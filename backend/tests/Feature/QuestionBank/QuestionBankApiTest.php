@@ -497,6 +497,23 @@ class QuestionBankApiTest extends QuestionBankTestCase
         $this->assertSame($absent->json('data.payload'), $res->json('data.payload'));
     }
 
+    public function test_matching_display_hint_is_validated_stored_and_exposed_to_the_student(): void
+    {
+        $body = $this->groupBody(QuestionType::MATCHING);
+        $this->assertArrayNotHasKey('display', $this->postJson(self::GROUPS, $body)->assertCreated()->json('data.payload'));
+
+        $body['payload']['display'] = 'TABLE';
+        $res = $this->postJson(self::GROUPS, $body)->assertCreated()->assertJsonPath('data.payload.display', 'TABLE');
+        $this->assertSame('TABLE', $this->studentGroup($res->json('data.id'))['payload']['display']);
+
+        $body['payload']['display'] = 'GRID';
+        $this->postJson(self::GROUPS, $body)->assertStatus(422)->assertJsonValidationErrors('payload.display');
+
+        $other = $this->groupBody(QuestionType::SENTENCE_COMPLETION);
+        $other['payload']['display'] = 'TABLE';
+        $this->postJson(self::GROUPS, $other)->assertStatus(422)->assertJsonValidationErrors('payload.display');
+    }
+
     public function test_matching_column_headings_are_limited_and_belong_to_matching_only(): void
     {
         $long = $this->groupBody(QuestionType::MATCHING);

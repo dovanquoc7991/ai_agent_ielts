@@ -1,0 +1,632 @@
+#result {
+  box-sizing: border-box;
+}
+
+.result-table-card {
+  max-width: 100%;
+  margin: 16px 0;
+  padding: 22px;
+  border-radius: 24px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  background:
+    radial-gradient(circle at top left, rgba(59, 130, 246, 0.12), transparent 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 255, 0.96));
+  box-shadow:
+    0 18px 50px rgba(15, 23, 42, 0.08),
+    0 2px 8px rgba(15, 23, 42, 0.04);
+  backdrop-filter: blur(8px);
+}
+
+.result-table-wrap {
+  display: inline-block;
+  overflow-x: auto;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 20px;
+  border: 1px solid rgba(148, 163, 184, 0.02);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.24),
+    0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.result-table {
+  width: max-content;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.result-table,
+.result-table thead th,
+.result-table tbody td,
+.result-table tbody tr {
+  border: 0 !important;
+}
+
+.result-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 11px 12px;
+  background: linear-gradient(180deg, rgba(241, 245, 249, 0.98), rgba(226, 232, 240, 0.98));
+  color: #334155;
+  font-size: 0.69rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-align: center;
+  box-shadow: inset 0 -1px 0 rgba(148, 163, 184, 0.14);
+}
+
+.result-table thead th:first-child {
+  border-top-left-radius: 20px;
+  width: 52px;
+  box-shadow:
+    inset 0 -1px 0 rgba(148, 163, 184, 0.14);
+}
+
+.result-table thead th:nth-child(2) {
+  width: 128px;
+}
+
+.result-table thead th:nth-child(3) {
+  width: 240px;
+}
+
+.result-table thead th:nth-child(4) {
+  width: 240px;
+}
+
+.result-table thead th:last-child {
+  border-top-right-radius: 20px;
+  box-shadow:
+    inset 0 -1px 0 rgba(148, 163, 184, 0.14);
+}
+
+.result-row {
+  transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.result-row:hover {
+  background-color: rgba(219, 234, 254, 0.42) !important;
+  transform: translateY(-1px);
+  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.06);
+}
+
+.result-row.is-even {
+  background: rgba(248, 250, 252, 0.9);
+}
+
+.result-row.is-odd {
+  background: rgba(239, 246, 255, 0.6);
+}
+
+.result-cell {
+  padding: 10px 12px;
+  box-shadow: inset 0 -1px 0 rgba(148, 163, 184, 0.08);
+  vertical-align: middle;
+  text-align: center;
+  color: #0f172a;
+  font-weight: 500;
+}
+
+.result-cell-number {
+  width: 52px;
+  padding-left: 8px;
+  padding-right: 8px;
+  font-weight: 600;
+  color: #334155;
+  box-shadow: inset 0 -1px 0 rgba(148, 163, 184, 0.08);
+}
+
+.status-cell {
+  width: 128px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 102px;
+  justify-content: center;
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+}
+
+.status-pill.is-correct {
+  background: linear-gradient(180deg, rgba(220, 252, 231, 0.95), rgba(240, 253, 244, 0.95));
+  color: #166534;
+  border-color: rgba(34, 197, 94, 0.12);
+}
+
+.status-pill.is-wrong {
+  background: linear-gradient(180deg, rgba(254, 226, 226, 0.95), rgba(255, 241, 242, 0.95));
+  color: #b91c1c;
+  border-color: rgba(239, 68, 68, 0.12);
+}
+
+.status-pill.is-skipped {
+  background: linear-gradient(180deg, rgba(241, 245, 249, 0.96), rgba(255, 255, 255, 0.96));
+  color: #475569;
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+.status-pill svg {
+  flex: 0 0 auto;
+}
+
+.result-cell-answer,
+.result-cell-correct {
+  text-align: center;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  box-shadow: inset 0 -1px 0 rgba(148, 163, 184, 0.08);
+}
+
+.result-table tbody tr:first-child .result-cell {
+  box-shadow:
+    inset 0 -1px 0 rgba(148, 163, 184, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.result-table tbody tr:first-child .result-cell-number {
+  box-shadow:
+    inset 0 -1px 0 rgba(148, 163, 184, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.result-table tbody tr:first-child .result-cell-correct {
+  box-shadow:
+    inset 0 -1px 0 rgba(148, 163, 184, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.result-cell-answer.is-correct .answer-text {
+  color: #15803d;
+}
+
+.result-cell-answer.is-wrong .answer-text {
+  color: #b91c1c;
+}
+
+.result-cell-correct .answer-text {
+  color: #1d4ed8;
+}
+
+.answer-text {
+  font-weight: 500;
+}
+
+.answer-placeholder {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.result-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.result-metrics {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+.metric-card {
+  min-width: 96px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 1px solid transparent;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+}
+
+.metric-score {
+  background: linear-gradient(180deg, rgba(241, 245, 249, 0.98), rgba(255, 255, 255, 0.98));
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+.metric-score .metric-value,
+.metric-score .metric-label {
+  color: #334155;
+}
+
+.metric-value {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.metric-label {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.metric-correct {
+  background: linear-gradient(180deg, rgba(220, 252, 231, 0.96), rgba(255, 255, 255, 0.98));
+  border-color: rgba(34, 197, 94, 0.1);
+}
+
+.metric-correct .metric-value,
+.metric-correct .metric-label {
+  color: #166534;
+}
+
+.metric-wrong {
+  background:
+    radial-gradient(circle at top left, rgba(248, 113, 113, 0.16), transparent 45%),
+    linear-gradient(180deg, rgba(255, 235, 235, 0.98), rgba(255, 249, 249, 0.98));
+  border-color: rgba(239, 68, 68, 0.18);
+  box-shadow:
+    inset 0 0 0 1px rgba(248, 113, 113, 0.08),
+    0 8px 20px rgba(239, 68, 68, 0.05);
+}
+
+.metric-wrong .metric-value,
+.metric-wrong .metric-label {
+  color: #dc2626;
+}
+
+.metric-skip {
+  background: linear-gradient(180deg, rgba(241, 245, 249, 0.98), rgba(255, 255, 255, 0.98));
+  border-color: rgba(148, 163, 184, 0.1);
+}
+
+.metric-skip .metric-value,
+.metric-skip .metric-label {
+  color: #475569;
+}
+
+.result-explain-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(59, 130, 246, 0.12);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(239, 246, 255, 0.96));
+  color: #1d4ed8;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease, color 160ms ease;
+  box-shadow: 0 10px 24px rgba(59, 130, 246, 0.08);
+}
+
+.result-explain-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(37, 99, 235, 0.3);
+  color: #1e40af;
+  box-shadow: 0 14px 30px rgba(59, 130, 246, 0.14);
+}
+
+.result-explain-btn:focus-visible {
+  outline: 2px solid rgba(37, 99, 235, 0.38);
+  outline-offset: 3px;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-table-card,
+:is(.dark, .yellow-theme) .listening-app #result .result-table-card,
+:is(.dark, .yellow-theme) .full-test-container #result .result-table-card,
+:is(.dark, .yellow-theme) .writing-app #result .result-table-card {
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-table-wrap,
+:is(.dark, .yellow-theme) .listening-app #result .result-table-wrap,
+:is(.dark, .yellow-theme) .full-test-container #result .result-table-wrap,
+:is(.dark, .yellow-theme) .writing-app #result .result-table-wrap {
+  border-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-table-wrap,
+:is(.dark, .yellow-theme) .listening-app #result .result-table-wrap,
+:is(.dark, .yellow-theme) .full-test-container #result .result-table-wrap,
+:is(.dark, .yellow-theme) .writing-app #result .result-table-wrap {
+  background: rgba(2, 6, 23, 0.78) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.03) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-table thead th,
+:is(.dark, .yellow-theme) .listening-app #result .result-table thead th,
+:is(.dark, .yellow-theme) .full-test-container #result .result-table thead th,
+:is(.dark, .yellow-theme) .writing-app #result .result-table thead th {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(17, 24, 39, 0.98)) !important;
+  color: #cbd5e1 !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-row.is-even,
+:is(.dark, .yellow-theme) .listening-app #result .result-row.is-even,
+:is(.dark, .yellow-theme) .full-test-container #result .result-row.is-even,
+:is(.dark, .yellow-theme) .writing-app #result .result-row.is-even {
+  background: rgba(15, 23, 42, 0.82) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-row.is-odd,
+:is(.dark, .yellow-theme) .listening-app #result .result-row.is-odd,
+:is(.dark, .yellow-theme) .full-test-container #result .result-row.is-odd,
+:is(.dark, .yellow-theme) .writing-app #result .result-row.is-odd {
+  background: rgba(17, 24, 39, 0.92) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-row:hover,
+:is(.dark, .yellow-theme) .listening-app #result .result-row:hover,
+:is(.dark, .yellow-theme) .full-test-container #result .result-row:hover,
+:is(.dark, .yellow-theme) .writing-app #result .result-row:hover {
+  background-color: rgba(30, 41, 59, 0.95) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-cell,
+:is(.dark, .yellow-theme) .listening-app #result .result-cell,
+:is(.dark, .yellow-theme) .full-test-container #result .result-cell,
+:is(.dark, .yellow-theme) .writing-app #result .result-cell {
+  color: #e2e8f0 !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-cell-number,
+:is(.dark, .yellow-theme) .listening-app #result .result-cell-number,
+:is(.dark, .yellow-theme) .full-test-container #result .result-cell-number,
+:is(.dark, .yellow-theme) .writing-app #result .result-cell-number {
+  color: #cbd5e1 !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .answer-placeholder,
+:is(.dark, .yellow-theme) .listening-app #result .answer-placeholder,
+:is(.dark, .yellow-theme) .full-test-container #result .answer-placeholder,
+:is(.dark, .yellow-theme) .writing-app #result .answer-placeholder {
+  color: #64748b !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-cell-correct .answer-text,
+:is(.dark, .yellow-theme) .listening-app #result .result-cell-correct .answer-text,
+:is(.dark, .yellow-theme) .full-test-container #result .result-cell-correct .answer-text,
+:is(.dark, .yellow-theme) .writing-app #result .result-cell-correct .answer-text {
+  color: #60a5fa !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-cell-answer.is-correct .answer-text,
+:is(.dark, .yellow-theme) .listening-app #result .result-cell-answer.is-correct .answer-text,
+:is(.dark, .yellow-theme) .full-test-container #result .result-cell-answer.is-correct .answer-text,
+:is(.dark, .yellow-theme) .writing-app #result .result-cell-answer.is-correct .answer-text {
+  color: #4ade80 !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-cell-answer.is-wrong .answer-text,
+:is(.dark, .yellow-theme) .listening-app #result .result-cell-answer.is-wrong .answer-text,
+:is(.dark, .yellow-theme) .full-test-container #result .result-cell-answer.is-wrong .answer-text,
+:is(.dark, .yellow-theme) .writing-app #result .result-cell-answer.is-wrong .answer-text {
+  color: #fca5a5 !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .status-pill.is-correct,
+:is(.dark, .yellow-theme) .listening-app #result .status-pill.is-correct,
+:is(.dark, .yellow-theme) .full-test-container #result .status-pill.is-correct,
+:is(.dark, .yellow-theme) .writing-app #result .status-pill.is-correct {
+  background: linear-gradient(180deg, rgba(20, 83, 45, 0.98), rgba(6, 78, 59, 0.95)) !important;
+  color: #dcfce7 !important;
+  border-color: rgba(74, 222, 128, 0.2) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .status-pill.is-wrong,
+:is(.dark, .yellow-theme) .listening-app #result .status-pill.is-wrong,
+:is(.dark, .yellow-theme) .full-test-container #result .status-pill.is-wrong,
+:is(.dark, .yellow-theme) .writing-app #result .status-pill.is-wrong {
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.98), rgba(69, 10, 10, 0.95)) !important;
+  color: #fee2e2 !important;
+  border-color: rgba(248, 113, 113, 0.2) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .status-pill.is-skipped,
+:is(.dark, .yellow-theme) .listening-app #result .status-pill.is-skipped,
+:is(.dark, .yellow-theme) .full-test-container #result .status-pill.is-skipped,
+:is(.dark, .yellow-theme) .writing-app #result .status-pill.is-skipped {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(30, 41, 59, 0.92)) !important;
+  color: #cbd5e1 !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .metric-correct,
+:is(.dark, .yellow-theme) .listening-app #result .metric-correct,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-correct,
+:is(.dark, .yellow-theme) .writing-app #result .metric-correct {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.9)) !important;
+  border-color: rgba(74, 222, 128, 0.12) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .metric-wrong,
+:is(.dark, .yellow-theme) .listening-app #result .metric-wrong,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-wrong,
+:is(.dark, .yellow-theme) .writing-app #result .metric-wrong {
+  background:
+    radial-gradient(circle at top left, rgba(239, 68, 68, 0.18), transparent 45%),
+    linear-gradient(180deg, rgba(67, 20, 20, 0.98), rgba(31, 10, 10, 0.96)) !important;
+  border-color: rgba(248, 113, 113, 0.28) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(248, 113, 113, 0.12),
+    0 10px 18px rgba(0, 0, 0, 0.24) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .metric-skip,
+:is(.dark, .yellow-theme) .listening-app #result .metric-skip,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-skip,
+:is(.dark, .yellow-theme) .writing-app #result .metric-skip {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.9)) !important;
+  border-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .metric-correct .metric-value,
+:is(.dark, .yellow-theme) .listening-app #result .metric-correct .metric-value,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-correct .metric-value,
+:is(.dark, .yellow-theme) .writing-app #result .metric-correct .metric-value,
+:is(.dark, .yellow-theme) .reading-app #result .metric-correct .metric-label,
+:is(.dark, .yellow-theme) .listening-app #result .metric-correct .metric-label,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-correct .metric-label,
+:is(.dark, .yellow-theme) .writing-app #result .metric-correct .metric-label {
+  color: #cbd5e1 !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .metric-wrong .metric-value,
+:is(.dark, .yellow-theme) .listening-app #result .metric-wrong .metric-value,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-wrong .metric-value,
+:is(.dark, .yellow-theme) .writing-app #result .metric-wrong .metric-value,
+:is(.dark, .yellow-theme) .reading-app #result .metric-wrong .metric-label,
+:is(.dark, .yellow-theme) .listening-app #result .metric-wrong .metric-label,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-wrong .metric-label,
+:is(.dark, .yellow-theme) .writing-app #result .metric-wrong .metric-label {
+  color: #fecaca !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .metric-skip .metric-value,
+:is(.dark, .yellow-theme) .listening-app #result .metric-skip .metric-value,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-skip .metric-value,
+:is(.dark, .yellow-theme) .writing-app #result .metric-skip .metric-value,
+:is(.dark, .yellow-theme) .reading-app #result .metric-skip .metric-label,
+:is(.dark, .yellow-theme) .listening-app #result .metric-skip .metric-label,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-skip .metric-label,
+:is(.dark, .yellow-theme) .writing-app #result .metric-skip .metric-label {
+  color: #cbd5e1 !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .metric-correct .metric-value,
+:is(.dark, .yellow-theme) .listening-app #result .metric-correct .metric-value,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-correct .metric-value,
+:is(.dark, .yellow-theme) .writing-app #result .metric-correct .metric-value {
+  color: #86efac !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .metric-wrong .metric-value,
+:is(.dark, .yellow-theme) .listening-app #result .metric-wrong .metric-value,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-wrong .metric-value,
+:is(.dark, .yellow-theme) .writing-app #result .metric-wrong .metric-value {
+  color: #f87171 !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .metric-skip .metric-value,
+:is(.dark, .yellow-theme) .listening-app #result .metric-skip .metric-value,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-skip .metric-value,
+:is(.dark, .yellow-theme) .writing-app #result .metric-skip .metric-value {
+  color: #93c5fd !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .metric-card,
+:is(.dark, .yellow-theme) .listening-app #result .metric-card,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-card,
+:is(.dark, .yellow-theme) .writing-app #result .metric-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 18px rgba(0, 0, 0, 0.2) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .metric-score,
+:is(.dark, .yellow-theme) .listening-app #result .metric-score,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-score,
+:is(.dark, .yellow-theme) .writing-app #result .metric-score {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.9)) !important;
+  border-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .metric-score .metric-value,
+:is(.dark, .yellow-theme) .listening-app #result .metric-score .metric-value,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-score .metric-value,
+:is(.dark, .yellow-theme) .writing-app #result .metric-score .metric-value,
+:is(.dark, .yellow-theme) .reading-app #result .metric-score .metric-label,
+:is(.dark, .yellow-theme) .listening-app #result .metric-score .metric-label,
+:is(.dark, .yellow-theme) .full-test-container #result .metric-score .metric-label,
+:is(.dark, .yellow-theme) .writing-app #result .metric-score .metric-label {
+  color: #e2e8f0 !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-explain-btn,
+:is(.dark, .yellow-theme) .listening-app #result .result-explain-btn,
+:is(.dark, .yellow-theme) .full-test-container #result .result-explain-btn,
+:is(.dark, .yellow-theme) .writing-app #result .result-explain-btn {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(30, 41, 59, 0.96)) !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+:is(.dark, .yellow-theme) .reading-app #result .result-explain-btn:hover,
+:is(.dark, .yellow-theme) .listening-app #result .result-explain-btn:hover,
+:is(.dark, .yellow-theme) .full-test-container #result .result-explain-btn:hover,
+:is(.dark, .yellow-theme) .writing-app #result .result-explain-btn:hover {
+  color: #ffffff !important;
+  border-color: rgba(96, 165, 250, 0.28) !important;
+}
+
+@media (max-width: 900px) {
+  .result-table-card {
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .result-table {
+    width: max-content;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .result-table-card {
+    padding: 12px;
+    margin: 12px 0;
+    border-radius: 16px;
+  }
+
+  .result-table-title {
+    font-size: 1.1rem;
+  }
+
+  .result-table-score-value {
+    font-size: 1.25rem;
+  }
+
+  .result-cell,
+  .result-table thead th {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .status-pill {
+    min-width: 84px;
+    padding: 6px 9px;
+    font-size: 0.76rem;
+  }
+
+  .metric-card {
+    min-width: 88px;
+    padding: 9px 11px;
+  }
+
+  .metric-value {
+    font-size: 1.15rem;
+  }
+
+  .result-explain-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

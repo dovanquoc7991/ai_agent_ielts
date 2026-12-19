@@ -1,7 +1,5 @@
 import { useEffect, type Ref } from 'react'
-import type { StudentGroup } from '../../api'
 import { useT } from '../../i18n/i18nContext'
-import { rec, str } from '../exams/json'
 import { SafeHtml } from '../exams/SafeHtml'
 import { AnswerPanel } from './answers/AnswerPanel'
 import { questionDomId } from './answers/types'
@@ -21,13 +19,6 @@ interface Props {
   /** Reading: the passage has its own pane, so the part box says "Read the text" and the body is not repeated here. */
   reading?: boolean
   ref?: Ref<HTMLElement>
-}
-
-/** A matching group whose column heading says the same as its title shows the heading only (the column heading is the title). */
-function repeatsHeading(group: StudentGroup): boolean {
-  const p = rec(group.payload)
-  const title = (group.title ?? '').trim().toLowerCase()
-  return title !== '' && [str(p.items_heading), str(p.options_heading)].some((h) => h.trim().toLowerCase() === title)
 }
 
 /**
@@ -63,18 +54,13 @@ export function QuestionPanel({ part, answers, readOnly, onChange, onCommit, cur
             return (
               <section key={item.group.id} className="xp-group" aria-labelledby={headingId}>
                 <h2 id={headingId} className="xp-group__title">
-                  {first === null
-                    ? item.group.title
-                    : first === last
-                      ? t('exam.player.questionN', { n: first })
-                      : t('exam.player.questionsRange', { from: first, to: last ?? first })}
+                  {first === null ? item.group.title : first === last ? `Question ${first}` : `Questions ${first}–${last ?? first}`}
                 </h2>
                 {item.group.instruction && (
                   <p className="xp-group__instruction">
                     {emphasiseLimits(item.group.instruction).map((s, i) => (s.strong ? <strong key={i}>{s.text}</strong> : s.text))}
                   </p>
                 )}
-                {item.group.title && first !== null && !repeatsHeading(item.group) && <p className="xp-group__subtitle">{item.group.title}</p>}
                 <AnswerPanel
                   group={item.group}
                   answers={answers}

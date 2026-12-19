@@ -1,0 +1,116 @@
+{
+  "tests": [
+    {
+      "format": "ielts-single-test",
+      "version": 1,
+      "id": 501,
+      "created_at": "2026-01-05T08:00:00Z",
+      "type": "Reading",
+      "title": "The Old Lighthouse",
+      "part_number": 1,
+      "time": 20,
+      "explanation": "<p>Answer key notes.</p>",
+      "passage": "The lighthouse on Harbour Point was built in 1850 by forty workers. It was first lit in the spring of 1852.\n\nFor a century it guided ships, until radar made it unnecessary. Local volunteers now keep the building open to visitors.",
+      "isBasic": false,
+      "backgroundImageURL": "",
+      "groups": [
+        {
+          "id": 9001,
+          "type": "TFNG",
+          "instruction": "<p>Do the following statements agree with the information given in the text? Write TRUE, FALSE or NOT GIVEN.</p>",
+          "questions": [
+            { "number": 1, "type": "TFNG", "question": "The lighthouse was built before 1860.", "answer": "TRUE" },
+            { "number": 2, "type": "TFNG", "question": "Radar is still used at the Point today.", "answer": "NOT GIVEN" },
+            { "number": 3, "type": "TFNG", "question": "Volunteers charge an entry fee.", "answer": "FALSE" }
+          ]
+        },
+        {
+          "type": "FILL_BLANKS",
+          "instruction": "<p>Complete the sentences. Write <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> from the text.</p>",
+          "paragraph": "<p>The lighthouse was built in {4} by {5} workers and first lit in the {6} of 1852.</p>",
+          "questions": [
+            { "number": 4, "type": "FILL_BLANKS", "question": "", "answer": ["1850"] },
+            { "number": 5, "type": "FILL_BLANKS", "question": "", "answer": ["forty", "40"] },
+            { "number": 6, "type": "FILL_BLANKS", "question": "", "answer": ["spring"] }
+          ]
+        },
+        {
+          "type": "MCQ",
+          "instruction": "<p>Choose the correct letter, A, B or C.</p>",
+          "questions": [
+            { "number": 7, "type": "MCQ", "question": "Why did the lighthouse stop guiding ships?", "options": ["It was damaged", "Radar replaced it", "The harbour closed"], "answer": "Radar replaced it" },
+            { "number": 8, "type": "MCQ", "question": "Who keeps the building open?", "options": ["The council", "A shipping firm", "Local volunteers"], "answer": "Local volunteers" }
+          ]
+        }
+      ]
+    },
+    {
+      "format": "ielts-single-test",
+      "version": 1,
+      "type": "Reading",
+      "title": "Rivers and Cities",
+      "part_number": 2,
+      "time": "20",
+      "explanation": "",
+      "passage": "<p>{14}</p><p>Early towns grew beside rivers because water was needed for farming and transport.</p><p>{15}</p><p>Dr Hale argues that flooding shaped how streets were laid out.</p><p>{16}</p><p>Today engineers restore wetlands to reduce flood damage. Ms Ortiz leads one such project, while Mr Chen studies its cost.</p>",
+      "isBasic": true,
+      "backgroundImageURL": "https://example.com/bg.png",
+      "groups": [
+        {
+          "type": "MATCHING_HEADER",
+          "instruction": "<p>The text has three paragraphs. Choose the correct heading for each paragraph from the list of headings below.</p>",
+          "paragraph": "",
+          "choices": ["i. Planning for water", "ii. Why settlements began", "iii. Restoring nature", "iv. A legal dispute"],
+          "questions": [
+            { "number": 14, "type": "MATCHING_HEADER", "question": "", "answer": "ii. Why settlements began" },
+            { "number": 15, "type": "MATCHING_HEADER", "question": "", "answer": "i. Planning for water" },
+            { "number": 16, "type": "MATCHING_HEADER", "question": "", "answer": "iii. Restoring nature" }
+          ]
+        },
+        {
+          "type": "YNNG",
+          "instruction": "<p>Do the following statements agree with the views of the writer? Write YES, NO or NOT GIVEN.</p>",
+          "questions": [
+            { "number": 17, "type": "YNNG", "question": "Flooding influenced street layout.", "answer": "YES" },
+            { "number": 18, "type": "YNNG", "question": "Wetlands are cheap to restore.", "answer": "NOT GIVEN" }
+          ]
+        },
+        {
+          "type": "MATCH_TABLE",
+          "instruction": "<p>Match each statement with the correct person, A, B or C.</p>",
+          "choices": ["A", "B", "C"],
+          "imgContent": "<p><strong>List of People</strong></p><p>A. Dr Hale</p><p>B. Ms Ortiz</p><p>C. Mr Chen</p>",
+          "questions": [
+            { "number": 19, "type": "MATCH_TABLE", "question": "Leads a restoration project", "answer": "B" },
+            { "number": 20, "type": "MATCH_TABLE", "question": "Studies the cost of a project", "answer": "C" }
+          ]
+        },
+        {
+          "type": "DRAG_DROP",
+          "instruction": "<p>Complete the summary using the list of words, A-E, below.</p>",
+          "paragraph": "<p>Towns began beside {21} for {22} and transport. Later, {23} shaped their streets.</p>",
+          "choices": ["A. rivers", "B. farming", "C. floods", "D. roads", "E. markets"],
+          "questions": [
+            { "number": 21, "type": "DRAG_DROP", "question": "", "answer": "A. rivers" },
+            { "number": 22, "type": "DRAG_DROP", "question": "", "answer": "B. farming" },
+            { "number": 23, "type": "DRAG_DROP", "question": "", "answer": "C. floods" }
+          ]
+        },
+        {
+          "type": "MULTI",
+          "instruction": "<p>Choose TWO letters, A-E.</p>",
+          "questions": [
+            { "number": 24, "type": "MULTI", "question": "Which TWO benefits of wetlands are mentioned?", "options": ["Less flood damage", "More shipping", "Cleaner air", "Cheaper housing", "Wildlife habitat"], "answer": ["Less flood damage", "Wildlife habitat"] }
+          ]
+        },
+        {
+          "type": "DROPDOWN",
+          "instruction": "<p>Choose the correct answer.</p>",
+          "questions": [
+            { "number": 26, "type": "DROPDOWN", "question": "Early towns needed rivers for", "options": ["farming and transport", "defence only"], "answer": "farming and transport" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -4,14 +4,19 @@ namespace App\Services\Exams;
 
 use App\Enums\ContentStatus;
 use App\Enums\ExamMode;
+use App\Enums\MediaKind;
+use App\Enums\MediaStatus;
+use App\Enums\Module;
 use App\Enums\PublicationStatus;
 use App\Enums\Skill;
 use App\Exceptions\ApiProblemException;
+use App\Exceptions\ReasonedValidationException;
 use App\Models\ExamItem;
 use App\Models\ExamPart;
 use App\Models\ExamSection;
 use App\Models\ExamSet;
 use App\Models\ExamVersion;
+use App\Models\MediaAsset;
 use App\Models\Passage;
 use App\Models\QuestionGroup;
 use App\Models\User;
@@ -417,6 +422,15 @@ class ExamAdminService
             $resolved[] = ['skill' => $skill->value, 'title' => trim(strip_tags($section['title'])), 'config' => $section['config'] ?? null, 'parts' => $parts];
             if (isset($section['config'])) {
                 $errors += ExamConfig::validateOverrides($section['config'], "sections.$i.config");
+                if (($full = ExamConfig::fullAudioId($section['config'])) !== null) {
+                    $at = "sections.$i.config.audio.full_asset_id";
+                    $asset = MediaAsset::query()->where('public_id', $full)->first();
+                    if ($skill !== Skill::LISTENING) {
+                        $errors[$at][] = 'A full-test audio is only allowed on a Listening section.';
+                    } elseif ($asset === null || $asset->kind !== MediaKind::AUDIO) {
+                        $errors[$at][] = 'The full-test audio must be an existing audio media asset.';
+                    }
+                }
             }
         }
 
@@ -455,6 +469,178 @@ class ExamAdminService
             ])->all(),
         ])->all();
         $this->writeComposition($to, $sections);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Parts as reusable building blocks: a "part" is the single part of a PART_TEST set; its number is read from
+    // the label ("Part 2", as the import writes it). A full test references the same bank rows, never copies them.
+    // ---------------------------------------------------------------------------------------------------------
+
+    public static function partNumber(?string $label): ?int
+    {
+        return preg_match('/(\d+)\s*$/', (string) $label, $m) === 1 ? (int) $m[1] : null;
+    }
+
+    /** Parts of PART_TEST sets (the set's current version, else its latest draft), filterable; one row per part. */
+    public function availableParts(array $filters, int $perPage)
+    {
+        $query = ExamPart::query()
+            ->join('exam_sections as s', 's.id', '=', 'exam_parts.exam_section_id')
+            ->join('exam_versions as v', 'v.id', '=', 's.exam_version_id')
+            ->join('exam_sets as e', 'e.id', '=', 'v.exam_set_id')
+            ->where('e.kind', ExamMode::PART_TEST->value)
+            ->whereRaw('v.id = COALESCE(e.current_version_id, (select max(v2.id) from exam_versions v2 where v2.exam_set_id = e.id))')
+            ->select('exam_parts.*', 'e.public_id as set_public_id', 'e.title as set_title', 'e.skill as set_skill', 'e.module as set_module',
+                'e.status as set_status', 'e.current_version_id as set_current_version_id', 'v.id as version_id', 'v.version as version_no', 'v.status as version_status')
+            ->with('passage.audioAsset')->withCount('items');
+        foreach (['skill' => 'e.skill', 'module' => 'e.module', 'status' => 'e.status'] as $key => $column) {
+            if (isset($filters[$key])) {
+                $query->where($column, $filters[$key]);
+            }
+        }
+        if (isset($filters['part_number'])) {
+            $query->whereRaw('exam_parts.label REGEXP ?', ['(^|[^0-9])'.(int) $filters['part_number'].'[[:space:]]*$']);
+        }
+        if (! empty($filters['composable'])) {
+            $query->where('e.status', PublicationStatus::PUBLISHED->value)->where('v.status', PublicationStatus::PUBLISHED->value)->whereColumn('e.current_version_id', 'v.id');
+        }
+        if (! empty($filters['like'])) {
+            $query->where('e.title', 'like', $filters['like']);
+        }
+
+        return $query->orderBy('e.skill')->orderBy('exam_parts.label')->orderByDesc('exam_parts.id')->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * Full Reading (parts 1-3) or Listening (parts 1-4) test: a new DRAFT SKILL_TEST set whose single section holds
+     * the chosen parts in order. 422 reasons: part_number_invalid / part_number_duplicate / part_number_missing /
+     * part_not_found / part_skill_mismatch / part_not_single / part_number_mismatch / part_module_mismatch /
+     * audio_invalid; 409 part_not_composable (the part set is not PUBLISHED with its current version).
+     *
+     * @param  array{title: string, skill: string, module?: ?string, parts: list<array{part_number: int, exam_set_id: string}>, audio?: ?array{mode: string, asset_id?: ?string}}  $data
+     */
+    public function composeFromParts(array $data, User $actor, ?Request $request = null): ExamSet
+    {
+        $skill = $data['skill'];
+        $max = $skill === Skill::READING->value ? 3 : 4;
+        $errors = [];
+        $codes = [];
+        $fail = function (string $code, string $path, string $message) use (&$errors, &$codes): void {
+            $errors[$path][] = $message;
+            $codes[] = $code;
+        };
+
+        $numbers = [];
+        foreach (array_values($data['parts']) as $i => $p) {
+            $n = (int) $p['part_number'];
+            if ($n < 1 || $n > $max) {
+                $fail('part_number_invalid', "parts.$i.part_number", "A $skill test has parts 1 to $max.");
+            } elseif (isset($numbers[$n])) {
+                $fail('part_number_duplicate', "parts.$i.part_number", "Part $n is chosen twice: a full test has exactly one part per number.");
+            }
+            $numbers[$n] = true;
+        }
+        $missing = array_values(array_diff(range(1, $max), array_keys($numbers)));
+        if ($missing !== []) {
+            $fail('part_number_missing', 'parts', 'A full '.$skill.' test needs one part for each of 1 to '.$max.'; missing: '.implode(', ', $missing).'.');
+        }
+        $audio = $data['audio'] ?? null;
+        $fullAudio = ($audio['mode'] ?? 'PARTS') === 'FULL' ? ($audio['asset_id'] ?? null) : null;
+        if ($fullAudio !== null && $skill !== Skill::LISTENING->value) {
+            $fail('audio_invalid', 'audio', 'Only a Listening test can have a full-test audio.');
+            $fullAudio = null;
+        }
+        if ($errors) {
+            throw ReasonedValidationException::reason($codes[0], $errors);
+        }
+
+        return DB::transaction(function () use ($data, $skill, $fullAudio, $actor, $request, $fail, &$errors, &$codes) {
+            $parts = array_values($data['parts']);
+            $sets = ExamSet::query()->whereIn('public_id', array_column($parts, 'exam_set_id'))->lockForUpdate()->get()->keyBy('public_id');
+            $unavailable = [];
+            $resolved = [];
+            foreach ($parts as $i => $p) {
+                $at = "parts.$i.exam_set_id";
+                $set = $sets[$p['exam_set_id']] ?? null;
+                if ($set === null) {
+                    $fail('part_not_found', $at, 'The part test does not exist.');
+
+                    continue;
+                }
+                if ($set->kind !== ExamMode::PART_TEST || $set->skill?->value !== $skill) {
+                    $fail('part_skill_mismatch', $at, "'{$set->title}' is not a $skill part test.");
+
+                    continue;
+                }
+                $version = $set->currentVersion;
+                if ($set->status !== PublicationStatus::PUBLISHED || $version === null || $version->status !== PublicationStatus::PUBLISHED) {
+                    $unavailable[] = ['exam_set_id' => $set->public_id, 'title' => $set->title, 'status' => $set->status->value];
+
+                    continue;
+                }
+                $version->load('sections.parts.items.group');
+                $all = $version->sections->flatMap->parts;
+                if ($version->sections->count() !== 1 || $all->count() !== 1) {
+                    $fail('part_not_single', $at, "'{$set->title}' must have exactly one section with one part to be used as part {$p['part_number']}.");
+
+                    continue;
+                }
+                $part = $all->first();
+                if (self::partNumber($part->label) !== (int) $p['part_number']) {
+                    $fail('part_number_mismatch', $at, "'{$set->title}' is labelled '{$part->label}', not part {$p['part_number']}.");
+
+                    continue;
+                }
+                $resolved[(int) $p['part_number']] = ['set' => $set, 'part' => $part];
+            }
+            if ($errors) {
+                throw ReasonedValidationException::reason($codes[0], $errors);
+            }
+            if ($unavailable !== []) {
+                throw ApiProblemException::conflict('part_not_composable', 'Every part must be a PUBLISHED part test. Publish or replace: '.implode(', ', array_column($unavailable, 'title')).'.', ['data' => ['parts' => $unavailable]]);
+            }
+
+            $module = $data['module'] ?? null;
+            if ($module === null) {
+                $tags = collect($resolved)->map(fn ($r) => $r['set']->module->value)->reject(fn ($m) => $m === Module::BOTH->value)->unique()->values();
+                if ($tags->count() > 1) {
+                    $fail('part_module_mismatch', 'module', 'The parts mix ACADEMIC and GENERAL_TRAINING content: pick parts of one module.');
+                }
+                $module = $tags->first() ?? Module::BOTH->value;
+            }
+            foreach ($resolved as $n => $r) {
+                if (! Module::from($module)->accepts($r['set']->module)) {
+                    $fail('part_module_mismatch', 'module', "Part $n is tagged {$r['set']->module->value}, not compatible with module $module.");
+                }
+            }
+            if ($fullAudio !== null) {
+                $asset = MediaAsset::query()->where('public_id', $fullAudio)->first();
+                if ($asset === null || $asset->kind !== MediaKind::AUDIO || $asset->status !== MediaStatus::READY) {
+                    $fail('audio_invalid', 'audio.asset_id', 'The full-test audio must be an existing READY audio asset.');
+                }
+            }
+            if ($errors) {
+                throw ReasonedValidationException::reason($codes[0], $errors);
+            }
+
+            ksort($resolved);
+            $set = $this->createSet(['title' => $data['title'], 'kind' => ExamMode::SKILL_TEST->value, 'skill' => $skill, 'module' => $module], $actor, $request);
+            $version = $this->findVersion($set, 1);
+            $this->updateVersion($set, $version, ['sections' => [[
+                'skill' => $skill, 'title' => ucfirst(strtolower($skill)),
+                'config' => $fullAudio !== null ? ['audio' => ['full_asset_id' => $fullAudio]] : null,
+                'parts' => array_values(array_map(fn ($r) => [
+                    'label' => $r['part']->label, 'instruction' => $r['part']->instruction,
+                    'passage_id' => $r['part']->passage?->public_id,
+                    'items' => $r['part']->items->map(fn ($it) => ['question_group_id' => $it->group->public_id])->all(),
+                ], $resolved)),
+            ]]], $actor, $request);
+            AuditLogger::recordFor('exam_set.composed', $set, $actor, [
+                'parts' => array_map(fn ($r) => $r['set']->public_id, $resolved), 'audio' => $fullAudio !== null ? 'FULL' : 'PARTS',
+            ], request: $request);
+
+            return $set;
+        });
     }
 
     // ---------------------------------------------------------------------------------------------------------

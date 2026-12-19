@@ -1,0 +1,7 @@
+import { Pause, Play, Volume2 } from "lucide-react";
+
+export function AudioPlayer({ playing, paused, seconds, duration, onToggle, onSeek }: { playing: boolean; paused: boolean; seconds: number; duration: number; onToggle: () => void; onSeek: (value: number) => void }) {
+  const format = (value: number) => `00:${value.toString().padStart(2, "0")}`;
+  return <section className="rounded-lg border border-[#DCE3EA] bg-white p-5 shadow-[0_2px_8px_rgba(22,58,95,0.04)]"><h2 className="text-base font-bold text-[#101C2B]">Your Answer</h2><div className="mt-4 flex items-center gap-4"><button type="button" onClick={onToggle} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#163A5F] text-white" aria-label={playing && !paused ? "Pause" : "Play"}>{playing && !paused ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button><span className="text-sm tabular-nums text-[#66788A]">{format(seconds)}</span><input className="h-1.5 flex-1 accent-[#163A5F]" type="range" min="0" max={duration} value={seconds} onChange={(e) => onSeek(Number(e.target.value))} aria-label="Seek answer" /><span className="text-sm tabular-nums text-[#66788A]">{format(duration)}</span><Volume2 size={21} className="text-[#163A5F]" /><input className="hidden w-20 accent-[#163A5F] xl:block" type="range" min="0" max="100" defaultValue="80" aria-label="Volume" /><button type="button" className="rounded-md border border-[#C9D8E8] px-4 py-2 text-sm font-semibold text-[#163A5F]">1x</button></div></section>;
+}
+

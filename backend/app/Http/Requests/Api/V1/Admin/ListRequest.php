@@ -75,6 +75,13 @@ class ListRequest extends AdminRequest
                 'skill' => ['sometimes', $enum(Skill::class)],
                 'module' => ['sometimes', $enum(Module::class)],
             ],
+            'exam_parts' => [
+                'skill' => ['sometimes', Rule::in([Skill::READING->value, Skill::LISTENING->value])],
+                'module' => ['sometimes', $enum(Module::class)],
+                'status' => ['sometimes', $enum(PublicationStatus::class)],
+                'part_number' => ['sometimes', 'integer', 'min:1', 'max:4'],
+                'composable' => ['sometimes', 'boolean'],
+            ],
             'exam_attempts' => [
                 'status' => ['sometimes', $enum(AttemptStatus::class)],
                 'mode' => ['sometimes', $enum(ExamMode::class)],

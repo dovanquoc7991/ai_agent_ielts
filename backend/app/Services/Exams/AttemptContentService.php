@@ -3,10 +3,12 @@
 namespace App\Services\Exams;
 
 use App\Enums\QuestionType;
+use App\Http\Resources\Api\V1\Exam\StudentMediaResource;
 use App\Http\Resources\Api\V1\Exam\StudentPassageResource;
 use App\Http\Resources\Api\V1\Exam\StudentQuestionGroupResource;
 use App\Models\AttemptAnswer;
 use App\Models\ExamVersion;
+use App\Models\MediaAsset;
 use App\Models\Passage;
 use App\Models\Question;
 use App\Models\QuestionGroup;
@@ -46,6 +48,7 @@ class AttemptContentService
             'title' => $section->title,
             'skill' => $section->skill->value,
             'position' => $section->position,
+            'audio' => $this->fullAudio($section->config, $request), // full-test audio, or null: then each part plays its own passage audio in order
             'parts' => $section->parts->map(fn ($part) => [
                 'label' => $part->label,
                 'position' => $part->position,
@@ -61,11 +64,20 @@ class AttemptContentService
         ])->values()->all()];
     }
 
+    private function fullAudio(?array $sectionConfig, Request $request): ?array
+    {
+        $id = ExamConfig::fullAudioId($sectionConfig);
+        $asset = $id ? MediaAsset::query()->where('public_id', $id)->first() : null;
+
+        return $asset ? (new StudentMediaResource($asset))->resolve($request) : null;
+    }
+
     private function passage(Passage $passage, Request $request, ?array $review): array
     {
         $out = (new StudentPassageResource($passage))->resolve($request);
         if ($review !== null && $review['explanations']) {
             $out['transcript'] = $passage->transcript;
+            $out['explanation_html'] = $passage->explanation_html; // review only: after submit, explanations enabled
         }
 
         return $out;

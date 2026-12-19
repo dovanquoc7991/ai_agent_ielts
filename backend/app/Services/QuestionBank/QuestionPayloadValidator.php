@@ -172,13 +172,19 @@ class QuestionPayloadValidator
 
     private function matching(QuestionType $type, array $payload, array $questions, bool $complete): array
     {
-        $this->only($payload, ['schema_version', 'options', 'options_reusable', 'items_heading', 'options_heading'], 'payload');
+        $this->only($payload, ['schema_version', 'options', 'options_reusable', 'items_heading', 'options_heading', 'display'], 'payload');
         $this->version($payload, 'payload');
         $options = $this->options($payload['options'] ?? null, 'payload.options', 2, 26);
         $reusable = $this->bool($payload, 'options_reusable', 'payload', true);
         // Optional column headings shown above the stems and above the option chips.
         $itemsHeading = $this->text($payload, 'items_heading', 'payload', false, 60);
         $optionsHeading = $this->text($payload, 'options_heading', 'payload', false, 60);
+        // Optional presentation hint: TABLE = statements as rows with one radio column per option; DRAG = default.
+        $display = $payload['display'] ?? null;
+        if ($display !== null && ! in_array($display, ['TABLE', 'DRAG'], true)) {
+            $this->err('payload.display', 'The display field must be TABLE or DRAG.');
+            $display = null;
+        }
 
         $out = [];
         $seen = [];
@@ -205,7 +211,7 @@ class QuestionPayloadValidator
             $out[] = ['payload' => $this->stamp(array_filter(['prompt' => $prompt, 'paragraph' => $paragraph], fn ($v) => $v !== null)), 'answers' => $answers];
         }
 
-        $group = ['options' => $options, 'options_reusable' => $reusable, 'items_heading' => $itemsHeading, 'options_heading' => $optionsHeading];
+        $group = ['options' => $options, 'options_reusable' => $reusable, 'items_heading' => $itemsHeading, 'options_heading' => $optionsHeading, 'display' => $display];
 
         return ['payload' => $this->stamp(array_filter($group, fn ($v) => $v !== null)), 'questions' => $out];
     }
@@ -550,10 +556,10 @@ class QuestionPayloadValidator
         return $value;
     }
 
-    /** Tags a completion template may contain (no attributes, except numeric colspan/rowspan on th/td). */
-    private const TEMPLATE_TAGS = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'sup', 'sub', 'ul', 'ol', 'li', 'h3', 'h4', 'dl', 'dt', 'dd', 'table', 'thead', 'tbody', 'tr', 'th', 'td'];
+    /** Tags and attributes a completion template (and explanation HTML) may contain: see App\Support\HtmlSanitizer. */
+    public const TEMPLATE_TAGS = HtmlSanitizer::RICH_TAGS;
 
-    private const TEMPLATE_ATTRIBUTES = ['th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan']];
+    public const TEMPLATE_ATTRIBUTES = HtmlSanitizer::RICH_ATTRIBUTES;
 
     private const TEMPLATE_MAX = 20000;
 

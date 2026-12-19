@@ -1,0 +1,148 @@
+/* Responsive + dark-mode layer for the Speaking card list (SpeakingCardGrid)
+   and the Writing list (PracticeListLayout). Import AFTER their own CSS so the
+   equal-specificity overrides below win. Colours follow the site dark palette
+   (#111b2a / #172437 / #1b293b / #35465d / #45566e). */
+
+/* ================= Speaking card grid ================= */
+.sp-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: clamp(0.875rem, 0.5rem + 1vw, 1.25rem);
+}
+
+.sp-page {
+  padding: clamp(0.75rem, 0.4rem + 1.2vw, 1.5rem) clamp(0.75rem, 0.3rem + 1.6vw, 1.5rem) 2rem;
+}
+
+html.site-dark .app-theme-scope .sp-page {
+  --sp-ink: #eef4fb;
+  --sp-navy: #eef4fb;
+  --sp-muted: #aab9cc;
+  --sp-line: #45566e;
+  --sp-primary: #5aa2f5;
+  background: linear-gradient(180deg, #142033 0%, #111b2a 100%);
+  color: #e2eaf5;
+}
+
+html.site-dark .app-theme-scope .sp-toolbar {
+  border-color: #35465d;
+  background: rgba(23, 36, 55, 0.92);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+html.site-dark .app-theme-scope .sp-toolbar__count {
+  background: #1c354a;
+  color: #9fd0ff;
+}
+
+html.site-dark .app-theme-scope .sp-toolbar .sp-toolbar__input,
+html.site-dark .app-theme-scope .sp-toolbar .sp-toolbar__trigger {
+  border-color: #45566e;
+  background: #202c3d;
+  color: #eef4fb;
+}
+
+html.site-dark .app-theme-scope .sp-toolbar .sp-toolbar__input:focus {
+  border-color: #5aa2f5;
+  background: #243449;
+  box-shadow: 0 0 0 4px rgba(90, 162, 245, 0.2);
+}
+
+html.site-dark .app-theme-scope .sp-card {
+  border: 1px solid #3b4d65;
+  background: #1b293b;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+html.site-dark .app-theme-scope .sp-card:hover,
+html.site-dark .app-theme-scope .sp-card:focus-visible {
+  border-color: #5b84bd;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
+}
+
+html.site-dark .app-theme-scope .sp-card__media { background: #243449; }
+html.site-dark .app-theme-scope .sp-card__media img { filter: saturate(0.9) brightness(0.88); }
+html.site-dark .app-theme-scope .sp-card__placeholder {
+  background: linear-gradient(145deg, #243449, #2f435c);
+  color: #9fd0ff;
+}
+html.site-dark .app-theme-scope .sp-card__code { color: #8bc7ff; }
+html.site-dark .app-theme-scope .sp-card__questions li { color: #cbd7e6; }
+html.site-dark .app-theme-scope .sp-card__questions .sp-card__more { color: #aab9cc; }
+
+html.site-dark .app-theme-scope .sp-skeleton-line { background: #34465b; }
+html.site-dark .app-theme-scope .sp-card--skeleton .sp-card__media { background: #2a3b50; }
+
+html.site-dark .app-theme-scope .sp-empty__icon { background: #1c354a; color: #8bc7ff; }
+html.site-dark .app-theme-scope .sp-end { color: #aab9cc; }
+
+/* ================= Writing list (PracticeListLayout) ================= */
+/* Code cards fill whatever width the list pane has instead of fixed 2/3/4/5 columns. */
+.practice-list-layout .practice-code-grid {
+  grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+  gap: clamp(0.4rem, 0.25rem + 0.4vw, 0.7rem);
+}
+
+@media (max-width: 639px) {
+  .practice-list-layout .practice-code-grid {
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  }
+}
+
+html.site-dark .app-theme-scope .practice-list-shell {
+  border-color: #35465d;
+  background: rgba(23, 36, 55, 0.92);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+}
+
+html.site-dark .app-theme-scope .practice-list-pane {
+  border-color: #35465d;
+  background: #1b2737;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+
+html.site-dark .app-theme-scope .practice-list-pane [class~="border-gray-200"],
+html.site-dark .app-theme-scope .practice-list-pane [class*="border-[#D9E2F0]"] { border-color: #35465d; }
+html.site-dark .app-theme-scope .practice-list-pane [class~="bg-gray-50"] { background: #202c3d; }
+
+html.site-dark .app-theme-scope .practice-detail-pane { background: rgba(23, 36, 55, 0.85); color: #e2eaf5; }
+
+html.site-dark .app-theme-scope .practice-list-layout [class~="text-gray-900"],
+html.site-dark .app-theme-scope .practice-list-layout [class~="text-gray-800"],
+html.site-dark .app-theme-scope .practice-list-layout [class*="text-[#263348]"] { color: #e4ecf7; }
+html.site-dark .app-theme-scope .practice-list-layout [class~="text-gray-700"] { color: #d5dfed; }
+html.site-dark .app-theme-scope .practice-list-layout [class~="text-gray-600"],
+html.site-dark .app-theme-scope .practice-list-layout [class~="text-gray-500"],
+html.site-dark .app-theme-scope .practice-list-layout [class*="text-[#667085]"] { color: #aab9cc; }
+html.site-dark .app-theme-scope .practice-list-layout [class~="text-gray-400"],
+html.site-dark .app-theme-scope .practice-list-layout [class~="text-gray-300"],
+html.site-dark .app-theme-scope .practice-list-layout [class*="text-[#98A2B3]"] { color: #93a3b8; }
+html.site-dark .app-theme-scope .practice-list-layout [class*="text-[#3B6EDB]"] { color: #9fd0ff; }
+
+html.site-dark .app-theme-scope .practice-list-layout [class*="border-[#D9E2F0]"],
+html.site-dark .app-theme-scope .practice-list-layout [class*="border-[#BFD0EA]"],
+html.site-dark .app-theme-scope .practice-list-layout [class~="border-blue-100"] { border-color: #35465d; }
+html.site-dark .app-theme-scope .practice-list-layout [class*="bg-[#D9E2F0]"] { background: #35465d; }
+
+html.site-dark .app-theme-scope .practice-detail-pane [class~="bg-white"],
+html.site-dark .app-theme-scope .practice-list-layout button[class~="bg-white"] {
+  background-color: #202c3d;
+}
+html.site-dark .app-theme-scope .practice-list-layout button[class*="hover:bg-[#F0F5FF]"]:hover { background-color: #2a3d55; }
+
+html.site-dark .app-theme-scope .practice-list-layout .tinymce-content {
+  border-color: #3a4a60;
+  background: #1d2938;
+  color: #dce6f2;
+  box-shadow: none;
+}
+
+/* Full-screen preview used on phones. */
+html.site-dark .app-theme-scope .practice-mobile-preview,
+html.site-dark .app-theme-scope .practice-mobile-preview [class~="bg-white"] {
+  background-color: #172437;
+}
+html.site-dark .app-theme-scope .practice-mobile-preview [class~="border-gray-200"],
+html.site-dark .app-theme-scope .practice-mobile-preview [class~="border-blue-100"] { border-color: #35465d; }
+
+/* Roomier detail pane padding on very wide screens, tighter on small ones. */
+.practice-detail-pane > div { padding: clamp(0.75rem, 0.4rem + 1.2vw, 1.75rem); }

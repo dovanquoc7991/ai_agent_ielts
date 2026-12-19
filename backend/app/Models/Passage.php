@@ -17,7 +17,7 @@ class Passage extends Model
     use HasFactory, HasPublicId;
 
     protected $fillable = [
-        'public_id', 'lineage_id', 'revision', 'skill', 'module', 'title', 'body', 'audio_asset_id', 'transcript',
+        'public_id', 'lineage_id', 'revision', 'skill', 'module', 'title', 'body', 'audio_asset_id', 'transcript', 'explanation_html',
         'status', 'frozen_at', 'source', 'original_content_confirmed_at', 'original_content_confirmed_by', 'created_by',
     ];
 

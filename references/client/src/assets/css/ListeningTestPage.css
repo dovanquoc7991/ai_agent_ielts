@@ -1,0 +1,1724 @@
+
+
+
+/* ---- Layout and fonts ---- */
+
+.listening-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
+  background: #ffffff;
+  --listening-notes-panel-width: 300px;
+  --dictation-panel-width: min(340px, 100vw);
+}
+
+/* ========== Header ========== */
+
+/* ========== Main Panels ========== */
+.listening-main-container {
+  display: flex;
+  gap: 0;
+  margin-top: 0px;
+  width: 100%;
+  height: var(--exam-main-height, calc(100vh - 92px - var(--exam-footer-stack-height, 64px)));
+  /* Ensure it fills viewport minus header and footer */
+  background: #EEEDEE;
+  border-radius: 18px;
+  /* box-shadow: 0 4px 32px #d0e6ff; */
+  overflow: hidden;
+  margin-left: auto;
+  margin-right: auto;
+  padding-bottom: 10px;
+  position: relative;
+  /* Ensure panels inherit height correctly */
+}
+
+.system-theme .listening-main-container {
+  background: #ffffff;
+}
+
+.listening-right-panel {
+  flex: 1;
+  padding: 32px 2px 10px 28px;
+  background: #EEEDEE;
+  overflow-y: auto;
+  height: 100%;
+  box-sizing: border-box;
+  color: #000;
+  margin-left: 0px;
+  padding-left: 10px;
+}
+
+.system-theme .listening-right-panel {
+  background: #ffffff;
+}
+
+
+
+.listening-right-panel {
+  overflow-y: auto;
+  height: 100%;
+}
+
+.full-test-container.listening-full-test {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  --exam-footer-stack-height: 8px; /* minimal footer stack */
+}
+
+.full-test-container.listening-full-test .top-menu-simple {
+  position: sticky;
+  top: 0;
+  z-index: 99999;
+  background: #ffffff;
+  margin-bottom: 2px;
+}
+
+.listening-app .top-menu-simple,
+.full-test-container.listening-full-test .top-menu-simple {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.listening-app .menu-content,
+.full-test-container.listening-full-test .menu-content {
+  gap: 12px;
+}
+
+.listening-app .left-section,
+.full-test-container.listening-full-test .left-section {
+  flex: 0 1 230px;
+}
+
+.listening-app .test-info,
+.full-test-container.listening-full-test .test-info {
+  min-width: 0;
+}
+
+.listening-app .test-info h2,
+.full-test-container.listening-full-test .test-info h2 {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listening-app .header-audio-slot,
+.full-test-container.listening-full-test .header-audio-slot {
+  flex: 0 1 300px;
+  width: 300px;
+}
+
+.listening-app .header-audio-slot .audio-player,
+.full-test-container.listening-full-test .header-audio-slot .audio-player {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 300px;
+  min-width: 0;
+  padding: 7px 9px;
+  gap: 4px;
+  font-size: 12px !important;
+}
+
+.listening-app .header-audio-slot .controls,
+.full-test-container.listening-full-test .header-audio-slot .controls {
+  width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 0;
+}
+
+.listening-app .header-audio-slot .controls button,
+.full-test-container.listening-full-test .header-audio-slot .controls button {
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 3px 4px;
+  font-size: 10px;
+}
+
+.listening-app .header-audio-slot .volume-control input[type="range"],
+.full-test-container.listening-full-test .header-audio-slot .volume-control input[type="range"] {
+  width: 32px;
+}
+
+.listening-app .header-audio-slot .play-btn,
+.full-test-container.listening-full-test .header-audio-slot .play-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.listening-app .header-audio-slot .speed-control,
+.full-test-container.listening-full-test .header-audio-slot .speed-control {
+  flex: 0 0 auto;
+  min-width: 0;
+  gap: 2px;
+}
+
+.listening-app .header-audio-slot .speed-control label,
+.full-test-container.listening-full-test .header-audio-slot .speed-control label {
+  display: flex;
+  flex: 0 0 auto;
+  font-size: 9px;
+}
+
+.listening-app .header-audio-slot .speed-control select,
+.full-test-container.listening-full-test .header-audio-slot .speed-control select {
+  box-sizing: border-box;
+  width: 40px;
+  min-width: 40px;
+  padding: 3px 4px;
+  font-size: 10px;
+}
+
+.listening-app .listening-audio-toggle,
+.listening-app .header-audio-panel-heading {
+  display: none;
+}
+
+.listening-app .header-audio-panel {
+  display: contents;
+}
+
+.full-test-container.listening-full-test.is-dialog-open .top-menu-simple {
+  z-index: 1;
+}
+
+.full-test-container.listening-full-test .left-panel,
+.full-test-container.listening-full-test .right-panel,
+.full-test-container.listening-full-test .listening-right-panel,
+.full-test-container.listening-full-test .listening-split-left {
+  padding-bottom: var(--exam-content-end-gap, 48px);
+}
+
+.full-test-container.listening-full-test .full-test-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: 0px;
+  overflow: hidden;
+}
+
+.full-test-container.listening-full-test .listening-app {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.full-test-container.listening-full-test .full-test-body > div {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.full-test-container.listening-full-test .listening-main-container {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.full-test-container.listening-full-test .listening-right-panel,
+.full-test-container.listening-full-test .listening-split-left,
+.full-test-container.listening-full-test .listening-split-right {
+  overflow-y: auto;
+  scroll-padding-top: 84px;
+  padding-top: 0;
+  min-height: 0;
+}
+
+/* ========== Question UI ========== */
+
+input.circle-placeholder {
+  text-align: center;
+  border: 1px solid #b3e0ff;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 16px;
+  margin: 0 8px;
+}
+
+input.circle-placeholder::placeholder {
+  color: #000;
+  font-weight: bold;
+  font-size: 1.2em;
+}
+
+
+/* Menu link */
+.top-menu a {
+  display: block;
+  padding: 0.6em 2.2em;
+  border-radius: 2em;
+  font-weight: bold;
+  color: #b71c1c;
+  background: transparent;
+  text-decoration: none;
+  font-size: 1.25em;
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+  box-shadow: none;
+  position: relative;
+}
+
+/* Active/selected state */
+.top-menu button.active,
+.top-menu button:active {
+  background: #ffeaea;
+  color: #b71c1c;
+  box-shadow: 0 2px 12px 0 #f8bdbd33;
+}
+
+/* Hover state */
+.top-menu button:hover {
+  background: #ffeaea;
+  color: #b71c1c;
+  box-shadow: 0 2px 12px 0 #f8bdbd33;
+  text-decoration: none;
+}
+
+
+.listening-right-panel::-webkit-scrollbar {
+  width: 18px;
+}
+
+.listening-right-panel::-webkit-scrollbar-thumb {
+  background: #a0a0a0;
+  border: none;
+  margin: 0;
+  width: 18px;
+}
+
+.listening-right-panel::-webkit-scrollbar-track {
+  background: #f5f5f5;
+}
+
+.listening-right-panel {
+  padding-bottom: var(--exam-content-end-gap, 72px);
+}
+
+/* ===== Transcript split view ===== */
+.listening-split-left {
+  background: #EEEDEE;
+  padding: 16px;
+  overflow-y: auto;
+  height: 100%;
+  box-sizing: border-box;
+  border-right: 1px solid #d1d5db;
+}
+
+.system-theme .listening-split-left {
+  background: #ffffff;
+}
+
+.listening-split-right {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.listening-side-panels {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+}
+
+.listening-side-panels__content {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.listening-side-panels--dictation {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100001;
+  width: var(--dictation-panel-width);
+  height: auto;
+  border-left: 1px solid #e1e7f0;
+  background: #ffffff;
+  box-shadow: -10px 0 28px rgba(15, 23, 42, 0.1);
+}
+
+.listening-side-panels--dictation .listening-side-panels__content {
+  width: 100%;
+}
+
+.listening-app--dictation-open .listening-header,
+.listening-app--dictation-open .listening-main-container,
+.listening-app--dictation-open .bottom-status,
+.listening-app--dictation-open .exam-system-footer {
+  padding-right: var(--dictation-panel-width);
+}
+
+/* Menu items move left so the side panel never covers them. */
+.listening-app--dictation-open .top-menu-simple .menu-content {
+  padding-right: var(--dictation-panel-width);
+  box-sizing: border-box;
+}
+
+.listening-app--dictation-open .fixed-nav {
+  right: calc(var(--dictation-panel-width) + 16px);
+}
+
+.listening-side-panels--dictation .transcript-header {
+  min-height: 68px;
+  padding: 0 18px 0 22px;
+  gap: 10px;
+  background: #ffffff;
+  border-top: 3px solid #2563eb;
+  border-bottom: 1px solid #e4e9f0;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+}
+
+.listening-side-panels--dictation .transcript-header-left {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.listening-side-panels--dictation .dictation-panel-title {
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.listening-side-panels--dictation .dictation-title-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 14px;
+  box-shadow: none;
+}
+
+.listening-side-panels--dictation .transcript-meta {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.listening-side-panels--dictation .notes-panel__close {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  font-size: 25px;
+}
+
+.transcript-panel {
+  background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+}
+
+.replay-sidebar__body {
+  padding: 0;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.replay-sidebar__player {
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.replay-sidebar .notes-panel__header {
+  min-height: 68px;
+  padding: 0 18px 0 22px;
+  border-top: 3px solid #2563eb;
+  border-bottom: 1px solid #e4e9f0;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+}
+
+.replay-sidebar .notes-panel__header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.replay-sidebar__header-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 14px;
+}
+
+.replay-sidebar__player > .overflow-y-auto {
+  padding: 10px 12px 24px 8px;
+  scroll-padding-bottom: 24px;
+}
+
+.replay-sidebar .script-segment {
+  gap: 10px;
+  margin-bottom: 7px;
+  padding: 11px 10px;
+  border: 1px solid #e8edf5;
+  border-left: 3px solid transparent;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.replay-sidebar .script-segment:hover {
+  border-color: #cbd5e1;
+  background-color: #f8fafc;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.replay-sidebar .script-segment.active {
+  border-color: #bfdbfe;
+  border-left-color: #2563eb;
+  background-color: #eff6ff;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.1);
+}
+
+.replay-sidebar .script-time {
+  width: 36px;
+  flex-basis: 36px;
+  padding-top: 3px;
+  font-size: 10px;
+}
+
+.replay-sidebar .script-text {
+  margin: 0;
+  padding-right: 0;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+body.text-large .listening-app .replay-sidebar .script-text,
+body.text-extra-large .listening-app .replay-sidebar .script-text {
+  font-size: 16px !important;
+  line-height: 1.5;
+}
+
+.replay-sidebar__empty {
+  padding: 24px 16px;
+  color: #667085;
+}
+
+.transcript-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e5e7eb;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+}
+
+.transcript-header--compact {
+  min-height: 48px;
+  padding: 6px 14px;
+}
+
+.transcript-header--compact .transcript-header-left {
+  flex-direction: row;
+  align-items: center;
+}
+
+.transcript-header-left {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.transcript-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #111827;
+}
+
+.transcript-hint {
+  font-size: 12px;
+  color: #6b7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.transcript-meta {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  padding: 6px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.transcript-body {
+  flex: 1;
+  min-height: 0; /* allow internal overflow in AudioScriptPlayer */
+}
+
+.dictation-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 14px calc(var(--exam-footer-stack-height, 64px) + 20px);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(129, 140, 248, 0.11), transparent 34%),
+    #f7f8fc;
+}
+
+.dictation-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.dictation-list::-webkit-scrollbar-thumb {
+  border: 2px solid #f7f8fc;
+  border-radius: 999px;
+  background: #cbd1e1;
+}
+
+.dictation-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+}
+
+.dictation-title-icon {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #ffffff;
+  font-size: 12px;
+  box-shadow: 0 3px 8px rgba(99, 102, 241, 0.2);
+}
+
+.transcript-header--compact .transcript-meta {
+  padding: 4px 9px;
+  font-size: 11px;
+}
+
+.dictation-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+  max-width: 900px;
+  margin: 0 auto 12px;
+  padding: 10px;
+  border: 1px solid #e2e5f2;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(49, 56, 105, 0.04);
+}
+
+.dictation-progress-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+.dictation-overview-copy {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  flex: 0 0 auto;
+  color: #737b91;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.dictation-overview-copy strong {
+  color: #5145cd;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dictation-progress {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 80px;
+  min-width: 50px;
+  color: #5145cd;
+  font-size: 12px;
+}
+
+.dictation-progress > strong {
+  min-width: 30px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dictation-progress-track {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dfe1f4;
+}
+
+.dictation-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6366f1, #a855f7);
+  transition: width 220ms ease;
+}
+
+.dictation-audio-settings {
+  display: grid !important;
+  grid-template-columns: minmax(72px, 0.4fr) minmax(0, 1fr) !important;
+  align-items: end;
+  gap: 6px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px;
+  border: 1px solid #e7e8f4;
+  border-radius: 10px;
+  background: #f8f8ff;
+}
+
+.dictation-setting {
+  display: grid !important;
+  grid-template-rows: auto 34px;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  box-sizing: border-box;
+  color: #667085;
+}
+
+.dictation-overview .dictation-setting .dictation-setting-label {
+  display: block;
+  padding: 0 0 0 2px !important;
+  color: #7b8298;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1.2 !important;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dictation-settings-select {
+  display: flex !important;
+  width: 100% !important;
+  height: 34px !important;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0 6px !important;
+  border: 1px solid #dfe2ef !important;
+  border-radius: 8px !important;
+  background: #ffffff !important;
+  color: #414963;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  box-shadow: 0 1px 2px rgba(35, 42, 75, 0.035);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.dictation-settings-select > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dictation-settings-select:hover {
+  border-color: #c7c5f3 !important;
+  background: #ffffff !important;
+}
+
+.dictation-settings-select:focus,
+.dictation-settings-select[data-state="open"] {
+  border-color: #8d83ee !important;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(112, 101, 232, 0.12);
+}
+
+.dictation-settings-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.dictation-speed-select {
+  width: 100% !important;
+  min-width: 0 !important;
+  font-weight: 700;
+}
+
+.dictation-speed-select > span:first-child {
+  flex: 1;
+}
+
+.dictation-voice-setting {
+  flex: initial;
+  min-width: 0;
+  max-width: 320px;
+}
+
+.dictation-voice-select {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 320px;
+  font-size: 10px !important;
+  font-weight: 600;
+}
+
+.dictation-voice-select > svg:first-child {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  color: #7065e8;
+}
+
+.dictation-overview .dictation-voice-select > span:first-of-type {
+  display: block;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dictation-voice-options {
+  z-index: 100010 !important;
+  width: min(380px, calc(100vw - 32px));
+  max-height: 280px !important;
+  padding: 5px !important;
+  border-color: #e0e3ef !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  box-shadow: 0 14px 36px rgba(34, 42, 82, 0.16) !important;
+}
+
+.dictation-voice-options [role="option"],
+.dictation-speed-options [role="option"] {
+  min-height: 38px;
+  border-radius: 8px;
+  color: #4b536b;
+  font-size: 11px;
+}
+
+.dictation-voice-options [role="option"][data-highlighted],
+.dictation-speed-options [role="option"][data-highlighted] {
+  background: #f0efff;
+  color: #5145cd;
+}
+
+.dictation-speed-options {
+  z-index: 100010 !important;
+  min-width: 88px !important;
+  border-color: #e0e3ef !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  box-shadow: 0 10px 28px rgba(34, 42, 82, 0.14) !important;
+}
+
+.dictation-card {
+  position: relative;
+  max-width: 900px;
+  margin: 0 auto 12px;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid #e6e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(29, 39, 80, 0.04);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.dictation-card:hover {
+  border-color: #c9c9f7;
+  box-shadow: 0 5px 14px rgba(55, 65, 125, 0.08);
+}
+
+.dictation-card--correct {
+  border-color: #a7e6c1;
+}
+
+.dictation-card--incorrect {
+  border-color: #fecaca;
+}
+
+.dictation-card-header,
+.dictation-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dictation-card-header {
+  justify-content: space-between;
+  margin-bottom: 10px;
+  color: #111827;
+}
+
+.dictation-card-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dictation-audio-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dictation-number {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #e3e3fb;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #f0efff, #f8f7ff);
+  color: #6256d8;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+
+
+.dictation-play-button,
+.dictation-read-button,
+.dictation-check-button,
+.dictation-reveal-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #e1e4ef;
+  border-radius: 9px;
+  background: #fff;
+  color: #414963;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(28, 36, 68, 0.04);
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.dictation-play-button:hover,
+.dictation-read-button:hover:not(:disabled),
+.dictation-check-button:hover:not(:disabled),
+.dictation-reveal-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(47, 55, 91, 0.1);
+}
+
+.dictation-play-button:hover,
+.dictation-read-button:hover:not(:disabled),
+.dictation-reveal-button:hover {
+  border-color: #c9c6f4;
+  background: #f8f7ff;
+  color: #5145cd;
+}
+
+.dictation-play-button:active,
+.dictation-read-button:active:not(:disabled),
+.dictation-check-button:active:not(:disabled),
+.dictation-reveal-button:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 2px rgba(28, 36, 68, 0.08);
+}
+
+.dictation-play-button:focus-visible,
+.dictation-read-button:focus-visible,
+.dictation-check-button:focus-visible,
+.dictation-reveal-button:focus-visible {
+  outline: 3px solid rgba(112, 101, 232, 0.22);
+  outline-offset: 2px;
+}
+
+.dictation-play-button svg,
+.dictation-read-button svg {
+  font-size: 10px;
+}
+
+.dictation-read-button.is-speaking {
+  border-color: #c4b5fd;
+  background: #f3efff;
+  color: #6d28d9;
+}
+
+.dictation-read-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.dictation-check-button {
+  border-color: #6659dc;
+  background: linear-gradient(135deg, #766bed, #5b4dce);
+  color: #ffffff;
+  box-shadow: 0 3px 8px rgba(98, 86, 216, 0.18);
+}
+
+.dictation-check-button:hover:not(:disabled) {
+  border-color: #5245c2;
+  background: linear-gradient(135deg, #685dde, #5143c1);
+  box-shadow: 0 5px 12px rgba(98, 86, 216, 0.26);
+}
+
+.dictation-check-button:disabled {
+  cursor: not-allowed;
+  border-color: #d8d6ef;
+  background: #b7b2e9;
+  box-shadow: none;
+  opacity: 0.82;
+}
+
+.dictation-reveal-button {
+  border-color: #e1e4ef;
+  background: #fff;
+  color: #4c5570;
+}
+
+.dictation-input {
+  display: block;
+  width: 100%;
+  min-height: 82px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid #d9deea;
+  border-radius: 11px;
+  background: #ffffff;
+  color: #253047;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.65;
+  resize: vertical;
+  box-shadow: inset 0 1px 2px rgba(31, 41, 55, 0.025);
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.dictation-input::placeholder {
+  color: #98a2b3;
+  opacity: 1;
+}
+
+.dictation-input:focus {
+  border-color: #8b80ef;
+  outline: none;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(112, 101, 232, 0.13);
+}
+
+.dictation-input:hover:not(:focus) {
+  border-color: #c5cada;
+}
+
+.dictation-input:disabled {
+  cursor: not-allowed;
+  background: #f4f5f8;
+  color: #667085;
+}
+
+.dictation-input:focus-visible {
+  outline: 2px solid transparent;
+}
+
+.dictation-input::selection {
+  background: rgba(112, 101, 232, 0.2);
+}
+
+.dictation-word-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -2px 0 12px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.dictation-word {
+  padding: 2px 7px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-weight: 600;
+}
+
+.dictation-word--correct {
+  border-color: #bbf0d0;
+  background: #edfff4;
+  color: #166534;
+}
+
+.dictation-word--incorrect,
+.dictation-word--missing {
+  border-color: #fecaca;
+  background: #fff0f0;
+  color: #b91c1c;
+  text-decoration: underline wavy;
+  text-decoration-color: #ef4444;
+  text-underline-offset: 3px;
+}
+
+.dictation-feedback {
+  align-self: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dictation-feedback.is-correct {
+  color: #15803d;
+}
+
+.dictation-feedback.is-incorrect {
+  color: #b91c1c;
+}
+
+.dictation-correct-answer {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #d9dcff;
+  border-left: 3px solid #7065e8;
+  border-radius: 9px;
+  background: linear-gradient(100deg, #f2f2ff, #fafaff);
+  color: #37317f;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 760px) {
+  .dictation-progress-summary {
+    justify-content: space-between;
+  }
+
+  .dictation-progress {
+    flex: 0 1 45%;
+    max-width: 240px;
+  }
+}
+
+@media (max-width: 640px) {
+  .dictation-list {
+    padding: 14px 12px calc(var(--exam-footer-stack-height, 64px) + 56px);
+  }
+
+  .dictation-progress-summary {
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 2px 2px;
+  }
+
+  .dictation-progress {
+    flex: 0 1 44%;
+    max-width: 190px;
+  }
+
+  .dictation-audio-settings {
+    grid-template-columns: 68px minmax(0, 1fr) !important;
+    gap: 6px;
+    padding: 5px 6px;
+  }
+
+  .dictation-card {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .dictation-card-header {
+    align-items: flex-start;
+  }
+
+  .dictation-play-button {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .dictation-audio-actions {
+    justify-content: flex-end;
+  }
+
+  .dictation-read-button {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .dictation-check-button,
+  .dictation-reveal-button {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 1024px) and (min-width: 641px) {
+  .listening-app--notes-open .top-menu-simple {
+    z-index: 100000;
+  }
+
+  .listening-app .header-audio-slot {
+    position: static;
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .listening-app .listening-audio-toggle {
+    display: inline-flex;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    border-radius: 10px;
+    color: #1e40af !important;
+    border-color: #c7ddff !important;
+    background: linear-gradient(180deg, #ffffff 0%, #f3f7ff 100%);
+  }
+
+  .listening-app .header-audio-panel {
+    display: none;
+    position: fixed;
+    top: 62px;
+    right: 12px;
+    z-index: 100003;
+    width: min(340px, calc(100vw - 24px));
+    padding: 10px;
+    border: 1px solid #dbe3ee;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+  }
+
+  .listening-app--notes-open .header-audio-panel {
+    right: 316px;
+    width: min(340px, calc(100vw - 336px));
+  }
+
+  .listening-app--dictation-open .header-audio-panel {
+    right: 372px;
+    width: min(340px, calc(100vw - 392px));
+  }
+
+  .listening-app .header-audio-panel--open {
+    display: block;
+  }
+
+  .listening-app .header-audio-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .listening-app .header-audio-panel-heading .icon-btn {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    min-height: 30px;
+  }
+
+  .listening-app .header-audio-panel .audio-player {
+    max-width: none;
+  }
+
+  .listening-app .header-audio-panel .controls button {
+    color: #2c3e50;
+  }
+
+  .listening-app .header-audio-panel .speed-control select {
+    background: #ffffff;
+    color: #2c3e50;
+  }
+
+  .listening-app .top-menu-simple .right-section .listening-replay-toolbar-btn {
+    width: 56px;
+    min-width: 56px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    gap: 0;
+  }
+
+  .listening-app .top-menu-simple .right-section .listening-replay-toolbar-btn span,
+  .listening-app .top-menu-simple .right-section .listening-explanation-toolbar-btn span {
+    display: none;
+  }
+
+  .listening-app .top-menu-simple .right-section .toolbar-divider {
+    display: block;
+    height: 22px;
+    margin: 0 2px;
+  }
+}
+
+@media (min-width: 1025px) {
+  .listening-app {
+    --listening-notes-panel-width: 340px;
+    --dictation-panel-width: min(380px, 100vw);
+  }
+
+  .listening-app.listening-app--notes-open .listening-header,
+    .listening-app.listening-app--notes-open .listening-main-container,
+    .listening-app.listening-app--notes-open .bottom-status,
+    .listening-app.listening-app--notes-open .exam-system-footer {
+      padding-right: 340px;
+    }
+
+    .listening-app.listening-app--notes-open .top-menu-simple .menu-content {
+      padding-right: var(--listening-notes-panel-width, 340px);
+      box-sizing: border-box;
+    }
+
+  .listening-app.listening-app--notes-open .fixed-nav {
+    right: 356px;
+  }
+
+  .listening-app .listening-side-panels--dictation {
+    width: var(--dictation-panel-width);
+  }
+
+  .listening-app.listening-app--dictation-open .listening-header,
+  .listening-app.listening-app--dictation-open .listening-main-container,
+  .listening-app.listening-app--dictation-open .bottom-status,
+  .listening-app.listening-app--dictation-open .exam-system-footer {
+    padding-right: var(--dictation-panel-width);
+  }
+
+  .listening-app.listening-app--dictation-open .top-menu-simple .menu-content {
+    padding-right: var(--dictation-panel-width);
+    box-sizing: border-box;
+  }
+
+  .listening-app.listening-app--dictation-open .fixed-nav {
+    right: calc(var(--dictation-panel-width) + 16px);
+  }
+
+  .listening-app--notes-open .top-menu-simple {
+    z-index: 100000;
+  }
+
+  .listening-app .header-audio-panel {
+    display: none;
+    position: fixed;
+    top: 62px;
+    right: 12px;
+    z-index: 100003;
+    width: min(340px, calc(100vw - 24px));
+    padding: 10px;
+    border: 1px solid #dbe3ee;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+  }
+
+  .listening-app .header-audio-slot {
+    position: static;
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .listening-app .listening-audio-toggle {
+    display: inline-flex;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    border-radius: 10px;
+    color: #1e40af !important;
+    border-color: #c7ddff !important;
+    background: linear-gradient(180deg, #ffffff 0%, #f3f7ff 100%);
+  }
+
+  .listening-app--notes-open .header-audio-panel {
+    right: 356px;
+    width: min(340px, calc(100vw - 376px));
+  }
+
+  .listening-app--dictation-open .header-audio-panel {
+    right: calc(var(--dictation-panel-width) + 32px);
+    width: min(340px, calc(100vw - var(--dictation-panel-width) - 52px));
+  }
+
+  .listening-app .header-audio-panel--open {
+    display: block;
+  }
+
+  .listening-app .header-audio-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .listening-app .header-audio-panel-heading .icon-btn {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    min-height: 30px;
+  }
+
+  .listening-app .header-audio-panel .audio-player {
+    max-width: none;
+  }
+
+  .listening-app .header-audio-panel .controls button {
+    color: #2c3e50;
+  }
+
+  .listening-app .header-audio-panel .speed-control select {
+    background: #ffffff;
+    color: #2c3e50;
+  }
+}
+
+@media (max-width: 640px) {
+  .listening-app .top-menu-simple .right-section {
+    order: 3;
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    margin-left: 0;
+  }
+
+  .listening-app .top-menu-simple .right-section > :not(.header-audio-slot) {
+    display: none;
+  }
+
+  .listening-app .top-menu-simple .right-section .header-audio-slot {
+    order: 0;
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1536px) {
+  .transcript-header {
+    padding: 13px 15px;
+  }
+
+  .transcript-title {
+    font-size: 13px;
+  }
+
+  .transcript-hint {
+    font-size: 13px;
+  }
+
+  .transcript-meta {
+    font-size: 13px;
+    padding: 7px 12px;
+  }
+
+  .transcript-body .script-segment {
+    padding: 14px 16px;
+  }
+
+  .transcript-body .script-time {
+    width: 58px;
+    font-size: 12px;
+  }
+
+  .transcript-body .script-text {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+}
+
+.listening-side-panels--dictation .dictation-audio-actions button,
+.listening-side-panels--dictation .dictation-actions button {
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  box-shadow: 0 1px 2px rgba(28, 36, 68, 0.035);
+}
+
+.listening-side-panels--dictation .dictation-actions .dictation-check-button,
+.listening-side-panels--dictation .dictation-actions .dictation-reveal-button {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.listening-side-panels--dictation .dictation-actions .dictation-reveal-button {
+  border-color: #ddd6fe;
+  background: linear-gradient(135deg, #faf8ff, #f1edff);
+  color: #5b4bb7;
+}
+
+.listening-side-panels--dictation .dictation-actions .dictation-reveal-button:hover {
+  border-color: #c4b5fd;
+  background: linear-gradient(135deg, #f3efff, #e9e3ff);
+  color: #4938a5;
+}
+
+.listening-side-panels--dictation .dictation-actions .dictation-reveal-button:focus-visible {
+  outline-color: rgba(112, 101, 232, 0.32);
+}
+
+.listening-side-panels--dictation .dictation-audio-actions .dictation-play-button,
+.listening-side-panels--dictation .dictation-audio-actions .dictation-read-button {
+  border-color: #dbe4f5;
+  background: linear-gradient(135deg, #f8faff, #eef3ff);
+  color: #3e568f;
+}
+
+.listening-side-panels--dictation .dictation-audio-actions .dictation-play-button:hover,
+.listening-side-panels--dictation .dictation-audio-actions .dictation-read-button:hover:not(:disabled) {
+  border-color: #bfd0f2;
+  background: linear-gradient(135deg, #eef3ff, #e3ebff);
+  color: #2f4c91;
+}
+
+.listening-side-panels--dictation .dictation-audio-actions .dictation-read-button.is-speaking {
+  border-color: #c4b5fd;
+  background: linear-gradient(135deg, #f3efff, #e9e3ff);
+  color: #6d28d9;
+}
+
+.listening-side-panels--dictation .dictation-audio-actions button svg {
+  font-size: 11px;
+}
+
+body .listening-app .replay-sidebar .script-segment .script-time {
+  width: 52px !important;
+  flex: 0 0 52px !important;
+  padding: 3px 5px 0 8px !important;
+  box-sizing: border-box;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  text-align: right;
+}
+
+/* Replay sentence follows the same high-contrast palette as Dictation. */
+.dark .listening-app .replay-sidebar,
+.dark .listening-app .replay-sidebar .replay-sidebar__body,
+.dark .listening-app .replay-sidebar .replay-sidebar__player,
+.dark .listening-app .replay-sidebar .replay-sidebar__player > .overflow-y-auto,
+.dark .listening-app .replay-sidebar .script-segment,
+.dark .listening-app .replay-sidebar .script-segment:hover,
+.dark .listening-app .replay-sidebar .script-segment.active {
+  background: #000 !important;
+  background-image: none !important;
+  color: #fff !important;
+  border-color: #fff !important;
+  box-shadow: none !important;
+}
+
+.dark .listening-app .replay-sidebar .script-segment .script-time,
+.dark .listening-app .replay-sidebar .script-segment .script-text,
+.dark .listening-app .replay-sidebar .script-segment.active .script-time,
+.dark .listening-app .replay-sidebar .script-segment.active .script-text {
+  color: #fff !important;
+}
+
+.yellow-theme .listening-app .replay-sidebar,
+.yellow-theme .listening-app .replay-sidebar .replay-sidebar__body,
+.yellow-theme .listening-app .replay-sidebar .replay-sidebar__player,
+.yellow-theme .listening-app .replay-sidebar .replay-sidebar__player > .overflow-y-auto,
+.yellow-theme .listening-app .replay-sidebar .script-segment,
+.yellow-theme .listening-app .replay-sidebar .script-segment:hover,
+.yellow-theme .listening-app .replay-sidebar .script-segment.active {
+  background: #000 !important;
+  background-image: none !important;
+  color: #ffff00 !important;
+  border-color: #ffff00 !important;
+  box-shadow: none !important;
+}
+
+.yellow-theme .listening-app .replay-sidebar .script-segment .script-time,
+.yellow-theme .listening-app .replay-sidebar .script-segment .script-text,
+.yellow-theme .listening-app .replay-sidebar .script-segment.active .script-time,
+.yellow-theme .listening-app .replay-sidebar .script-segment.active .script-text {
+  color: #ffff00 !important;
+}
+
+/* Keep the currently playing sentence visibly distinct from idle sentences. */
+.dark .listening-app .replay-sidebar .script-segment.active {
+  background: #101c38 !important;
+  border-color: #3b82f6 !important;
+  border-left-color: #60a5fa !important;
+  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.24) !important;
+}
+
+.dark .listening-app .replay-sidebar .script-segment.active *,
+.yellow-theme .listening-app .replay-sidebar .script-segment.active * {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+.dark .listening-app .replay-sidebar .script-segment.active .script-time,
+.dark .listening-app .replay-sidebar .script-segment.active .script-text {
+  color: #fff !important;
+}
+
+.yellow-theme .listening-app .replay-sidebar .script-segment.active {
+  background: #3a3a00 !important;
+  border-color: #ffff00 !important;
+  border-left-color: #ffff00 !important;
+  border-width: 3px !important;
+  border-left-width: 6px !important;
+  box-shadow: 0 0 0 2px #000, 0 0 16px rgba(255, 255, 0, 0.65), inset 0 0 0 1px rgba(255, 255, 0, 0.35) !important;
+}
+
+.yellow-theme .listening-app .replay-sidebar .script-segment.active .script-time,
+.yellow-theme .listening-app .replay-sidebar .script-segment.active .script-text {
+  color: #ffff00 !important;
+}
+
+.yellow-theme .listening-app .replay-sidebar .script-segment.active .script-time {
+  font-weight: 800 !important;
+  text-shadow: 0 0 5px rgba(255, 255, 0, 0.75);
+}
+
+/* Dictation controls are more specific than the shared exam theme rules. */
+.dark .listening-app .listening-side-panels--dictation .dictation-list,
+.dark .listening-app .listening-side-panels--dictation .dictation-overview,
+.dark .listening-app .listening-side-panels--dictation .dictation-audio-settings,
+.dark .listening-app .listening-side-panels--dictation .dictation-card,
+.dark .listening-app .listening-side-panels--dictation .dictation-settings-select,
+.dark .listening-app .listening-side-panels--dictation .dictation-input,
+.dark .listening-app .listening-side-panels--dictation .dictation-play-button,
+.dark .listening-app .listening-side-panels--dictation .dictation-read-button,
+.dark .listening-app .listening-side-panels--dictation .dictation-check-button,
+.dark .listening-app .listening-side-panels--dictation .dictation-reveal-button {
+  background: #000 !important;
+  background-image: none !important;
+  color: #fff !important;
+  border-color: #fff !important;
+  box-shadow: none !important;
+}
+
+.dark .listening-app .listening-side-panels--dictation .dictation-overview-copy,
+.dark .listening-app .listening-side-panels--dictation .dictation-overview-copy strong,
+.dark .listening-app .listening-side-panels--dictation .dictation-progress,
+.dark .listening-app .listening-side-panels--dictation .dictation-setting,
+.dark .listening-app .listening-side-panels--dictation .dictation-setting-label,
+.dark .listening-app .listening-side-panels--dictation .dictation-card-header,
+.dark .listening-app .listening-side-panels--dictation .dictation-number,
+.dark .listening-app .listening-side-panels--dictation .dictation-input::placeholder {
+  color: #fff !important;
+}
+
+.dark .listening-app .listening-side-panels--dictation .dictation-number {
+  background: #000 !important;
+}
+
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-list,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-overview,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-audio-settings,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-card,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-settings-select,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-input,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-play-button,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-read-button,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-check-button,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-reveal-button {
+  background: #000 !important;
+  background-image: none !important;
+  color: #ffff00 !important;
+  border-color: #ffff00 !important;
+  box-shadow: none !important;
+}
+
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-overview-copy,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-overview-copy strong,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-progress,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-setting,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-setting-label,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-card-header,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-number,
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-input::placeholder {
+  color: #ffff00 !important;
+}
+
+.yellow-theme .listening-app .listening-side-panels--dictation .dictation-number {
+  background: #000 !important;
+}
+
+/* Select menus render in a Radix portal, outside .listening-app. */
+.dark .dictation-voice-options,
+.dark .dictation-speed-options,
+.dark .dictation-voice-options [role="option"],
+.dark .dictation-speed-options [role="option"],
+.yellow-theme .dictation-voice-options,
+.yellow-theme .dictation-speed-options,
+.yellow-theme .dictation-voice-options [role="option"],
+.yellow-theme .dictation-speed-options [role="option"] {
+  background: #000 !important;
+  background-image: none !important;
+  color: inherit !important;
+  border-color: currentColor !important;
+}
+
+.dark .dictation-voice-options,
+.dark .dictation-speed-options,
+.dark .dictation-voice-options [role="option"],
+.dark .dictation-speed-options [role="option"] {
+  color: #fff !important;
+}
+
+.yellow-theme .dictation-voice-options,
+.yellow-theme .dictation-speed-options,
+.yellow-theme .dictation-voice-options [role="option"],
+.yellow-theme .dictation-speed-options [role="option"] {
+  color: #ffff00 !important;
+}

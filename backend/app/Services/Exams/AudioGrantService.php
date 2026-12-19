@@ -10,6 +10,7 @@ use App\Models\AttemptMediaPlay;
 use App\Models\ExamAttempt;
 use App\Models\ExamItem;
 use App\Models\ExamPart;
+use App\Models\ExamSection;
 use App\Models\MediaAsset;
 use Illuminate\Support\Facades\URL;
 
@@ -103,6 +104,7 @@ class AudioGrantService
             ? ExamPart::query()->whereHas('section', $inVersion)->whereHas('passage', fn ($q) => $q->where('audio_asset_id', $asset->id))->exists()
                 || ExamItem::query()->whereHas('part.section', $inVersion)
                     ->whereHas('group.passage', fn ($q) => $q->where('audio_asset_id', $asset->id))->exists()
+                || ExamSection::query()->where('exam_version_id', $attempt->exam_version_id)->where('config->audio->full_asset_id', $asset->public_id)->exists()
             : ExamItem::query()->whereHas('part.section', $inVersion)
                 ->whereHas('group', fn ($q) => $q->where('payload->image_asset_id', $asset->public_id))->exists();
 

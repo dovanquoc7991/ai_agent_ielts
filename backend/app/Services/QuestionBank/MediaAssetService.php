@@ -5,6 +5,7 @@ namespace App\Services\QuestionBank;
 use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
 use App\Exceptions\ApiProblemException;
+use App\Models\ExamSection;
 use App\Models\MediaAsset;
 use App\Models\Passage;
 use App\Models\QuestionGroup;
@@ -153,6 +154,7 @@ class MediaAssetService
     public function isReferenced(MediaAsset $asset): bool
     {
         return Passage::query()->where('audio_asset_id', $asset->id)->exists()
+            || ExamSection::query()->where('config->audio->full_asset_id', $asset->public_id)->exists()
             || QuestionGroup::query()->where('payload->image_asset_id', $asset->public_id)->exists();
     }
 
@@ -160,6 +162,7 @@ class MediaAssetService
     private function isReferencedByFrozen(MediaAsset $asset): bool
     {
         return Passage::query()->where('audio_asset_id', $asset->id)->whereNotNull('frozen_at')->exists()
+            || ExamSection::query()->where('config->audio->full_asset_id', $asset->public_id)->whereHas('version', fn ($q) => $q->where('status', '!=', 'DRAFT'))->exists()
             || QuestionGroup::query()->where('payload->image_asset_id', $asset->public_id)->whereNotNull('frozen_at')->exists();
     }
 

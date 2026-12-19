@@ -27,11 +27,18 @@ export default function AdminQuestionBankPage() {
         title={t('bank.title')}
         description={t('bank.description')}
         actions={
-          tab === 'passages' ? (
-            <Button to="/admin/question-bank/passages/new">{t('bank.list.createPassage')}</Button>
-          ) : tab === 'groups' ? (
-            <Button to="/admin/question-bank/groups/new">{t('bank.list.createGroup')}</Button>
-          ) : undefined
+          tab === 'media' ? undefined : (
+            <>
+              <Button variant="secondary" to="/admin/exam-import">
+                {t('examImport.entry')}
+              </Button>
+              {tab === 'passages' ? (
+                <Button to="/admin/question-bank/passages/new">{t('bank.list.createPassage')}</Button>
+              ) : (
+                <Button to="/admin/question-bank/groups/new">{t('bank.list.createGroup')}</Button>
+              )}
+            </>
+          )
         }
       />
       <Tabs tabs={tabs} value={tab} ariaLabel={t('bank.tabs.label')} idPrefix="bank" onChange={switchTab} />

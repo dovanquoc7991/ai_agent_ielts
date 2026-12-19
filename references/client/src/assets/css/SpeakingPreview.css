@@ -1,0 +1,113 @@
+.speaking-preview-heading {
+  position: relative;
+  margin-bottom: 20px;
+  overflow: hidden;
+  padding: 16px 18px 17px;
+  border: 1px solid #e0e7f2;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(233, 238, 255, 0.75), transparent 52%),
+    linear-gradient(125deg, #ffffff 0%, #f9fbff 100%);
+  box-shadow: 0 5px 16px rgba(45, 66, 104, 0.045);
+}
+
+.speaking-preview-heading::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(180deg, #6685e7, #8874dd);
+  content: "";
+}
+
+.speaking-preview-heading__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.speaking-preview-heading__code {
+  display: inline-flex;
+  align-items: center;
+  min-height: 23px;
+  padding: 2px 8px;
+  border: 1px solid #dce4ff;
+  border-radius: 7px;
+  background: #f0f3ff;
+  color: #5368bb;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+}
+
+.speaking-preview-heading__type {
+  color: #7c879b;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.speaking-preview-heading__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: #909bad;
+  font-size: 12px;
+}
+
+.speaking-preview-heading__title {
+  margin: 0;
+  color: #263348;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.speaking-preview-content,
+.speaking-preview-content * {
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+}
+
+html.site-dark .app-theme-scope .speaking-preview-heading {
+  border-color: #3a4a60;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(96, 125, 190, 0.16), transparent 52%),
+    linear-gradient(125deg, #202d3d 0%, #1b2736 100%);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.16);
+}
+
+html.site-dark .app-theme-scope .speaking-preview-heading__type,
+html.site-dark .app-theme-scope .speaking-preview-heading__date {
+  color: #a9b8cb;
+}
+
+html.site-dark .app-theme-scope .speaking-preview-heading__title {
+  color: #e4ecf7;
+}
+
+html.site-dark .app-theme-scope .speaking-preview-heading__code {
+  border-color: #45587a;
+  background: #2b3a55;
+  color: #c4d5ff;
+}
+
+@media (max-width: 640px) {
+  .speaking-preview-heading {
+    padding: 14px 14px 15px;
+  }
+
+  .speaking-preview-heading__date {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .speaking-preview-heading__title {
+    font-size: 17px;
+  }
+}

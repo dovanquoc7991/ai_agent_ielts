@@ -13,6 +13,9 @@ return [
     'media_max_audio_kb' => (int) env('EXAM_MEDIA_MAX_AUDIO_KB', 20480),
     'media_max_image_kb' => (int) env('EXAM_MEDIA_MAX_IMAGE_KB', 5120),
 
+    // Reading/Listening fast import (docs/architecture/EXAM_IMPORT.md): server caps for POST /admin/exam-imports*.
+    'import' => ['max_kb' => 2048, 'max_parts' => 8, 'max_groups' => 30, 'max_questions' => 60],
+
     // Skills the student attempt engine serves (catalog, start): Listening + Reading (ADR-018 release scope). Hosting can
     // hold Reading back with EXAM_SERVED_SKILLS=LISTENING (comma list).
     'served_skills' => array_values(array_filter(array_map('trim', explode(',', strtoupper((string) env('EXAM_SERVED_SKILLS', 'LISTENING,READING')))))),

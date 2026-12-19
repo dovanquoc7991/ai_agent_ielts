@@ -7,6 +7,7 @@ use App\Http\Resources\Api\V1\Exam\StudentMediaResource;
 use App\Http\Resources\Api\V1\Exam\StudentPassageResource;
 use App\Http\Resources\Api\V1\Exam\StudentQuestionGroupResource;
 use App\Models\ExamVersion;
+use App\Models\MediaAsset;
 use App\Models\Passage;
 use App\Models\Question;
 use App\Support\AuditLogger;
@@ -55,6 +56,8 @@ class ExamPreviewService
                 'title' => $section->title,
                 'position' => $section->position,
                 'config' => ExamConfig::resolve($mode, $version->config, $section->config, $section->skill),
+                'audio' => ($full = ExamConfig::fullAudioId($section->config)) && ($asset = MediaAsset::query()->where('public_id', $full)->first())
+                    ? (new StudentMediaResource($asset))->resolve($request) + ['admin_file_url' => '/api/v1/admin/media/'.$asset->public_id.'/file'] : null,
                 'parts' => $section->parts->map(fn ($part) => [
                     'label' => $part->label,
                     'position' => $part->position,

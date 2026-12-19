@@ -1,0 +1,339 @@
+/* Study Track (progress page).
+   All colours come from the --pg-* tokens below; dark / system-dark only swaps tokens. */
+
+.progress-page {
+  --pg-text: #173d6b;
+  --pg-text-2: #607b9b;
+  --pg-text-3: #7692ae;
+  --pg-accent: #17599b;
+  --pg-accent-2: #2d73b8;
+  --pg-accent-strong: #287ed0;
+  --pg-surface: rgba(255, 255, 255, 0.72);
+  --pg-surface-solid: #f8fcff;
+  --pg-overview: linear-gradient(135deg, rgba(248, 252, 255, 0.96) 0%, rgba(232, 245, 255, 0.94) 52%, rgba(255, 255, 255, 0.96) 100%);
+  --pg-summary: linear-gradient(145deg, rgba(255, 255, 255, 0.84), rgba(238, 248, 255, 0.78));
+  --pg-header: linear-gradient(115deg, #e6f4ff 0%, #f4faff 56%, #eaf7ff 100%);
+  --pg-body: linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(246, 251, 255, 0.64));
+  --pg-border: rgba(143, 198, 238, 0.78);
+  --pg-divider: #c7e1f4;
+  --pg-shadow: 0 16px 34px rgba(39, 103, 158, 0.1);
+  --pg-badge-bg: rgba(255, 255, 255, 0.78);
+  --pg-icon: linear-gradient(145deg, #198be0, #2166c5);
+  --pg-ring: #2563eb;
+  --pg-ring-track: #dbeafe;
+  --pg-ring-value: #2563eb;
+  --pg-stat-total-bg: linear-gradient(145deg, #e9f6ff, #dff1ff);
+  --pg-stat-total-ring: #c7e7fb;
+  --pg-stat-total-fg: #0284c7;
+  --pg-stat-done-bg: linear-gradient(145deg, #e9fbf5, #dcf8ee);
+  --pg-stat-done-ring: #b9efd9;
+  --pg-stat-done-fg: #059669;
+  --pg-stat-todo-bg: linear-gradient(145deg, #f4f8fc, #edf3f9);
+  --pg-stat-todo-ring: #d7e3ee;
+  --pg-stat-todo-fg: #475569;
+  --pg-legend-done: #047857;
+  --pg-legend-todo: #475569;
+  --pg-done-bg: linear-gradient(145deg, #effcf6, #e4f8ef);
+  --pg-done-border: #a9e5cb;
+  --pg-done-fg: #168b5d;
+  --pg-prog-bg: linear-gradient(145deg, #edf7ff, #e4f2ff);
+  --pg-prog-border: #a9d5f4;
+  --pg-prog-fg: #2372b8;
+  --pg-todo-bg: linear-gradient(145deg, #ffffff, #f4f8fc);
+  --pg-todo-border: #d4e2ee;
+  --pg-todo-fg: #56718e;
+  --pg-lock-bg: #f2f6fa;
+  --pg-lock-border: #dce7f0;
+  --pg-lock-fg: #8097ac;
+  --pg-focus: #2563eb;
+  --pg-bg-image:
+    linear-gradient(180deg, rgba(232, 245, 255, 0.72) 0%, rgba(244, 250, 255, 0.9) 42%, rgba(225, 242, 255, 0.96) 100%),
+    url("https://huy-nguyen-ielts.com/public/imgs/header1.png"),
+    linear-gradient(135deg, #eaf6ff 0%, #f8fcff 48%, #d8edff 100%);
+
+  position: relative;
+  isolation: isolate;
+  color: var(--pg-text);
+  background-image: var(--pg-bg-image);
+  background-position: center, center top, center;
+  background-size: cover, cover, cover;
+}
+
+html.site-dark .app-theme-scope .progress-page {
+  --pg-text: #e6f3ff;
+  --pg-text-2: #abc5dd;
+  --pg-text-3: #8fa7bf;
+  --pg-accent: #9fd0ff;
+  --pg-accent-2: #8fc6fa;
+  --pg-accent-strong: #8bc7ff;
+  --pg-surface: rgba(24, 38, 56, 0.82);
+  --pg-surface-solid: #1b2635;
+  --pg-overview: linear-gradient(135deg, rgba(30, 59, 87, 0.96), rgba(25, 44, 66, 0.97));
+  --pg-summary: linear-gradient(145deg, rgba(32, 46, 64, 0.9), rgba(26, 38, 54, 0.88));
+  --pg-header: linear-gradient(110deg, #1d3b58, #20334b);
+  --pg-body: linear-gradient(180deg, #1b2b3d, #182638);
+  --pg-border: #35506c;
+  --pg-divider: #34506b;
+  --pg-shadow: 0 16px 34px rgba(0, 0, 0, 0.3);
+  --pg-badge-bg: rgba(20, 33, 49, 0.7);
+  --pg-icon: linear-gradient(145deg, #2a8ee0, #2a62c2);
+  --pg-ring: #5aa2f5;
+  --pg-ring-track: #2a3e57;
+  --pg-ring-value: #8bc7ff;
+  --pg-stat-total-bg: #1c354a;
+  --pg-stat-total-ring: #2c4d67;
+  --pg-stat-total-fg: #7dd3fc;
+  --pg-stat-done-bg: #1d3a35;
+  --pg-stat-done-ring: #315a4d;
+  --pg-stat-done-fg: #6ee7b7;
+  --pg-stat-todo-bg: #252f3e;
+  --pg-stat-todo-ring: #3d4a5c;
+  --pg-stat-todo-fg: #d5deea;
+  --pg-legend-done: #6ee7b7;
+  --pg-legend-todo: #b4c1d1;
+  --pg-done-bg: #1d3b33;
+  --pg-done-border: #39725b;
+  --pg-done-fg: #86efac;
+  --pg-prog-bg: #203650;
+  --pg-prog-border: #456b9e;
+  --pg-prog-fg: #a9ccff;
+  --pg-todo-bg: #222e3e;
+  --pg-todo-border: #4b596c;
+  --pg-todo-fg: #c4d1e0;
+  --pg-lock-bg: #1d2735;
+  --pg-lock-border: #3d4858;
+  --pg-lock-fg: #8c9db1;
+  --pg-focus: #78aef0;
+  --pg-bg-image:
+    linear-gradient(180deg, rgba(15, 35, 56, 0.86) 0%, rgba(17, 27, 42, 0.94) 55%, rgba(20, 39, 58, 0.98) 100%),
+    url("https://huy-nguyen-ielts.com/public/imgs/header1.png"),
+    linear-gradient(180deg, #111b2a 0%, #142033 100%);
+}
+
+/* Fixed backgrounds are janky on touch devices; only pin on desktop. */
+@media (hover: hover) and (min-width: 1024px) {
+  .progress-page { background-attachment: fixed; }
+}
+
+.progress-page::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(96, 165, 250, 0.16), transparent 24%),
+    radial-gradient(circle at 88% 72%, rgba(56, 189, 248, 0.13), transparent 28%);
+}
+
+/* ---------- Overview ---------- */
+.progress-overview {
+  position: relative;
+  overflow: hidden;
+  border-radius: clamp(18px, 2.4vw, 24px);
+  border-color: var(--pg-border);
+  background: var(--pg-overview);
+  box-shadow: var(--pg-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.progress-overview::after {
+  position: absolute;
+  right: -5rem;
+  bottom: -7rem;
+  width: 22rem;
+  height: 22rem;
+  border: 1px solid rgba(125, 190, 234, 0.22);
+  border-radius: 999px;
+  content: "";
+  pointer-events: none;
+  box-shadow: 0 0 0 1.2rem rgba(125, 190, 234, 0.08), 0 0 0 2.4rem rgba(125, 190, 234, 0.045);
+}
+
+.progress-overview > div {
+  position: relative;
+  z-index: 1;
+}
+
+.progress-eyebrow { color: var(--pg-text-3); }
+
+.progress-title {
+  font-size: clamp(1.9rem, 1.2rem + 2.6vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  color: var(--pg-text);
+}
+
+.progress-title-accent { color: var(--pg-accent-strong); }
+
+.progress-lead {
+  max-width: 31rem;
+  font-size: clamp(1rem, 0.92rem + 0.35vw, 1.125rem);
+  color: var(--pg-text-2);
+}
+
+.progress-summary-card {
+  border-radius: clamp(16px, 2vw, 22px);
+  border-color: var(--pg-border);
+  background: var(--pg-summary);
+  box-shadow: 0 12px 28px rgba(54, 113, 161, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.progress-card-title { color: var(--pg-text-2); }
+.progress-card-sub { color: var(--pg-text-3); }
+
+.progress-ring { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
+.progress-ring-center { background: var(--pg-surface-solid); }
+.progress-ring-value { color: var(--pg-ring-value); }
+
+.progress-stat { color: inherit; }
+.progress-stat b { line-height: 1.1; }
+.progress-stat--total { background: var(--pg-stat-total-bg); box-shadow: inset 0 0 0 1px var(--pg-stat-total-ring); }
+.progress-stat--total b { color: var(--pg-stat-total-fg); }
+.progress-stat--completed { background: var(--pg-stat-done-bg); box-shadow: inset 0 0 0 1px var(--pg-stat-done-ring); }
+.progress-stat--completed b { color: var(--pg-stat-done-fg); }
+.progress-stat--not-started { background: var(--pg-stat-todo-bg); box-shadow: inset 0 0 0 1px var(--pg-stat-todo-ring); }
+.progress-stat--not-started b { color: var(--pg-stat-todo-fg); }
+.progress-stat span { color: var(--pg-text-2); }
+
+/* ---------- Legend ---------- */
+.progress-legend {
+  border-radius: 18px;
+  border-color: var(--pg-border);
+  background: var(--pg-surface);
+  box-shadow: 0 10px 24px rgba(39, 103, 158, 0.08);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.progress-legend-done { color: var(--pg-legend-done); }
+.progress-legend-todo { color: var(--pg-legend-todo); }
+
+/* ---------- Skill cards ---------- */
+.progress-skill-card {
+  container-type: inline-size;
+  border: 1px solid var(--pg-border);
+  border-radius: clamp(16px, 2vw, 18px);
+  background: var(--pg-surface);
+  box-shadow: var(--pg-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.progress-skill-header {
+  border-bottom-color: var(--pg-border);
+  background: var(--pg-header);
+}
+
+.progress-skill-title {
+  font-size: clamp(1.4rem, 1.1rem + 1.2cqw, 1.75rem);
+  letter-spacing: -0.025em;
+  color: var(--pg-accent);
+}
+
+.progress-skill-icon {
+  width: clamp(2.75rem, 2.2rem + 2cqw, 3.5rem);
+  height: clamp(2.75rem, 2.2rem + 2cqw, 3.5rem);
+  background: var(--pg-icon);
+  box-shadow: 0 10px 20px rgba(33, 102, 197, 0.2);
+}
+
+.progress-skill-icon svg { width: 50%; height: 50%; }
+
+.progress-parts-badge {
+  border-color: var(--pg-border);
+  background: var(--pg-badge-bg);
+  color: var(--pg-accent);
+}
+
+.progress-skill-body { background: var(--pg-body); }
+
+.progress-secondary-text { color: var(--pg-text-2); }
+
+.progress-part-group { border-bottom-color: var(--pg-divider); }
+
+.progress-part-body {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 30rem) {
+  .progress-part-body {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-items: start;
+  }
+  .progress-part-label { padding-top: 0.25rem; }
+}
+
+.progress-part-title {
+  font-size: 0.95rem;
+  letter-spacing: 0.14em;
+  color: var(--pg-accent-2);
+}
+
+/* Lessons fill the available width instead of using fixed pixel tiles. */
+.progress-lesson-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(3.5rem, 3rem + 2cqw, 4.75rem), 1fr));
+  gap: clamp(0.5rem, 0.35rem + 0.6cqw, 0.75rem);
+}
+
+.progress-lesson {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: clamp(2.9rem, 2.5rem + 1.3cqw, 3.5rem);
+  padding: 0 0.25rem;
+  border: 1px solid var(--pg-todo-border);
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 600;
+  box-shadow: 0 4px 10px rgba(60, 112, 157, 0.08);
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.progress-lesson:focus-visible {
+  outline: 2px solid var(--pg-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .progress-lesson:hover {
+    transform: translateY(-2px);
+    border-color: #6fb1e4;
+    box-shadow: 0 8px 16px rgba(38, 116, 181, 0.16);
+  }
+}
+
+.progress-lesson-code {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(0.7rem, 0.62rem + 0.35cqw, 0.85rem);
+  line-height: 1.15;
+}
+
+.progress-lesson-icon {
+  width: clamp(0.85rem, 0.75rem + 0.3cqw, 1rem);
+  height: clamp(0.85rem, 0.75rem + 0.3cqw, 1rem);
+  margin-top: 0.25rem;
+}
+
+.progress-lesson--completed { border-color: var(--pg-done-border); background: var(--pg-done-bg); color: var(--pg-done-fg); }
+.progress-lesson--in-progress { border-color: var(--pg-prog-border); background: var(--pg-prog-bg); color: var(--pg-prog-fg); }
+.progress-lesson--not-started { border-color: var(--pg-todo-border); background: var(--pg-todo-bg); color: var(--pg-todo-fg); }
+.progress-lesson--locked { border-color: var(--pg-lock-border); background: var(--pg-lock-bg); color: var(--pg-lock-fg); }
+
+/* ---------- Loading card ---------- */
+.progress-panel {
+  border-color: var(--pg-border);
+  background: var(--pg-surface);
+  color: var(--pg-text);
+}
+.progress-panel-head { border-color: var(--pg-border); background: var(--pg-header); }
+.progress-chip { background: var(--pg-surface-solid); }

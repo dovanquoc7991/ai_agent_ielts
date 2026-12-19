@@ -1,0 +1,343 @@
+.fillblanks-question-row {
+  display: inline;
+  line-height: 1.35;
+}
+
+
+.fillblanks-input-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+  padding: 3px 0;
+}
+
+.fillblanks-input-shell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  overflow: visible;
+}
+
+.fillblanks-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  position: static;
+  margin-left: 0;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+.fillblanks-status-inside {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.fillblanks-answer-inside {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  pointer-events: auto;
+}
+
+.fillblanks-answer-fab {
+  pointer-events: auto;
+  cursor: pointer;
+  min-width: 18px;
+  min-height: 18px;
+  line-height: 0;
+}
+
+.fillblanks-status-inside.correct {
+  color: #16a34a;
+}
+.fillblanks-status-inside.incorrect {
+  color: #ef4444;
+}
+.fillblanks-status-inside.unanswered {
+  color: #6b7280;
+}
+
+.fillblanks-status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fillblanks-status-icon.correct {
+  color: #16a34a;
+}
+
+.fillblanks-status-icon.incorrect {
+  color: #ef4444;
+}
+
+.fillblanks-status-icon.unanswered {
+  color: #6b7280;
+}
+
+.fillblanks-answer-fab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: static;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(234, 179, 8, 0.55);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  color: #eab308;
+  padding: 0;
+  margin-top: -2px;
+  cursor: pointer;
+  opacity: 1;
+  pointer-events: auto;
+  transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+.fillblanks-answer-fab:hover {
+  background: rgba(234, 179, 8, 0.12);
+  border-color: rgba(234, 179, 8, 0.75);
+}
+
+.fillblanks-answer-fab--hint {
+  animation: fillblanks-hint-pulse 1.6s ease-out 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fillblanks-answer-fab--hint {
+    animation: none;
+  }
+}
+
+@keyframes fillblanks-hint-pulse {
+  0% {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), 0 0 0 0 rgba(234, 179, 8, 0.55);
+  }
+  60% {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), 0 0 0 8px rgba(234, 179, 8, 0);
+  }
+  100% {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), 0 0 0 0 rgba(234, 179, 8, 0);
+  }
+}
+
+.fillblanks-answer-fab:active {
+  transform: scale(0.98);
+}
+
+.fillblanks-answer-fab:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.22);
+}
+
+.fillblanks-input::placeholder {
+  color: inherit;
+  font-weight: bold;
+}
+
+.fillblanks-input {
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  text-align: center;
+  font-size: 1em;
+  padding: 0px 3px !important;
+  height: 29px;
+  line-height: 1;
+  margin: 0 !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  background-color: transparent !important;
+  padding-left: 22px !important;
+  padding-right: 22px !important;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+}
+
+.fillblanks-input:disabled {
+  pointer-events: none;
+}
+
+/* Empty = white, Filled = light gray */
+.fillblanks-input:placeholder-shown {
+  background-color: #ffffff !important;
+}
+.fillblanks-input:not(:placeholder-shown) {
+  background-color: #ffffff !important;
+}
+
+.fillblanks-input:focus {
+  outline: none;
+  border-color: #60a5fa; /* blue-400 */
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.18);
+}
+
+.fillblanks-input:disabled {
+  background-color: #f3f4f6; /* gray-100 */
+  color: #6b7280; /* gray-500 */
+  cursor: not-allowed;
+}
+
+/* 
+  Đây là phần quan trọng để highlight ô trống,
+  hoạt động cả khi input bị disabled.
+*/
+.fillblanks-input.highlighted,
+.fillblanks-input-wrapper.highlighted .fillblanks-input {
+  border-width: 1.5px;
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.18);
+}
+
+.fillblanks-paragraph {
+  line-height: 1.75;
+  overflow-x: auto;
+}
+
+.fillblanks-paragraph--table {
+  padding-bottom: 0;
+}
+
+.fillblanks-paragraph--table--large {
+  padding-bottom: 28px;
+}
+
+.fillblanks-paragraph p {
+  margin-bottom: 1.15em;
+}
+
+.prose ul>li::marker {
+  color: #222 !important;
+  /* hoặc màu bạn muốn */
+  opacity: 1 !important;
+}
+
+
+.fillblanks-paragraph p {
+  margin-bottom: 1em; /* hoặc 16px */
+  line-height: 1.6;
+}
+
+.fillblanks-paragraph p.MsoNormal {
+  margin-bottom: 1em !important;
+}
+
+
+.fillblanks-paragraph table {
+  width: max-content !important;
+  min-width: 100% !important;
+  max-width: none;
+  border-collapse: collapse;
+  margin-bottom: 24px;
+  table-layout: auto;
+
+}
+
+.fillblanks-paragraph td, .fillblanks-paragraph th {
+  padding: 2px 6px !important;
+  vertical-align: left;
+  word-break: normal;
+  overflow-wrap: normal;
+  white-space: normal;
+}
+
+.fillblanks-table-spacer {
+  width: 100%;
+  height: 24px;
+  flex: 0 0 auto;
+}
+
+.fillblanks-table-spacer--large {
+  height: clamp(280px, 30vh, 420px);
+}
+@media (max-width: 768px) {
+  .fillblanks-table-spacer {
+    height: 24px;
+  }
+
+  .fillblanks-table-spacer--large {
+    height: 220px;
+  }
+
+  .fillblanks-paragraph--table--large {
+    padding-bottom: 20px;
+  }
+}
+
+.fillblanks-paragraph img {
+  width: auto !important;
+  height: auto !important;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+  text-align: left;
+}
+
+
+.fillblanks-paragraph p {
+  margin-bottom: 1em;
+  /* hoặc 16px */
+  line-height: 1.6;
+}
+
+.fillblanks-paragraph p.MsoNormal {
+  margin-bottom: 1em !important;
+}
+
+/* ...các css khác... */
+
+/* Cấp 1: dấu chấm đặc (mặc định disc) */
+.fillblanks-paragraph ul,
+.fillblanks-paragraph ul[type="disc"] {
+  list-style-type: disc !important;
+}
+
+/* Cấp 2: ô tròn rỗng */
+.fillblanks-paragraph ul ul,
+.fillblanks-paragraph ul ul[type="circle"] {
+  list-style-type: circle !important;
+}
+
+/* Cấp 3: vuông nhỏ nếu có */
+.fillblanks-paragraph ul ul ul {
+  list-style-type: square !important;
+}
+
+/* Đảm bảo thụt lề đẹp */
+.fillblanks-paragraph ul,
+.fillblanks-paragraph ol {
+  list-style-position: outside !important;
+  margin-left: 1em !important;
+  padding-left: 1.5em !important;
+}
+
+.fillblanks-paragraph ul li,
+.fillblanks-paragraph ol li {
+  display: list-item !important;
+  list-style-position: outside !important;
+  margin-bottom: 0.3em !important;
+  line-height: 1.5;
+}
+
+td {
+  padding: 10px;
+  border: 1px solid black;
+}

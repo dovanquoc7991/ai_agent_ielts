@@ -15,6 +15,8 @@ use App\Http\Controllers\Api\V1\Admin\ContactMessageController as AdminContactMe
 use App\Http\Controllers\Api\V1\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Api\V1\Admin\EventController as AdminEventController;
 use App\Http\Controllers\Api\V1\Admin\ExamAttemptController as AdminExamAttemptController;
+use App\Http\Controllers\Api\V1\Admin\ExamImportController as AdminExamImportController;
+use App\Http\Controllers\Api\V1\Admin\ExamPartController as AdminExamPartController;
 use App\Http\Controllers\Api\V1\Admin\ExamSetController as AdminExamSetController;
 use App\Http\Controllers\Api\V1\Admin\ExamVersionController as AdminExamVersionController;
 use App\Http\Controllers\Api\V1\Admin\FaqController as AdminFaqController;
@@ -368,6 +370,10 @@ Route::prefix('v1')->group(function () {
             // --- Sprint 7: central question bank and exam management (admin only, no student endpoints) ---
             $ver = '[0-9]{1,5}';
 
+            // Reading/Listening fast import: convert is pure (no DB write); commit is one transaction.
+            Route::post('/exam-imports/convert', [AdminExamImportController::class, 'convert'])->middleware('throttle:admin-exam-check');
+            Route::post('/exam-imports', [AdminExamImportController::class, 'store'])->middleware($w);
+
             Route::get('/media', [AdminMediaController::class, 'index'])->defaults('resource', 'media');
             Route::post('/media', [AdminMediaController::class, 'store'])->middleware('throttle:admin-upload');
             Route::get('/media/{publicId}', [AdminMediaController::class, 'show'])->where('publicId', $ulid);
@@ -393,6 +399,8 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/exam-sets', [AdminExamSetController::class, 'index'])->defaults('resource', 'exam_sets');
             Route::post('/exam-sets', [AdminExamSetController::class, 'store'])->middleware($w);
+            Route::get('/exam-parts', [AdminExamPartController::class, 'index'])->defaults('resource', 'exam_parts');
+            Route::post('/exam-sets/compose', [AdminExamSetController::class, 'compose'])->middleware($w);
             Route::get('/exam-sets/{publicId}', [AdminExamSetController::class, 'show'])->where('publicId', $ulid);
             Route::match(['put', 'patch'], '/exam-sets/{publicId}', [AdminExamSetController::class, 'update'])->where('publicId', $ulid)->middleware($w);
             Route::delete('/exam-sets/{publicId}', [AdminExamSetController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);

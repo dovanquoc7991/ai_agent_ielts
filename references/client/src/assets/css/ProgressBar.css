@@ -1,0 +1,265 @@
+/* ========== Footer Progress Bar ========== */
+
+.qprogress {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  margin-bottom: 7px;
+}
+
+.qnum {
+  font-size: 0.95em;
+  color: #333;
+  font-weight: 500;
+  width: 24px;
+  height: 24px;
+  text-align: center;
+  padding: 1px;
+}
+
+.qnum:hover {
+  border: 2px solid #2563eb;
+}
+
+.qnum-highlight {
+  border: 1px solid #4400ff;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-weight: bold;
+}
+
+.qnum-normal {
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-weight: bold;
+}
+
+.dark .qnum-normal {
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-weight: bold;
+}
+
+/* ========== Progress Container ========== */
+#progress-container {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 1px;
+  padding: 10px 10px 6px;
+  align-items: center;
+  justify-content: flex-start;
+  background: inherit;
+  border: 0;
+  border-radius: 0;
+  height: 100%;
+  align-self: stretch;
+  overflow-x: auto;
+  overflow-y: visible;
+  white-space: nowrap;
+}
+
+/* ===== Inspera-style inline progress (layout only, colors stay theme-driven) ===== */
+#progress-container.progress-inline {
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 0;
+  height: 48px;
+  align-self: flex-start;
+  align-items: flex-start;
+  overflow: visible;           /* status lines sit above the items */
+  justify-content: flex-start;
+  background: transparent;
+  border: 0;
+  font-size: 16px;
+}
+
+#progress-container.progress-inline .progress-item {
+  min-width: 0;
+  width: auto;
+  height: auto;
+  box-sizing: content-box;
+  display: inline-block;
+  position: relative;
+  flex: 0 0 auto;
+  margin: 11px 0 0;            /* pinned 11px from the top of the 48px row */
+  padding: 2px 4px;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 18px;           /* item height = 18 + 4 + 4 = 26px */
+  white-space: pre;
+  cursor: pointer;
+  user-select: none;
+  transition: none;
+}
+
+/* status line: 3px high, same y as the "Part N" line (-3px from the row top),
+   as wide as the padding box so neighbouring lines leave a ~4px gap */
+#progress-container.progress-inline .progress-item::after {
+  content: "";
+  position: absolute;
+  display: block;
+  left: 0;
+  right: auto;
+  width: 100%;
+  top: -16px;                  /* -(11px margin) - 2px border - 3px */
+  height: 3px;
+  background: var(--status-color, #d7d7d7);
+  border-radius: 0;
+}
+
+#progress-container.progress-inline .progress-item:hover,
+#progress-container.progress-inline .progress-item.current {
+  background: transparent;
+  color: inherit;
+  border: 2px solid #418fc6;
+  font-weight: 700;
+  outline: 0;
+  box-shadow: none;
+}
+
+/* Square variant (non-inline) */
+.square {
+  width: auto;
+  min-width: 16px;
+  height: 21px;
+  border-radius: 4px;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  transition: border 0.15s, background 0.15s, box-shadow 0.15s;
+  box-sizing: border-box;
+
+  /* Can so giua o */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 0 4px;
+  margin-right: 1px;
+  line-height: 1;
+
+  font-size: clamp(0.78rem, 0.45vw + 0.68rem, 0.9rem);
+  font-weight: 600;
+  color: #111827;
+  cursor: pointer;
+  user-select: none;
+}
+
+.square:hover {
+  border: 0;
+}
+
+/* Highlight state */
+.square.highlight {
+  border: 2px solid #3b82f6;
+  background-color: #eef2ff;
+  color: #1f2937;
+}
+
+.square.current {
+  border: 2px solid #3b82f6;
+  box-shadow: none;
+  transform: translateZ(0);
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .square {
+    width: auto;
+    min-width: 15px;
+    height: 20px;
+    padding: 0 3px;
+    font-size: 0.78rem;
+  }
+
+  .progress-item {
+    min-width: 14px;
+    padding: 2px 3px;
+    margin-right: 2px;
+    font-size: 0.92rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .square {
+    width: auto;
+    min-width: 14px;
+    height: 18px;
+    padding: 0 3px;
+    font-size: 0.72rem;
+  }
+
+  .progress-item {
+    min-width: 13px;
+    padding: 2px 3px;
+    margin-right: 1px;
+    font-size: 0.88rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .square {
+    width: auto;
+    min-width: 13px;
+    height: 18px;
+    padding: 0 2px;
+    font-size: 0.68rem;
+  }
+
+  .progress-inline {
+    gap: 6px;
+  }
+}
+
+/* ===== Theme overrides ===== */
+.system-theme #progress-container,
+.system-theme .qprogress {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.grey-theme #progress-container,
+.grey-theme .qprogress {
+  background: #f3f4f6;
+  border: 1px solid #9aa3ad;
+  border-radius: 8px;
+}
+
+.system-theme #progress-container.progress-inline,
+.grey-theme #progress-container.progress-inline {
+  background: transparent;
+  border: 0;
+}
+
+.system-theme .progress-item,
+.system-theme .square,
+.system-theme .qnum {
+  color: #111827;
+  border-color: transparent;
+}
+
+.grey-theme .progress-item,
+.grey-theme .square,
+.grey-theme .qnum {
+  color: #111827;
+  border-color: transparent;
+}
+
+.system-theme .progress-item:hover,
+.grey-theme .progress-item:hover {
+  border-color: #94a3b8;
+}
+
+.system-theme .progress-item.current,
+.grey-theme .progress-item.current,
+.system-theme .square.current,
+.grey-theme .square.current {
+  border-color: #2563eb;
+}

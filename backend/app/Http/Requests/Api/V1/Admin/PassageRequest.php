@@ -26,6 +26,7 @@ class PassageRequest extends AdminRequest
             'body' => ['sometimes', 'nullable', 'string', 'max:200000'],
             'audio_asset_id' => ['sometimes', 'nullable', 'string', 'size:26'],
             'transcript' => ['sometimes', 'nullable', 'string', 'max:200000'],
+            'explanation_html' => ['sometimes', 'nullable', 'string', 'max:200000'],
             'status' => ['sometimes', Rule::in([ContentStatus::DRAFT->value, ContentStatus::READY->value])],
             'source' => ['sometimes', 'nullable', 'string', 'max:190'],
             'confirm_original' => ['sometimes', 'boolean'],

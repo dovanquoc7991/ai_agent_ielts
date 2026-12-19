@@ -23,6 +23,7 @@ class AdminPassageResource extends JsonResource
             'body' => $p->body,
             'audio' => $this->whenLoaded('audioAsset', fn () => $p->audioAsset ? new AdminMediaAssetResource($p->audioAsset) : null),
             'transcript' => $p->transcript,
+            'explanation_html' => $p->explanation_html,
             'status' => $p->status->value,
             'is_frozen' => $p->isFrozen(),
             'frozen_at' => $p->frozen_at?->toIso8601String(),

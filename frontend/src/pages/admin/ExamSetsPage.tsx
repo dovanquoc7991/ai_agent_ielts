@@ -60,7 +60,20 @@ export default function AdminExamSetsPage() {
       <AdminPageHeader
         title={t('exams.title')}
         description={t('exams.description')}
-        actions={<Button to="/admin/exam-sets/new">{t('exams.create')}</Button>}
+        actions={
+          <>
+            <Button variant="secondary" to="/admin/exam-sets/new-part">
+              {t('examBuilder.entryPart')}
+            </Button>
+            <Button variant="secondary" to="/admin/exam-sets/new-full">
+              {t('examBuilder.entryFull')}
+            </Button>
+            <Button variant="secondary" to="/admin/exam-import">
+              {t('examImport.entry')}
+            </Button>
+            <Button to="/admin/exam-sets/new">{t('exams.create')}</Button>
+          </>
+        }
       />
       <FilterBar
         filters={[

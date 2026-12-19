@@ -78,7 +78,7 @@ class ReadingAttemptTest extends AttemptTestCase
     {
         $this->diagram = MediaAsset::factory()->image()->create();
         Storage::disk('local')->put($this->diagram->path, 'PNGDATA');
-        $this->passage = Passage::factory()->create(['title' => 'Trees in the city', 'body' => '<h4>A</h4><p>Reading body text.</p><h4>B</h4><p>More text.</p>', 'frozen_at' => now()]);
+        $this->passage = Passage::factory()->create(['title' => 'Trees in the city', 'body' => '<h4>A</h4><p>Reading body text.</p><h4>B</h4><p>More text.</p>', 'explanation_html' => '<p>EXPLAIN-RPASSAGE</p>', 'frozen_at' => now()]);
 
         $opts = fn (array $labels) => array_map(fn ($l) => ['label' => $l, 'text' => "Option $l"], $labels);
         $v1 = ['schema_version' => 1];
@@ -333,6 +333,7 @@ class ReadingAttemptTest extends AttemptTestCase
         $this->assertTrue($q['result']['is_correct']);
         $this->assertSame(['sugar syrup', 'syrup'], $q['result']['correct_answers']);
         $this->assertSame(['en' => 'EXPLAIN-R10-0'], $q['result']['explanation']);
+        $this->assertSame('<p>EXPLAIN-RPASSAGE</p>', $this->actingAs($user)->getJson("/api/v1/attempts/$id/result")->json('data.review.sections.0.parts.0.passage.explanation_html'));
 
         // Part Test: correctness only, no keys or explanations.
         $this->questions = [];

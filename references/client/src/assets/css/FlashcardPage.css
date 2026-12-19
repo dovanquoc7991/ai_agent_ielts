@@ -1,0 +1,313 @@
+/* Flashcard Flip Effects */
+.perspective-1000 {
+    perspective: 1000px;
+}
+
+.transform-style-preserve-3d {
+    transform-style: preserve-3d;
+}
+
+.backface-hidden {
+    backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+    transform: rotateY(180deg);
+}
+
+/* Animation Classes */
+.animate-in {
+    animation-duration: 300ms;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.fade-in {
+    animation-name: fadeIn;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Line Clamp Utilities */
+.line-clamp-1 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+}
+
+.line-clamp-2 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.line-clamp-3 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+/* Smooth Transitions */
+.transform {
+    transition-property: transform;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 300ms;
+}
+
+/* Hover Effects */
+.hover\:shadow-xl:hover {
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.hover\:scale-105:hover {
+    transform: scale(1.05);
+}
+
+/* Practice Mode Animations */
+@keyframes correctAnswer {
+  0% {
+    background-color: white;
+  }
+  50% {
+    background-color: #dcfce7;
+  }
+  100% {
+    background-color: white;
+  }
+}
+
+@keyframes incorrectAnswer {
+  0% {
+    background-color: white;
+  }
+  50% {
+    background-color: #fee2e2;
+  }
+  100% {
+    background-color: white;
+  }
+}
+
+.correct-answer {
+  animation: correctAnswer 1.5s ease-in-out;
+}
+
+.incorrect-answer {
+  animation: incorrectAnswer 1.5s ease-in-out;
+}
+
+/* Streak Animation */
+@keyframes streakGlow {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(245, 158, 11, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.8);
+  }
+}
+
+.streak-glow {
+  animation: streakGlow 2s infinite;
+}
+
+/* Progress Pulse */
+@keyframes progressPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.progress-pulse {
+  animation: progressPulse 1.5s infinite;
+}
+
+/* Shake Animation for Incorrect */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+.shake {
+  animation: shake 0.5s ease-in-out;
+}
+
+/* Fade In Up for Cards */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.3s ease-out;
+}
+
+/* Gradient Text */
+.gradient-text {
+  background: linear-gradient(to right, #3b82f6, #8b5cf6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Card Hover Effects */
+.practice-card-hover {
+  transition: all 0.3s ease;
+}
+
+.practice-card-hover:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+/* Typewriter Effect */
+@keyframes typewriter {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+.typewriter {
+  overflow: hidden;
+  white-space: nowrap;
+  animation: typewriter 2s steps(40) 1s 1 normal both;
+}
+
+html.site-dark .app-theme-scope .flashcard-page {
+  color: #e5edf7;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class~="text-gray-900"],
+html.site-dark .app-theme-scope .flashcard-page [class~="text-gray-800"],
+html.site-dark .app-theme-scope .flashcard-page [class~="text-gray-700"] {
+  color: #e5edf7 !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class~="text-gray-600"],
+html.site-dark .app-theme-scope .flashcard-page [class~="text-gray-500"],
+html.site-dark .app-theme-scope .flashcard-page [class~="text-gray-400"] {
+  color: #aebdd0 !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class~="bg-white"],
+html.site-dark .app-theme-scope .flashcard-page [class~="bg-white/50"] {
+  background-color: #26364a !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class~="bg-white/80"] {
+  background-color: #31445c !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class~="bg-gray-50"] {
+  background-color: #1d2b3e !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class~="bg-gray-100"] {
+  background-color: #2b3d53 !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class*="border-gray-"],
+html.site-dark .app-theme-scope .flashcard-page [class*="border-blue-"] {
+  border-color: #435873 !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class~="bg-gradient-to-br"][class*="from-blue-50"],
+html.site-dark .app-theme-scope .flashcard-page [class~="bg-gradient-to-r"][class*="from-blue-50"] {
+  background-image: linear-gradient(135deg, #263b54 0%, #29344d 100%) !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page .grid-cols-2 > [class*="from-blue-50"][class*="to-blue-100"] {
+  border-color: #466487 !important;
+  background-image: linear-gradient(135deg, #284362 0%, #26364e 100%) !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page .grid-cols-2 > [class*="from-green-50"][class*="to-green-100"] {
+  border-color: #426b59 !important;
+  background-image: linear-gradient(135deg, #294a3e 0%, #263b38 100%) !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page .grid-cols-2 > [class*="from-purple-50"][class*="to-purple-100"] {
+  border-color: #5e5681 !important;
+  background-image: linear-gradient(135deg, #413a61 0%, #30364f 100%) !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page .grid-cols-2 > [class*="from-amber-50"][class*="to-amber-100"] {
+  border-color: #796443 !important;
+  background-image: linear-gradient(135deg, #51452f 0%, #393b3d 100%) !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class*="from-blue-50"][class*="to-indigo-50"] {
+  border-color: #4b5d7d !important;
+  background-image: linear-gradient(100deg, #263b54 0%, #303650 100%) !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class*="from-gray-50"][class*="to-blue-50"] {
+  background-image: linear-gradient(100deg, #1e3044 0%, #293750 100%) !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class*="from-gray-50"][class*="to-blue-50"] h3,
+html.site-dark .app-theme-scope .flashcard-page [class*="from-gray-50"][class*="to-blue-50"] p {
+  color: #e5edf7 !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class~="hover:bg-blue-50"]:hover,
+html.site-dark .app-theme-scope .flashcard-page [class~="hover:bg-gray-50"]:hover {
+  background-color: #30445c !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page input,
+html.site-dark .app-theme-scope .flashcard-page textarea {
+  border-color: #43566e;
+  background-color: #172437;
+  color: #e5edf7;
+}
+
+html.site-dark .app-theme-scope .flashcard-page input::placeholder,
+html.site-dark .app-theme-scope .flashcard-page textarea::placeholder {
+  color: #96a8bf;
+}
+
+html.site-dark .app-theme-scope .flashcard-page .perspective-1000 > div > div:first-child {
+  border-color: #46607e;
+  background: linear-gradient(135deg, #2c4058 0%, #1e2c40 100%);
+}
+
+html.site-dark .app-theme-scope .flashcard-page .perspective-1000 > div > div:nth-child(2) {
+  border-color: #536384;
+  background: linear-gradient(135deg, #303e59 0%, #26364b 100%);
+}
+
+html.site-dark .app-theme-scope .flashcard-page .perspective-1000 > div > div:nth-child(2) [class~="bg-white/50"] {
+  background-color: #1b2a3d !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class~="bg-gray-50"][class~="border-gray-200"] {
+  background-color: #1d2c40 !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class~="bg-green-50"] {
+  border-color: #355847 !important;
+  background-color: #20392f !important;
+}
+
+html.site-dark .app-theme-scope .flashcard-page [class~="data-[state=active]:bg-white"][data-state="active"] {
+  background-color: #344a64 !important;
+  color: #f2f6fc !important;
+}

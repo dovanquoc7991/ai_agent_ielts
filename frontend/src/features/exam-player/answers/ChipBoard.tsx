@@ -26,6 +26,8 @@ interface Props extends Pick<AnswerProps, 'answers' | 'readOnly' | 'onChange' | 
   /** A chip may fill several gaps; otherwise it fills one and leaves a blank slot in the bank while placed. */
   reusable: boolean
   className?: string
+  /** Show the option letter before its words on the chips (lettered matching lists). */
+  showLetter?: boolean
   children: (board: Board) => ReactNode
 }
 
@@ -34,7 +36,7 @@ interface Props extends Pick<AnswerProps, 'answers' | 'readOnly' | 'onChange' | 
  * per question. Drag a chip into a gap, or without a pointer: activate a chip to pick it up, then activate a gap to
  * place it. Activating a filled gap returns its chip; Escape cancels a pick-up. Layout is left to the caller.
  */
-export function ChipBoard({ group, options, reusable, answers, readOnly, onChange, currentId, className, children }: Props) {
+export function ChipBoard({ group, options, reusable, answers, readOnly, onChange, currentId, className, showLetter = false, children }: Props) {
   const { t } = useT()
   const [held, setHeld] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
@@ -59,6 +61,7 @@ export function ChipBoard({ group, options, reusable, answers, readOnly, onChang
 
   const placements = Object.fromEntries(group.questions.map((q) => [q.id, valueOf(answers, q)]))
   const numberOf = (q: StudentQuestion) => q.number ?? q.position
+  const chipLabel = (o: Option): ReactNode => (showLetter ? <><strong className="xp-chip__letter">{o.label}</strong> {o.text}</> : o.text)
   const optionOf = (label: string) => options.find((o) => o.label === label)
   const apply = (changes: Change[]) => changes.forEach((c) => onChange(c.id, c.value))
 
@@ -210,7 +213,7 @@ export function ChipBoard({ group, options, reusable, answers, readOnly, onChang
           // Placed and not reusable: a blank slot of the same size keeps the bank from shifting.
           return (
             <li key={o.label} className="xp-chips__blank" aria-hidden="true">
-              <span className="xp-chip xp-chip--blank">{o.text}</span>
+              <span className="xp-chip xp-chip--blank">{chipLabel(o)}</span>
             </li>
           )
         }
@@ -238,7 +241,7 @@ export function ChipBoard({ group, options, reusable, answers, readOnly, onChang
               disabled={readOnly}
               onClick={() => activateChip(o.label)}
             >
-              {o.text}
+              {chipLabel(o)}
             </button>
           </li>
         )

@@ -25,6 +25,7 @@ class ExamConfig
         'feedback.explanations' => ['bool'],
         'audio.replay' => ['bool'],
         'audio.pausable' => ['bool'],
+        'audio.full_asset_id' => ['ulid'], // section-level only: one full-test audio replacing the per-part audio (Listening)
         'review.flagging' => ['bool'],
         'review.highlight' => ['bool'],
         'review.notes' => ['bool'],
@@ -107,11 +108,20 @@ class ExamConfig
         return $resolved;
     }
 
+    /** The full-test audio media id of a section config, if any. */
+    public static function fullAudioId(?array $sectionConfig): ?string
+    {
+        $id = $sectionConfig['audio']['full_asset_id'] ?? null;
+
+        return is_string($id) && $id !== '' ? $id : null;
+    }
+
     private static function check(array $spec, mixed $value, string $key): ?string
     {
         return match ($spec[0]) {
             'bool' => is_bool($value) ? null : "$key must be true or false.",
             'enum' => in_array($value, $spec[1], true) ? null : "$key must be one of: ".implode(', ', $spec[1]).'.',
+            'ulid' => $value === null || (is_string($value) && preg_match('/^[0-9A-Za-z]{26}$/', $value) === 1) ? null : "$key must be a media id or null.",
             'int' => ($value === null && $spec[3]) || (is_int($value) && $value >= $spec[1] && $value <= $spec[2])
                 ? null : "$key must be a whole number from {$spec[1]} to {$spec[2]}".($spec[3] ? ' or null.' : '.'),
         };

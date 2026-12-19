@@ -99,7 +99,7 @@ class QuestionBankService
     private function passageAttributes(array $data, ?Passage $existing): array
     {
         $merged = [];
-        foreach (['skill', 'module', 'title', 'body', 'audio_asset_id', 'transcript', 'status', 'source'] as $key) {
+        foreach (['skill', 'module', 'title', 'body', 'audio_asset_id', 'transcript', 'explanation_html', 'status', 'source'] as $key) {
             $merged[$key] = array_key_exists($key, $data)
                 ? $data[$key]
                 : ($existing === null ? null : $this->current($existing, $key));
@@ -139,6 +139,7 @@ class QuestionBankService
             'body' => $this->sanitizeBody($merged['body']),
             'audio_asset_id' => $audio?->id,
             'transcript' => $this->plainOrNull($merged['transcript']),
+            'explanation_html' => HtmlSanitizer::clean($merged['explanation_html'], QuestionPayloadValidator::TEMPLATE_TAGS, QuestionPayloadValidator::TEMPLATE_ATTRIBUTES),
             'status' => $status->value,
             'source' => $this->plainOrNull($merged['source']),
         ];
@@ -174,6 +175,9 @@ class QuestionBankService
                 throw ValidationException::withMessages(['question_type' => ['The skill and question type of a group cannot change; create a new group instead.']]);
             }
             [$attrs, $questions] = $this->groupAttributes($data);
+            if (! array_key_exists('source', $data)) {
+                $attrs['source'] = $row->source; // a PUT without source must not erase the import:<hash> marker
+            }
 
             if (! $row->isFrozen()) {
                 $before = $this->snap($row);
@@ -495,13 +499,15 @@ class QuestionBankService
         return $clean === '' ? null : $clean;
     }
 
-    /** Tags a Reading body may contain; they are always written without attributes. */
-    private const BODY_TAGS = ['p', 'br', 'strong', 'em', 'b', 'i', 'u', 'sup', 'sub', 'ul', 'ol', 'li', 'h3', 'h4', 'blockquote'];
+    /** Tags and attributes a Reading body may contain (formatting is preserved; see App\Support\HtmlSanitizer). */
+    public const BODY_TAGS = HtmlSanitizer::RICH_TAGS;
 
-    /** Reading text: a small formatting subset only (parsed and rebuilt by App\Support\HtmlSanitizer, no attributes). */
+    public const BODY_ATTRIBUTES = HtmlSanitizer::RICH_ATTRIBUTES;
+
+    /** Reading text: parsed and rebuilt by App\Support\HtmlSanitizer with the rich allow-list. */
     private function sanitizeBody(mixed $body): ?string
     {
-        return HtmlSanitizer::clean($body, self::BODY_TAGS);
+        return HtmlSanitizer::clean($body, self::BODY_TAGS, self::BODY_ATTRIBUTES);
     }
 
     /** @return array<string, mixed> small auditable view (never content or keys) */

@@ -1,0 +1,86 @@
+.fixed-nav {
+  /* Keep nav in normal layout flow so it never overlaps the progress bar */
+  position: fixed;
+  bottom: 96px;
+  right: 35px;
+  z-index: 1;
+  display: flex;
+  gap: 8px; /* Thay thế gap-2 từ Tailwind bằng giá trị cụ thể */
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.nav-button {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #222;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  overflow: visible; /* Đảm bảo icon không bị cắt */
+  flex: 0 0 auto;
+  line-height: 0;
+  touch-action: manipulation;
+}
+
+.nav-button svg {
+  width: 20px; /* Kích thước cố định cho icon */
+  height: 20px; /* Kích thước cố định cho icon */
+  z-index: 9999;
+  display: block;
+}
+
+
+.dark .nav-button {
+  background-color: #222;
+  color: #ffffff;
+  border: 1px solid #374151;
+}
+
+.dark .nav-button:hover {
+  background-color: #2f2f2f;
+}
+
+.dark .nav-button svg {
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .fixed-nav {
+    right: 12px;
+    bottom: 112px;
+    gap: 6px;
+  }
+
+  .nav-button {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .nav-button svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .fixed-nav {
+    right: 8px;
+    bottom: 104px;
+  }
+
+  .nav-button {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 768px) {
+  .fixed-nav {
+    display: none;
+  }
+}

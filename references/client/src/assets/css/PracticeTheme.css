@@ -1,0 +1,335 @@
+/* Shared responsive + dark-mode layer for the single-file Reading/Listening
+   practice list (/practice/reading|listening) and the Full Test list.
+   Loaded after Practice.css / FullTestList.css. */
+
+/* ---------- Responsive card grids ---------- */
+/* Columns per viewport. The sidebar takes 256px from 1024px up (80px collapsed on tablets),
+   so these counts land on roughly 250-330px per card:
+     phone   <480   1   (compact horizontal card)
+     phone   480+   2
+     tablet  768+   2   |  900+  3
+     laptop 1024+   3   | 1280+  4
+     large  1600+   5                                                     */
+.practice-card-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(0.7rem, 0.45rem + 0.8vw, 1.25rem);
+}
+
+@media (min-width: 480px) { .practice-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .practice-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .practice-card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1600px) { .practice-card-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* Full Test cards carry a bigger image, so keep them one column fewer on mid/large screens. */
+@media (min-width: 1280px) { .practice-card-grid--wide { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1600px) { .practice-card-grid--wide { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Beat the old fixed 2-column tablet rule in Practice.css (it used !important). */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .practice-card-grid.practice-test-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 900px) and (max-width: 1100px) {
+  .practice-card-grid.practice-test-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+
+/* Card header images scale with the viewport instead of one fixed height. */
+.practice-card-hero { height: clamp(8.75rem, 6.5rem + 3.6vw, 10.75rem); }
+.practice-card-hero--tall { height: clamp(11rem, 8rem + 5vw, 14rem); }
+
+/* Compact controls on narrow screens. */
+@media (max-width: 480px) {
+  .practice-test-card .practice-question-type-badge span.line-clamp-1 { max-width: 7.5rem; }
+}
+
+/* ---------- Dark / system-dark: Practice list ---------- */
+html.site-dark .app-theme-scope .practice-page-surface {
+  border-color: #35465d;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(74, 128, 190, 0.16), transparent 36%),
+    linear-gradient(145deg, #172437 0%, #142033 100%);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color: #e2eaf5;
+}
+
+html.site-dark .app-theme-scope .practice-page-surface .text-gray-700,
+html.site-dark .app-theme-scope .practice-page-surface .text-secondary,
+html.site-dark .app-theme-scope .practice-page-surface [class~="text-slate-500"]:not(.practice-test-card *) {
+  color: #aab9cc;
+}
+
+html.site-dark .app-theme-scope .practice-page-surface button[title="Clear sort"] {
+  border-color: #45566e;
+  background: #29384b;
+  color: #dce6f2;
+}
+
+html.site-dark .app-theme-scope .practice-test-card {
+  border-color: #3b4d65;
+  background: linear-gradient(180deg, #243449 0%, #1b293b 100%);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color: #e5edf7;
+}
+
+html.site-dark .app-theme-scope .practice-test-card:hover {
+  border-color: #5b84bd;
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html.site-dark .app-theme-scope .practice-test-card [class~="text-slate-900"] { color: #eef4fb; }
+html.site-dark .app-theme-scope .practice-test-card [class~="text-slate-600"],
+html.site-dark .app-theme-scope .practice-test-card [class~="text-slate-500"] { color: #aab9cc; }
+html.site-dark .app-theme-scope .practice-test-card [class~="text-slate-400"] { color: #93a3b8; }
+html.site-dark .app-theme-scope .practice-test-card [class~="border-slate-200"],
+html.site-dark .app-theme-scope .practice-test-card [class~="border-slate-300"] { border-color: #455a70; }
+html.site-dark .app-theme-scope .practice-test-card [class~="bg-white"] { background-color: #26384b; }
+html.site-dark .app-theme-scope .practice-test-card [class~="bg-slate-100"] { background-color: #34465b; }
+html.site-dark .app-theme-scope .practice-test-card button[title="View attempt history"]:hover { background-color: #324861; color: #fff; }
+
+/* Image overlay is a white wash in light mode; tone it down so photos are not washed out. */
+html.site-dark .app-theme-scope .practice-test-card [class*="from-white/"] { opacity: 0.25; }
+
+/* Status badges and call-to-action buttons use arbitrary light hex backgrounds. */
+html.site-dark .app-theme-scope .practice-test-card [class*="d9f8e6"],
+html.site-dark .app-theme-scope .practice-test-card [class*="e7f7ef"] {
+  background-color: #1d3b33;
+  color: #86efac;
+}
+
+html.site-dark .app-theme-scope .practice-test-card [class*="bg-[#eef4ff]"] {
+  border-color: #456b9e;
+  background-color: #203650;
+  color: #a9ccff;
+  box-shadow: none;
+}
+
+html.site-dark .app-theme-scope .practice-test-card [class*="bg-[#effaf3]"] {
+  border-color: #39725b;
+  background-color: #1d3b33;
+  color: #86efac;
+  box-shadow: none;
+}
+
+/* Skeleton / loading placeholders */
+html.site-dark .app-theme-scope .practice-card-skeleton {
+  border-color: #3b4d65;
+  background: #1b293b;
+}
+html.site-dark .app-theme-scope .practice-card-skeleton [class*="bg-slate-"] { background-color: #34465b; }
+
+/* Mobile search + filter button */
+html.site-dark .app-theme-scope .practice-mobile-search input {
+  border-color: #45566e;
+  background: #202c3d;
+  color: #e2eaf5;
+}
+html.site-dark .app-theme-scope .practice-mobile-search input::placeholder { color: #9aabc0; }
+html.site-dark .app-theme-scope .practice-mobile-search button {
+  border-color: #45566e;
+  background: #29384b;
+  color: #dce6f2;
+}
+
+/* Error state */
+html.site-dark .app-theme-scope .practice-error-box {
+  border-color: #7f3340;
+  background: #3a1f29;
+  color: #fda4af;
+}
+html.site-dark .app-theme-scope .practice-error-box button {
+  border-color: #7f3340;
+  background: #2b1820;
+  color: #fda4af;
+}
+
+/* Attempt history dialog (portalled to <body>, so no .app-theme-scope ancestor). */
+html.site-dark .practice-history-modal { background: #1b293b; border: 1px solid #35465d; }
+html.site-dark .practice-history-stats,
+html.site-dark .practice-history-footer { background: #172437; border-color: #35465d; }
+html.site-dark .practice-history-stat { border-color: #35465d; }
+html.site-dark .practice-history-stat-label,
+html.site-dark .practice-history-attempt-label,
+html.site-dark .practice-history-percent,
+html.site-dark .practice-history-date,
+html.site-dark .practice-history-empty { color: #aab9cc; }
+html.site-dark .practice-history-stat-value { color: #eef4fb; }
+html.site-dark .practice-history-content { background: #1b293b; }
+html.site-dark .practice-history-item { border-color: #35465d; background: #223247; }
+html.site-dark .practice-history-item:hover { border-color: #5b84bd; }
+html.site-dark .practice-history-delete { border-color: #7f3340 !important; background: #2b1820 !important; color: #fda4af !important; }
+html.site-dark .practice-history-delete:hover { background: #3a1f29 !important; }
+html.site-dark .practice-history-secondary { border-color: #45566e !important; background: #29384b !important; color: #e2eaf5 !important; }
+
+/* ---------- Dark / system-dark: Full test list ---------- */
+html.site-dark .app-theme-scope .full-test-list-page .full-test-list-header button[role="combobox"] {
+  border-color: #45566e;
+  background: #172437;
+  color: #e2eaf5;
+}
+
+html.site-dark .app-theme-scope .full-test-list-page [class~="text-slate-900"],
+html.site-dark .app-theme-scope .full-test-list-page [class~="text-slate-800"] { color: #eef4fb; }
+html.site-dark .app-theme-scope .full-test-list-page [class~="text-slate-700"] { color: #d5dfed; }
+html.site-dark .app-theme-scope .full-test-list-page [class~="text-slate-600"],
+html.site-dark .app-theme-scope .full-test-list-page [class~="text-slate-500"] { color: #aab9cc; }
+html.site-dark .app-theme-scope .full-test-list-page [class~="text-gray-400"] { color: #93a3b8; }
+
+html.site-dark .app-theme-scope .full-test-list-page .full-test-grid-card [class~="text-slate-700"] { color: #d5dfed; }
+
+/* The 'No Tests Found' and list-view rows */
+html.site-dark .app-theme-scope .full-test-list-page .group.grid.grid-cols-12 {
+  border-color: #3b4d65;
+  background: linear-gradient(180deg, #243449 0%, #1f2e42 100%);
+}
+html.site-dark .app-theme-scope .full-test-list-page .group.grid.grid-cols-12:hover { background: #2a3d55; }
+html.site-dark .app-theme-scope .full-test-list-page .group.grid.grid-cols-12 [class~="bg-slate-100"] { background-color: #34465b; }
+html.site-dark .app-theme-scope .full-test-list-page .group.grid.grid-cols-12 [class~="bg-slate-50"] {
+  border-color: #455a70;
+  background-color: #26384b;
+}
+html.site-dark .app-theme-scope .full-test-list-page .group.grid.grid-cols-12 [class~="bg-emerald-50"] {
+  border-color: #315a4d;
+  background-color: #1d3a35;
+}
+html.site-dark .app-theme-scope .full-test-list-page .hidden.grid-cols-12[class~="bg-slate-100"] {
+  border-color: #3b4d65;
+  background-color: #223247;
+}
+
+html.site-dark .app-theme-scope .full-test-list-page .animate-pulse [class*="bg-slate-"],
+html.site-dark .app-theme-scope .full-test-list-page [class~="bg-slate-200/80"],
+html.site-dark .app-theme-scope .full-test-list-page [class~="bg-slate-200/70"] { background-color: #34465b; }
+
+html.site-dark .app-theme-scope .full-test-list-page .full-test-card-skeleton {
+  border-color: #3b4d65;
+  background: #1b293b;
+}
+
+/* Soft decorative blobs are too bright on a dark canvas. */
+html.site-dark .app-theme-scope .full-test-list-page > .pointer-events-none { opacity: 0.25; }
+html.site-dark .app-theme-scope .full-test-grid-card [class*="from-white/"] { opacity: 0.25; }
+html.site-dark .app-theme-scope .full-test-grid-card [class*="d9f8e6"],
+html.site-dark .app-theme-scope .full-test-grid-card [class*="e7f7ef"] { background-color: #1d3b33; color: #86efac; }
+
+/* ---- Denser cards at every width: less padding, no forced height, short chip row ---- */
+.practice-test-card,
+.full-test-grid-card { min-height: 0 !important; border-radius: 16px !important; }
+
+.practice-test-card > div:first-child,
+.full-test-grid-card > div:first-child { padding: 0.55rem 0.55rem 0 !important; }
+
+.practice-test-card .practice-card-hero,
+.full-test-grid-card .practice-card-hero--tall { border-radius: 12px !important; }
+
+.practice-test-card > div:last-child,
+.full-test-grid-card > div:last-child { padding: 0.85rem 1.1rem 1rem !important; }
+
+.practice-test-card h3,
+.full-test-grid-card h3 { font-size: 1.05rem !important; }
+
+.practice-test-card .practice-question-type-badge:nth-child(n + 4) { display: none; }
+.practice-test-card .practice-question-type-badge { padding: 0.18rem 0.6rem; font-size: 0.74rem; }
+
+.practice-test-card button[class*="min-w-[100px]"],
+.full-test-grid-card button[class*="min-w-[100px]"] {
+  min-width: 6.25rem !important;
+  padding: 0.5rem 1rem !important;
+}
+
+/* =====================================================================
+   Compact test cards on small screens (Reading / Listening single part
+   and Full Test lists).
+   - <= 900px : stop forcing the tall min-height; the grid rows still equalise.
+   - <= 640px : horizontal card (image left, details right) so each card is
+                ~9rem tall instead of ~25rem.
+   ===================================================================== */
+@media (max-width: 900px) {
+  .practice-test-card,
+  .full-test-grid-card { min-height: 0 !important; }
+
+  .practice-card-skeleton,
+  .full-test-card-skeleton { min-height: 0 !important; }
+}
+
+@media (max-width: 479px) {
+  .practice-card-grid { gap: 0.65rem; }
+
+  .practice-test-card,
+  .full-test-grid-card {
+    flex-direction: row !important;
+    align-items: stretch;
+    border-radius: 16px !important;
+  }
+
+  /* Image column */
+  .practice-test-card > div:first-child,
+  .full-test-grid-card > div:first-child {
+    display: flex;
+    flex: 0 0 40%;
+    max-width: 11.5rem;
+    padding: 0.55rem 0 0.55rem 0.55rem !important;
+  }
+
+  .practice-test-card .practice-card-hero,
+  .full-test-grid-card .practice-card-hero--tall {
+    width: 100%;
+    height: auto !important;
+    min-height: 8.5rem;
+    border-radius: 12px !important;
+  }
+
+  .practice-card-hero img,
+  .practice-card-hero--tall img { height: 100%; object-fit: cover; }
+
+  /* Badges on the image */
+  .practice-test-card .practice-card-hero [class*="right-2"] span,
+  .full-test-grid-card .practice-card-hero--tall [class*="right-2"] span {
+    padding: 0.15rem 0.5rem !important;
+    font-size: 0.6rem !important;
+  }
+  .practice-test-card .practice-card-hero [class*="right-2"],
+  .full-test-grid-card .practice-card-hero--tall [class*="right-2"] { right: 0.35rem; top: 0.35rem; }
+  .full-test-grid-card .practice-card-hero--tall [class*="left-2"] { left: 0.35rem; top: 0.35rem; }
+  .full-test-grid-card .practice-card-hero--tall [class*="left-2"] > div {
+    width: 1.6rem !important;
+    height: 1.6rem !important;
+    font-size: 0.65rem !important;
+  }
+
+  /* Content column */
+  .practice-test-card > div:last-child,
+  .full-test-grid-card > div:last-child {
+    min-width: 0;
+    flex: 1;
+    padding: 0.8rem 0.9rem 0.8rem 0.85rem !important;
+  }
+
+  .practice-test-card h3,
+  .full-test-grid-card h3 {
+    -webkit-line-clamp: 2 !important;
+    font-size: 0.95rem !important;
+  }
+
+  /* Keep the card short: show at most two question-type chips. */
+  .practice-test-card .practice-question-type-badge:nth-child(n + 3) { display: none; }
+  .practice-test-card .practice-question-type-badge { padding: 0.15rem 0.5rem; font-size: 0.65rem; }
+  .practice-test-card .practice-question-type-badge span.line-clamp-1 { max-width: 6rem; }
+
+  .practice-test-card > div:last-child > div:last-child,
+  .full-test-grid-card > div:last-child > div:last-child { padding-top: 0.6rem !important; margin-top: auto; }
+
+  .practice-test-card button[class*="min-w-[100px]"],
+  .full-test-grid-card button[class*="min-w-[100px]"] {
+    min-width: 5.5rem !important;
+    padding: 0.4rem 0.7rem !important;
+  }
+
+  /* Loading placeholders follow the same shape. */
+  .practice-card-skeleton.min-h-\[372px\],
+  .full-test-card-skeleton { display: flex; gap: 0.6rem; }
+}
+
+@media (max-width: 380px) {
+  .practice-test-card > div:first-child,
+  .full-test-grid-card > div:first-child { flex-basis: 34%; }
+}

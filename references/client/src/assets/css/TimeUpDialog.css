@@ -1,0 +1,68 @@
+.timeup-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+.timeup-dialog {
+  background: white;
+  border-radius: 16px;
+  padding: 32px;
+  min-width: 360px;
+  text-align: center;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+  animation: zoomIn 0.4s cubic-bezier(.25,.8,.25,1);
+}
+
+.timeup-icon {
+  font-size: 60px;
+  margin-bottom: 10px;
+  animation: bounce 1s infinite;
+}
+
+.timeup-dialog h2 {
+  margin: 10px 0 6px 0;
+  font-size: 26px;
+  color: #d32f2f;
+}
+
+.timeup-dialog p {
+  color: #444;
+  margin-bottom: 24px;
+}
+
+.timeup-dialog button {
+  padding: 10px 25px;
+  border: none;
+  border-radius: 8px;
+  background: #d32f2f;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.timeup-dialog button:hover {
+  background: #b71c1c;
+}
+
+/* Animations */
+@keyframes zoomIn {
+  0% { transform: scale(0.3); opacity: 0; }
+  100% { transform: scale(1); opacity: 1;}
+}
+
+@keyframes fadeIn {
+  from {opacity: 0;}
+  to {opacity: 1;}
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}

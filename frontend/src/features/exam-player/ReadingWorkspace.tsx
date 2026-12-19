@@ -19,6 +19,12 @@ const TAB_PREFIX = 'xp-read'
 const PassagePane = memo(function PassagePane({ part, slotsOn, ref }: { part: PartView; slotsOn: boolean; ref?: Ref<HTMLElement> }) {
   const { t } = useT()
   const passage = part.passage
+  // Imported passages start with their own title line: show it once (the heading stays for screen readers).
+  const bodyStartsWithTitle = useMemo(() => {
+    const title = (passage?.title ?? '').trim().toLowerCase()
+    const start = (passage?.body ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase()
+    return title !== '' && start.startsWith(title)
+  }, [passage?.title, passage?.body])
   // An empty host above each lettered paragraph that has a heading question; the chip board of the group fills it. Only when the panes are side by side: in the tab layout the passage is hidden while answering, so the questions pane lists them.
   const slots = useMemo(() => (slotsOn ? headingSlots(part) : new Map<string, string>()), [part, slotsOn])
   const lead = useCallback((letter: string) => (slots.has(letter) ? <div id={headingSlotId(slots.get(letter) ?? '')} className="xp-headslot" /> : null), [slots])
@@ -29,7 +35,7 @@ const PassagePane = memo(function PassagePane({ part, slotsOn, ref }: { part: Pa
           {t('exam.reading.passageN', { n: part.position })}
         </p>
         <div lang="en">
-          <h2 id="xp-passage-title" className="xp-reading__title">
+          <h2 id="xp-passage-title" className={bodyStartsWithTitle ? 'visually-hidden' : 'xp-reading__title'}>
             {passage?.title}
           </h2>
           {passage?.body && <SafeHtml html={passage.body} className="xp-passage xp-reading__body" paragraphLead={slots.size > 0 ? lead : undefined} />}

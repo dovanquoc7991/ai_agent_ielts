@@ -1,0 +1,678 @@
+.sp-page {
+  --sp-primary: #2f6fed;
+  --sp-accent: #6557d9;
+  --sp-navy: #0f2557;
+  --sp-ink: #1f2a44;
+  --sp-muted: #667085;
+  --sp-line: #e3e9f4;
+  min-height: calc(100vh - 120px);
+  padding: 20px 22px 32px;
+  border-radius: 24px;
+  background: #f1f5fd;
+}
+
+/* ---------- Toolbar ---------- */
+.sp-toolbar {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 22px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 6px 24px rgba(40, 60, 110, 0.08);
+  animation: sp-drop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sp-toolbar__title h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--sp-ink);
+}
+
+.sp-toolbar__count {
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--sp-primary);
+  background: #e8f0ff;
+}
+
+.sp-toolbar__title p {
+  margin-top: 1px;
+  font-size: 0.78rem;
+  color: var(--sp-muted);
+}
+
+.sp-toolbar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.sp-toolbar__search {
+  position: relative;
+  width: 250px;
+}
+
+.sp-toolbar__search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #98a2b3;
+  pointer-events: none;
+}
+
+.sp-toolbar .sp-toolbar__input {
+  width: 100%;
+  height: 40px;
+  padding-left: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--sp-line);
+  background: #f4f7fc;
+  color: var(--sp-ink);
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.sp-toolbar .sp-toolbar__input:focus {
+  background: #fff;
+  border-color: var(--sp-primary);
+  box-shadow: 0 0 0 4px rgba(47, 111, 237, 0.12);
+}
+
+.sp-toolbar .sp-toolbar__trigger {
+  width: auto;
+  min-width: 120px;
+  height: 40px;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--sp-line);
+  background: #f4f7fc;
+  color: var(--sp-ink);
+  font-weight: 500;
+}
+
+.sp-toolbar__random {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--sp-primary), var(--sp-accent));
+  box-shadow: 0 6px 16px rgba(47, 111, 237, 0.28);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.sp-toolbar__random:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 9px 20px rgba(47, 111, 237, 0.34);
+}
+
+.sp-toolbar__random:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.sp-toolbar__random:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sp-toolbar__random svg {
+  transition: transform 0.4s ease;
+}
+
+.sp-toolbar__random:hover:not(:disabled) svg {
+  transform: rotate(180deg);
+}
+
+/* ---------- Grid ---------- */
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: 20px;
+}
+
+/* ---------- Card: ảnh bo góc bên trái, nội dung bên phải ---------- */
+.sp-card {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
+  border: 0;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 6px 22px rgba(40, 70, 140, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  /* Chỉ render card khi gần viewport để danh sách dài vẫn mượt */
+  content-visibility: auto;
+  contain-intrinsic-size: 180px;
+}
+
+.sp-card:hover,
+.sp-card:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 36px rgba(40, 70, 140, 0.15);
+  outline: none;
+}
+
+.sp-card:focus-visible {
+  box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.35), 0 16px 36px rgba(40, 70, 140, 0.15);
+}
+
+.sp-card:active {
+  transform: scale(0.985);
+  transition-duration: 0.08s;
+}
+
+.sp-card__media {
+  position: relative;
+  flex: 0 0 clamp(120px, 36%, 200px);
+  min-height: clamp(120px, 9vw + 70px, 170px);
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e6efff;
+}
+
+.sp-card__media::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(135deg, rgba(47, 111, 237, 0.12), rgba(255, 255, 255, 0.28));
+  transition: opacity 0.35s ease;
+}
+
+.sp-card__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.92) brightness(0.96);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+}
+
+.sp-card:hover .sp-card__media img {
+  transform: scale(1.09);
+  filter: saturate(1.14) brightness(1.06);
+}
+
+.sp-card:hover .sp-card__media::after,
+.sp-card:focus-visible .sp-card__media::after {
+  opacity: 1;
+}
+
+.sp-card__placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #7aa2f7;
+  background: linear-gradient(145deg, #e8f0ff, #dbe7ff);
+  transition: transform 0.45s ease, background 0.35s ease, color 0.35s ease;
+}
+
+.sp-card:hover .sp-card__placeholder {
+  color: #477eea;
+  background: linear-gradient(145deg, #dceaff, #cbdcff);
+  transform: scale(1.04);
+}
+
+.sp-card__body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px 8px 6px 0;
+}
+
+.sp-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sp-card__heading {
+  min-width: 0;
+}
+
+.sp-card__code {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--sp-primary);
+}
+
+.sp-card__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  /* Tiêu đề gọn hơn để phần câu hỏi có thêm không gian */
+  font-size: clamp(0.92rem, 0.76rem + 0.28vw, 1.05rem);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--sp-navy);
+}
+
+.sp-card__star {
+  display: inline-block;
+  margin-left: 6px;
+  vertical-align: 2px;
+  color: #eab308;
+}
+
+.sp-card__questions {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(5px, 0.3vw + 3px, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Nội dung câu hỏi đã có sẵn dấu đầu dòng nên không thêm chấm tròn */
+.sp-card__questions li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(0.74rem, 0.68rem + 0.16vw, 0.82rem);
+  line-height: 1.35;
+  color: #3d4a63;
+}
+
+.sp-card__questions .sp-card__more {
+  font-size: clamp(0.72rem, 0.68rem + 0.15vw, 0.8rem);
+  font-weight: 600;
+  color: var(--sp-muted);
+}
+
+.sp-card__empty {
+  font-size: 0.9rem;
+  color: #98a2b3;
+}
+
+/* ---------- Motion ---------- */
+.sp-card--enter {
+  /* backwards: không giữ transform cuối để hover vẫn hoạt động */
+  animation: sp-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--sp-delay, 0ms);
+}
+
+@keyframes sp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sp-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Skeleton ---------- */
+.sp-card--skeleton {
+  cursor: default;
+  pointer-events: none;
+}
+
+.sp-card--skeleton .sp-card__media,
+.sp-skeleton-line {
+  animation: sp-pulse 1.4s ease-in-out infinite;
+}
+
+.sp-skeleton-line {
+  height: 12px;
+  border-radius: 999px;
+  background: #e5eaf3;
+}
+
+@keyframes sp-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* ---------- Empty / loading more ---------- */
+.sp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 72px 16px;
+}
+
+.sp-empty__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 8px;
+  border-radius: 20px;
+  color: var(--sp-primary);
+  background: #e8f0ff;
+}
+
+.sp-empty__title {
+  font-weight: 600;
+  color: var(--sp-ink);
+}
+
+.sp-empty__desc {
+  font-size: 0.85rem;
+  color: var(--sp-muted);
+}
+
+.sp-loading {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  padding: 28px 0 8px;
+}
+
+.sp-loading__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--sp-primary);
+  animation: sp-bounce 1s ease-in-out infinite;
+}
+
+.sp-loading__dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.sp-loading__dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes sp-bounce {
+  0%, 80%, 100% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.sp-end {
+  padding: 26px 0 4px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: #98a2b3;
+}
+
+/* ---------- Responsive ---------- */
+@media (min-width: 1800px) {
+  .sp-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .sp-toolbar {
+    position: static;
+  }
+
+  .sp-toolbar__controls {
+    width: 100%;
+  }
+
+  .sp-toolbar__search {
+    flex: 1 1 100%;
+    width: auto;
+  }
+
+  .sp-card {
+    gap: 12px;
+    padding: 9px;
+    border-radius: 20px;
+  }
+
+  .sp-card__media {
+    flex-basis: clamp(88px, 27vw, 145px);
+    min-height: 118px;
+    border-radius: 15px;
+  }
+
+  .sp-card__body {
+    gap: 8px;
+    padding: 2px 4px 2px 0;
+  }
+
+  .sp-card__title {
+    font-size: 0.95rem;
+  }
+
+  .sp-card__questions li {
+    font-size: 0.76rem;
+    line-height: 1.3;
+  }
+}
+
+@media (max-width: 640px) {
+  .sp-page {
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  .sp-toolbar {
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  .sp-toolbar .sp-toolbar__trigger {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .sp-toolbar__random {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .sp-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .sp-card {
+    gap: 14px;
+    padding: 10px;
+    border-radius: 22px;
+  }
+
+  .sp-card__media {
+    flex-basis: 30%;
+    min-width: 78px;
+    min-height: 100px;
+    border-radius: 16px;
+  }
+
+  .sp-card__title {
+    font-size: 0.95rem;
+  }
+
+  .sp-card__questions li {
+    font-size: 0.76rem;
+  }
+
+  .sp-card__body {
+    gap: 8px;
+    padding: 2px 4px 2px 0;
+  }
+
+  .sp-card__questions li {
+    /* Trên mobile cho phép xuống tối đa 2 dòng để đọc được câu hỏi */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+}
+
+@media (min-width: 901px) {
+  .sp-card__title {
+    font-size: 1.05rem;
+  }
+
+  .sp-card__questions li {
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .sp-card__media {
+    min-width: 84px;
+    flex-basis: 28%;
+  }
+}
+
+@media (hover: none) {
+  /* Thiết bị cảm ứng: không nâng card khi chạm, chỉ giữ hiệu ứng nhấn */
+  .sp-card:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-card,
+  .sp-card--enter,
+  .sp-toolbar,
+  .sp-card__media img,
+  .sp-loading__dot {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Speaking list dark theme. The card grid uses dedicated CSS rather than
+ * Tailwind surfaces, so it needs an explicit theme layer. */
+html.site-dark .app-theme-scope .sp-page,
+body.dark .app-theme-scope .sp-page {
+  --sp-ink: #f8fafc;
+  --sp-navy: #f1f5f9;
+  --sp-muted: #94a3b8;
+  --sp-line: #475569;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+html.site-dark .app-theme-scope .sp-toolbar,
+body.dark .app-theme-scope .sp-toolbar {
+  border-color: #334155;
+  background: rgba(30, 41, 59, 0.94);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+html.site-dark .app-theme-scope .sp-toolbar__title h2,
+body.dark .app-theme-scope .sp-toolbar__title h2,
+html.site-dark .app-theme-scope .sp-card__title,
+body.dark .app-theme-scope .sp-card__title {
+  color: #f8fafc;
+}
+
+html.site-dark .app-theme-scope .sp-toolbar__title p,
+body.dark .app-theme-scope .sp-toolbar__title p,
+html.site-dark .app-theme-scope .sp-card__questions li,
+body.dark .app-theme-scope .sp-card__questions li,
+html.site-dark .app-theme-scope .sp-card__empty,
+body.dark .app-theme-scope .sp-card__empty {
+  color: #cbd5e1;
+}
+
+html.site-dark .app-theme-scope .sp-toolbar__count,
+body.dark .app-theme-scope .sp-toolbar__count {
+  background: #1e3a8a;
+  color: #bfdbfe;
+}
+
+html.site-dark .app-theme-scope .sp-toolbar .sp-toolbar__input,
+body.dark .app-theme-scope .sp-toolbar .sp-toolbar__input,
+html.site-dark .app-theme-scope .sp-toolbar .sp-toolbar__trigger,
+body.dark .app-theme-scope .sp-toolbar .sp-toolbar__trigger {
+  border-color: #475569;
+  background: #111827;
+  color: #f8fafc;
+}
+
+html.site-dark .app-theme-scope .sp-toolbar .sp-toolbar__input::placeholder,
+body.dark .app-theme-scope .sp-toolbar .sp-toolbar__input::placeholder {
+  color: #94a3b8;
+}
+
+html.site-dark .app-theme-scope .sp-toolbar__search-icon,
+body.dark .app-theme-scope .sp-toolbar__search-icon {
+  color: #94a3b8;
+}
+
+html.site-dark .app-theme-scope .sp-card,
+body.dark .app-theme-scope .sp-card {
+  border: 1px solid #334155;
+  background: #1e293b;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+html.site-dark .app-theme-scope .sp-card:hover,
+body.dark .app-theme-scope .sp-card:hover,
+html.site-dark .app-theme-scope .sp-card:focus-visible,
+body.dark .app-theme-scope .sp-card:focus-visible {
+  border-color: #60a5fa;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
+}
+
+html.site-dark .app-theme-scope .sp-card__media,
+body.dark .app-theme-scope .sp-card__media {
+  background: #273449;
+}
+
+html.site-dark .app-theme-scope .sp-card__placeholder,
+body.dark .app-theme-scope .sp-card__placeholder {
+  background: linear-gradient(145deg, #273449, #334155);
+  color: #93c5fd;
+}

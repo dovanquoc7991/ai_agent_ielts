@@ -1,0 +1,773 @@
+.student-report-page {
+  font-family: Tahoma, Arial, sans-serif;
+  color: #111827;
+}
+
+.student-report-detail {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(125, 211, 252, 0.22), transparent 32%),
+    radial-gradient(circle at 8% 92%, rgba(59, 130, 246, 0.16), transparent 26%),
+    radial-gradient(circle at 94% 88%, rgba(45, 212, 191, 0.12), transparent 24%),
+    linear-gradient(rgba(239, 249, 255, 0.34), rgba(232, 245, 253, 0.46)),
+    url("https://huy-nguyen-ielts.com/public/imgs/slider1.png") left center / cover fixed;
+}
+
+.student-report-detail > .absolute.inset-0.opacity-40 {
+  opacity: 0.14;
+}
+
+.student-report-post-dialog {
+  overflow: hidden !important;
+}
+
+.student-report-detail .student-report-stack-card {
+  border: 1px solid rgba(191, 219, 254, 0.82);
+  border-radius: 18px !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 16px 36px rgba(30, 86, 132, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.student-report-detail .student-report-stack-card > div:first-child {
+  border-bottom: 1px solid rgba(147, 197, 253, 0.45);
+  background: linear-gradient(135deg, #f5faff 0%, #dceefe 100%) !important;
+}
+
+.student-report-detail .student-report-stack-card > div:nth-child(2) > div:first-child {
+  border-color: rgba(191, 219, 254, 0.7);
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 8px 20px rgba(30, 86, 132, 0.07);
+}
+
+.student-report-detail .student-report-stack-card > div:nth-child(2) > div:last-child {
+  border: 1px solid rgba(191, 219, 254, 0.58);
+  background: linear-gradient(145deg, rgba(248, 252, 255, 0.92), rgba(231, 243, 253, 0.82));
+  scrollbar-color: #8ec5ed transparent;
+}
+
+.student-report-detail .student-report-stack-card > div:nth-child(2) > div:last-child::-webkit-scrollbar {
+  width: 7px;
+}
+
+.student-report-detail .student-report-stack-card > div:nth-child(2) > div:last-child::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #8ec5ed;
+}
+
+.student-report-detail .student-report-stack-shell {
+  animation: review-book-shell-open 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: center;
+  border-width: 2px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.82), rgba(219, 238, 252, 0.5)),
+    rgba(255, 255, 255, 0.5);
+  box-shadow:
+    0 28px 70px rgba(30, 86, 132, 0.22),
+    0 0 0 8px rgba(255, 255, 255, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(125, 211, 252, 0.36);
+}
+
+.student-report-detail .student-report-stack-shell::before {
+  display: none;
+  position: absolute;
+  top: 1.2rem;
+  bottom: 1.2rem;
+  left: 50%;
+  z-index: 20;
+  width: 2px;
+  border-radius: 999px;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(73, 132, 177, 0.3) 16%, rgba(73, 132, 177, 0.18) 84%, transparent);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.68), -5px 0 14px rgba(44, 101, 145, 0.1), 5px 0 14px rgba(44, 101, 145, 0.08);
+}
+
+.student-report-detail .student-report-stack-shell::after {
+  position: absolute;
+  inset: 0.45rem;
+  z-index: 19;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 19px;
+  content: "";
+  pointer-events: none;
+}
+
+.student-report-book-page {
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+}
+
+.student-report-book-page--left {
+  animation: review-book-page-left 1300ms 120ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: right center;
+  box-shadow: inset -16px 0 24px -24px rgba(35, 83, 123, 0.7), 8px 0 20px -18px rgba(35, 83, 123, 0.7);
+}
+
+.student-report-book-page--right {
+  animation: review-book-page-right 1300ms 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: left center;
+  box-shadow: inset 16px 0 24px -24px rgba(35, 83, 123, 0.7), -8px 0 20px -18px rgba(35, 83, 123, 0.7);
+}
+
+@keyframes review-book-shell-open {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes review-book-page-left {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) rotateY(86deg) translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1200px) rotateY(0) translateX(0);
+  }
+}
+
+@keyframes review-book-page-right {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) rotateY(-86deg) translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1200px) rotateY(0) translateX(0);
+  }
+}
+
+@media (max-width: 767px) {
+  .student-report-detail .student-report-stack-shell::before,
+  .student-report-detail .student-report-stack-shell::after {
+    display: none;
+  }
+
+  .student-report-book-page--left,
+  .student-report-book-page--right {
+    animation-name: review-book-page-mobile;
+    transform-origin: center;
+  }
+}
+
+@keyframes review-book-page-mobile {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-report-detail .student-report-stack-shell,
+  .student-report-book-page--left,
+  .student-report-book-page--right {
+    animation: none;
+  }
+}
+
+/* Open-book treatment for the review reader */
+.student-report-detail .student-report-stack-shell {
+  isolation: isolate;
+  overflow: visible !important;
+  border: 3px solid #3778bd !important;
+  border-radius: 18px 18px 28px 28px !important;
+  box-shadow:
+    0 0 0 3px rgba(255,255,255,.86),
+    0 0 0 6px rgba(86,145,199,.48),
+    0 5px 0 6px rgba(196,216,235,.9),
+    0 9px 0 6px rgba(153,184,213,.78),
+    0 24px 42px rgba(30,86,132,.22),
+    inset 0 1px 0 rgba(255,255,255,.95);
+}
+
+.student-report-detail .student-report-stack-shell::before {
+  display: none;
+}
+
+.student-report-detail .student-report-stack-shell::after {
+  inset: .45rem;
+  z-index: 30;
+  border-color: rgba(255,255,255,.72);
+  border-radius: 13px 13px 22px 22px;
+  box-shadow: inset 0 0 0 1px rgba(71,85,105,.12);
+}
+
+.student-report-detail .student-report-book-page {
+  box-shadow:
+    0 2px 0 rgba(148,163,184,.3),
+    0 4px 0 rgba(148,163,184,.2),
+    0 6px 0 rgba(148,163,184,.12),
+    0 8px 16px rgba(30,86,132,.08);
+}
+
+.student-report-detail .student-report-book-page--left {
+  box-shadow: inset -14px 0 22px -24px rgba(30,86,132,.65), 0 2px 0 rgba(148,163,184,.25), 0 4px 0 rgba(148,163,184,.14), 7px 0 14px -14px rgba(30,86,132,.45);
+}
+
+.student-report-detail .student-report-book-page--right {
+  box-shadow: inset 14px 0 22px -24px rgba(30,86,132,.65), 0 2px 0 rgba(148,163,184,.25), 0 4px 0 rgba(148,163,184,.14), -7px 0 14px -14px rgba(30,86,132,.45);
+}
+
+.student-report-page .student-report-overview-card,
+.student-report-page .student-report-stack-card,
+.student-report-page .student-report-stack-shell {
+  font-family: Tahoma, Arial, sans-serif;
+}
+
+.student-report-filter-shell {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.48), rgba(239, 247, 255, 0.28)),
+    url("https://huy-nguyen-ielts.com/public/imgs/slider1.png");
+  background-position: center, right center;
+  background-size: auto, cover;
+  background-repeat: no-repeat;
+  border-color: #dce6f1;
+}
+
+.student-report-filter-shell h1,
+.student-report-filter-shell p,
+.student-report-filter-shell span {
+  position: relative;
+  z-index: 1;
+}
+
+.student-report-filter-content {
+  width: 62%;
+  max-width: 42rem;
+}
+
+@media (max-width: 767px) {
+  .student-report-filter-content {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.student-report-page .student-report-overview-card__title,
+.student-report-page .student-report-overview-card__excerpt,
+.student-report-page .student-report-stack-card h3,
+.student-report-page .student-report-stack-card p,
+.student-report-page .student-report-stack-card div {
+  color: #111827;
+}
+
+.student-report-stack-shell {
+  --stack-offset-step: 56px;
+}
+
+html.site-dark .app-theme-scope .student-report-page {
+  color: #e5edf7;
+  background:
+    radial-gradient(circle at top left, rgba(14, 165, 233, 0.08), transparent 30%),
+    radial-gradient(circle at top right, rgba(16, 185, 129, 0.07), transparent 28%),
+    linear-gradient(180deg, #111b2a 0%, #152338 100%) !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.navy,
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.sky,
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.emerald,
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.slate,
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card__panel,
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card__panel--compact {
+  border-color: #3b4d65 !important;
+  background: linear-gradient(180deg, #243449 0%, #1b293b 100%) !important;
+  color: #e5edf7;
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.navy,
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.navy .student-report-overview-card__panel {
+  border-color: #49688d !important;
+  background: linear-gradient(145deg, #304763 0%, #23364e 100%) !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.sky,
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.sky .student-report-overview-card__panel {
+  border-color: #43718a !important;
+  background: linear-gradient(145deg, #2a4e61 0%, #233b4e 100%) !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.emerald,
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.emerald .student-report-overview-card__panel {
+  border-color: #426f61 !important;
+  background: linear-gradient(145deg, #294b40 0%, #213a36 100%) !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.slate,
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.slate .student-report-overview-card__panel {
+  border-color: #53647a !important;
+  background: linear-gradient(145deg, #34465d 0%, #26364b 100%) !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card__header--compact {
+  border-color: #3b4d65;
+  background: #202f44;
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.navy .student-report-overview-card__header--compact {
+  border-color: #49688d;
+  background: linear-gradient(100deg, #385574, #2d425c);
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.sky .student-report-overview-card__header--compact {
+  border-color: #43718a;
+  background: linear-gradient(100deg, #315c70, #29485b);
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.emerald .student-report-overview-card__header--compact {
+  border-color: #426f61;
+  background: linear-gradient(100deg, #315a4c, #29473f);
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card--light.slate .student-report-overview-card__header--compact {
+  border-color: #53647a;
+  background: linear-gradient(100deg, #40546c, #304158);
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card__title,
+html.site-dark .app-theme-scope .student-report-page .student-report-overview-card__excerpt,
+html.site-dark .app-theme-scope .student-report-page label {
+  color: #e5edf7 !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page input,
+html.site-dark .app-theme-scope .student-report-page [role="combobox"] {
+  border-color: #43566e;
+  background-color: #172437;
+  color: #e5edf7;
+}
+
+html.site-dark .app-theme-scope .student-report-page input::placeholder {
+  color: #96a8bf;
+}
+
+html.site-dark .app-theme-scope .student-report-page [class~="bg-white"] {
+  background-color: #243449 !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page [class~="bg-slate-50/80"] {
+  background-color: #1d2c40 !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page [class~="text-slate-900"],
+html.site-dark .app-theme-scope .student-report-page [class~="text-slate-800"],
+html.site-dark .app-theme-scope .student-report-page [class~="text-slate-700"] {
+  color: #e5edf7 !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page [class~="text-slate-600"],
+html.site-dark .app-theme-scope .student-report-page [class~="text-slate-500"] {
+  color: #aebdd0 !important;
+}
+
+/* The filter banner keeps an image background, so dark mode needs its own
+ * contrast layer instead of relying on the light-theme translucent overlay. */
+html.site-dark .app-theme-scope .student-report-page .student-report-filter-shell,
+body.dark .app-theme-scope .student-report-page .student-report-filter-shell {
+  border-color: #40536b !important;
+  background-image:
+    linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(23, 37, 58, 0.82)),
+    url("https://huy-nguyen-ielts.com/public/imgs/slider1.png");
+  background-position: center, right center;
+  background-size: auto, cover;
+  color: #f8fafc;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28) !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-filter-shell h1,
+body.dark .app-theme-scope .student-report-page .student-report-filter-shell h1 {
+  color: #f8fafc !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-filter-shell p,
+body.dark .app-theme-scope .student-report-page .student-report-filter-shell p {
+  color: #cbd5e1 !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-filter-shell > .student-report-filter-content > p:first-child,
+body.dark .app-theme-scope .student-report-page .student-report-filter-shell > .student-report-filter-content > p:first-child {
+  color: #7dd3fc !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-filter-shell label,
+body.dark .app-theme-scope .student-report-page .student-report-filter-shell label {
+  color: #cbd5e1 !important;
+}
+
+html.site-dark .app-theme-scope .student-report-page .student-report-filter-shell input,
+body.dark .app-theme-scope .student-report-page .student-report-filter-shell input,
+html.site-dark .app-theme-scope .student-report-page .student-report-filter-shell [role="combobox"],
+body.dark .app-theme-scope .student-report-page .student-report-filter-shell [role="combobox"] {
+  border-color: #526782 !important;
+  background: #172437 !important;
+  color: #f8fafc !important;
+}
+
+html.site-dark .student-report-detail .student-report-stack-card,
+html.site-dark .student-report-detail .student-report-stack-card::after {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--_bg-clr) 24%, #1b293b) 0%,
+    #1b293b 78%
+  ) !important;
+}
+
+html.site-dark .student-report-detail .student-report-stack-card h3,
+html.site-dark .student-report-detail .student-report-stack-card p,
+html.site-dark .student-report-detail .student-report-stack-card div {
+  color: #e5edf7;
+}
+
+html.site-dark .student-report-detail .student-report-stack-card > div:first-child {
+  background-color: color-mix(in srgb, var(--_bg-clr) 48%, #26384e) !important;
+}
+
+html.site-dark .student-report-detail .student-report-stack-card [class~="bg-white"],
+html.site-dark .student-report-detail .student-report-stack-card [class~="bg-slate-50/80"] {
+  background-color: #1d2c40 !important;
+}
+
+html.site-dark .student-report-detail .student-report-stack-card [class*="border-slate-"] {
+  border-color: #43566e !important;
+}
+
+html.site-dark .student-report-detail .student-report-close-button {
+  border: 1px solid #526882;
+  background-color: #354b64 !important;
+  color: #f4f8ff !important;
+}
+
+html.site-dark .student-report-detail .student-report-close-button:hover {
+  background-color: #49627f !important;
+}
+
+@media (min-width: 1024px) {
+  .student-report-stack-shell {
+    --stack-offset-step: 72px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .student-report-stack-shell {
+    --stack-offset-step: 88px;
+  }
+}
+
+@media (min-width: 1536px) {
+  .student-report-stack-shell {
+    --stack-offset-step: 100px;
+  }
+}
+
+.student-report-overview-card {
+  position: relative;
+  display: flex;
+  height: 14.5rem;
+  width: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 0;
+  text-align: left;
+  color: #fff;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.18),
+    0 12px 28px rgba(15, 23, 42, 0.18);
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.student-report-overview-card--light {
+  color: #0f172a;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.08),
+    0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.student-report-overview-card:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.2),
+    0 18px 32px rgba(15, 23, 42, 0.22);
+}
+
+.student-report-overview-card::before,
+.student-report-overview-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.student-report-overview-card::before {
+  inset: -14px;
+  background-repeat: repeat;
+  background-size: 5px 5px;
+  background-position: center;
+  border-radius: 34px;
+  opacity: 0.35;
+}
+
+.student-report-overview-card::after {
+  opacity: 0.98;
+}
+
+.student-report-overview-card.navy::after {
+  background: radial-gradient(ellipse at right top, rgba(30, 58, 138, 0.95) 0%, #0f172a 47%, #0f172a 100%);
+}
+
+.student-report-overview-card.navy::before {
+  background-image: radial-gradient(rgba(96, 165, 250, 0.28) 1px, transparent 0px);
+}
+
+.student-report-overview-card.sky::after {
+  background: radial-gradient(ellipse at right top, rgba(14, 165, 233, 0.72) 0%, #0f172a 47%, #0f172a 100%);
+}
+
+.student-report-overview-card.sky::before {
+  background-image: radial-gradient(rgba(14, 165, 233, 0.28) 1px, transparent 0px);
+}
+
+.student-report-overview-card.emerald::after {
+  background: radial-gradient(ellipse at right top, rgba(16, 118, 103, 0.9) 0%, #0f172a 47%, #0f172a 100%);
+}
+
+.student-report-overview-card.emerald::before {
+  background-image: radial-gradient(rgba(16, 185, 129, 0.28) 1px, transparent 0px);
+}
+
+.student-report-overview-card.slate::after {
+  background: radial-gradient(ellipse at right top, rgba(51, 65, 85, 0.9) 0%, #0f172a 47%, #0f172a 100%);
+}
+
+.student-report-overview-card.slate::before {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.28) 1px, transparent 0px);
+}
+
+.student-report-overview-card--light::before,
+.student-report-overview-card--light::after {
+  display: none;
+}
+
+.student-report-overview-card--light.navy,
+.student-report-overview-card--light.sky,
+.student-report-overview-card--light.emerald,
+.student-report-overview-card--light.slate {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(248, 250, 252, 0.99));
+}
+
+.student-report-overview-card--light .student-report-overview-card__panel {
+  border-color: rgba(226, 232, 240, 0.88);
+  background: rgba(255, 255, 255, 0.99);
+}
+
+.student-report-overview-card__header,
+.student-report-overview-card__footer {
+  position: relative;
+  z-index: 1;
+}
+
+.student-report-overview-card__panel {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 0.35rem;
+  border-radius: 20px;
+  border: 1px solid rgba(226, 232, 240, 0.88);
+  background: rgba(255, 255, 255, 0.99);
+  padding: 0.45rem 0.45rem 0.55rem;
+  box-shadow: none;
+}
+
+.student-report-overview-card__panel--compact {
+  flex-direction: row;
+  align-items: flex-start;
+  align-content: flex-start;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0.28rem 0.6rem;
+  padding: 0;
+}
+
+.student-report-overview-card__header--compact {
+  flex: 0 0 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 2.6rem;
+  border-radius: 18px 18px 0 0;
+  border: none;
+  background: linear-gradient(180deg, rgba(238, 242, 247, 0.99), rgba(248, 250, 252, 0.99));
+  border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+  padding: 0.2rem 1rem 0.18rem;
+  margin-top: 0;
+  align-self: stretch;
+  overflow: hidden;
+}
+
+.student-report-overview-card__header--compact .student-report-overview-card__title {
+  font-size: 1rem;
+  line-height: 1.1;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.student-report-overview-card__thumb {
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(241, 245, 249, 0.95), rgba(226, 232, 240, 0.95));
+  aspect-ratio: 16 / 10;
+}
+
+.student-report-overview-card__thumb--compact {
+  flex: 0 0 34%;
+  max-width: 170px;
+  min-width: 132px;
+  aspect-ratio: auto;
+  min-height: 0;
+  background: transparent;
+  align-self: flex-start;
+  padding: 0.1rem 0 0 0.35rem;
+}
+
+.student-report-overview-card__thumb-img {
+  display: block;
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+}
+
+.student-report-overview-card__thumb-fallback {
+  height: 100%;
+  width: 100%;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(96, 165, 250, 0.32), transparent 42%),
+    linear-gradient(135deg, rgba(226, 232, 240, 0.98), rgba(248, 250, 252, 0.98));
+}
+
+.student-report-overview-card__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.05rem 0.1rem 0.15rem;
+}
+
+.student-report-overview-card__copy--compact {
+  justify-content: flex-start;
+  gap: 0.25rem;
+  padding: 0.08rem 0.35rem 0 0;
+  align-self: stretch;
+}
+
+.student-report-overview-card__title {
+  font-size: 0.92rem;
+  line-height: 1.25;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.student-report-overview-card__excerpt {
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: #475569;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.student-report-page .student-report-overview-card__header--compact .student-report-overview-card__title {
+  font-family: Tahoma, Arial, sans-serif;
+  font-weight: 700;
+  color: #0b1220;
+}
+
+.student-report-page .student-report-overview-card__excerpt,
+.student-report-page .student-report-stack-card [class*="text-slate"] {
+  font-family: Tahoma, Arial, sans-serif;
+}
+
+.student-report-overview-card__footer {
+  margin-top: auto;
+  padding: 0.2rem 0.2rem 0;
+}
+
+@media (min-width: 768px) {
+  .student-report-overview-card {
+    height: 15rem;
+  }
+
+  .student-report-overview-card__title {
+    font-size: 1.02rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .student-report-overview-card {
+    height: 15.5rem;
+  }
+}
+
+/* Review reader is rendered in a dialog portal. Keep its book surfaces and
+ * text readable independently of the light-theme utility classes. */
+html.site-dark .student-report-detail .student-report-stack-shell,
+body.dark .student-report-detail .student-report-stack-shell {
+  background: #111827 !important;
+  border-color: #456789 !important;
+  box-shadow: 0 0 0 3px #1e293b, 0 16px 42px rgba(0, 0, 0, 0.45) !important;
+}
+
+html.site-dark .student-report-detail .student-report-stack-card,
+body.dark .student-report-detail .student-report-stack-card {
+  background: #18283d !important;
+  color: #f8fafc !important;
+}
+
+html.site-dark .student-report-detail .student-report-stack-card > div:first-child,
+body.dark .student-report-detail .student-report-stack-card > div:first-child {
+  background: linear-gradient(135deg, #294563, #21364f) !important;
+  border-bottom: 1px solid #4c6d91;
+}
+
+html.site-dark .student-report-detail .student-report-stack-card h3,
+body.dark .student-report-detail .student-report-stack-card h3,
+html.site-dark .student-report-detail .student-report-stack-card .student-report-close-button,
+body.dark .student-report-detail .student-report-stack-card .student-report-close-button {
+  color: #f8fafc !important;
+}
+
+html.site-dark .student-report-detail .student-report-book-page--left,
+body.dark .student-report-detail .student-report-book-page--left {
+  border-color: #435d79 !important;
+  background: #1d2c40 !important;
+}
+
+html.site-dark .student-report-detail .student-report-book-page--right,
+body.dark .student-report-detail .student-report-book-page--right {
+  background: #1d2c40 !important;
+  color: #e5edf7 !important;
+}
+
+html.site-dark .student-report-detail .student-report-book-page--right > div,
+body.dark .student-report-detail .student-report-book-page--right > div {
+  color: #e5edf7 !important;
+}

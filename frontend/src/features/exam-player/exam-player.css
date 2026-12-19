@@ -1883,3 +1883,95 @@ button.xp-header__audio:focus-visible {
 .xp-rec__playback {
   margin-top: var(--space-2);
 }
+
+.xp-chip__letter {
+  margin-inline-end: 0.5em;
+}
+
+/* Matching shown as a table (payload.display === 'TABLE'): option list, then statements with a radio per option. */
+.xp-mtable {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.xp-mtable__list {
+  justify-self: start;
+  max-width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--border-strong);
+}
+.xp-mtable__caption {
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-bottom: 0;
+  background: var(--surface);
+  font-weight: 700;
+  text-align: start;
+}
+.xp-mtable__list th,
+.xp-mtable__list td {
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  text-align: start;
+}
+.xp-mtable__list th {
+  width: 2.5em;
+  font-weight: 700;
+}
+.xp-mtable__scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.xp-mtable__grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+.xp-mtable__grid th,
+.xp-mtable__grid td {
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  vertical-align: middle;
+}
+.xp-mtable__stmt {
+  position: sticky;
+  inset-inline-start: 0;
+  min-width: 14em;
+  background: var(--surface);
+  text-align: start;
+  font-weight: 400;
+}
+.xp-mtable__col {
+  width: 3.5em;
+  text-align: center;
+  font-weight: 700;
+}
+.xp-mtable__num {
+  display: inline-block;
+  min-width: 1.75em;
+  padding: 0 0.3em;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.xp-mtable tr.is-current .xp-mtable__num {
+  border-color: var(--info);
+}
+.xp-mtable__cell {
+  text-align: center;
+}
+.xp-mtable__cell input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--text);
+  cursor: pointer;
+}
+.xp-mtable__cell input:disabled {
+  cursor: default;
+}
+.xp-mtable__cell input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}

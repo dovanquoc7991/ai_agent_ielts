@@ -64,6 +64,14 @@ class ExamPublishService
             if ($section->parts->isEmpty()) {
                 $add($path, "$sectionName is empty: add at least one part with a question group.");
             }
+            if (($full = ExamConfig::fullAudioId($section->config)) !== null) {
+                $asset = MediaAsset::query()->where('public_id', $full)->first();
+                if ($asset === null) {
+                    $add($path, "$sectionName: the full-test audio no longer exists.");
+                } else {
+                    $this->checkMedia($asset, "Full-test audio of $sectionName", $path, $add);
+                }
+            }
             $seenGroups = [];
             foreach ($section->parts as $j => $part) {
                 $partName = "Part '{$part->label}' of $sectionName";
