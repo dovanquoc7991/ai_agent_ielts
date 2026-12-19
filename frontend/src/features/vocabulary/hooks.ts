@@ -14,6 +14,9 @@ import {
   listSpelling,
   getSpellRecommendations,
   getVocabProgress,
+  getVocabGroups,
+  getVocabJourney,
+  getVocabPacks,
   getVocabRoadmap,
   listGames,
   getVocabSettings,
@@ -51,6 +54,18 @@ export function useVocabDeck(id: string) {
 
 export function useVocabRoadmap() {
   return useQuery({ queryKey: queryKeys.vocab.roadmap, queryFn: ({ signal }) => getVocabRoadmap(signal) })
+}
+
+export function useVocabGroups() {
+  return useQuery({ queryKey: queryKeys.vocab.groups, queryFn: ({ signal }) => getVocabGroups(signal) })
+}
+
+export function useVocabPacks(type: string) {
+  return useQuery({ queryKey: queryKeys.vocab.packs(type), queryFn: ({ signal }) => getVocabPacks(type, signal) })
+}
+
+export function useVocabJourney(type: string, pack: string) {
+  return useQuery({ queryKey: queryKeys.vocab.journey(type, pack), queryFn: ({ signal }) => getVocabJourney(type, pack, signal) })
 }
 
 /** Settings with the documented defaults while loading or if the request fails (display only). */

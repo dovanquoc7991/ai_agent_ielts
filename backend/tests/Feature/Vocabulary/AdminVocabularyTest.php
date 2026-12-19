@@ -52,10 +52,10 @@ class AdminVocabularyTest extends VocabularyTestCase
         $this->topic('education');
     }
 
-    public function test_guest_and_student_are_refused_and_topics_cannot_be_deleted(): void
+    public function test_guest_and_student_are_refused_and_a_topic_is_deleted_only_when_unused(): void
     {
         $id = str_repeat('A', 26);
-        $calls = [['get', '/topics'], ['get', '/topics/education'], ['put', '/topics/education'], ['post', '/topics'], ['post', '/topics/education/words'], ['post', '/topics/education/words/bulk'], ['post', '/ai/topics/draft'], ['post', '/ai/words/draft'], ['put', "/words/$id"], ['delete', "/words/$id"]];
+        $calls = [['get', '/topics'], ['get', '/topics/education'], ['put', '/topics/education'], ['post', '/topics'], ['patch', '/topics/education'], ['delete', '/topics/education'], ['post', '/topics/education/words'], ['post', '/topics/education/words/bulk'], ['post', '/ai/topics/draft'], ['post', '/ai/words/draft'], ['put', "/words/$id"], ['delete', "/words/$id"]];
         foreach ($calls as [$m, $p]) {
             $this->{$m.'Json'}(self::URL.$p)->assertStatus(401);
         }
@@ -64,7 +64,12 @@ class AdminVocabularyTest extends VocabularyTestCase
             $this->{$m.'Json'}(self::URL.$p)->assertStatus(403);
         }
         $this->actingAs($this->admin);
-        $this->deleteJson(self::URL.'/topics/education')->assertStatus(405);
+        $this->assertSame(1, VocabTopic::query()->count());
+        // A topic that no station uses can be deleted; one with decks cannot (409 topic_in_use, see AdminVocabularyPackTest).
+        $this->addWord('school', 'Basic', 'education');
+        $this->deleteJson(self::URL.'/topics/education')->assertStatus(409)->assertJsonPath('reason', 'topic_in_use');
+        $this->topic('unused');
+        $this->deleteJson(self::URL.'/topics/unused')->assertNoContent();
         $this->assertSame(1, VocabTopic::query()->count());
     }
 

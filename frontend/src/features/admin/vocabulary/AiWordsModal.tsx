@@ -3,10 +3,11 @@ import { useMutation } from '@tanstack/react-query'
 import { Check, Plus, Trash2 } from 'lucide-react'
 import {
   ADMIN_LEVELS,
+  bulkAddAdminStationWords,
   bulkCreateAdminVocabWords,
   draftAdminVocabWords,
   type AdminLevelName,
-  type AdminWordBody,
+  type AdminWordFields,
   type AiDraftMeta,
   isApiError,
   type AiWordDraft,
@@ -29,7 +30,7 @@ interface Row {
   include: boolean
   /** `saved` and `skipped` (the server found a duplicate) are settled: not sent again. */
   state: 'draft' | 'saved' | 'skipped'
-  level: AdminLevelName
+  level: AdminLevelName | null
   word: string
   part_of_speech: string
   ipa_uk: string
@@ -56,8 +57,13 @@ const toRow = (d: AiWordDraft, key: number): Row => ({
   errors: {},
 })
 
-/** Add words to a topic with AI: editable drafts, only the ticked ones are saved, in one request. */
-export function AiWordsModal({ topicId, onClose }: { topicId: string; onClose: () => void }) {
+type SaveWord = AdminWordFields & { level?: AdminLevelName }
+
+/**
+ * Add words to an IELTS topic (`topicId`) or to a pack station (`stationId`, no level) with AI: editable drafts,
+ * only the ticked ones are saved, in one request. `excluded` is how many words of the station the AI is told to skip.
+ */
+export function AiWordsModal({ topicId, stationId, excluded, onClose }: { topicId?: string; stationId?: string; excluded?: number; onClose: () => void }) {
   const { t } = useT()
   const [count, setCount] = useState('10')
   const [level, setLevel] = useState('')
@@ -77,7 +83,16 @@ export function AiWordsModal({ topicId, onClose }: { topicId: string; onClose: (
       setRows(data.drafts.map((d) => toRow(d, next.current++)))
     },
   })
-  const save = useAdminMutation((vars: { keys: number[]; words: AdminWordBody[] }) => bulkCreateAdminVocabWords(topicId, vars.words), {
+  const save = useAdminMutation(async (vars: { keys: number[]; words: SaveWord[] }) => {
+    if (!stationId) return bulkCreateAdminVocabWords(topicId ?? '', vars.words.map((w) => ({ ...w, level: w.level ?? 'Basic' })))
+    // The station report has no row index: rows are matched by their word.
+    const report = await bulkAddAdminStationWords(stationId, { words: vars.words })
+    const indexOf = (word: string) => vars.words.findIndex((w) => w.word.toLowerCase() === word.toLowerCase())
+    return {
+      created: [...report.created, ...report.attached].map((c) => ({ index: indexOf(c.word), id: c.id, word: c.word })),
+      skipped: report.skipped.map((s) => ({ index: indexOf(s.word), word: s.word, reason: s.reason, message: s.message })),
+    }
+  }, {
     onSuccess: (data, vars) => {
       const created = new Set(data.created.map((c) => vars.keys[c.index]))
       const skipped = new Map(data.skipped.map((s) => [vars.keys[s.index], s.message]))
@@ -121,9 +136,9 @@ export function AiWordsModal({ topicId, onClose }: { topicId: string; onClose: (
     setSubmitted(true)
     if (!countOk) return
     generate.mutate({
-      topic_slug: topicId,
+      ...(stationId ? { station: stationId } : { topic_slug: topicId }),
       count: n,
-      ...(level ? { level: level as AdminLevelName } : {}),
+      ...(level && !stationId ? { level: level as AdminLevelName } : {}),
       ...(notes.trim() ? { notes: notes.trim() } : {}),
     })
   }
@@ -147,7 +162,7 @@ export function AiWordsModal({ topicId, onClose }: { topicId: string; onClose: (
     save.mutate({
       keys: selected.map((r) => r.key),
       words: selected.map((r) => ({
-        level: r.level,
+        ...(stationId || !r.level ? {} : { level: r.level }),
         word: r.word.trim(),
         part_of_speech: r.part_of_speech.trim(),
         ipa_uk: r.ipa_uk.trim() || null,
@@ -180,10 +195,11 @@ export function AiWordsModal({ topicId, onClose }: { topicId: string; onClose: (
     >
       <div className="av-form">
         <AiNotice />
+        {stationId && excluded !== undefined && <p className="adm-note">{t('admin.vocabulary.words.aiExcluded', { count: excluded })}</p>}
         <form className="av-form" onSubmit={submit} noValidate>
           <div className="adm-grid2">
             <TextField label={t('admin.vocabulary.ai.count')} type="number" min={1} max={30} required value={count} error={submitted && !countOk ? t('admin.vocabulary.ai.countRange', { min: 1, max: 30 }) : undefined} onChange={(e) => setCount(e.target.value)} />
-            <Select label={t('admin.vocabulary.form.level')} value={level} options={[{ value: '', label: t('admin.vocabulary.aiWords.anyLevel') }, ...ADMIN_LEVELS.map((l) => ({ value: l, label: t(`admin.vocabulary.level.${l}`) }))]} onChange={(e) => setLevel(e.target.value)} />
+            {!stationId && <Select label={t('admin.vocabulary.form.level')} value={level} options={[{ value: '', label: t('admin.vocabulary.aiWords.anyLevel') }, ...ADMIN_LEVELS.map((l) => ({ value: l, label: t(`admin.vocabulary.level.${l}`) }))]} onChange={(e) => setLevel(e.target.value)} />}
           </div>
           <Textarea label={t('admin.vocabulary.aiWords.notes')} hint={t('admin.vocabulary.aiWords.notesHint')} rows={2} maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} />
           <div>
@@ -224,7 +240,7 @@ export function AiWordsModal({ topicId, onClose }: { topicId: string; onClose: (
                 <TextField label={t('admin.vocabulary.form.word')} maxLength={120} value={r.word} error={r.errors.word} onChange={(e) => edit(r, 'word', { word: e.target.value })} />
                 <TextField label={t('admin.vocabulary.form.pos')} maxLength={24} value={r.part_of_speech} error={r.errors.part_of_speech} onChange={(e) => edit(r, 'part_of_speech', { part_of_speech: e.target.value })} />
                 <TextField label={t('admin.vocabulary.form.ipa')} maxLength={80} value={r.ipa_uk} error={r.errors.ipa_uk} onChange={(e) => edit(r, 'ipa_uk', { ipa_uk: e.target.value })} />
-                <Select label={t('admin.vocabulary.form.level')} value={r.level} error={r.errors.level} options={ADMIN_LEVELS.map((l) => ({ value: l, label: t(`admin.vocabulary.level.${l}`) }))} onChange={(e) => edit(r, 'level', { level: e.target.value as AdminLevelName })} />
+                {!stationId && <Select label={t('admin.vocabulary.form.level')} value={r.level ?? 'Basic'} error={r.errors.level} options={ADMIN_LEVELS.map((l) => ({ value: l, label: t(`admin.vocabulary.level.${l}`) }))} onChange={(e) => edit(r, 'level', { level: e.target.value as AdminLevelName })} />}
               </div>
               <TextField label={t('admin.vocabulary.form.meaning')} maxLength={1000} value={r.vietnamese_meaning} error={r.errors.vietnamese_meaning} onChange={(e) => edit(r, 'vietnamese_meaning', { vietnamese_meaning: e.target.value })} />
               <TextField label={t('admin.vocabulary.form.definition')} maxLength={1000} value={r.english_definition} error={r.errors.english_definition} onChange={(e) => edit(r, 'english_definition', { english_definition: e.target.value })} />

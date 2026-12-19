@@ -135,6 +135,9 @@ export interface VocabDeck {
   /** System decks only (else null): the Vietnamese topic name when the deck is named after its topic, and its roadmap level. */
   title_vi?: string | null
   ielts_level?: IeltsLevel | null
+  /** System decks only, when the server loaded them: the pack and type (slugs) the station belongs to. */
+  pack?: string
+  group?: string
   word_count: number
   /** Authenticated image route (load with `crossOrigin="use-credentials"`); null shows the default art. */
   cover_url: string | null
@@ -201,6 +204,54 @@ export interface VocabRoadmap extends StepTotals {
   levels: RoadmapLevel[]
 }
 
+/* ---------- Types > packs > journey (stations) ---------- */
+
+export interface VocabGroup {
+  slug: string
+  name: string
+  name_vi: string | null
+  lead: string | null
+  lead_vi: string | null
+  /** Picture key: `ielts`, `toeic`, `talk`, `generic`; others fall back to the generic picture. */
+  art: string | null
+  packs_count: number
+  coming_soon: boolean
+  progress: StepTotals
+}
+
+export interface VocabPack {
+  slug: string
+  name: string
+  name_vi: string | null
+  description: string | null
+  description_vi: string | null
+  difficulty: number
+  range_label: string | null
+  target_words: number | null
+  art: string | null
+  stations_count: number
+  words_count: number
+  progress: StepTotals
+  is_new: boolean
+  learners_started: number
+}
+
+export interface VocabPacks {
+  group: Pick<VocabGroup, 'slug' | 'name' | 'name_vi'>
+  /** Slug of the pack practised last. */
+  current_pack: string | null
+  packs: VocabPack[]
+}
+
+export interface VocabJourney {
+  group: Pick<VocabGroup, 'slug' | 'name' | 'name_vi'>
+  pack: VocabPack
+  /** Every pack of the type, for the strip. */
+  packs: { slug: string; name: string; name_vi: string | null; range_label: string | null; percent: number }[]
+  stations: RoadmapStage[]
+  current_station: string | null
+}
+
 export interface VocabDeckParams extends QueryParams {
   page?: number
   per_page?: number
@@ -238,6 +289,10 @@ export const listVocabDecks = (params: VocabDeckParams = {}, signal?: AbortSigna
 export const getVocabDeck = (id: string, signal?: AbortSignal) =>
   api.get<{ data: VocabDeckDetail }>(`${V}/decks/${seg(id)}`, { signal }).then((r) => r.data)
 export const getVocabRoadmap = (signal?: AbortSignal) => api.get<{ data: VocabRoadmap }>(`${V}/roadmap`, { signal }).then((r) => r.data)
+export const getVocabGroups = (signal?: AbortSignal) => api.get<{ data: VocabGroup[] }>(`${V}/groups`, { signal }).then((r) => r.data)
+export const getVocabPacks = (type: string, signal?: AbortSignal) => api.get<{ data: VocabPacks }>(`${V}/groups/${seg(type)}/packs`, { signal }).then((r) => r.data)
+export const getVocabJourney = (type: string, pack: string, signal?: AbortSignal) =>
+  api.get<{ data: VocabJourney }>(`${V}/groups/${seg(type)}/packs/${seg(pack)}/journey`, { signal }).then((r) => r.data)
 /** Marks a session or quiz as finished; repeating it keeps the best score. */
 export const completeDeckStep = (deckId: string, body: { kind: DeckStepKind; number: number; correct: number; total: number }) =>
   api.post<{ data: { steps: DeckStep[]; progress: StageProgress } }>(`${V}/decks/${seg(deckId)}/steps`, body).then((r) => r.data)
@@ -329,7 +384,8 @@ export const getAdminVocabTopic = (id: string, signal?: AbortSignal) => api.get<
 export const replaceAdminVocabTopic = (id: string, body: { id?: unknown; revision: string; levels: unknown; dry_run: boolean }) =>
   api.put<{ data: AdminTopicReport }>(`${A}/topics/${seg(id)}`, body).then((r) => r.data)
 export const createAdminVocabWord = (topic: string, body: AdminWordBody) => api.post<{ data: AdminWord }>(`${A}/topics/${seg(topic)}/words`, body).then((r) => r.data)
-export const updateAdminVocabWord = (id: string, body: AdminWordBody) => api.put<{ data: AdminWord }>(`${A}/words/${seg(id)}`, body).then((r) => r.data)
+/** `level` is only for IELTS topic words; a word of a pack station has none. */
+export const updateAdminVocabWord = (id: string, body: AdminWordFields & { level?: AdminLevelName }) => api.put<{ data: AdminWord }>(`${A}/words/${seg(id)}`, body).then((r) => r.data)
 export const deleteAdminVocabWord = (id: string) => api.delete<void>(`${A}/words/${seg(id)}`)
 
 /* ---------- Review (VT-2, DRAFT) ---------- */
@@ -778,7 +834,8 @@ export interface AiDraftMeta {
 }
 export type AiTopicDraft = AdminTopicBody
 export interface AiWordDraft extends AdminWordFields {
-  level: AdminLevelName
+  /** Null for drafts of a non-IELTS pack. */
+  level: AdminLevelName | null
   /** The word already exists: where. Never sent back on save. */
   duplicate_of: { id: string; word: string; part_of_speech: string; topic: string } | null
 }
@@ -788,7 +845,9 @@ export interface AiTopicDraftBody {
   language?: string
 }
 export interface AiWordDraftBody {
-  topic_slug: string
+  /** One of `topic_slug` (IELTS topic) or `station` (station id, pack words) is sent. */
+  topic_slug?: string
+  station?: string
   count: number
   level?: AdminLevelName
   notes?: string
@@ -806,6 +865,171 @@ export const draftAdminVocabWords = (body: AiWordDraftBody) =>
   api.post<{ data: AiDraftMeta & { drafts: AiWordDraft[] } }>(`${A}/ai/words/draft`, body).then((r) => r.data)
 export const bulkCreateAdminVocabWords = (topic: string, words: AdminWordBody[]) =>
   api.post<{ data: BulkWordsResult }>(`${A}/topics/${seg(topic)}/words/bulk`, { words }).then((r) => r.data)
+
+/* ---------- Admin: types, packs and stations (DRAFT, API_CONTRACT "Admin: vocabulary types, packs and stations") ---------- */
+
+export const VOCAB_ART_KEYS = ['ielts', 'toeic', 'talk', 'generic'] as const
+export type VocabArtKey = (typeof VOCAB_ART_KEYS)[number]
+export type AdminPackStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
+
+export interface AdminVocabType {
+  /** The slug. */
+  id: string
+  name_en: string
+  name_vi: string
+  lead_en: string | null
+  lead_vi: string | null
+  art: VocabArtKey
+  visible: boolean
+  position: number
+  packs_count: number
+  words_count: number
+}
+export interface AdminVocabTypeBody {
+  slug?: string
+  name_en?: string
+  name_vi?: string
+  lead_en?: string | null
+  lead_vi?: string | null
+  art?: VocabArtKey
+  visible?: boolean
+  position?: number
+}
+export interface AdminPack {
+  id: string
+  type: string
+  slug: string
+  name_en: string
+  name_vi: string
+  description_en: string | null
+  description_vi: string | null
+  difficulty: number
+  range_label: string | null
+  target_words: number | null
+  art: VocabArtKey | null
+  status: AdminPackStatus
+  position: number
+  stations_count: number
+  words_count: number
+  learners_started: number
+}
+export interface AdminPackBody {
+  slug?: string
+  name_en?: string
+  name_vi?: string
+  difficulty?: number
+  range_label?: string | null
+  target_words?: number | null
+  description_en?: string | null
+  description_vi?: string | null
+  art?: VocabArtKey | null
+  status?: 'DRAFT' | 'PUBLISHED'
+}
+export interface AdminAlsoIn {
+  id: string
+  name: string
+  type: string
+}
+export interface AdminPackWord extends AdminWord {
+  position: number
+  also_in: AdminAlsoIn[]
+}
+export interface AdminStation {
+  id: string
+  pack: string
+  topic: { id: string; name: string; name_vi: string }
+  title: string | null
+  title_vi: string | null
+  renamed: boolean
+  position: number
+  status: string
+  words_count: number
+  learners_started: number
+}
+export interface AdminPackDetail extends AdminPack {
+  revision: string
+  checks: { min_station_words: number; can_publish: boolean; stations_under_min: number; empty_stations: number; below_target: boolean }
+  stations: (AdminStation & { words: AdminPackWord[] })[]
+}
+export interface AdminBankWord extends AdminWord {
+  also_in: AdminAlsoIn[]
+  /** The station of the `pack` filter that holds the word. */
+  station: { id: string; title: string } | null
+}
+export interface StationWordsReport {
+  created: { id: string; word: string }[]
+  attached: { id: string; word: string }[]
+  skipped: { id: string; word: string; reason: string; message: string }[]
+}
+export type DistributeMode = 'rebalance' | 'append'
+export interface DistributeBody {
+  mode?: DistributeMode
+  stations?: string[]
+  word_ids?: string[]
+  words_per_station?: number
+  dry_run?: boolean
+  confirm?: boolean
+}
+export interface DistributeReport {
+  mode: DistributeMode
+  dry_run: boolean
+  applied: boolean
+  learners_started: number
+  confirm_required: boolean
+  words_total: number
+  stations: { id: string; title: string; before: number; after: number; change: number }[]
+  moved_count: number
+  moved: { id: string; word: string; from_station: string | null; to_station: string }[]
+}
+export interface AdminTopicOption {
+  id: string
+  name: string
+  name_vi: string
+  packs_count: number
+  in_pack: boolean
+  removed_from_pack: boolean
+}
+
+const unwrap = <T>(r: { data: T }) => r.data
+export const listAdminVocabTypes = (signal?: AbortSignal) => api.get<{ data: AdminVocabType[] }>(`${A}/groups`, { signal }).then(unwrap)
+export const createAdminVocabType = (body: AdminVocabTypeBody) => api.post<{ data: AdminVocabType }>(`${A}/groups`, body).then(unwrap)
+export const updateAdminVocabType = (slug: string, body: AdminVocabTypeBody) => api.patch<{ data: AdminVocabType }>(`${A}/groups/${seg(slug)}`, body).then(unwrap)
+export const listAdminVocabPacks = (slug: string, status?: AdminPackStatus, signal?: AbortSignal) =>
+  api.get<{ data: AdminPack[] }>(`${A}/groups/${seg(slug)}/packs`, { query: { status }, signal }).then(unwrap)
+export const createAdminVocabPack = (slug: string, body: AdminPackBody) => api.post<{ data: AdminPack }>(`${A}/groups/${seg(slug)}/packs`, body).then(unwrap)
+export const orderAdminVocabPacks = (slug: string, ids: string[]) => api.put<{ data: AdminPack[] }>(`${A}/groups/${seg(slug)}/packs/order`, { ids }).then(unwrap)
+export const getAdminVocabPack = (id: string, signal?: AbortSignal) => api.get<{ data: AdminPackDetail }>(`${A}/packs/${seg(id)}`, { signal }).then(unwrap)
+export const updateAdminVocabPack = (id: string, body: AdminPackBody) => api.patch<{ data: AdminPackDetail }>(`${A}/packs/${seg(id)}`, body).then(unwrap)
+export const archiveAdminVocabPack = (id: string) => api.delete<void>(`${A}/packs/${seg(id)}`)
+/** `topic` is an existing topic slug, or a new topic that is created and placed. */
+export const addAdminVocabStation = (packId: string, topic: string | { slug: string; name: string; name_vi: string }) =>
+  api.post<{ data: AdminStation }>(`${A}/packs/${seg(packId)}/stations`, { topic }).then(unwrap)
+export const orderAdminVocabStations = (packId: string, ids: string[]) => api.put<{ data: AdminPackDetail }>(`${A}/packs/${seg(packId)}/stations/order`, { ids }).then(unwrap)
+export const updateAdminVocabStation = (id: string, body: { title?: string | null; title_vi?: string | null; position?: number }) =>
+  api.patch<{ data: AdminStation }>(`${A}/stations/${seg(id)}`, body).then(unwrap)
+export const removeAdminVocabStation = (id: string, confirm = false) => api.delete<void>(`${A}/stations/${seg(id)}`, { query: { confirm } })
+export const addAdminStationWords = (id: string, body: { word_id?: string; word_ids?: string[] } | (AdminWordFields & { level?: AdminLevelName })) =>
+  api.post<{ data: StationWordsReport }>(`${A}/stations/${seg(id)}/words`, body).then(unwrap)
+export const bulkAddAdminStationWords = (id: string, body: { word_ids?: string[]; words?: (AdminWordFields & { level?: AdminLevelName | null })[] }) =>
+  api.post<{ data: StationWordsReport }>(`${A}/stations/${seg(id)}/words/bulk`, body).then(unwrap)
+export const orderAdminStationWords = (id: string, ids: string[]) => api.put<void>(`${A}/stations/${seg(id)}/words/order`, { ids })
+export const removeAdminStationWord = (id: string, wordId: string) => api.delete<void>(`${A}/stations/${seg(id)}/words/${seg(wordId)}`)
+export const moveAdminStationWord = (id: string, wordId: string, toStation: string) =>
+  api.post<void>(`${A}/stations/${seg(id)}/words/${seg(wordId)}/move`, { to_station: toStation })
+export interface AdminBankQuery {
+  q?: string
+  type?: string
+  pack?: string
+  not_in_pack?: boolean
+  page?: number
+  per_page?: number
+}
+export const listAdminBankWords = (query: AdminBankQuery, signal?: AbortSignal) =>
+  api.get<{ data: AdminBankWord[]; meta: { current_page: number; per_page: number; total: number; last_page: number } }>(`${A}/words`, { query: { ...query }, signal })
+export const listAdminTopicOptions = (pack: string, signal?: AbortSignal) =>
+  api.get<{ data: AdminTopicOption[] }>(`${A}/topics`, { query: { scope: 'all', pack }, signal }).then(unwrap)
+export const distributeAdminVocabPack = (id: string, body: DistributeBody) =>
+  api.post<{ data: DistributeReport }>(`${A}/packs/${seg(id)}/distribute`, body).then(unwrap)
 
 /* ---------- Admin: the pools behind the Spelling lab (names, streets, towns, postcode/phone formats, e-mail hosts) ---------- */
 

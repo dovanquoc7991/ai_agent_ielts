@@ -54,16 +54,42 @@ const deckServer = (decks: VocabDeck[], queries: URLSearchParams[] = []) => ({
   },
 })
 
+const tile = (over: Record<string, unknown>) => ({ slug: 'ielts', name: 'IELTS', name_vi: 'IELTS', lead: 'Topic by topic', lead_vi: 'Từng chủ đề', art: 'ielts', packs_count: 3, coming_soon: false, progress: { steps_done: 2, steps_total: 7, percent: 28 }, ...over })
+
 describe('VocabReviewPage groups', () => {
-  it('links the IELTS group to the roadmap with its progress; the conversational one is not clickable', async () => {
-    mockServer({ ...server(), [`GET ${V}/roadmap`]: { body: { data: { current_level: 'BASIC', steps_done: 2, steps_total: 7, percent: 28, levels: [{ level: 'BASIC', steps_done: 2, steps_total: 7, percent: 28, stages: [{ id: 'S1', topic: 'education-learning' }, { id: 'S2', topic: 'food-nutrition' }] }] } } } })
+  it('lists the types from the server: active ones link to their packs, coming soon ones are not links', async () => {
+    mockServer({ ...server(), [`GET ${V}/groups`]: { body: { data: [tile({}), tile({ slug: 'toeic', name: 'TOEIC', name_vi: 'TOEIC Việt', art: 'toeic', coming_soon: true, packs_count: 0, progress: { steps_done: 0, steps_total: 0, percent: 0 } }), tile({ slug: 'new-type', name: 'Brand new', art: 'unknown-key', packs_count: 5 })] } } })
     renderApp('/dashboard/practice/vocabulary')
     const region = await screen.findByRole('region', { name: 'Vocabulary groups' }, wait)
-    expect(await within(region).findByText('89 topics, 28% learned')).toBeInTheDocument()
+    expect(await within(region).findByText('3 packs, 28% learned')).toBeInTheDocument()
     const links = within(region).getAllByRole('link')
-    expect(links).toHaveLength(1)
-    expect(links[0]).toHaveAttribute('href', '/dashboard/practice/vocabulary/ielts')
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/dashboard/practice/vocabulary/ielts', '/dashboard/practice/vocabulary/new-type'])
+    expect(within(region).getByText('TOEIC')).toBeInTheDocument()
     expect(within(region).getByText('Coming soon')).toBeInTheDocument()
+    expect(within(region).queryByRole('link', { name: /TOEIC/ })).toBeNull()
+  })
+
+  it('shows names in Vietnamese', async () => {
+    localStorage.setItem('locale', 'vi')
+    mockServer({ ...server(), [`GET ${V}/groups`]: { body: { data: [tile({ name_vi: 'IELTS Việt' })] } } })
+    renderApp('/dashboard/practice/vocabulary')
+    expect(await screen.findByText('IELTS Việt', undefined, wait)).toBeInTheDocument()
+    expect(screen.getByText('3 gói, đã học 28%')).toBeInTheDocument()
+    localStorage.clear()
+  })
+
+  it('says so when there is no type, and offers a retry when the request fails', async () => {
+    mockServer({ ...server(), [`GET ${V}/groups`]: { body: { data: [] } } })
+    renderApp('/dashboard/practice/vocabulary')
+    expect(await screen.findByText('Ready-made vocabulary is not available yet.', undefined, wait)).toBeInTheDocument()
+  })
+
+  it('keeps the rest of the hub working when the groups fail', async () => {
+    mockServer({ ...server(), [`GET ${V}/groups`]: { status: 500, body: { message: 'boom', code: 'server_error' } } })
+    renderApp('/dashboard/practice/vocabulary')
+    const region = await screen.findByRole('region', { name: 'Vocabulary groups' }, wait)
+    expect(await within(region).findByRole('button', { name: 'Try again' }, wait)).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'My words' })).toBeInTheDocument()
   })
 })
 

@@ -1,9 +1,7 @@
 import { useMemo, useRef } from 'react'
-import type { IeltsLevel } from '../../../api'
 import { useT } from '../../../i18n/i18nContext'
 import { useTheme } from '../../../theme'
 import { line, moon, paint, place, rect, shape, stars } from './draw'
-import { LEVEL_BANDS } from './levels'
 import { cherryTree, cloud } from './scenery'
 import { useWidth } from './useWidth'
 import { plane } from './vehicles'
@@ -11,8 +9,8 @@ import { plane } from './vehicles'
 /** Wide enough for the map's own proportions; below it the narrow drawings are used. */
 export const COMPACT_WIDTH = 520
 
-/** The waiting plane at the end of the track: flies to the next level, or back to the first one from the last. */
-export function LevelTravelButton({ to, stations, back, flying, onClick }: { to: IeltsLevel; stations: number; back: boolean; flying: boolean; onClick: () => void }) {
+/** The waiting plane at the end of the track: flies to the next pack, or back to the first one from the last. */
+export function LevelTravelButton({ name, range, back, flying, onClick }: { name: string; range: string | null; back: boolean; flying: boolean; onClick: () => void }) {
   const { t } = useT()
   const night = useTheme().resolved === 'dark'
   const ref = useRef<HTMLButtonElement>(null)
@@ -27,11 +25,11 @@ export function LevelTravelButton({ to, stations, back, flying, onClick }: { to:
     return paint(sky + clouds + ground + trees + line(`M0 97H${width}`, '#5F5E5A', 4), night)
   }, [night, compact, width])
   const planeArt = useMemo(() => paint(`<g transform="translate(${compact ? 64 : 120} 88) scale(${compact ? 1 : 1.25})">${plane(night)}</g>`, night), [night, compact])
-  const title = t(back ? 'vocabRoadmap.flyBack' : 'vocabRoadmap.fly', { level: t(`vocabRoadmap.level.${to}`) })
-  const info = t(stations ? 'vocabRoadmap.flyInfo' : 'vocabRoadmap.flyEmpty', { band: LEVEL_BANDS[to], count: stations })
+  const title = t(back ? 'vocabRoadmap.flyBack' : 'vocabRoadmap.fly', { name })
+  const info = range ?? ''
 
   return (
-    <button ref={ref} type="button" className="rm-travel" aria-label={`${title}. ${info}`} onClick={onClick}>
+    <button ref={ref} type="button" className="rm-travel" aria-label={info ? `${title}. ${info}` : title} onClick={onClick}>
       <svg viewBox={`0 0 ${width} 110`} className={`rm-travel__art${night ? ' is-night' : ''}${compact ? ' is-compact' : ''}`}>
         <g aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} />
         <g aria-hidden="true" className={flying ? 'rm-plane is-flying' : 'rm-plane'} dangerouslySetInnerHTML={{ __html: planeArt }} />

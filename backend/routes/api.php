@@ -29,7 +29,9 @@ use App\Http\Controllers\Api\V1\Admin\SettingsController as AdminSettingsControl
 use App\Http\Controllers\Api\V1\Admin\SpeakingEvaluationController as AdminSpeakingEvaluationController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyAiController as AdminVocabularyAiController;
+use App\Http\Controllers\Api\V1\Admin\VocabularyPackController as AdminVocabularyPackController;
 use App\Http\Controllers\Api\V1\Admin\VocabularySpellPoolController as AdminVocabularySpellPoolController;
+use App\Http\Controllers\Api\V1\Admin\VocabularyStationController as AdminVocabularyStationController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyTopicController as AdminVocabularyTopicController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyWordController as AdminVocabularyWordController;
 use App\Http\Controllers\Api\V1\Admin\WritingEvaluationController as AdminWritingEvaluationController;
@@ -64,6 +66,7 @@ use App\Http\Controllers\Api\V1\Vocabulary\MyWordController;
 use App\Http\Controllers\Api\V1\Vocabulary\ReviewController as VocabularyReviewController;
 use App\Http\Controllers\Api\V1\Vocabulary\SettingsController as VocabularySettingsController;
 use App\Http\Controllers\Api\V1\Vocabulary\SpellingController;
+use App\Http\Controllers\Api\V1\Vocabulary\VocabGroupController as VocabularyGroupController;
 use App\Http\Controllers\Api\V1\Vocabulary\WordBankController;
 use App\Http\Controllers\HealthController;
 use Illuminate\Http\Middleware\SetCacheHeaders;
@@ -227,6 +230,10 @@ Route::prefix('v1')->group(function () {
 
             // IELTS vocabulary roadmap (DRAFT): stages, and the finished practice sessions and quizzes of a system deck.
             Route::get('/roadmap', [DeckStepController::class, 'roadmap']);
+            // Types > packs > journey (stations); the roadmap above stays as the IELTS adapter.
+            Route::get('/groups', [VocabularyGroupController::class, 'index']);
+            Route::get('/groups/{type}/packs', [VocabularyGroupController::class, 'packs'])->where('type', '[a-z0-9-]{1,40}');
+            Route::get('/groups/{type}/packs/{pack}/journey', [VocabularyGroupController::class, 'journey'])->where('type', '[a-z0-9-]{1,40}')->where('pack', '[a-z0-9-]{1,60}');
             Route::post('/decks/{id}/steps', [DeckStepController::class, 'store'])->where('id', $ulid)->middleware($v);
 
             // VT-2: daily review. Reviews use their own, higher burst limit.
@@ -427,6 +434,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/vocabulary/topics', [AdminVocabularyTopicController::class, 'store'])->middleware($w);
             Route::get('/vocabulary/topics/{slug}', [AdminVocabularyTopicController::class, 'show'])->where('slug', $topic);
             Route::put('/vocabulary/topics/{slug}', [AdminVocabularyTopicController::class, 'replace'])->where('slug', $topic)->middleware($w);
+            Route::patch('/vocabulary/topics/{slug}', [AdminVocabularyTopicController::class, 'update'])->where('slug', $topic)->middleware($w);
+            Route::delete('/vocabulary/topics/{slug}', [AdminVocabularyTopicController::class, 'destroy'])->where('slug', $topic)->middleware($w);
             Route::post('/vocabulary/topics/{slug}/words', [AdminVocabularyWordController::class, 'store'])->where('slug', $topic)->middleware($w);
             Route::post('/vocabulary/topics/{slug}/words/bulk', [AdminVocabularyWordController::class, 'storeMany'])->where('slug', $topic)->middleware($w);
             // AI drafts (nothing is saved); each call is one AI request.
@@ -434,6 +443,30 @@ Route::prefix('v1')->group(function () {
             Route::post('/vocabulary/ai/words/draft', [AdminVocabularyAiController::class, 'words'])->middleware('throttle:admin-ai-draft');
             Route::put('/vocabulary/words/{publicId}', [AdminVocabularyWordController::class, 'update'])->where('publicId', $ulid)->middleware($w);
             Route::delete('/vocabulary/words/{publicId}', [AdminVocabularyWordController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
+
+            // Vocabulary types > packs > stations (topics of a pack) > words (DRAFT, ADR pending): see docs/architecture/VOCABULARY_GROUPS_AND_PACKS.md
+            $type = '[a-z0-9-]{1,40}';
+            Route::get('/vocabulary/groups', [AdminVocabularyPackController::class, 'groups']);
+            Route::post('/vocabulary/groups', [AdminVocabularyPackController::class, 'storeGroup'])->middleware($w);
+            Route::patch('/vocabulary/groups/{slug}', [AdminVocabularyPackController::class, 'updateGroup'])->where('slug', $type)->middleware($w);
+            Route::get('/vocabulary/groups/{slug}/packs', [AdminVocabularyPackController::class, 'index'])->where('slug', $type);
+            Route::post('/vocabulary/groups/{slug}/packs', [AdminVocabularyPackController::class, 'store'])->where('slug', $type)->middleware($w);
+            Route::put('/vocabulary/groups/{slug}/packs/order', [AdminVocabularyPackController::class, 'order'])->where('slug', $type)->middleware($w);
+            Route::get('/vocabulary/packs/{publicId}', [AdminVocabularyPackController::class, 'show'])->where('publicId', $ulid);
+            Route::patch('/vocabulary/packs/{publicId}', [AdminVocabularyPackController::class, 'update'])->where('publicId', $ulid)->middleware($w);
+            Route::delete('/vocabulary/packs/{publicId}', [AdminVocabularyPackController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/vocabulary/packs/{publicId}/distribute', [AdminVocabularyPackController::class, 'distribute'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/vocabulary/packs/{publicId}/words/bulk', [AdminVocabularyPackController::class, 'storeWords'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/vocabulary/packs/{publicId}/stations', [AdminVocabularyStationController::class, 'store'])->where('publicId', $ulid)->middleware($w);
+            Route::put('/vocabulary/packs/{publicId}/stations/order', [AdminVocabularyStationController::class, 'order'])->where('publicId', $ulid)->middleware($w);
+            Route::patch('/vocabulary/stations/{publicId}', [AdminVocabularyStationController::class, 'update'])->where('publicId', $ulid)->middleware($w);
+            Route::delete('/vocabulary/stations/{publicId}', [AdminVocabularyStationController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/vocabulary/stations/{publicId}/words', [AdminVocabularyStationController::class, 'addWord'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/vocabulary/stations/{publicId}/words/bulk', [AdminVocabularyStationController::class, 'addWords'])->where('publicId', $ulid)->middleware($w);
+            Route::put('/vocabulary/stations/{publicId}/words/order', [AdminVocabularyStationController::class, 'orderWords'])->where('publicId', $ulid)->middleware($w);
+            Route::delete('/vocabulary/stations/{publicId}/words/{wordId}', [AdminVocabularyStationController::class, 'removeWord'])->where('publicId', $ulid)->where('wordId', $ulid)->middleware($w);
+            Route::post('/vocabulary/stations/{publicId}/words/{wordId}/move', [AdminVocabularyStationController::class, 'moveWord'])->where('publicId', $ulid)->where('wordId', $ulid)->middleware($w);
+            Route::get('/vocabulary/words', [AdminVocabularyWordController::class, 'bank']);
 
             // VT-4: Spelling Lab pools (DRAFT); entries are disabled, not deleted.
             Route::get('/vocabulary/spell-pool', [AdminVocabularySpellPoolController::class, 'index'])->defaults('resource', 'spell_pool');

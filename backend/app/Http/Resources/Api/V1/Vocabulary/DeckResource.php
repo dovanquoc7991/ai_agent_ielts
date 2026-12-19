@@ -23,6 +23,9 @@ class DeckResource extends JsonResource
             'description' => $d->description,
             'kind' => $d->owner_user_id === null ? 'SYSTEM' : 'PERSONAL',
             'topic' => $d->topic?->slug,
+            // System stations only (loaded by UserDeckService::findVisible): pack and type slugs for the journey back link.
+            'pack' => $this->when($d->relationLoaded('pack') && $d->pack, fn () => $d->pack->slug),
+            'group' => $this->when($d->relationLoaded('pack') && $d->pack?->relationLoaded('group'), fn () => $d->pack->group?->slug),
             'level' => $d->level,
             'word_count' => (int) $d->getAttribute('word_count'),
             'cover_url' => $d->cover_path ? route('vocab.deck.cover', ['id' => $d->public_id, 'v' => $d->updated_at?->timestamp]) : null,

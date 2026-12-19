@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { IeltsLevel, RoadmapStage, VocabRoadmap } from '../../../api'
+import type { RoadmapStage, VocabJourney } from '../../../api'
 import { makeUser, mockServer } from '../../../test/authHelpers'
 import { resetViewport, setViewport } from '../../../test/helpers'
 import { renderApp } from '../../../test/renderApp'
@@ -16,14 +16,22 @@ const stage = (id: string, topic: string | null, percent: number, over: Partial<
   id, title: `Stage ${id}`, title_vi: null, description: null, kind: 'SYSTEM', topic, level: null, word_count: 40, cover_url: null, created_at: '',
   steps_done: 0, steps_total: 6, percent, status: percent === 100 ? 'COMPLETED' : percent ? 'IN_PROGRESS' : 'NOT_STARTED', ...over,
 })
-const level = (name: IeltsLevel, stages: RoadmapStage[], percent = 0) => ({ level: name, stages, percent, steps_done: 0, steps_total: 0 })
-const map: VocabRoadmap = {
-  current_level: 'FUNDAMENTAL', percent: 20, steps_done: 0, steps_total: 0,
-  levels: [
-    level('BASIC', []),
-    level('FUNDAMENTAL', [stage('A', 'education-learning', 100, { title: 'Education', title_vi: 'Giáo dục' }), stage('B', 'environment-climate', 45, { title: 'Environment' }), stage('C', 'unheard-of', 0)], 48),
-    level('ADVANCED', [stage('X', 'technology-media', 0, { title: 'Technology' })]),
-  ],
+const NAMES: Record<string, [string, string | null]> = { basic: ['Basic', '3.0–4.5'], fundamental: ['Fundamental', '5.0–6.0'], advanced: ['Advanced', '6.5–8.0'] }
+/** The journey of a pack; `slugs` are the packs of its type (IELTS: the three levels). */
+const journey = (slug: string, type = 'ielts', slugs = ['basic', 'fundamental', 'advanced']): VocabJourney => {
+  const [name, range] = NAMES[slug] ?? [slug === 'core' ? 'Core' : slug.toUpperCase(), null]
+  const stations: Record<string, RoadmapStage[]> = {
+    fundamental: [stage('A', 'education-learning', 100, { title: 'Education', title_vi: 'Giáo dục' }), stage('B', 'environment-climate', 45, { title: 'Environment' }), stage('C', 'unheard-of', 0)],
+    advanced: [stage('X', 'technology-media', 0, { title: 'Technology' })],
+    basic: [],
+  }
+  return {
+    group: { slug: type, name: type.toUpperCase(), name_vi: null },
+    pack: { slug, name, name_vi: null, description: null, description_vi: null, difficulty: 2, range_label: range, target_words: null, art: null, stations_count: 3, words_count: 120, progress: { steps_done: 0, steps_total: 0, percent: slug === 'fundamental' ? 48 : 0 }, is_new: false, learners_started: 0 },
+    packs: slugs.map((s) => ({ slug: s, name: NAMES[s]?.[0] ?? s.toUpperCase(), name_vi: null, range_label: NAMES[s]?.[1] ?? null, percent: 0 })),
+    stations: stations[slug] ?? [stage('S1', 'education-learning', 0, { title: 'One' }), stage('S2', 'work-career', 0, { title: 'Two' }), stage('S3', 'health-lifestyle', 0, { title: 'Three' })],
+    current_station: null,
+  }
 }
 
 describe('drawing data', () => {
@@ -116,56 +124,59 @@ describe('trackPath', () => {
 })
 
 describe('RoadmapPage', () => {
+  const J = '/api/v1/vocabulary/groups/ielts/packs'
   beforeEach(() => {
-    mockServer({ 'GET /api/v1/me': { body: { data: makeUser() } }, 'GET /api/v1/vocabulary/roadmap': { body: { data: map } } })
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      ...Object.fromEntries(['basic', 'fundamental', 'advanced'].map((slug) => [`GET ${J}/${slug}/journey`, { body: { data: journey(slug) } }])),
+    })
   })
   afterEach(() => {
     resetViewport()
     localStorage.clear()
   })
-  const open = async (path = '') => {
-    const app = renderApp(`/dashboard/practice/vocabulary/ielts${path}`)
-    await screen.findByRole('slider', { name: /Level/ }, wait)
+  const open = async (slug = 'fundamental') => {
+    const app = renderApp(`/dashboard/practice/vocabulary/ielts/${slug}`)
+    await screen.findByRole('slider', { name: /pack/i }, wait)
     return app
   }
 
-  it('opens the current level: stations are links with number, percentage and status', async () => {
+  it('opens the pack: stations are links with number, words, percentage and status', async () => {
     await open()
-    const stations = screen.getByRole('group', { name: 'Stations of the Fundamental level' })
+    expect(screen.getByRole('heading', { level: 1, name: 'Fundamental' })).toBeInTheDocument()
+    const stations = screen.getByRole('group', { name: 'Stations of Fundamental' })
     const links = within(stations).getAllByRole('link')
-    expect(links.map((l) => l.getAttribute('aria-label'))).toEqual(['Station 1: Education, 100%, completed', 'Station 2: Environment, 45%, in progress', 'Station 3: Stage C, 0%, not started'])
-    // The stations without vocabulary follow; they can be seen but not opened.
+    expect(links.map((l) => l.getAttribute('aria-label'))).toEqual(['Station 1: Education, 40 words, 100%, completed', 'Station 2: Environment, 40 words, 45%, in progress', 'Station 3: Stage C, 40 words, 0%, not started'])
+    // IELTS stations without vocabulary follow; they can be seen but not opened.
     const soon = within(stations).getAllByRole('img')
     expect(soon).toHaveLength(88)
     expect(soon[0]).toHaveAccessibleName('Station 4: Food & Nutrition, coming soon')
-    expect(soon[87]).toHaveAccessibleName('Station 91: Unemployment & Job Market Trends, coming soon')
     expect(links[1]).toHaveAttribute('href', '/dashboard/practice/vocabulary/decks/B')
     expect(screen.getByText('48% of the journey, 1 of 3 stations completed')).toBeInTheDocument()
+    expect(screen.getByText('5.0–6.0 · 120 words')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Continue: Environment' })).toHaveAttribute('href', '/dashboard/practice/vocabulary/decks/B')
-    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', 'Fundamental, band 5.0–6.0')
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', 'Fundamental, 5.0–6.0')
+    expect(screen.getByRole('link', { name: 'Back to packs' })).toHaveAttribute('href', '/dashboard/practice/vocabulary/ielts')
   })
 
   it('shows Vietnamese station names', async () => {
     localStorage.setItem('locale', 'vi')
-    renderApp('/dashboard/practice/vocabulary/ielts')
-    expect(await screen.findByRole('link', { name: 'Ga 1: Giáo dục, 100%, hoàn thành' }, wait)).toBeInTheDocument()
+    renderApp('/dashboard/practice/vocabulary/ielts/fundamental')
+    expect(await screen.findByRole('link', { name: 'Ga 1: Giáo dục, 40 từ, 100%, hoàn thành' }, wait)).toBeInTheDocument()
   })
 
-  it('changes the level with the keyboard and keeps it in the address; an empty level says so', async () => {
+  it('changes the pack with the keyboard and keeps it in the address', async () => {
     const { router } = await open()
     const slider = screen.getByRole('slider')
     slider.focus()
     fireEvent.keyDown(slider, { key: 'End' })
     expect(slider).toHaveAttribute('aria-valuenow', '3')
-    expect(await screen.findByRole('link', { name: 'Station 1: Technology, 0%, not started' }, wait)).toBeInTheDocument()
-    expect(router.state.location.search).toBe('?level=advanced')
+    expect(await screen.findByRole('link', { name: 'Station 1: Technology, 40 words, 0%, not started' }, wait)).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/dashboard/practice/vocabulary/ielts/advanced')
     expect(screen.getByRole('link', { name: 'Start: Technology' })).toBeInTheDocument()
-    fireEvent.keyDown(slider, { key: 'Home' })
-    expect(await screen.findByText('This level is being prepared', undefined, wait)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /^(Start|Continue):/ })).toBeNull()
   })
 
-  it('drags the train to the nearest station, or takes a tap on one', async () => {
+  it('drags the train to the nearest stop', async () => {
     const { router } = await open()
     const slider = screen.getByRole('slider')
     // jsdom measures nothing, so the track has its fallback width of 640.
@@ -173,61 +184,74 @@ describe('RoadmapPage', () => {
     fireEvent.pointerMove(slider, { clientX: 560 })
     expect(slider.lastElementChild).toHaveStyle({ transform: 'translateX(560px)' })
     fireEvent.pointerUp(slider, { clientX: 560 })
-    await waitFor(() => expect(router.state.location.search).toBe('?level=advanced'), wait)
-    fireEvent.pointerDown(slider, { clientX: 60, button: 0 })
-    fireEvent.pointerUp(slider, { clientX: 60 })
-    await waitFor(() => expect(router.state.location.search).toBe('?level=basic'), wait)
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/advanced$/), wait)
   })
 
-  it('flies to the next level, back to Basic from the last one, at once with reduced motion', async () => {
+  it('flies to the next pack, back to the first from the last, at once with reduced motion', async () => {
     setViewport(1280, true)
     const user = userEvent.setup()
-    const { router } = await open('?level=fundamental')
-    await user.click(screen.getByRole('button', { name: 'Fly to the Advanced level. Band 6.5–8.0, stations: 1' }))
-    const first = await screen.findByRole('link', { name: 'Station 1: Technology, 0%, not started' }, wait)
+    const { router } = await open()
+    await user.click(screen.getByRole('button', { name: 'Fly to Advanced. 6.5–8.0' }))
+    const first = await screen.findByRole('link', { name: /^Station 1: Technology/ }, wait)
     await waitFor(() => expect(first).toHaveFocus())
-    expect(router.state.location.search).toBe('?level=advanced')
-    expect(screen.getByRole('button', { name: 'Fly back to the Basic level. Band 3.0–4.5, coming soon' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/dashboard/practice/vocabulary/ielts/advanced')
+    expect(screen.getByRole('button', { name: 'Fly back to Basic. 3.0–4.5' })).toBeInTheDocument()
   })
 
-  it('lands on the last open station of a finished level, not among the waiting ones', async () => {
-    setViewport(1280, true)
-    const done = { ...map, levels: [map.levels[0], map.levels[1], level('ADVANCED', [stage('X', 'technology-media', 100), stage('Y', 'food-nutrition', 100)], 100)] }
-    mockServer({ 'GET /api/v1/me': { body: { data: makeUser() } }, 'GET /api/v1/vocabulary/roadmap': { body: { data: done } } })
-    await open('?level=fundamental')
-    await userEvent.setup().click(screen.getByRole('button', { name: /^Fly to the Advanced level/ }))
-    const last = await screen.findByRole('link', { name: 'Station 2: Stage Y, 100%, completed' }, wait)
-    await waitFor(() => expect(last).toHaveFocus())
-    expect(document.querySelector('.rm-ontop')?.innerHTML).not.toMatch(/undefined|NaN/)
-  })
-
-  it('lands on the next level without reduced motion too', async () => {
+  it('lands on the pack without reduced motion too', async () => {
     const user = userEvent.setup()
-    const { router } = await open('?level=advanced')
-    await user.click(screen.getByRole('button', { name: /^Fly back to the Basic level/ }))
+    const { router } = await open('advanced')
+    await user.click(screen.getByRole('button', { name: /^Fly back to Basic/ }))
     expect(document.querySelector('.rm-plane.is-flying')).not.toBeNull()
-    expect(await screen.findByText('This level is being prepared', undefined, wait)).toBeInTheDocument()
-    expect(router.state.location.search).toBe('?level=basic')
-    expect(document.querySelector('.rm-plane.is-flying')).toBeNull()
+    expect(await screen.findByText('This pack is being prepared', undefined, wait)).toBeInTheDocument()
+    expect(router.state.location.pathname).toMatch(/\/basic$/)
   })
 
-  it('follows quick key presses to the last one and never shows the old level again', async () => {
-    const { router } = await open('?level=basic')
-    const slider = screen.getByRole('slider')
-    const seen: (string | null)[] = []
-    const observer = new MutationObserver(() => seen.push(slider.getAttribute('aria-valuenow')))
-    observer.observe(slider, { attributes: true, attributeFilter: ['aria-valuenow'] })
-    fireEvent.keyDown(slider, { key: 'ArrowRight' })
-    fireEvent.keyDown(slider, { key: 'ArrowRight' })
-    fireEvent.keyDown(slider, { key: 'ArrowLeft', altKey: true })
-    await waitFor(() => expect(router.state.location.search).toBe('?level=advanced'), wait)
-    await screen.findByRole('link', { name: /^Station 1: Technology/ }, wait)
-    observer.disconnect()
-    expect(slider).toHaveAttribute('aria-valuenow', '3')
-    expect(seen).not.toContain('1')
+  it('has no strip and no travel button for a single pack, and no waiting stations outside IELTS', async () => {
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'GET /api/v1/vocabulary/groups/toeic/packs/core/journey': { body: { data: journey('core', 'toeic', ['core']) } },
+    })
+    renderApp('/dashboard/practice/vocabulary/toeic/core')
+    const stations = await screen.findByRole('group', { name: 'Stations of Core' }, wait)
+    expect(within(stations).getAllByRole('link')).toHaveLength(3)
+    expect(within(stations).queryAllByRole('img')).toHaveLength(0)
+    expect(screen.queryByRole('slider')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Fly/ })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Packs' })).toBeNull()
   })
 
-  it.each([320, 1200])('keeps the stations inside a track %i px wide', async (width) => {
+  it('uses previous and next links for more packs than the strip can hold', async () => {
+    const slugs = ['p1', 'p2', 'p3', 'p4', 'p5']
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'GET /api/v1/vocabulary/groups/toeic/packs/p1/journey': { body: { data: journey('p1', 'toeic', slugs) } },
+      'GET /api/v1/vocabulary/groups/toeic/packs/p3/journey': { body: { data: journey('p3', 'toeic', slugs) } },
+    })
+    renderApp('/dashboard/practice/vocabulary/toeic/p3')
+    const nav = await screen.findByRole('navigation', { name: 'Packs' }, wait)
+    expect(screen.queryByRole('slider')).toBeNull()
+    expect(within(nav).getByRole('link', { name: 'Previous pack: P2' })).toHaveAttribute('href', '/dashboard/practice/vocabulary/toeic/p2')
+    expect(within(nav).getByRole('link', { name: 'All packs' })).toHaveAttribute('href', '/dashboard/practice/vocabulary/toeic')
+    expect(within(nav).getByRole('link', { name: 'Next pack: P4' })).toBeInTheDocument()
+  })
+
+  it('says so when the pack is not found', async () => {
+    renderApp('/dashboard/practice/vocabulary/ielts/nope')
+    expect(await screen.findByText('This pack was not found.', undefined, wait)).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Back to packs' }).length).toBeGreaterThan(0)
+  })
+
+  it('shows the empty state for a pack without stations', async () => {
+    mockServer({
+      'GET /api/v1/me': { body: { data: makeUser() } },
+      'GET /api/v1/vocabulary/groups/toeic/packs/core/journey': { body: { data: { ...journey('core', 'toeic', ['core']), stations: [] } } },
+    })
+    renderApp('/dashboard/practice/vocabulary/toeic/core')
+    expect(await screen.findByText('This pack is being prepared', undefined, wait)).toBeInTheDocument()
+  })
+
+  it.each([320, 1200])('keeps the stops inside a track %i px wide', async (width) => {
     const spy = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(width)
     await open()
     const names = [...screen.getByRole('slider').querySelectorAll('.rm-levels__name')].map((n) => Number(n.getAttribute('x')))

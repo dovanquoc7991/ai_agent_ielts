@@ -4,10 +4,13 @@ namespace App\Services\Vocabulary;
 
 use App\Enums\DeckStepKind;
 use App\Enums\IeltsVocabLevel;
+use App\Enums\PackStatus;
 use App\Exceptions\ReasonedValidationException;
 use App\Models\User;
 use App\Models\VocabDeck;
 use App\Models\VocabDeckStep;
+use App\Models\VocabGroup;
+use App\Models\VocabPack;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -95,6 +98,91 @@ class DeckStepService
     }
 
     /**
+     * Hub tiles: every visible type with its published packs rolled up. Type progress = sum over its packs' stations.
+     * COMING_SOON (`coming_soon`) is derived: no published pack with a visible station.
+     */
+    public function groups(User $user): array
+    {
+        $groups = VocabGroup::query()->where('visible', true)->orderBy('position')->orderBy('id')->get();
+        $loaded = $this->loadPacks($user, VocabPack::query()->whereIn('group_id', $groups->pluck('id')));
+
+        return $groups->map(function (VocabGroup $g) use ($loaded) {
+            $packs = $loaded['packs']->filter(fn ($p) => $p['pack']->group_id === $g->id)->values();
+
+            return ['group' => $g, 'packs_count' => $packs->count(), 'coming_soon' => $packs->isEmpty()]
+                + $this->sum($packs->flatMap(fn ($p) => $p['stations']));
+        })->all();
+    }
+
+    /**
+     * Pack picker of a type, by difficulty then position. 404 for an unknown or hidden type.
+     *
+     * @return array{group: VocabGroup, current_pack: ?string, packs: Collection}
+     */
+    public function packs(User $user, string $type): array
+    {
+        $group = VocabGroup::query()->where('visible', true)->where('slug', $type)->firstOrFail();
+        $loaded = $this->loadPacks($user, VocabPack::query()->where('group_id', $group->id));
+
+        return ['group' => $group, 'current_pack' => $loaded['current']?->slug, 'packs' => $loaded['packs']];
+    }
+
+    /**
+     * The map of one pack: its stations with progress. 404 for an unknown, hidden, unpublished or empty pack.
+     * `current_station` is the station practised last, else the first one not completed.
+     *
+     * @return array<string, mixed>
+     */
+    public function journey(User $user, string $type, string $pack): array
+    {
+        $group = VocabGroup::query()->where('visible', true)->where('slug', $type)->firstOrFail();
+        $siblings = $this->packs($user, $type)['packs'];
+        $entry = $siblings->first(fn ($p) => $p['pack']->slug === $pack);
+        abort_if($entry === null, 404);
+
+        $stations = $entry['stations'];
+        $current = $stations->filter(fn ($s) => $s['last_at'] !== null)->sortByDesc('last_at')->first()
+            ?? $stations->first(fn ($s) => $s['progress']['status'] !== 'COMPLETED')
+            ?? $stations->first();
+
+        return ['group' => $group, 'siblings' => $siblings, 'current_station' => $current['deck']->public_id] + $entry;
+    }
+
+    /**
+     * Published packs of the query with their visible stations (published system decks holding words), progress per
+     * station, learners started and the pack practised last. Packs without a visible station are left out.
+     *
+     * @return array{packs: Collection, current: ?VocabPack}
+     */
+    private function loadPacks(User $user, $query): array
+    {
+        $packs = $query->where('status', PackStatus::PUBLISHED->value)->orderBy('difficulty')->orderBy('position')->orderBy('id')->get();
+        $decks = $this->decks->publishedStations($packs->pluck('id'))->filter(fn (VocabDeck $d) => $d->getAttribute('word_count') > 0)->values();
+        $ids = $decks->pluck('id');
+        $rows = VocabDeckStep::query()->where('user_id', $user->id)->whereIn('deck_id', $ids)->get()->groupBy('deck_id');
+        $learners = VocabDeckStep::query()->join('vocab_decks', 'vocab_decks.id', '=', 'vocab_deck_steps.deck_id')
+            ->whereIn('vocab_deck_steps.deck_id', $ids)->groupBy('vocab_decks.pack_id')
+            ->selectRaw('vocab_decks.pack_id, count(distinct vocab_deck_steps.user_id) as n')->pluck('n', 'pack_id');
+
+        $out = $packs->map(function (VocabPack $p) use ($decks, $rows, $learners) {
+            $stations = $decks->where('pack_id', $p->id)->values()->map(function (VocabDeck $d) use ($rows) {
+                $own = $rows->get($d->id, collect());
+
+                return ['deck' => $d, 'progress' => $this->progress($this->merge($this->plan((int) $d->getAttribute('word_count')), $own)),
+                    'last_at' => $own->max('updated_at')];
+            });
+
+            return ['pack' => $p, 'stations' => $stations, 'words_count' => (int) $stations->sum(fn ($s) => $s['deck']->getAttribute('word_count')),
+                'learners_started' => (int) ($learners[$p->id] ?? 0),
+                // No published_at column: "new" is measured from the pack's created_at.
+                'is_new' => $p->created_at !== null && $p->created_at->gte(now()->subDays(14)),
+                'last_at' => $stations->max('last_at')] + $this->sum($stations);
+        })->filter(fn ($p) => $p['stations']->isNotEmpty())->values();
+
+        return ['packs' => $out, 'current' => $out->filter(fn ($p) => $p['last_at'] !== null)->sortByDesc('last_at')->first()['pack'] ?? null];
+    }
+
+    /**
      * Marks a step as finished. Safe to repeat: the first completion time and the best score are kept.
      *
      * @throws ReasonedValidationException 422 step_unknown, step_locked or step_total
@@ -160,10 +248,11 @@ class DeckStepService
         ];
     }
 
+    /** Sums station-level items (`progress`) or already summed items (pack entries carry `steps_done` themselves). */
     private function sum(Collection $stages): array
     {
-        $done = $stages->sum('progress.steps_done');
-        $total = $stages->sum('progress.steps_total');
+        $done = (int) $stages->sum('progress.steps_done');
+        $total = (int) $stages->sum('progress.steps_total');
 
         return ['steps_done' => $done, 'steps_total' => $total, 'percent' => $this->percent($done, $total)];
     }

@@ -97,7 +97,7 @@ export default function DeckPreviewPage() {
   return (
     <div className="vr-page practice-page">
       <Seo title={title ?? t('vocabReview.seoTitle')} noindex canonicalPath={false} />
-      <Link to={isStage ? `/dashboard/practice/vocabulary/ielts${data.ielts_level ? `?level=${data.ielts_level.toLowerCase()}` : ''}` : '/dashboard/practice/vocabulary?tab=decks'} className="vr-back">
+      <Link to={isStage ? (data.group && data.pack ? `/dashboard/practice/vocabulary/${encodeURIComponent(data.group)}/${encodeURIComponent(data.pack)}` : `/dashboard/practice/vocabulary/ielts${data.ielts_level ? `?level=${data.ielts_level.toLowerCase()}` : ''}`) : '/dashboard/practice/vocabulary?tab=decks'} className="vr-back">
         <ChevronLeft size={18} aria-hidden="true" />
         {t(isStage ? 'deckSteps.back' : 'deckPreview.back')}
       </Link>

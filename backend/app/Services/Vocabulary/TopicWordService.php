@@ -10,6 +10,7 @@ use App\Exceptions\ReasonedValidationException;
 use App\Models\User;
 use App\Models\VocabDeck;
 use App\Models\VocabDeckWord;
+use App\Models\VocabPack;
 use App\Models\VocabTopic;
 use App\Models\VocabWord;
 use App\Support\AuditLogger;
@@ -35,19 +36,29 @@ class TopicWordService
     /** Where the words come from when no source is given; the columns are required by the schema. */
     private const PROVENANCE = ['source' => 'IELTS Core Vocabulary Dataset', 'licence' => 'Not specified'];
 
-    /** @return list<array<string, mixed>> the topics with the number of words per level */
+    /** Provenance of words made in the pack editor (admin entry or AI draft, reviewed by an admin); the columns are required. */
+    private const PACK_PROVENANCE = ['source' => 'Admin entry or AI draft, human reviewed', 'licence' => 'Not specified'];
+
+    /**
+     * The IELTS topics with the number of words per level. Topics that only serve stations of other types (TOEIC,
+     * Conversation) are left out, so they do not pollute the IELTS topic editor; a topic that also has IELTS decks stays.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function topics(): array
     {
         $decks = VocabDeck::query()->whereNull('owner_user_id')->whereNotNull('ielts_level')->withCount('deckWords')->get()->groupBy('topic_id');
+        $otherOnly = VocabDeck::query()->whereNull('owner_user_id')->whereNotNull('pack_id')->whereNull('ielts_level')->whereNotNull('topic_id')->select('topic_id');
 
-        return VocabTopic::query()->orderBy('position')->orderBy('id')->get()->map(function (VocabTopic $t) use ($decks) {
-            $counts = $decks->get($t->id, collect())->mapWithKeys(fn (VocabDeck $d) => [$d->ielts_level->value => (int) $d->deck_words_count]);
+        return VocabTopic::query()->where(fn ($q) => $q->whereNotIn('id', $otherOnly)->orWhereIn('id', $decks->keys()))
+            ->orderBy('position')->orderBy('id')->get()->map(function (VocabTopic $t) use ($decks) {
+                $counts = $decks->get($t->id, collect())->mapWithKeys(fn (VocabDeck $d) => [$d->ielts_level->value => (int) $d->deck_words_count]);
 
-            return $this->head($t) + [
-                'words_count' => $counts->sum(),
-                'levels' => array_map(fn (IeltsVocabLevel $l) => $this->levelHead($l) + ['words_count' => $counts[$l->value] ?? 0], IeltsVocabLevel::cases()),
-            ];
-        })->all();
+                return $this->head($t) + [
+                    'words_count' => $counts->sum(),
+                    'levels' => array_map(fn (IeltsVocabLevel $l) => $this->levelHead($l) + ['words_count' => $counts[$l->value] ?? 0], IeltsVocabLevel::cases()),
+                ];
+            })->all();
     }
 
     /** One topic with every word, in the shape of the vocabulary JSON. `revision` changes with the content. */
@@ -141,15 +152,20 @@ class TopicWordService
         return collect($this->topics())->firstWhere('id', $topic->slug);
     }
 
-    public function update(VocabWord $word, IeltsVocabLevel $level, array $data, User $actor, Request $request): VocabWord
+    /** `$level` null keeps the current level; a word without a topic (pack words) has no level to move. */
+    public function update(VocabWord $word, ?IeltsVocabLevel $level, array $data, User $actor, Request $request): VocabWord
     {
         // Read before the transaction: its first statement must be the lock, or it would go on seeing the older state.
         $topic = $this->topicOf($word);
 
         return $this->write(function () use ($topic, $word, $level, $data, $actor, $request) {
+            if (! $topic) {
+                return $this->updateLoose($word, $level, $data, $actor, $request);
+            }
             $this->lock($topic);
             $from = $this->rows($topic)->first(fn ($r) => $r['word']->id === $word->id)
                 ?? throw ApiProblemException::conflict('word_gone', 'This word no longer exists.');
+            $level ??= $from['level'];
             $before = $this->snap($from['word'], $topic, $from['level']);
             $this->assertFree($data, $word->id);
             $this->renameSaved([[$from['word'], $data]]);
@@ -167,7 +183,7 @@ class TopicWordService
     {
         $topic = $this->topicOf($word);
         DB::transaction(function () use ($topic, $word, $actor, $request) {
-            $this->lock($topic);
+            $topic ? $this->lock($topic) : VocabWord::query()->whereKey($word->id)->lockForUpdate()->first();
             $word = VocabWord::query()->with('senses')->find($word->id) ?? throw ApiProblemException::conflict('word_gone', 'This word no longer exists.');
             $before = $this->present($word);
             $this->remove($word);
@@ -284,6 +300,31 @@ class TopicWordService
         return $this->write($run, 'levels');
     }
 
+    /**
+     * Creates a bank word that belongs to no IELTS topic (the words of pack stations). It is live at once and is not placed
+     * in any deck; the caller attaches it. Learners who saved the deleted word before get the link back.
+     *
+     * @param  array<string, mixed>  $data  a word
+     */
+    public function createLoose(array $data, ?IeltsVocabLevel $level, User $actor, Request $request): VocabWord
+    {
+        return $this->write(function () use ($data, $level, $actor, $request) {
+            $this->assertFree($data);
+            $word = new VocabWord(self::PACK_PROVENANCE + ['status' => VocabWordStatus::PUBLISHED, 'created_by' => $actor->id]);
+            $this->fill($word, $level, $data);
+            $this->relink($word, $data);
+            AuditLogger::recordFor('vocab_word.created', $word, $actor, $this->present($word), request: $request);
+
+            return $word;
+        }, 'word');
+    }
+
+    /** The bank word with this spelling and part of speech (accents and case ignored by the database), if any. */
+    public function findByKey(string $word, string $pos): ?VocabWord
+    {
+        return VocabWord::query()->where('headword_key', VocabularyText::key($word))->where('pos', $pos)->with('senses')->first();
+    }
+
     /** The system deck of a topic and level, created when missing. */
     public function deck(VocabTopic $topic, IeltsVocabLevel $level): VocabDeck
     {
@@ -291,8 +332,15 @@ class TopicWordService
 
         return VocabDeck::query()->firstOrCreate(
             ['owner_user_id' => null, 'topic_id' => $topic->id, 'ielts_level' => $level->value],
-            ['title' => $topic->name_en, 'status' => VocabDeckStatus::PUBLISHED, 'position' => $topic->position * 10 + $order],
+            ['title' => $topic->name_en, 'status' => VocabDeckStatus::PUBLISHED, 'position' => $topic->position * 10 + $order, 'pack_id' => $this->ieltsPackId($level)],
         );
+    }
+
+    /** The IELTS pack of a level (slug = level in lower case); null only when the packs migration has not run. */
+    private function ieltsPackId(IeltsVocabLevel $level): ?int
+    {
+        return VocabPack::query()->where('slug', strtolower($level->value))
+            ->whereHas('group', fn ($q) => $q->where('slug', 'ielts'))->value('id');
     }
 
     // --- internals ---
@@ -323,9 +371,23 @@ class TopicWordService
         VocabTopic::query()->whereKey($topic->id)->lockForUpdate()->first();
     }
 
-    private function topicOf(VocabWord $word): VocabTopic
+    private function topicOf(VocabWord $word): ?VocabTopic
     {
-        return $word->topics()->firstOrFail();
+        return $word->topics()->first();
+    }
+
+    /** Edit of a word that has no IELTS topic: the fields change, there is no level to move. */
+    private function updateLoose(VocabWord $word, ?IeltsVocabLevel $level, array $data, User $actor, Request $request): VocabWord
+    {
+        $word = VocabWord::query()->whereKey($word->id)->lockForUpdate()->with('senses')->first()
+            ?? throw ApiProblemException::conflict('word_gone', 'This word no longer exists.');
+        $before = $this->present($word);
+        $this->assertFree($data, $word->id);
+        $this->renameSaved([[$word, $data]]);
+        $this->fill($word, $level, $data);
+        AuditLogger::recordFor('vocab_word.updated', $word, $actor, $this->present($word), $before, $request);
+
+        return $word;
     }
 
     /** @return Collection<int, array{word: VocabWord, level: IeltsVocabLevel}> the words of a topic in deck order */
@@ -390,19 +452,25 @@ class TopicWordService
         $this->fill($word, $level, $data);
         $word->topics()->attach($topic->id);
         $this->place($topic, $level, $word, $position);
-        // Learners who had saved this word before it was deleted, and left their copy as it was, get the link back.
-        DB::table('user_words')->whereNull('word_id')->where('term_key', $word->headword_key)->where('pos', $word->pos)
-            ->where('meaning', $data['vietnamese_meaning'])->where('example', $data['examples'][0])
-            ->update(['word_id' => $word->id, 'term' => $word->headword, 'meaning' => null, 'example' => null]);
+        $this->relink($word, $data);
 
         return $word;
     }
 
-    private function fill(VocabWord $word, IeltsVocabLevel $level, array $data): void
+    /** Learners who had saved this word before it was deleted, and left their copy as it was, get the link back. */
+    private function relink(VocabWord $word, array $data): void
     {
-        [$min, $max] = $level->band();
+        DB::table('user_words')->whereNull('word_id')->where('term_key', $word->headword_key)->where('pos', $word->pos)
+            ->where('meaning', $data['vietnamese_meaning'])->where('example', $data['examples'][0])
+            ->update(['word_id' => $word->id, 'term' => $word->headword, 'meaning' => null, 'example' => null]);
+    }
+
+    /** Without a level the bands stay as they are (null for a new word): only IELTS levels carry a band. */
+    private function fill(VocabWord $word, ?IeltsVocabLevel $level, array $data): void
+    {
+        $bands = $level ? array_combine(['band_min', 'band_max'], $level->band()) : [];
         $word->fill(['headword' => $data['word'], 'headword_key' => VocabularyText::key($data['word']), 'pos' => $data['part_of_speech'],
-            'ipa_uk' => $data['ipa_uk'] ?? null, 'band_min' => $min, 'band_max' => $max])->save();
+            'ipa_uk' => $data['ipa_uk'] ?? null] + $bands)->save();
         $word->senses()->updateOrCreate(['position' => 1], ['definition_en' => $data['english_definition'], 'meaning_vi' => $data['vietnamese_meaning'], 'examples' => array_values($data['examples'])]);
         $word->load('senses');
     }
@@ -448,8 +516,9 @@ class TopicWordService
     {
         $deck = $this->deck($topic, $level);
         $position ??= (int) VocabDeckWord::query()->where('deck_id', $deck->id)->max('position') + 1;
+        // Only the other decks of the SAME topic: a word placed in a TOEIC or Conversation station stays there.
         VocabDeckWord::query()->where('word_id', $word->id)->where('deck_id', '!=', $deck->id)
-            ->whereIn('deck_id', VocabDeck::query()->whereNull('owner_user_id')->select('id'))->delete();
+            ->whereIn('deck_id', VocabDeck::query()->whereNull('owner_user_id')->where('topic_id', $topic->id)->select('id'))->delete();
         VocabDeckWord::query()->updateOrCreate(['deck_id' => $deck->id, 'word_id' => $word->id], ['position' => $position]);
     }
 

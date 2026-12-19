@@ -17,7 +17,7 @@ class VocabDeck extends Model
 {
     use HasFactory, HasPublicId, SoftDeletes;
 
-    protected $fillable = ['owner_user_id', 'title', 'description', 'topic_id', 'level', 'ielts_level', 'status', 'position'];
+    protected $fillable = ['owner_user_id', 'title', 'description', 'topic_id', 'pack_id', 'title_vi', 'level', 'ielts_level', 'status', 'position'];
 
     protected static function booted(): void
     {
@@ -43,6 +43,11 @@ class VocabDeck extends Model
         return $this->belongsTo(VocabTopic::class, 'topic_id');
     }
 
+    public function pack(): BelongsTo
+    {
+        return $this->belongsTo(VocabPack::class, 'pack_id');
+    }
+
     public function deckWords(): HasMany
     {
         return $this->hasMany(VocabDeckWord::class, 'deck_id')->orderBy('position');
@@ -51,6 +56,10 @@ class VocabDeck extends Model
     /** Titles are stored in English only; a system deck named after its topic can show the topic's Vietnamese name. */
     public function titleVi(): ?string
     {
+        if ($this->owner_user_id === null && $this->title_vi) {
+            return $this->title_vi;
+        }
+
         return $this->owner_user_id === null && $this->topic?->name_en === $this->title ? $this->topic->name_vi : null;
     }
 }

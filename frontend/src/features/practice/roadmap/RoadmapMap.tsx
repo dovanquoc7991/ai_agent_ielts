@@ -1,7 +1,6 @@
 import { memo, useMemo, useRef } from 'react'
 import { Link } from 'react-router'
-import type { RoadmapLevel } from '../../../api'
-import { IELTS_LEVELS } from '../../../api'
+import type { RoadmapStage } from '../../../api'
 import { useInView } from '../../../components/motion/useInView'
 import { useT } from '../../../i18n/i18nContext'
 import { useTheme } from '../../../theme'
@@ -96,6 +95,7 @@ const Station = memo(function Station({ stage, index, spot, style, level, compac
   const textX = x + side * (compact ? 78 : 124)
   const room = (right ? textX : width - textX) - 8
   const lineHeight = compact ? 19 : 23
+  const lines = nameLines(name, Math.floor(room / (compact ? 8 : 9.6)))
   const soon = stage.status === 'SOON'
   const station = (
     <>
@@ -106,10 +106,13 @@ const Station = memo(function Station({ stage, index, spot, style, level, compac
       </g>
       <text x={textX} y={y - 16} textAnchor={right ? 'end' : 'start'} className="rm-station__status">{t('vocabRoadmap.station', { n: index + 1, status })}</text>
       <text y={y + 7} textAnchor={right ? 'end' : 'start'} className="rm-station__name">
-        {nameLines(name, Math.floor(room / (compact ? 8 : 9.6))).map((part, n) => (
+        {lines.map((part, n) => (
           <tspan key={n} x={textX} dy={n ? lineHeight : 0}>{part}</tspan>
         ))}
       </text>
+      {stage.word_count !== undefined && (
+        <text x={textX} y={y + 7 + lines.length * lineHeight} textAnchor={right ? 'end' : 'start'} className="rm-station__words">{t('vocabRoadmap.stationWords', { count: stage.word_count })}</text>
+      )}
     </>
   )
   return (
@@ -118,21 +121,20 @@ const Station = memo(function Station({ stage, index, spot, style, level, compac
       {soon ? (
         <g className="rm-station is-soon" role="img" aria-label={t('vocabRoadmap.soonLabel', { n: index + 1, name })}>{station}</g>
       ) : (
-        <Link to={stagePath(stage.id)} className="rm-station" data-next={next || undefined} aria-label={t('vocabRoadmap.stationLabel', { n: index + 1, name, percent: stage.percent, status })}>{station}</Link>
+        <Link to={stagePath(stage.id)} className="rm-station" data-next={next || undefined} aria-label={t('vocabRoadmap.stationLabelWords', { n: index + 1, name, words: stage.word_count ?? 0, percent: stage.percent, status })}>{station}</Link>
       )}
       {lights && <g aria-hidden="true" dangerouslySetInnerHTML={{ __html: lights }} />}
     </g>
   )
 })
 
-/** The winding railway of one level: every stage is a station with its own building, scene and progress ring. */
-export function RoadmapMap({ level }: { level: RoadmapLevel }) {
+/** The winding railway of one pack: every stage is a station with its own building, scene and progress ring. `waiting` adds the IELTS stations whose words are on the way. */
+export function RoadmapMap({ stages, packName, packIndex, waiting }: { stages: RoadmapStage[]; packName: string; packIndex: number; waiting: boolean }) {
   const { t } = useT()
   const night = useTheme().resolved === 'dark'
   const ref = useRef<SVGSVGElement>(null)
   const compact = useWidth(ref, 640) < COMPACT_WIDTH
-  const { stages } = level
-  const stops = useMemo(() => stopsOf(stages), [stages])
+  const stops = useMemo<Stop[]>(() => (waiting ? stopsOf(stages) : stages), [stages, waiting])
   const track = useMemo(() => trackLayout(stops.length, compact), [stops.length, compact])
   const styles = useMemo(() => buildingStyles(stops.map((s) => themeOf(s.topic))), [stops])
   const nextStop = stages.findIndex((s) => s.percent < 100)
@@ -168,7 +170,7 @@ export function RoadmapMap({ level }: { level: RoadmapLevel }) {
   }, [track, stages.length, nextStop, compact, night])
 
   return (
-    <svg ref={ref} className={`rm-map${compact ? ' is-compact' : ''}${night ? ' is-night' : ''}`} viewBox={`0 0 ${track.width} ${track.height}`} role="group" aria-label={t('vocabRoadmap.map', { level: t(`vocabRoadmap.level.${level.level}`) })}>
+    <svg ref={ref} className={`rm-map${compact ? ' is-compact' : ''}${night ? ' is-night' : ''}`} viewBox={`0 0 ${track.width} ${track.height}`} role="group" aria-label={t('vocabRoadmap.map', { name: packName })}>
       <g aria-hidden="true" dangerouslySetInnerHTML={{ __html: ground }} />
       {stops.map((stage, i) => (
         <Station
@@ -177,7 +179,7 @@ export function RoadmapMap({ level }: { level: RoadmapLevel }) {
           index={i}
           spot={track.stations[i]}
           style={styles[i]}
-          level={IELTS_LEVELS.indexOf(level.level)}
+          level={packIndex % 3}
           compact={compact}
           width={track.width}
           night={night}

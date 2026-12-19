@@ -17,12 +17,15 @@ class VocabularyWordRequest extends AdminRequest
 
     public function rules(): array
     {
-        return ['level' => ['required', 'string', Rule::in(IeltsVocabLevel::labels())]] + self::wordRules();
+        // Adding to an IELTS topic needs a level; editing keeps the current one (or none, for a word of a pack station) without it.
+        return ['level' => [$this->isMethod('POST') ? 'required' : 'nullable', 'string', Rule::in(IeltsVocabLevel::labels())]] + self::wordRules();
     }
 
-    public function level(): IeltsVocabLevel
+    public function level(): ?IeltsVocabLevel
     {
-        return IeltsVocabLevel::fromLabel($this->validated('level'));
+        $level = $this->validated('level');
+
+        return $level ? IeltsVocabLevel::fromLabel($level) : null;
     }
 
     public function word(): array

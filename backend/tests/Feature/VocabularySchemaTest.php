@@ -67,7 +67,7 @@ class VocabularySchemaTest extends TestCase
                 'reviewed_by' => ['users', 'set null'], 'created_by' => ['users', 'set null']],
             'vocab_senses' => ['word_id' => ['vocab_words', 'cascade']],
             'vocab_word_topic' => ['topic_id' => ['vocab_topics', 'cascade'], 'word_id' => ['vocab_words', 'cascade']],
-            'vocab_decks' => ['owner_user_id' => ['users', 'cascade'], 'topic_id' => ['vocab_topics', 'set null']],
+            'vocab_decks' => ['owner_user_id' => ['users', 'cascade'], 'topic_id' => ['vocab_topics', 'set null'], 'pack_id' => ['vocab_packs', 'restrict']],
             'vocab_deck_words' => ['deck_id' => ['vocab_decks', 'cascade'], 'word_id' => ['vocab_words', 'cascade'],
                 'user_word_id' => ['user_words', 'cascade']],
             'user_words' => ['user_id' => ['users', 'cascade'], 'word_id' => ['vocab_words', 'restrict']],

@@ -11,15 +11,15 @@ import { useT } from '../../i18n/i18nContext'
 import { QueryError } from '../../pages/QueryError'
 import { Seo } from '../../seo'
 import { DeckFormModal } from '../vocabulary/DeckFormModal'
-import { useMyWords, useVocabDecks, useVocabRoadmap, useVocabSettings } from '../vocabulary/hooks'
+import { useMyWords, useVocabDecks, useVocabGroups, useVocabSettings } from '../vocabulary/hooks'
 import { PronounceButton } from '../vocabulary/PronounceButton'
 import { useSpeech } from '../vocabulary/useSpeech'
 import { ipaText, userWordMeaning } from '../vocabulary/vocabLogic'
 import { DeckItem, DeckSortMenu, type DeckSort } from './DeckItem'
 import { ReviewBannerArt } from './PracticeArt'
 import { WordSortMenu, type WordSort } from './WordSortMenu'
-import { IeltsGroupArt, TalkGroupArt } from './VocabGroupArt'
-import { stopsOf } from './roadmap/upcoming'
+import { GroupArt } from './VocabGroupArt'
+import { localName } from './roadmap/levels'
 import './practice.css'
 import './vocabReview.css'
 
@@ -49,36 +49,53 @@ function WordRow({ uw, onSpeak }: { uw: UserWord; onSpeak: (word: string) => voi
   )
 }
 
-/** The two groups of ready-made vocabulary; the conversational one has no content yet. */
+/** The types of ready-made vocabulary (IELTS, TOEIC, Conversation...), as the server lists them. */
 function GroupsCard() {
-  const { t } = useT()
-  const roadmap = useVocabRoadmap()
-  // Every level has the same topics on its map, with or without words yet.
-  const topics = Math.max(0, ...(roadmap.data?.levels.map((l) => stopsOf(l.stages).length) ?? []))
+  const { t, locale } = useT()
+  const groups = useVocabGroups()
   return (
     <Card as="section" className="vr-card" data-hue="sky" aria-labelledby="vr-groups-h">
       <h2 id="vr-groups-h" className="vr-card__title vr-groups__title">{t('vocabReview.groups.title')}</h2>
-      <div className="vr-groups">
-        <Link to="/dashboard/practice/vocabulary/ielts" className="vr-group">
-          <IeltsGroupArt />
-          <span className="vr-group__text">
-            <span className="vr-group__name">{t('vocabReview.groups.ielts.title')}</span>
-            <span className="vr-group__note">
-              {roadmap.data ? t('vocabReview.groups.ielts.progress', { count: topics, percent: roadmap.data.percent }) : t('vocabReview.groups.ielts.lead')}
-            </span>
-          </span>
-        </Link>
-        <div className="vr-group">
-          <TalkGroupArt />
-          <div className="vr-group__foot">
-            <span className="vr-group__text">
-              <span className="vr-group__name">{t('vocabReview.groups.talk.title')}</span>
-              <span className="vr-group__note">{t('vocabReview.groups.talk.lead')}</span>
-            </span>
-            <span className="vr-group__soon">{t('vocabReview.groups.soon')}</span>
-          </div>
+      {groups.isPending ? (
+        <div className="vr-groups">
+          <Skeleton height={190} />
+          <Skeleton height={190} />
         </div>
-      </div>
+      ) : groups.isError ? (
+        <QueryError error={groups.error} onRetry={() => void groups.refetch()} retrying={groups.isFetching} />
+      ) : groups.data.length === 0 ? (
+        <EmptyState className="vr-empty" hideIcon title={t('vocabReview.groups.empty')} />
+      ) : (
+        <div className="vr-groups">
+          {groups.data.map((g) => {
+            const name = localName(g.name, g.name_vi, locale)
+            const lead = localName(g.lead ?? '', g.lead_vi, locale)
+            if (g.coming_soon) {
+              return (
+                <div key={g.slug} className="vr-group">
+                  <GroupArt art={g.art} />
+                  <div className="vr-group__foot">
+                    <span className="vr-group__text">
+                      <span className="vr-group__name">{name}</span>
+                      {lead && <span className="vr-group__note">{lead}</span>}
+                    </span>
+                    <span className="vr-group__soon">{t('vocabReview.groups.soon')}</span>
+                  </div>
+                </div>
+              )
+            }
+            return (
+              <Link key={g.slug} to={`/dashboard/practice/vocabulary/${encodeURIComponent(g.slug)}`} className="vr-group">
+                <GroupArt art={g.art} />
+                <span className="vr-group__text">
+                  <span className="vr-group__name">{name}</span>
+                  <span className="vr-group__note">{t('vocabReview.groups.progress', { packs: g.packs_count, percent: g.progress.percent })}</span>
+                </span>
+              </Link>
+            )
+          })}
+        </div>
+      )}
     </Card>
   )
 }

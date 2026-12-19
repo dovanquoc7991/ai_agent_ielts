@@ -24,6 +24,6 @@ class VocabularyAiController extends Controller
     {
         $v = $request->validated();
 
-        return response()->json(['data' => $this->ai->wordDrafts($request->topic(), $v['theme'] ?? null, (int) $v['count'], $request->level(), $v['notes'] ?? null)]);
+        return response()->json(['data' => $this->ai->wordDrafts($request->topic(), $v['theme'] ?? null, (int) $v['count'], $request->level(), $v['notes'] ?? null, $request->station(), $request->pack())]);
     }
 }

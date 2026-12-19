@@ -11,6 +11,7 @@ import { adminKeys } from '../keys'
 import { AdminPageHeader, AdminSeo } from '../ui'
 import { AiTopicsModal } from './AiTopicsModal'
 import { TopicFormModal } from './TopicFormModal'
+import { VocabAdminNav } from './packShared'
 import '../../../pages/pages.css'
 
 /** The IELTS topics: add one by hand or let AI suggest some, then open one to edit its words. */
@@ -45,6 +46,7 @@ export default function AdminVocabTopicsPage() {
           </>
         }
       />
+      <VocabAdminNav />
       <DataTable
         caption={t('admin.vocabulary.topics.caption')}
         columns={columns}

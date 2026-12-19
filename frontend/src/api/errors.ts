@@ -102,6 +102,10 @@ function topLevelDetails(body: Record<string, unknown>): Record<string, unknown>
   if (typeof body.available === 'number') out.available = body.available
   // Speaking finalize (409 segments_missing): the segment numbers to send again.
   if (Array.isArray(body.missing)) out.missing = body.missing
+  // Admin vocabulary packs: `word_in_pack` (station), `station_confirm_required` / `rebalance_confirm_required` (learners_started), `topic_in_use` (stations_count).
+  if (isRecord(body.station)) out.station = body.station
+  if (typeof body.learners_started === 'number') out.learners_started = body.learners_started
+  if (typeof body.stations_count === 'number') out.stations_count = body.stations_count
   return Object.keys(out).length > 0 ? out : undefined
 }
 

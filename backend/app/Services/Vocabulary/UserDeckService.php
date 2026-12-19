@@ -82,10 +82,25 @@ class UserDeckService
         return $decks;
     }
 
+    /**
+     * PUBLISHED system decks (stations) of the given packs, in map order, with `topic` and `word_count`.
+     *
+     * @param  iterable<int>  $packIds
+     * @return Collection<int, VocabDeck>
+     */
+    public function publishedStations(iterable $packIds): Collection
+    {
+        $decks = VocabDeck::query()->whereNull('owner_user_id')->whereIn('pack_id', collect($packIds))->where('status', VocabDeckStatus::PUBLISHED->value)
+            ->with('topic')->orderBy('position')->orderBy('id')->get();
+        $this->countWords($decks);
+
+        return $decks;
+    }
+
     /** Visible deck by public id (own, or PUBLISHED system). 404 otherwise, or null when $fail is false. */
     public function findVisible(User $user, string $publicId, bool $fail = true): ?VocabDeck
     {
-        $query = $this->visible($user)->with('topic')->where('public_id', $publicId);
+        $query = $this->visible($user)->with(['topic', 'pack.group'])->where('public_id', $publicId);
         $deck = $fail ? $query->firstOrFail() : $query->first();
         if ($deck) {
             $this->countWords(collect([$deck]));

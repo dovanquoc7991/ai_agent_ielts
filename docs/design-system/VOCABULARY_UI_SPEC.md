@@ -328,3 +328,328 @@ Order, top to bottom: title, row of hearts, status line, **countdown block**, **
 ## 13. Cookie notice (DRAFT, 2026-12-15)
 
 A full-width bottom bar (role="region", label "Cookie notice") tells visitors that the site uses cookies and browser storage that are necessary to run it, with a "Cookie policy" link, a "Cookie settings" link to `/dashboard/settings#cookies` for signed-in users only, and two buttons of equal weight: "Reject" and "Accept all" (to the right of the centred text from 640px, one per row on phones). It overlaps the page: nothing is moved or resized to make room, the site stays fully usable, and a small blurred edge above the solid white (raised surface) bar sets it apart (user decision 2026-12-16; transparent and light grey variants were tried and reverted). The answer is stored under `cookie-notice.v2` as `{version, choice, at}`: only `accepted` is stored (localStorage); a rejection is held in memory and not saved, so the bar asks again after a reload or on the next visit (user decision 2026-12-16); raising the version shows the bar again. Rejecting changes nothing on the site today, because only necessary storage and settings the visitor asks for are used; a future non-essential script must load only when `choice` is `accepted`. The bar is hidden on `/exam`, `/practice` play routes and admin student preview, and the Zalo button moves up by `--cookie-notice-h` while it is shown. The choice is changed in the "Cookies" section of `/dashboard/settings` (user decision 2026-12-16: no dialog and no footer button, so signed-out visitors can only change it by clearing the site's browser data). Both footers link to `/cookie-policy` (wording dated 2026-12-16; no independent legal review recorded). No individual cookie or tool is named in the UI on purpose (user decision); the policy states sign-in durations (2 hours idle from the session default, 30 days remembered from config/auth.php), so update it if those are configured differently.
+
+## 14. Types, packs and stations (DRAFT, 2026-12-19)
+
+Status: DRAFT, not approved. Task 7 of `docs/architecture/VOCABULARY_GROUPS_AND_PACKS.md` section 14 (the architecture is also DRAFT; if it changes, this section changes). It extends sections 1 to 13 and does not change their tokens, motion rules or the Must-NOT-change list. UX/UI only: nothing is implemented. Basis: reading of `VocabReviewPage.tsx` (`GroupsCard`), `VocabGroupArt.tsx`, `roadmap/RoadmapPage.tsx`, `LevelTrack.tsx`, `RoadmapMap.tsx`, `upcoming.ts`, `admin/vocabulary/AdminVocabTopicsPage.tsx` and `AdminVocabTopicPage.tsx`, and `vocabReview.css`. I could not view rendered output; sizes are recommendations to tune in the browser. Vocabulary: TYPE (IELTS, TOEIC, Conversation) > PACK ("50 basic words") > TOPIC = STATION > WORDS. UI language (en/vi) is separate from the learning language: type, pack and topic names come from `name_en`/`name_vi` fields shown by UI locale; the English word being learned keeps `lang="en"`.
+
+No new design token is needed. Everything uses existing tokens (`--space-*`, `--r-*`, `--fs-*`, `--surface`, `--border`, `--text`, `--text-muted`, `--accent`, `--accent-soft`, `--success`, `--warning`, `--error`, `--info`, `--focus-ring`, `--tap`) and the existing `vr-` tile styles.
+
+### 14.1 User flows
+
+Learner: Practice > Vocabulary hub > (type tile) > pack picker `/dashboard/practice/vocabulary/:type` > (pack tile) journey `/dashboard/practice/vocabulary/:type/:pack` > (station) existing station page. Back links go one level up (journey to picker, picker to hub, hub to Practice). The station page back link goes to the journey of the station's pack (the deck response now carries `pack` and `group`).
+
+Admin: Admin > Vocabulary > Types > Packs of a type > Pack detail (stations) > Station words editor. The existing Topics page stays and becomes the place for reusable topics (rename, delete when unused, plus the IELTS JSON editor as today).
+
+### 14.2 Learner hub: type tiles
+
+Replaces the two hard-coded tiles of `GroupsCard` with tiles rendered from `GET /vocabulary/groups`, in the API order. The card keeps its title, `data-hue="sky"` and grid `.vr-groups` (`repeat(auto-fit, minmax(min(240px,100%),1fr))`): 1 column at 320 and 390 and 768 is 2 columns, desktop 3 columns (3 types fit one row; a 4th wraps).
+
+Tile (unchanged anatomy: art on top, name, one note line):
+- Art: picture by the type's `art` key (`ielts`, `toeic`, `talk`, `generic`), 300x150 SVG, decorative (`aria-hidden`).
+- Name: `name`/`name_vi` by UI locale. Note: "N packs, P% learned" when ACTIVE (reuse the pattern of `vocabReview.groups.ielts.progress`, new key below); the type `lead`/`lead_vi` while data is loading or when the tile is COMING_SOON.
+- ACTIVE: the whole tile is one `Link` to `/dashboard/practice/vocabulary/:type`. Hover, focus and reduced-motion rules as today (`a.vr-group`).
+- COMING_SOON (no published pack with a visible station): not a link and not focusable, a `div` as the Conversational tile is today; the chip "Coming soon" (`vr-group__soon`) sits in the foot; the art stays in full colour (no grey filter, so it does not look broken); the chip text is the state, not colour. The chip is in the reading order, so no extra hidden text is needed.
+- Order of concerns: a type with `visible = false` is not returned. A "Continue" cue is not added to the hub tile (the picker owns it); the note only shows the percent.
+
+States of the card: loading = 2 skeleton tiles (`Skeleton` height 190, same grid); error = `QueryError` inside the card with retry, the rest of the hub keeps working; empty (API returns no type) = `EmptyState` "Ready-made vocabulary is not available yet." Never hide the card silently.
+
+Generic picture rule: a type whose `art` key is unknown to the frontend, or `generic`, uses `GenericGroupArt`. A type or pack tile never renders without a picture and never shows the type's name inside the picture (names are text, so Vietnamese and long names cannot overflow art).
+
+#### 14.2.1 Art specification (flat, same style as `IeltsGroupArt`/`TalkGroupArt`)
+
+Common rules: `viewBox="0 0 300 150"`, `aria-hidden="true" focusable="false"`, only flat fills (no gradients, no filters, no strokes thinner than 3), a solid background rect, a ground band on the bottom 20 to 30px, 2 to 5 recognisable objects, rounded caps on strokes. The hexes below come from the ramps already used in the two existing pictures; check them in a browser. The art is static (no dark variant), as the two existing ones; it sits on a `--surface` tile in both themes.
+
+`ToeicGroupArt` (workplace English: office, briefcase, travel; violet background to differ from IELTS blue and Conversation green):
+
+| Layer (back to front) | Shape | Fill |
+|---|---|---|
+| Background | `rect 0 0 300 150` | `#CECBF6` |
+| Cloud | two ellipses `cx 62 cy 26 rx 20 ry 7` and `cx 78 cy 22 rx 14 ry 6` | `#FFFFFF` at full opacity |
+| Plane (international) | fuselage `ellipse cx 232 cy 30 rx 22 ry 6`; wing `path M226 30 L214 44 L222 44 L238 30Z`; tail `path M250 28 L258 18 L252 18 L244 28Z` | `#FFFFFF`; windows 3 dots r 1.6 `#534AB7` |
+| Office towers (right) | `rect 190 52 34 72`; `rect 226 76 30 48`; `rect 164 90 24 34` | `#534AB7`, `#26215C`, `#AFA9EC` |
+| Tower windows | 5x6 grid of `6x6` squares, gap 5, on the first tower only; two on the second | `#CECBF6` (a few `#FAC775` for lit windows) |
+| Ground | `path M0 150V126H300V150Z` | `#AFA9EC` |
+| Clipboard (score sheet) | `rect x108 y62 w62 h70 rx6` rotated -6 deg about its centre; clip `rect 128 56 22 10 rx3`; text lines `M118 84h42 M118 96h42 M118 108h26` stroke 5 round | board `#FFFFFF`, clip `#26215C`, lines `#AFA9EC`; a check mark `path M122 118l8 8 16-18` stroke 5 `#1D9E75` |
+| Briefcase | body `rect x38 y84 w84 h48 rx8`; belt `rect 38 102 84 7`; handle `path M68 84v-8q0-7 7-7h20q7 0 7 7v8` fill none stroke 5; clasp `rect 74 98 12 14 rx2` | body `#D85A30`, belt `#993C1D`, handle `#854F0B`, clasp `#FAC775` |
+
+Size and use: rendered at the tile width (about 240 to 420px) with `height: auto`; in the phone row layout of the pack picker it is cropped square (see 14.3). Recognisable at 120px: briefcase and towers carry the shape; the plane is the first object to drop if simplified.
+
+`GenericArt` (`GenericGroupArt`, for any type or pack without its own picture): background `rect #D3D1C7`; ground band `M0 150V128H300V150Z` `#B4B2A9`; an open book centred: left page `path M80 118 Q120 100 148 112 V60 Q120 50 80 66Z` and right page mirrored at 152 to 220, both `#FFFFFF`; spine line `M150 60V114` stroke 3 `#888780`; text lines on the pages stroke 4 `#B4B2A9`; a bookmark ribbon `path M196 58v26l7-6 7 6V58Z` `#D85A30`; two four-point sparkles `#FAC775` at (92,40) and (214,36), 10px. Neutral on purpose, so a new type looks intentional but unfinished until a designer draws one.
+
+### 14.3 Pack picker page (NEW), `/dashboard/practice/vocabulary/:type`
+
+Layout (inside the usual `vr-page practice-page`): back link ("Vocabulary"), then a `Card` (`data-hue="teal"`) with a header: `h1` = type name; lead = type lead; then the grid of pack tiles. `h1` is the first focus target on load (`tabIndex -1`, existing convention). If the learner has a "current" pack in this type, the header carries the button "Continue: {pack}" (same `Button size="sm"` as the journey page) linking to the journey; it is hidden when no pack is started.
+
+Pack tile: a single `Link` (one tab stop) to the journey, built from the same `.vr-group` surface (border, `--r-lg` radius, hover lift only with `hover: hover`, ring on focus). Content:
+
+| Part | Rule |
+|---|---|
+| Art | `pack.art` key, else the type art, else generic. 300x150 on top (card layout) or square crop on the left (row layout). |
+| Name | `name`/`name_vi`, `--fs-h4` weight 700, wraps to at most 2 lines then ellipsis with `title` holding the full text. |
+| Range label | `range_label` (for example "Bands 3.0-4.5", "Score 10-250") under the name in `--text-muted`; omitted when null. Printed as received; the label is content, not translated by the UI. |
+| Difficulty | 5 small dots (filled = `difficulty`, `--accent`; empty = `--border`) plus the text label ("Beginner", "Elementary", "Intermediate", "Upper intermediate", "Advanced"), never dots alone. The dots are `aria-hidden`; the text carries the value. |
+| Counts | "{words} words, {stations} stations", singular and plural forms in both languages. |
+| Progress ring | 44px SVG ring (track `--border`, arc `--accent`, 4px, round cap) with the percent as text in the centre; an arc plus the number, so not colour-only. At 0% the ring is an empty track with "0%". Checked: the station rings are drawn inside map art and cannot be reused; a small presentational ring is the one new piece (14.12). |
+| Status chip | `Badge`: "Not started" (neutral), "In progress" (accent), "Completed" (success, with check icon). The pack practised last carries a second chip "Continue" (accent filled, arrow icon) and replaces the status chip when in progress, to keep one chip. "New" chip (info) only if the API supplies it (see Q3). Maximum two chips per tile. |
+
+Order: by difficulty, then position (API order); the UI never re-sorts.
+
+Layout by width (grid `repeat(auto-fit, minmax(min(260px,100%),1fr))`, gap `--space-4`):
+
+| Width | Layout |
+|---|---|
+| 320 | One column, row tile: art cropped square 96px on the left (`preserveAspectRatio="xMidYMid slice"`), text column on the right; ring top-right of the text column; chips wrap below the counts. The tile is never taller than needed, name 2 lines. |
+| 390 | Same as 320 (art 112px). 8 packs scroll as a list of rows (about 130px each), no pagination. |
+| 600 to 1023 (768) | 2 columns of card tiles (art on top, 2:1). |
+| 1024 and up | 3 columns (card tiles). |
+
+Pack count rules (all use the same grid; nothing stretches oddly): 1 pack = one tile, `max-width: 420px`, left aligned (never full width, no auto-skip to the journey: PO default is that the picker is always shown); 2 packs = 2 columns from 600; 3 = one row on desktop; 4 to 8 = rows of 2 or 3. More than 12 packs: still one grid, no virtualisation (not expected; see Q6).
+
+States: loading = 3 `Skeleton variant="card"` tiles in the same grid, header skeleton line; error = `QueryError` with retry and the back link still shown; unknown or hidden type (404) = `ErrorState variant="404"` with a link back to the hub; type with no published pack (reached by a stale link) = `EmptyState` "No packs are ready yet." with a link to the hub, and the hub tile for that type shows Coming soon; disabled does not apply (a pack is either a link or not listed). A tile of an ARCHIVED or DRAFT pack is not returned.
+
+Accessibility: tiles in a `ul` with `aria-label` (type name); each link's accessible name is "name, range, status, percent" built from `aria-labelledby`/`aria-describedby` to the visible text; ring decorative.
+
+### 14.4 Journey page per pack, `/dashboard/practice/vocabulary/:type/:pack`
+
+`RoadmapPage` is parameterised by pack; the `level` search parameter and the per-level maps go away (one map per pack).
+
+Header: eyebrow = type name (small, `--text-muted`); `h1` = pack name (replaces the fixed "IELTS vocabulary" title); summary line (aria-live polite, as today): "P% of the journey, D of T stations completed" (existing key); second muted line: range label and "{words} words". Continue or Start button as today for the first station under 100%. The "Back" link target becomes the pack picker.
+
+Pack strip (generalised `LevelTrack`; the slider interaction, drag and keys are kept):
+- 1 pack: no strip and no travel button.
+- 2 to 4 packs: inline slider with one stop per pack, spacing `(width - 2*EDGE)/(n-1)`. Building art per stop cycles through the existing `stationBuilding` indices (frontend picks the set; IELTS keeps `[5,0,6]`). Under 600px the inline limit is 3 packs (labels need about 90px per stop); 4 packs on a phone use the prev/next form.
+- More than the inline limit: the strip is not drawn; instead a `nav` (`aria-label` "Packs") with three controls: "Previous pack: {name}" button (link to the previous pack), a centre link "All packs" (to the picker) and "Next pack: {name}". Both side controls are disabled (not hidden) at the ends, with `aria-disabled` and a visible dim state; labels show the pack name, 2 lines at most, so VI text wraps instead of truncating. No animation of travel in this form.
+- Stop label: pack name (first line, SVG `tspan`, 2 lines max, ellipsis on the second, full name in `<title>`) and `range_label` below (as the IELTS bands today). `aria-valuetext` = "{name}, {range}". The slider's `aria-label` changes to "Choose a pack".
+- Travel button (`LevelTravelButton`) keeps the inline mode and goes to the next pack, wrapping to the first as today; it states the next pack name and its station count.
+- Arriving by travel keeps today's focus and scroll behaviour. The URL changes to the new pack with `replace`.
+
+Map: unchanged component, now fed `stations`. Station label: the existing status line and name, plus a second muted line "N words" (the station word-count chip; in the map it is SVG text, 12px, under the name, same side as the name; always shown, since stations with 0 words are hidden). The station percent stays under the picture. Station accessible label: add the count ("Station 3, Food and drink, 12 words, 40 percent, in progress"; new key). Station art: theme from the topic slug as today; unknown theme uses the existing index-based building style fallback (`buildingStyles`), so new topics need no art. The `level` argument to `stationArt` becomes the pack's index among the type's packs modulo 3 (scenery variety only).
+
+Placeholders ("soon" stations, `UPCOMING_NAMES`): shown only when the type slug is `ielts`, as today for all three packs. TOEIC and Conversation maps show real stations only. A pack with no visible station shows the existing empty state (`vocabRoadmap.empty`); it cannot normally be reached because the pack is not published then.
+
+Redirects of old URLs (replace, no history entry):
+- `/dashboard/practice/vocabulary/ielts` goes to `/ielts/{current pack slug}`; the current pack = the one practised last, else the first pack by difficulty.
+- `/dashboard/practice/vocabulary/ielts?level=basic|fundamental|advanced` goes to `/ielts/{same slug}` (the slugs are kept equal to the old level names).
+- `/dashboard/practice/vocabulary/:type` with an unknown type 404s; `/:type/:pack` with an unknown or unpublished pack shows `ErrorState variant="404"` with "Back to packs".
+- While the redirect target loads, show the journey skeleton, not a blank page.
+
+States: loading = `Skeleton` 420 as today; error = `QueryError`; completed pack (100%) = the Continue button is simply absent, as today, and the strip travel button offers the next pack (no new behaviour is added).
+
+### 14.5 Admin information architecture
+
+Routes (proposal): `/admin/vocabulary` stays the Topics page (rename its page title to "Topics"); `/admin/vocabulary/types`; `/admin/vocabulary/types/:type/packs`; `/admin/vocabulary/packs/:packId`; `/admin/vocabulary/packs/:packId/stations/:stationId`. A link row under `AdminPageHeader` on each of the first three pages ("Types", "Packs" is reached from a type, "Topics", and the existing spell-pool page) uses the admin sub-navigation pattern if the spell-pool page already has one; otherwise `Tabs`-styled links. All pages use `AdminPageHeader` with breadcrumbs, `DataTable` where rows are plain, `useAdminMutation` and `FormAlert`, as the topic pages do.
+
+### 14.6 Admin: Types page
+
+`DataTable` with columns: picture (48px thumbnail of the art key, decorative), name EN, name VI, slug, packs, words, visibility (text "Visible" / "Hidden" with icon), order. Row actions: Open packs, Edit, Hide or Show, Move up, Move down. No delete (hiding is the removal; the Hide confirmation says "Learners will no longer see this type. Progress is kept."). Header action: "New type". Create and edit in a `Modal` form: name EN and VI (required), slug (create only; read-only afterwards, helper "Used in the address; cannot change later"), lead EN and VI (optional, 160 max with counter), picture (`RadioGroup variant="cards"` with the four art keys as thumbnails, labelled "IELTS", "TOEIC", "Conversation", "Generic"), visible switch (checkbox). Field errors inline (`reason` `duplicate_pack` style messages for slug). Empty state is not expected (3 seeded rows) but uses `EmptyState` with "New type". Loading skeleton rows; error with retry. Order uses Move up and Move down (no drag; 3 to 10 rows).
+
+### 14.7 Admin: Packs page (one type)
+
+Breadcrumb: Vocabulary > Types > {type}. Header action "New pack". Toolbar: status filter (select: All, Draft, Published, Archived; default All except Archived). `DataTable` columns: name (link to detail, primary), range label, difficulty (dots with text, as the learner tile), stations, words (with "of target {target}" in muted text; a warning icon and the word "Below target" when under it), status `Badge` (Draft neutral, Published success, Archived warning-neutral), learners started (number; "-" for a Draft). Row actions: Open, Edit details, Publish or Unpublish, Archive or Restore, Move up, Move down (moves within the same difficulty; the helper text under the table explains "Packs are ordered by difficulty, then by this order"). Create and edit in a `Modal`: name EN and VI, slug (create only, auto-filled from the English name), difficulty (select 1 to 5 with the learner labels), range label (optional, 40), target words (optional number), description EN and VI (optional, 255), picture (cards radio, first option "Same as the type"). Creating gives a Draft and goes straight to the pack detail. Empty = `EmptyState` "No packs in this type yet" with "New pack"; loading and error as the Types page. Archive confirmation shows learners started and the sentence "The pack disappears for learners. Their progress is kept and returns if you restore it."
+
+### 14.8 Admin: Pack detail
+
+Layout, top to bottom (all inside a `stack`):
+1. `AdminPageHeader`: pack name, status `Badge`, breadcrumb Vocabulary > Types > {type} > {pack}. Actions (desktop): "Distribute evenly" (secondary), "Add topic" (primary), "Publish" (primary when Draft; "Unpublish" secondary when Published) and an overflow menu (Edit details, Archive). On phones the actions wrap in the header; "Publish" stays first so it is never hidden in the overflow.
+2. Summary row (Cards or a definition list, 2 columns on phones): stations, words, target, difficulty, range, learners started.
+3. Learner-impact `Alert` (warning, `role="status"`) shown only when the pack is Published and learners started is above 0: "{count} learners have started this pack. Adding, removing or moving words changes their steps and can lower their percentage. Reordering stations does not." It is persistent, not dismissible.
+4. Publish checklist (a `Card`, shown while Draft and collapsed to a one-line status when Published): each rule is a row with an icon AND text: blocking (error icon): "At least one station needs 10 words" (the session size); warning: "{n} stations have fewer than 5 words"; warning: "The pack has {w} of the {t} target words"; info: "{n} stations have no words and stay hidden from learners". The Publish button is disabled while a blocking row exists and the reason is printed next to it (not only in a tooltip); the 422 `pack_too_small` from the server is shown with the same text. Warnings do not block; publishing with warnings opens a `ConfirmDialog` listing them.
+5. Stations list (below), an ordered list, not a `DataTable`, because rows are reorderable.
+
+Station row (`li`, `Card`-like row, min height 56px):
+- Grip handle button (44px target) with `aria-label` "Reorder {station}", position number, station name (the pack-level title if set, with a muted "renamed" tag and the topic name in muted text), word-count chip ("12 words"; chip "Fewer than 5 words" with warning icon when under 5; "No words, hidden from learners" when 0), learners started on it when the pack is Published and the number is above 0.
+- Actions: "Edit words" (primary link, goes to the station editor), and a row menu with Rename in this pack, Move up, Move down, Remove from pack. Under 640px the chip row wraps under the name and the actions collapse into the menu plus the "Edit words" button full width.
+- Disclosure: a chevron button toggles a read-only preview of the first 5 words and "and N more"; `aria-expanded`, panel is a `ul`. (Full word editing is on the station page, to keep this page light for 30 station packs.)
+
+Keyboard and pointer reorder: the handle is the only drag source. Keyboard: Space or Enter picks up, Arrow Up and Arrow Down move one place, Space or Enter drops and saves (`PUT .../stations/order`), Escape cancels and restores. While held the row shows a 2px `--accent` outline and an elevated surface; a `role="status"` live region (visually hidden, `aria-live="assertive"` is not used) announces "Picked up {station}, position 3 of 8. Use the arrow keys to move, Space to drop, Escape to cancel", then "{station} moved to position 4 of 8", then "{station} dropped at position 4 of 8" or "Reorder cancelled". The row menu items Move up and Move down are the touch and screen-reader-friendly alternative and are always present, so drag is a progressive enhancement; on touch devices the handle starts a drag only after a long press so page scrolling is not blocked. Drop saves optimistically; on error the list reverts and a `FormAlert` shows "Could not save the new order." with the rest of the page usable. Reordering stations never needs the learner warning confirmation (it does not touch steps).
+
+Add topic (`Modal`, opened from the header): a two-option segmented control "Existing topic" / "New topic" (the existing `Tabs` or `RadioGroup`; no new component).
+- Existing: a search field and a listbox of reusable topics not yet in this pack (name EN, name VI muted, "used in {n} packs"); one selection; the button "Add topic" is disabled until a selection exists. A topic that was removed earlier from this pack appears with "Restore" wording and the sentence "Its earlier words and learner progress come back."
+- New: name EN, name VI, slug (auto from English name, editable until saved), helper "A new topic can be used in other packs later." Errors: duplicate slug inline.
+- On success: the station is appended at the end, a toast "{name} added as station {n}" appears, the new row receives focus and the live region announces it. A new empty station shows the 0 words chip; the next suggested action is a link "Add words" inside the row.
+
+Rename inside this pack (`Modal`): fields "Name in this pack (English)" and "(Vietnamese)", pre-filled empty with the topic name as placeholder; helper "Only changes the name in this pack. To rename the topic everywhere, use Topics." A "Use the topic name" button clears both. Save disabled when unchanged.
+
+Remove from pack (`ConfirmDialog`, destructive): title "Remove {station} from this pack?"; text "The station and its {n} words leave this pack. Words stay in the word bank and in other packs. Learner progress on this station is kept and comes back if you add the topic again." plus, when learners started is above 0, the line "{count} learners have started this station."
+
+Distribute evenly (`Modal`, opened from the header; disabled with helper text "Add a topic first" when the pack has no station, and with "Add words first" when it has no words):
+1. Intro line: "{w} words over {s} stations is about {min} to {max} per station" (computed). If the average is above 30 or below 5, a hint: "A station works best with about 10 to 30 words. Consider adding or removing topics first."
+2. Station checklist (all checked, map order) with current counts; unchecking excludes a station from the re-split (a station kept as is).
+3. Preview: table "Station | Now | After | Change", loaded from `dry_run` on open and again (debounced 300ms) when the selection changes; skeleton rows while loading; footer sentence "{n} words will move between stations" with a disclosure listing moved words ("{word}: {from} to {to}", first 50, then "and N more"). If nothing would move: info text "Stations are already even. Nothing to change." and Apply disabled. Caption states "Words keep their order; the first stations receive the remainder."
+4. Learner warning: when Published and learners started above 0, an `Alert` warning and a required checkbox "I understand this changes steps for {count} learners" gate the Apply button (sends `confirm: true`; server 409 `rebalance_confirm_required` shows the same warning if the state changed meanwhile).
+5. Buttons: Cancel, "Apply" (loading state while saving). Success: dialog closes, toast "{n} words redistributed", the list refreshes and focus returns to the "Distribute evenly" button. Failure: `FormAlert` in the dialog, nothing is changed (the server applies it in one transaction). There is no undo; the dry-run preview is the safeguard.
+
+### 14.9 Admin: Station words editor, `/admin/vocabulary/packs/:packId/stations/:stationId`
+
+Header: station name, breadcrumb through the pack, a word-count chip and the same warning chips as the row (fewer than 5, none), the learner-impact `Alert` of 14.8 (same text, same condition). Actions: "Add from word bank" (primary), "Create word" (secondary), "AI draft" (secondary, sparkles icon). A `DataTable` of the station words in map order: Position (number), Word (primary), Part of speech, Meaning (by UI locale, content in `lang`), "Also in" (chips with the pack names where the word also lives, `+N` after 2; priority 3 so it hides on phones and moves to the row detail), row actions.
+
+Row actions, in this order: Edit word (opens `WordModal`; the dialog says "Changes apply everywhere this word is used"), Move up, Move down, Move to another station, Remove from this station, then separated and last Delete from word bank (destructive style). The two removal actions are never next to each other without the separator and are worded differently on purpose:
+
+| Action | Menu label | Dialog |
+|---|---|---|
+| Remove from station | "Remove from this station" | Title "Remove {word} from this station?" Body "The word stays in the word bank and in other packs. Learners keep their saved copy and review history. This shifts the steps of this station." Button "Remove from station" (secondary-destructive). |
+| Delete from bank | "Delete from word bank" | Title "Delete {word} from the word bank?" Body "This deletes the word everywhere it is used: {list of packs}. Learners keep a personal copy and their progress. This cannot be undone." Button "Delete from word bank" (destructive). The pack list is read before opening; if it is long, the first 5 and "and N more". |
+
+Move to another station (`Modal`): select of the other stations of the same pack, each with its word count ("Travel (11)"); text "Moves the word within this pack. The steps of both stations shift." Button "Move word". When the pack has only one station the menu item is disabled with the visible label "No other station". Words already in another station of the pack cannot be added again (409 `word_in_pack`): the add flows name that station and point to Move.
+
+Add from word bank (`Modal`, large; full screen sheet on phones): search field (focused on open, debounced 300ms, `q`), filters "Type" (select, default all) and checkbox "Only words not in this pack" (default on). Results (50 per page, "Show more" button, selection kept across pages) as a list with a checkbox per row: word, part of speech, meaning, and "In: {packs}" chips. Words already in another station of this pack are disabled and say "Already in station {name}". A footer shows "{n} selected" (aria-live polite) and the button "Add {n} words" (disabled at 0). Result: toast "{created} added, {skipped} already here" and, if some were skipped or attached from existing, an `Alert` summary inside the page. States: loading = 6 skeleton rows; empty (no match) = "No words match" with a button "Create word" that opens the create dialog prefilled with the search text; error = `QueryError` in the dialog; initial (empty search) lists the first page of the filtered bank. Focus returns to "Add from word bank" on close.
+
+Create word: the existing `WordModal`, extended to work with a station (no IELTS level field for non-IELTS packs, see 14.12). If the word already exists in the bank it is attached and the toast says "Already in the word bank: added the existing word."
+
+AI draft: the existing `AiWordsModal`, opened for the station; the intro line says "{n} words already in this station are excluded" and "Only the topic name and your instructions are sent to the AI provider"; drafts are editable and are saved through the bulk call, with the result summary as above. Draft rows are never saved without the admin pressing Save.
+
+States of the page: loading skeleton card; error `ErrorState` with retry and link to the pack (404 uses the "not found" variant); empty station = `EmptyState art="words"` with the three actions as buttons; saving states use `loading` on the buttons.
+
+### 14.10 Learner impact summary (admin warnings)
+
+| Admin action | Published and learners started | Control |
+|---|---|---|
+| Reorder stations, rename, add a topic, add words (appended) | Allowed | Persistent Alert only, no confirmation. Adding words may reopen a completed station: said in the Alert. |
+| Remove a word from a station, move a word | Allowed | The dialog states that steps shift; shows the count of learners who started. |
+| Distribute evenly | Allowed | Required checkbox ("I understand") and `confirm`. |
+| Remove a station | Allowed | Destructive dialog; progress kept. |
+| Delete a word from the bank | Allowed | Destructive dialog listing packs. |
+| Unpublish or archive a pack | Allowed | Dialog states that learners lose access; progress kept. |
+| Publish | Only with the rules of 14.8 | Blocking rule disables the button with printed reason. |
+
+"Learners started" is a number from the API (`learners_started`); if the API does not provide it the Alert falls back to the generic sentence without a count (Q5).
+
+### 14.11 Copy (EN and VI draft; to be added to `en.ts` and `vi.ts`; Vietnamese is a draft for review by a native speaker)
+
+Learner side:
+
+| Key (proposed) | English | Vietnamese |
+|---|---|---|
+| `vocabReview.groups.progress` | {packs} packs, {percent}% learned | {packs} gói, đã học {percent}% |
+| `vocabReview.groups.empty` | Ready-made vocabulary is not available yet. | Chưa có bộ từ vựng làm sẵn. |
+| `vocabPacks.back` | Vocabulary | Từ vựng |
+| `vocabPacks.continue` | Continue: {name} | Tiếp tục: {name} |
+| `vocabPacks.counts` | {words} words, {stations} stations | {words} từ, {stations} trạm |
+| `vocabPacks.difficulty.1` to `.5` | Beginner, Elementary, Intermediate, Upper intermediate, Advanced | Mới bắt đầu, Sơ cấp, Trung cấp, Trung cấp cao, Nâng cao |
+| `vocabPacks.status.NOT_STARTED` / `IN_PROGRESS` / `COMPLETED` | Not started / In progress / Completed | Chưa học / Đang học / Hoàn thành |
+| `vocabPacks.chip.continue` | Continue | Tiếp tục |
+| `vocabPacks.chip.new` | New | Mới |
+| `vocabPacks.empty.title` / `.text` | No packs are ready yet | Chưa có gói nào sẵn sàng |
+| `vocabPacks.notFound` | This vocabulary group was not found. | Không tìm thấy nhóm từ vựng này. |
+| `vocabRoadmap.packEyebrow` | {type} | {type} |
+| `vocabRoadmap.packMeta` | {range} · {words} words | {range} · {words} từ |
+| `vocabRoadmap.pickPack` | Choose a pack | Chọn gói từ |
+| `vocabRoadmap.packValue` | {name}, {range} | {name}, {range} |
+| `vocabRoadmap.prevPack` / `.nextPack` | Previous pack: {name} | Gói trước: {name} |
+| (next) | Next pack: {name} | Gói tiếp theo: {name} |
+| `vocabRoadmap.allPacks` | All packs | Tất cả gói |
+| `vocabRoadmap.stationWords` | {count} words | {count} từ |
+| `vocabRoadmap.stationLabelWords` | Station {n}, {name}, {words} words, {percent} percent, {status} | Trạm {n}, {name}, {words} từ, {percent} phần trăm, {status} |
+| `vocabRoadmap.packNotFound` | This pack was not found. | Không tìm thấy gói từ này. |
+
+Admin side (namespace `admin.vocabulary`):
+
+| Key (proposed) | English | Vietnamese |
+|---|---|---|
+| `types.title` | Types | Loại |
+| `types.new` | New type | Thêm loại |
+| `types.hideConfirm` | Learners will no longer see this type. Progress is kept. | Học viên sẽ không còn thấy loại này. Tiến độ được giữ lại. |
+| `types.slugHelp` | Used in the address; cannot change later. | Dùng trong địa chỉ; không thể đổi sau này. |
+| `packs.title` | Packs | Gói từ |
+| `packs.new` | New pack | Thêm gói |
+| `packs.orderHelp` | Packs are ordered by difficulty, then by this order. | Gói được sắp theo độ khó, sau đó theo thứ tự này. |
+| `packs.belowTarget` | Below target | Chưa đủ mục tiêu |
+| `packs.archiveText` | The pack disappears for learners. Their progress is kept and returns if you restore it. | Gói sẽ biến mất với học viên. Tiến độ được giữ và quay lại nếu bạn khôi phục. |
+| `pack.impact` | {count} learners have started this pack. Adding, removing or moving words changes their steps and can lower their percentage. Reordering stations does not. | {count} học viên đã bắt đầu gói này. Thêm, xóa hoặc chuyển từ sẽ làm đổi các bước học và có thể làm giảm phần trăm. Đổi thứ tự trạm thì không ảnh hưởng. |
+| `pack.impactNoCount` | Learners may have started this pack. Changing words can change their steps. | Có thể đã có học viên bắt đầu gói này. Đổi từ có thể làm đổi các bước học. |
+| `pack.rule.blocking` | At least one station needs {count} words. | Cần ít nhất một trạm có {count} từ. |
+| `pack.rule.small` | {count} stations have fewer than {min} words. | {count} trạm có ít hơn {min} từ. |
+| `pack.rule.target` | The pack has {words} of the {target} target words. | Gói có {words}/{target} từ mục tiêu. |
+| `pack.rule.empty` | {count} stations have no words and stay hidden from learners. | {count} trạm chưa có từ và sẽ bị ẩn với học viên. |
+| `pack.publish` / `unpublish` | Publish / Unpublish | Xuất bản / Gỡ xuất bản |
+| `station.reorder` | Reorder {name} | Đổi thứ tự {name} |
+| `station.pickedUp` | Picked up {name}, position {n} of {total}. Use the arrow keys to move, Space to drop, Escape to cancel. | Đã chọn {name}, vị trí {n}/{total}. Dùng phím mũi tên để di chuyển, Space để thả, Escape để hủy. |
+| `station.moved` | {name} moved to position {n} of {total}. | {name} đã chuyển đến vị trí {n}/{total}. |
+| `station.dropped` | {name} dropped at position {n} of {total}. | Đã thả {name} tại vị trí {n}/{total}. |
+| `station.cancelled` | Reorder cancelled. | Đã hủy đổi thứ tự. |
+| `station.orderFailed` | Could not save the new order. | Không thể lưu thứ tự mới. |
+| `station.addTopic` | Add topic | Thêm chủ đề |
+| `station.existingTopic` / `newTopic` | Existing topic / New topic | Chủ đề có sẵn / Chủ đề mới |
+| `station.restoreHint` | Its earlier words and learner progress come back. | Các từ và tiến độ trước đó sẽ quay lại. |
+| `station.added` | {name} added as station {n} | Đã thêm {name} làm trạm {n} |
+| `station.renameTitle` | Rename in this pack | Đổi tên trong gói này |
+| `station.renameHelp` | Only changes the name in this pack. To rename the topic everywhere, use Topics. | Chỉ đổi tên trong gói này. Muốn đổi tên chủ đề ở mọi nơi, hãy dùng trang Chủ đề. |
+| `station.removeTitle` | Remove {name} from this pack? | Gỡ {name} khỏi gói này? |
+| `station.removeText` | The station and its {n} words leave this pack. Words stay in the word bank and in other packs. Learner progress on this station is kept and comes back if you add the topic again. | Trạm và {n} từ của trạm sẽ rời gói này. Các từ vẫn còn trong ngân hàng từ và trong gói khác. Tiến độ của học viên ở trạm được giữ và quay lại nếu bạn thêm lại chủ đề. |
+| `station.few` | Fewer than {min} words | Ít hơn {min} từ |
+| `station.none` | No words, hidden from learners | Chưa có từ, đang bị ẩn với học viên |
+| `distribute.title` | Distribute evenly | Chia đều từ |
+| `distribute.intro` | {words} words over {stations} stations is about {min} to {max} per station. | {words} từ chia cho {stations} trạm là khoảng {min} đến {max} từ mỗi trạm. |
+| `distribute.hint` | A station works best with about 10 to 30 words. Consider adding or removing topics first. | Mỗi trạm phù hợp nhất với khoảng 10 đến 30 từ. Hãy cân nhắc thêm hoặc bớt chủ đề trước. |
+| `distribute.moves` | {count} words will move between stations. | {count} từ sẽ chuyển giữa các trạm. |
+| `distribute.even` | Stations are already even. Nothing to change. | Các trạm đã đều nhau. Không có gì để đổi. |
+| `distribute.confirm` | I understand this changes steps for {count} learners. | Tôi hiểu việc này làm đổi các bước học của {count} học viên. |
+| `distribute.apply` | Apply | Áp dụng |
+| `distribute.done` | {count} words redistributed. | Đã chia lại {count} từ. |
+| `words.addFromBank` | Add from word bank | Thêm từ ngân hàng từ |
+| `words.create` | Create word | Tạo từ mới |
+| `words.aiDraft` | AI draft | AI soạn nháp |
+| `words.onlyNotInPack` | Only words not in this pack | Chỉ từ chưa có trong gói này |
+| `words.inStation` | Already in station {name} | Đã có ở trạm {name} |
+| `words.addN` | Add {count} words | Thêm {count} từ |
+| `words.added` | {created} added, {skipped} already here | Đã thêm {created}, {skipped} từ đã có |
+| `words.existingAttached` | Already in the word bank: added the existing word. | Từ đã có trong ngân hàng từ: đã thêm từ sẵn có. |
+| `words.removeMenu` | Remove from this station | Gỡ khỏi trạm này |
+| `words.deleteMenu` | Delete from word bank | Xóa khỏi ngân hàng từ |
+| `words.removeTitle` | Remove {word} from this station? | Gỡ {word} khỏi trạm này? |
+| `words.removeText` | The word stays in the word bank and in other packs. Learners keep their saved copy and review history. This shifts the steps of this station. | Từ vẫn còn trong ngân hàng từ và trong các gói khác. Học viên giữ bản đã lưu và lịch sử ôn tập. Việc này làm đổi các bước học của trạm. |
+| `words.deleteTitle` | Delete {word} from the word bank? | Xóa {word} khỏi ngân hàng từ? |
+| `words.deleteText` | This deletes the word everywhere it is used: {packs}. Learners keep a personal copy and their progress. This cannot be undone. | Việc này xóa từ ở mọi nơi đang dùng: {packs}. Học viên giữ bản sao cá nhân và tiến độ. Không thể hoàn tác. |
+| `words.moveText` | Moves the word within this pack. The steps of both stations shift. | Chuyển từ trong gói này. Các bước học của cả hai trạm sẽ đổi. |
+| `words.noOtherStation` | No other station | Không có trạm khác |
+| `words.editEverywhere` | Changes apply everywhere this word is used. | Thay đổi áp dụng ở mọi nơi dùng từ này. |
+
+Vietnamese runs about 20 to 30% longer than English: no fixed-width buttons or chips, chips may wrap, table headers may wrap to two lines, and the pack and station names come from `name_vi` fields which can be longer still (hence the 2-line clamp with `title`). A missing `name_vi` falls back to the English name (never an empty label).
+
+### 14.12 States, accessibility, responsive, themes, motion
+
+States checklist (every new surface has all of them): loading (skeleton in the final layout), empty (`EmptyState` with the next action), error (`QueryError` or `ErrorState` with retry and a way back), success (toast `role="status"` plus focus on the changed row), disabled (visible reason text, `aria-disabled` or `disabled`), saving (button `loading`). Server `reason` values map to inline messages: `duplicate_pack` (name or slug field), `pack_too_small` (checklist row), `topic_in_use` (Topics page delete dialog: "This topic is used in {n} packs. Remove it from them first."), `word_in_pack` (names the station), `pack_has_no_stations` (Distribute and bulk-intake buttons are disabled before the call), `rebalance_confirm_required` (confirm checkbox).
+
+Accessibility:
+- Focus order: pack picker and hub tiles are one tab stop each; journey: back link, h1, Continue button, strip slider (or prev/All/next controls), stations in map order, travel button. Admin pack detail: header actions, summary, Alert, checklist, then each station row: handle, "Edit words", row menu; the disclosure chevron comes right after the name. Modals trap focus, start on the first field (search field for the bank), and return focus to the opener; after deleting or removing a row, focus goes to the next row or, if none, to the list heading.
+- Keyboard reorder as in 14.8, announced through one polite `role="status"` live region per list (not one per row). Handles are real `button` elements; drag is never the only way.
+- Status and difficulty are text plus icon or dots, never colour alone; ring has the number; chips carry text. Contrast follows sections 2 and 7 (4.5:1 text, 3:1 UI, in both themes).
+- Dynamic updates (preview loaded, selection count, word added) use polite live regions; errors use `role="alert"` only through the existing `FormAlert`/`Alert`.
+- Learning-language separation: UI labels follow the UI locale; word headwords and example sentences carry `lang="en"`, Vietnamese meanings `lang="vi"`; type, pack and topic names are shown in the UI locale from their `name_en`/`name_vi`.
+
+Responsive summary: learner hub grid 1, 2, 3 columns (320, 768, desktop); pack picker row tiles under 600 and card tiles from 600 (1, 2, 3 columns); journey map as today (compact under `COMPACT_WIDTH`), strip inline up to 4 (3 under 600) else prev/next. Admin: tables use `DataTable` priorities to hide columns on phones; pack detail rows wrap; the bank picker and distribute dialogs become full-screen sheets under 640px with the primary button in a sticky footer using `env(safe-area-inset-bottom)`; at least 44px targets (`--tap`), no horizontal page scroll at 320px.
+
+Dark theme: only tokens are used. Ring track `--border`, arc `--accent`; chips use `Badge` variants; the group and pack pictures are static light pictures on a `--surface` tile, the same as the two existing ones (check there is no harsh glare in dark mode in the browser; if there is, dim `filter: brightness(.92)` only in `[data-theme='dark']`, a CSS-only tweak). Map art keeps its existing `night` variants. The drag-held row uses `--surface-raised` and an outline, never a shadow alone.
+
+Reduced motion: tile hover lift off (existing rule); strip travel is instant (existing `useReducedMotion`); ring arc has no transition; dropped row does not animate into place; no new animation is introduced at all (no confetti, no entrance effects).
+
+### 14.13 Component inventory
+
+| Component | Decision |
+|---|---|
+| `GroupsCard`, `VocabGroupArt.tsx` | Reuse and change: data-driven tiles; add `ToeicGroupArt` and `GenericGroupArt` plus an `artFor(key)` lookup |
+| `RoadmapPage`, `RoadmapMap`, `LevelTrack`, `LevelTravelButton` | Reuse and generalise (pack param, n stops, prev/next form, word-count line, placeholders only for `ielts`); no rewrite |
+| Pack picker page, `PackTile` | New (feature-level): the tile is reused by the picker only, built on the `.vr-group` surface; justified by being a distinct screen |
+| `ProgressRing` (small presentational SVG) | New only if no ring exists outside map art (not found while reading); reusable for station and deck progress later |
+| `PackNav` (prev, All packs, next) | New, small, feature-level |
+| `Card`, `Button`, `Badge`, `Skeleton`, `EmptyState`, `ErrorState`, `QueryError`, `Alert`, `FormAlert`, `Tabs`, `RadioGroup variant="cards"`, `Modal`, `ConfirmDialog`, `DataTable` and `RowAction`, `AdminPageHeader`, `useAdminMutation` | Reuse |
+| `WordModal`, `AiWordsModal`, `TopicFormModal` | Reuse and extend (station mode, optional level, exclude count text); `TopicFormModal` fields reused for the "New topic" form |
+| `SortableList` (grip handle, keyboard and long-press drag, live region, Move up and down fallback via menu) | New, admin-level; used by stations, and by words and packs if their order actions are upgraded later; implemented without a new dependency (ADR-009); if the pointer drag is costly, ship keyboard and menu only |
+| `BankPickerModal`, `DistributeDialog`, `PackChecklist`, `StationRow` | New, feature-specific (admin vocabulary), composed of the reused pieces above; no generic abstraction |
+| Design tokens | None added |
+
+### 14.14 Open UX questions
+
+1. Admin navigation: is there an existing admin sub-navigation pattern (the spell-pool page links) to extend, or should Types, Packs and Topics be tabs on one Vocabulary page?
+2. Difficulty labels: five names (Beginner to Advanced) are a draft; should they follow CEFR (A1 to C1) or stay generic for all types? Should the dots show for Conversation, whose packs are mostly about size?
+3. The "New" chip needs a field (for example `published_at` within 14 days and not started); should the API supply it, or is the chip dropped?
+4. Journey strip with 4 packs on a phone: drawn stops need about 90px; confirm in a prototype whether 3 inline on phones is right or whether the strip should always become prev/next under 480px.
+5. Is `learners_started` available per pack and per station from the API? If not, the impact Alert uses the generic wording and the confirmation checkbox says "learners may have started".
+6. Maximum expected packs per type (the doc suggests about 6): if more than 12, add a filter on the picker by difficulty.
+7. Station editor as a separate page (proposed) or an inline expanded editor on the pack page? A separate page is lighter for 30-station packs but adds a level of navigation.
+8. Should the picker auto-skip to the journey for a type with exactly one pack? Default here: no (PO default 5); revisit if TOEIC ships with a single pack.
+9. Moving a word to another pack's station is not offered here (moves stay inside a pack); confirm that is enough for editing.
+10. Undo for Distribute evenly: not designed (server has no undo); confirm the dry-run preview is sufficient.
+11. Pointer drag-and-drop for stations: required, or are the handle keyboard flow and the Move up and Move down menu items enough for the first release?
+12. Conversation phrases: the word editor and bank picker show phrases with the part of speech "phrase"; confirm how they should look in the 12 character-wide match tiles and the station list (not designed here).

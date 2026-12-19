@@ -1,22 +1,27 @@
 import { useState, type FormEvent } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
-import { ADMIN_LEVELS, createAdminVocabWord, updateAdminVocabWord, type AdminLevelName, type AdminWord, type AdminWordBody } from '../../../api'
+import { ADMIN_LEVELS, addAdminStationWords, createAdminVocabWord, updateAdminVocabWord, type AdminLevelName, type AdminWord, type AdminWordBody } from '../../../api'
 import { Button } from '../../../components/ui/Button'
 import { Modal } from '../../../components/ui/Modal'
 import { Select, TextField } from '../../../components/ui/fields'
 import { useT } from '../../../i18n/i18nContext'
 import { fieldErrors, useAdminMutation } from '../useAdminMutation'
 import { FormAlert } from '../ui'
+import { packReason, useErrorText } from './packShared'
 import './adminVocab.css'
 
 const MAX_EXAMPLES = 10
 const REQUIRED = ['word', 'part_of_speech', 'vietnamese_meaning', 'english_definition'] as const
 
-/** Add a word to a level of a topic, or change one (its level too). */
-export function WordModal({ topicId, level, word, onClose }: { topicId: string; level: AdminLevelName; word: AdminWord | null; onClose: () => void }) {
+/**
+ * Add a word to a level of an IELTS topic (`topicId`, `level`), or to a pack station (`stationId`, no level), or change one.
+ * A station word that already exists in the bank is attached, which the toast says.
+ */
+export function WordModal({ topicId, stationId, level, word, onClose }: { topicId?: string; stationId?: string; level?: AdminLevelName; word: AdminWord | null; onClose: () => void }) {
   const { t } = useT()
+  const errorText = useErrorText()
   const [v, setV] = useState({
-    level,
+    level: level ?? ('Basic' as AdminLevelName),
     word: word?.word ?? '',
     part_of_speech: word?.part_of_speech ?? '',
     ipa_uk: word?.ipa_uk ?? '',
@@ -27,15 +32,34 @@ export function WordModal({ topicId, level, word, onClose }: { topicId: string; 
   const [submitted, setSubmitted] = useState(false)
   const [server, setServer] = useState<Record<string, string>>({})
   const [failed, setFailed] = useState(false)
-  const save = useAdminMutation((body: AdminWordBody) => (word ? updateAdminVocabWord(word.id, body) : createAdminVocabWord(topicId, body)), {
-    success: t(word ? 'admin.vocabulary.form.saved' : 'admin.vocabulary.form.added'),
-    onSuccess: onClose,
-    onError: (error) => {
-      const f = fieldErrors(error)
-      setServer(f)
-      setFailed(Object.keys(f).length === 0)
+  const [refusal, setRefusal] = useState<string | null>(null)
+  const save = useAdminMutation(
+    async (body: AdminWordBody): Promise<{ attached: boolean }> => {
+      const { level: lv, ...fields } = body
+      if (word) {
+        await updateAdminVocabWord(word.id, stationId ? fields : body)
+        return { attached: false }
+      }
+      if (stationId) {
+        const report = await addAdminStationWords(stationId, fields)
+        return { attached: report.attached.length > 0 }
+      }
+      await createAdminVocabWord(topicId ?? '', { ...fields, level: lv })
+      return { attached: false }
     },
-  })
+    {
+      success: (r) => t(word ? 'admin.vocabulary.form.saved' : r.attached ? 'admin.vocabulary.words.existingAttached' : 'admin.vocabulary.form.added'),
+      onSuccess: onClose,
+      onError: (error) => {
+        const f = fieldErrors(error)
+        setServer(f)
+        // `word_in_pack` and the other pack refusals name the station and point to Move.
+        const reason = packReason(error)
+        setRefusal(reason ? errorText(error) : null)
+        setFailed(Object.keys(f).length === 0 && !reason)
+      },
+    },
+  )
 
   const filled = examples.map((e) => e.trim()).filter(Boolean)
   const missing = (k: (typeof REQUIRED)[number]) => !v[k].trim()
@@ -50,6 +74,7 @@ export function WordModal({ topicId, level, word, onClose }: { topicId: string; 
     e.preventDefault()
     setSubmitted(true)
     setFailed(false)
+    setRefusal(null)
     setServer({})
     if (REQUIRED.some(missing) || filled.length === 0) return
     save.mutate({
@@ -82,10 +107,11 @@ export function WordModal({ topicId, level, word, onClose }: { topicId: string; 
       }
     >
       <form id="vocab-word-form" className="av-form" onSubmit={submit} noValidate>
-        <FormAlert message={failed ? t('admin.vocabulary.form.failed') : null} />
+        <FormAlert message={failed ? t('admin.vocabulary.form.failed') : refusal} />
+        {word && stationId && <p className="adm-note">{t('admin.vocabulary.words.editEverywhere')}</p>}
         <div className="adm-grid2">
           <TextField label={t('admin.vocabulary.form.word')} required maxLength={120} value={v.word} error={err('word')} onChange={(e) => set('word', e.target.value)} />
-          <Select label={t('admin.vocabulary.form.level')} value={v.level} error={err('level')} options={ADMIN_LEVELS.map((l) => ({ value: l, label: t(`admin.vocabulary.level.${l}`) }))} onChange={(e) => set('level', e.target.value)} />
+          {!stationId && <Select label={t('admin.vocabulary.form.level')} value={v.level} error={err('level')} options={ADMIN_LEVELS.map((l) => ({ value: l, label: t(`admin.vocabulary.level.${l}`) }))} onChange={(e) => set('level', e.target.value)} />}
           <TextField label={t('admin.vocabulary.form.pos')} required maxLength={24} hint={t('admin.vocabulary.form.posHint')} value={v.part_of_speech} error={err('part_of_speech')} onChange={(e) => set('part_of_speech', e.target.value)} />
           <TextField label={t('admin.vocabulary.form.ipa')} maxLength={80} value={v.ipa_uk} error={err('ipa_uk')} onChange={(e) => set('ipa_uk', e.target.value)} />
         </div>

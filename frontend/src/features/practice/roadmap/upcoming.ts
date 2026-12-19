@@ -93,7 +93,7 @@ export const UPCOMING_NAMES: Record<string, [en: string, vi: string]> = {
 }
 
 /** A station on the map; `soon` ones have no words yet and cannot be opened. */
-export type Stop = Pick<RoadmapStage, 'id' | 'title' | 'title_vi' | 'topic' | 'percent'> & { status: RoadmapStage['status'] | 'SOON' }
+export type Stop = Pick<RoadmapStage, 'id' | 'title' | 'title_vi' | 'topic' | 'percent'> & { word_count?: number; status: RoadmapStage['status'] | 'SOON' }
 
 /** The stages of a level, then every station still waiting for its vocabulary. */
 export function stopsOf(stages: RoadmapStage[]): Stop[] {

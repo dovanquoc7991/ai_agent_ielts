@@ -1,8 +1,8 @@
-import type { IeltsLevel, VocabDeckDetail } from '../../../api'
+import type { VocabDeckDetail } from '../../../api'
 import type { Locale, Translate } from '../../../i18n/types'
 
-/** IELTS bands of each level; the same in every language. */
-export const LEVEL_BANDS: Record<IeltsLevel, string> = { BASIC: '3.0–4.5', FUNDAMENTAL: '5.0–6.0', ADVANCED: '6.5–8.0' }
+/** A name in the learner's language; the Vietnamese one may be missing, then the English one is shown. */
+export const localName = (en: string, vi: string | null | undefined, locale: Locale) => (locale === 'vi' && vi) || en
 
 /** Name of a station in the learner's language. */
 export const stageName = (stage: Pick<VocabDeckDetail, 'title' | 'title_vi'>, locale: Locale) => (locale === 'vi' && stage.title_vi) || stage.title
