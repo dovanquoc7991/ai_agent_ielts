@@ -6,7 +6,7 @@ export type QueryParams = Record<string, string | number | boolean | null | unde
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   query?: QueryParams
-  /** Serialized as JSON. */
+  /** Serialized as JSON; FormData and Blob (raw bytes, Content-Type from `headers`) are sent as they are. */
   body?: unknown
   headers?: Record<string, string>
   /** Caller abort. Aborting rejects with an AbortError DOMException (never wrapped). */
@@ -89,8 +89,9 @@ async function execute<T>(path: string, options: RequestOptions): Promise<T> {
 
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
   const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData
-  // FormData: the browser sets the multipart Content-Type (with boundary) itself.
-  if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
+  const isBlob = typeof Blob !== 'undefined' && options.body instanceof Blob
+  // FormData: the browser sets the multipart Content-Type (with boundary) itself. A Blob (raw bytes) keeps the caller's type.
+  if (options.body !== undefined && !isForm && !isBlob) headers['Content-Type'] = 'application/json'
   if (!SAFE_METHODS.has(method)) {
     const token = await ensureCsrf(external)
     if (token) headers['X-XSRF-TOKEN'] = token
@@ -114,7 +115,7 @@ async function execute<T>(path: string, options: RequestOptions): Promise<T> {
         headers,
         credentials: 'include',
         body:
-          options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
+          options.body === undefined ? undefined : isForm || isBlob ? (options.body as FormData | Blob) : JSON.stringify(options.body),
         signal: controller.signal,
       })
       text = await response.text()

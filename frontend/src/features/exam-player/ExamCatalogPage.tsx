@@ -16,7 +16,7 @@ import { MODE_KEY, MODULE_KEY } from '../exams/labels'
 import { useMyPlan } from '../plan/usePlan'
 import { PRICING_PATH } from '../pricing/plans'
 import { useStudentExams } from './hooks'
-import { READING_ENABLED, WRITING_ENABLED } from './logic/release'
+import { READING_ENABLED, SPEAKING_ENABLED, WRITING_ENABLED } from './logic/release'
 import './exam-student.css'
 import '../../pages/pages.css'
 import '../account/account.css'
@@ -24,11 +24,11 @@ import '../account/account.css'
 const PER_PAGE = 12
 const KINDS: StudentExamKind[] = ['SKILL_TEST', 'PART_TEST']
 const SKILL_TABS = 'exam-skill'
-/** One tab per served skill, plus full mocks (Listening and Reading together, no single skill). */
-const SKILLS = ['LISTENING', 'READING', 'WRITING', 'FULL_MOCK'] as const
+/** One tab per served skill, plus full mocks (no single skill). */
+const SKILLS = ['LISTENING', 'READING', 'WRITING', 'SPEAKING', 'FULL_MOCK'] as const
 type CatalogTab = (typeof SKILLS)[number]
-const SKILL_SWITCH = READING_ENABLED || WRITING_ENABLED
-const shownSkills = SKILLS.filter((k) => (k !== 'READING' || READING_ENABLED) && (k !== 'WRITING' || WRITING_ENABLED))
+const SKILL_SWITCH = READING_ENABLED || WRITING_ENABLED || SPEAKING_ENABLED
+const shownSkills = SKILLS.filter((k) => (k !== 'READING' || READING_ENABLED) && (k !== 'WRITING' || WRITING_ENABLED) && (k !== 'SPEAKING' || SPEAKING_ENABLED))
 const parseSkill = (v: string): CatalogTab => shownSkills.find((k) => k === v) ?? 'LISTENING'
 const parseKind = (v: string): StudentExamKind | '' => (KINDS as string[]).includes(v) ? (v as StudentExamKind) : ''
 
@@ -161,7 +161,7 @@ export default function ExamCatalogPage() {
         <QueryError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
       ) : rows.length === 0 ? (
         <EmptyState
-          title={filtering ? t('exam.catalog.noMatchTitle') : t(skill === 'READING' ? 'exam.catalog.emptyTitleReading' : skill === 'WRITING' ? 'exam.catalog.emptyTitleWriting' : fullMock ? 'exam.catalog.emptyTitleFull' : 'exam.catalog.emptyTitle')}
+          title={filtering ? t('exam.catalog.noMatchTitle') : t(skill === 'READING' ? 'exam.catalog.emptyTitleReading' : skill === 'WRITING' ? 'exam.catalog.emptyTitleWriting' : skill === 'SPEAKING' ? 'exam.catalog.emptyTitleSpeaking' : fullMock ? 'exam.catalog.emptyTitleFull' : 'exam.catalog.emptyTitle')}
           description={filtering ? t('exam.catalog.noMatchText') : t('exam.catalog.emptyText')}
           action={filtering ? <Button onClick={() => set({ kind: null, q: null })}>{t('common.clearFilters')}</Button> : undefined}
         />

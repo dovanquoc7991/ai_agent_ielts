@@ -10,7 +10,7 @@ import { buildContent } from './logic/content'
 import { toPreviewAttempt } from './previewAdapter'
 
 // The Reading release switch is mocked on (ReadingDisabled.test.tsx covers the off state).
-vi.mock('./logic/release', () => ({ READING_ENABLED: true, WRITING_ENABLED: true }))
+vi.mock('./logic/release', () => ({ READING_ENABLED: true, WRITING_ENABLED: true, SPEAKING_ENABLED: true }))
 
 const wait = { timeout: 10_000 }
 const me = { 'GET /api/v1/me': { body: { data: makeUser() } } }

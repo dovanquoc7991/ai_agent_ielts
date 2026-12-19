@@ -462,9 +462,9 @@ Notes:
 - Existing browser-storage data is not migrated by the server.
 - Models: `App\Models\StudySession` (datetime casts, `user()`), `User::studySessions()`, `StudySessionFactory`.
 
-## 17. Speaking recordings (DRAFT 2026-12-10, Sprint 11)
+## 17. Speaking recordings (DRAFT 2026-12-30, Sprint 11)
 
-Added by `2026_12_10_100000_create_speaking_recording_tables` (forward-only, empty `down()`, additive). Design: `docs/architecture/SPEAKING_RECORDING_ARCHITECTURE.md` sections 3, 4, 8, 9, 10. Scope SP-01..SP-10 and SP-13. Evaluation (SP-12), consent and AI-settings tables are NOT created; they are designed with Writing evaluation (Sprint 10).
+Added by `2026_12_30_100000_create_speaking_recording_tables` (forward-only, empty `down()`, additive). Design: `docs/architecture/SPEAKING_RECORDING_ARCHITECTURE.md` sections 3, 4, 8, 9, 10. Scope SP-01..SP-10 and SP-13. Evaluation (SP-12), consent and AI-settings tables are NOT created; they are designed with Writing evaluation (Sprint 10).
 
 ```mermaid
 erDiagram
@@ -488,7 +488,7 @@ Decisions and notes:
 - Locking (`locked_at`) and the upload grace are enforced by services under the attempt lock; no DB check. `status`/timestamp consistency is service-owned. `failure_code` holds a machine code only, never content.
 - Status names differ from the architecture doc's `READY`/`INTERRUPTED`/`DISCARDED` list: `COMPLETE` replaces `READY`; `ASSEMBLING`, `DELETED` added per the PO-adjusted scope; `PURGED` was not added (it would duplicate `DELETED` + `deleted_reason`).
 - Config keys (ASSUMPTIONS, OQ-19 open, hosting unknown) in `config/exam.php` `recordings`: `disk`, `timeslice_ms` 5000, `segment_max_bytes` 262144, `max_segments` 150, `max_duration_ms` 300000, `max_total_bytes` 26214400, `max_attempt_duration_ms` 3600000, `upload_grace_seconds` 600, `stale_after_hours` 24, `retention_months` 12, `playback_ttl_seconds` 90, `purge_batch` 200. Private disk `recordings` added to `config/filesystems.php` (`EXAM_RECORDINGS_ROOT`, default `storage/app/private/recordings`). No per-user storage cap (not required).
-- Models: `SpeakingRecording` (enum/datetime casts, `attempt()`, `question()`, `segments()` ordered by seq), `RecordingSegment`, `ExamAttempt::recordings()`; factories for both.
+- Models: `SpeakingRecording` (enum/datetime casts, `attempt()`, `question()`, `segments()` ordered by seq), `RecordingSegment`, `ExamAttempt::recordings()`, `Question::recordings()`; scopes `forAttempt`, `live`, `expiredRetention`; hidden: id, FKs, `client_recording_id`, `disk`, `path`, `sha256`, `failure_code`; enums carry `canTransitionTo`; factories for both. Tests: `SpeakingRecordingSchemaTest`.
 
 ## 18. Vocabulary Track VT-1 (DRAFT-aligned 2026-12-11)
 

@@ -22,3 +22,8 @@ Schedule::command('spell:expire')->everyFiveMinutes()->withoutOverlapping(10);
 // ADR-021: close finished leaderboard weeks. Idempotent and hourly, so a missed or failed run is retried;
 // the first run of a new week is Monday 00:05 local time.
 Schedule::command('leaderboard:close-week')->hourlyAt(5)->withoutOverlapping(30);
+
+// Sprint 11: Speaking recordings. The sweep interrupts stale uploads and removes orphan segment files; the purge deletes
+// audio past its retention date (daily, tolerant of missing files). Neither is needed for access checks.
+Schedule::command('recordings:sweep')->everyTenMinutes()->withoutOverlapping(10);
+Schedule::command('recordings:purge')->dailyAt('03:20')->withoutOverlapping(60);

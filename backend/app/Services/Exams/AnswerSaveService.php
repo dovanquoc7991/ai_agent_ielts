@@ -181,6 +181,9 @@ class AnswerSaveService
         if ($value === '') {
             return null;
         }
+        if ($question->group->question_type->family() === QuestionType::FAMILY_SPEAKING) {
+            return false; // spoken answers are recordings (POST /attempts/{id}/recordings), never text
+        }
         if ($question->group->question_type->family() === QuestionType::FAMILY_WRITING) {
             return mb_strlen($value) > (int) config('exam.writing.max_chars') ? false : $value;
         }

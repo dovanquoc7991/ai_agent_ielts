@@ -2,6 +2,7 @@
 
 namespace App\Services\Exams;
 
+use App\Enums\QuestionType;
 use App\Http\Resources\Api\V1\Exam\StudentPassageResource;
 use App\Http\Resources\Api\V1\Exam\StudentQuestionGroupResource;
 use App\Models\AttemptAnswer;
@@ -9,6 +10,7 @@ use App\Models\ExamVersion;
 use App\Models\Passage;
 use App\Models\Question;
 use App\Models\QuestionGroup;
+use App\Services\Speaking\SpeakingConfig;
 use Illuminate\Http\Request;
 
 /**
@@ -72,8 +74,11 @@ class AttemptContentService
     private function group(QuestionGroup $group, ?int $numberStart, Request $request, ?array $review): array
     {
         $out = (new StudentQuestionGroupResource($group))->resolve($request);
-        $out['questions'] = $group->questions->values()->map(function (Question $q, int $i) use ($out, $numberStart, $review) {
+        $out['questions'] = $group->questions->values()->map(function (Question $q, int $i) use ($group, $out, $numberStart, $review) {
             $question = $out['questions'][$i] + ['number' => $numberStart !== null ? $numberStart + $i : null];
+            if ($group->question_type->family() === QuestionType::FAMILY_SPEAKING) {
+                $question['timing'] = SpeakingConfig::timing($q, $group->question_type); // part, prep/response seconds, server duration cap
+            }
             if ($review === null) {
                 return $question;
             }

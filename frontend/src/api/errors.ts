@@ -100,6 +100,8 @@ function topLevelDetails(body: Record<string, unknown>): Record<string, unknown>
   if (isRecord(body.detail)) out.detail = body.detail
   if (typeof body.minimum === 'number') out.minimum = body.minimum
   if (typeof body.available === 'number') out.available = body.available
+  // Speaking finalize (409 segments_missing): the segment numbers to send again.
+  if (Array.isArray(body.missing)) out.missing = body.missing
   return Object.keys(out).length > 0 ? out : undefined
 }
 

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\MediaKind;
 use App\Enums\Role;
 use App\Models\ExamSet;
+use App\Models\MediaAsset;
 use App\Models\User;
 use App\Services\Exams\ExamAdminService;
 use App\Services\Exams\ExamPublishService;
@@ -13,6 +14,7 @@ use App\Services\QuestionBank\QuestionBankService;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Local-only sample: one published Reading Skill Test exam (Academic, 3 passages, 43 questions, original content) that
@@ -40,6 +42,8 @@ class ReadingSampleSeeder extends Seeder
 
             return;
         }
+        $this->restoreMissingMedia();
+
         $set = ExamSet::query()->where('slug', self::SLUG)->first();
         if ($set !== null && $this->isCurrentBuild($set)) {
             return; // an older local build (no `paragraph` on the headings questions) is replaced by a new version
@@ -308,6 +312,24 @@ class ReadingSampleSeeder extends Seeder
         ];
 
         return implode('', array_map(fn ($letter, $text) => "<p><strong>$letter</strong> $text</p>", array_keys($paragraphs), $paragraphs));
+    }
+
+    /**
+     * The sample media rows can outlive their files (a wiped storage folder): the exam still loads but the diagram
+     * answers 404. Writes the sample file again at the path the rows already point to.
+     */
+    private function restoreMissingMedia(): void
+    {
+        $files = ['sample-tidal-barrage.png' => fn () => $this->diagramPng()];
+        foreach (MediaAsset::query()->whereIn('original_name', array_keys($files))->get() as $asset) {
+            $disk = Storage::disk($asset->disk);
+            if ($disk->exists($asset->path)) {
+                continue;
+            }
+            $bytes = (string) file_get_contents($files[$asset->original_name]()->getRealPath());
+            $disk->put($asset->path, $bytes);
+            $asset->update(['size_bytes' => strlen($bytes), 'sha256' => hash('sha256', $bytes)]);
+        }
     }
 
     /** Cross-section of a tidal barrage: sea, wall with a turbine and a gate, basin. The four gaps sit on empty boxes. */

@@ -32,7 +32,7 @@ class WritingEvaluationSchemaTest extends TestCase
         foreach (['essay', 'prompt', 'raw_response'] as $column) {
             $this->assertFalse(Schema::hasColumn('scoring_records', $column));
         }
-        $this->assertFalse(Schema::hasTable('recordings'));
+        $this->assertFalse(Schema::hasTable('recordings')); // Speaking tables are speaking_recordings/recording_segments
     }
 
     public function test_evaluation_record_round_trip_and_defaults(): void

@@ -1174,6 +1174,7 @@ describe('Dashboard shell: admin variant', () => {
       ['Spelling practice', '/admin/spelling-practice'],
       ['Exam sets', '/admin/exam-sets'],
       ['Writing evaluation', '/admin/writing'],
+      ['Speaking evaluation', '/admin/speaking'],
       ['AI settings', '/admin/ai-settings'],
       ['Schedule', '/admin/schedule'],
       ['Messages', '/admin/messages'],

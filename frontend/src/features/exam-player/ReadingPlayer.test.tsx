@@ -8,7 +8,7 @@ import { resetThrottlesForTests } from '../auth/throttle'
 import { makeReadingAttempt, makeReadingContent, NOW, DEADLINE, UNTIMED_CONFIG, saveOk } from './examFixtures'
 
 // The Reading release switch is mocked on (ReadingDisabled.test.tsx covers the off state).
-vi.mock('./logic/release', () => ({ READING_ENABLED: true, WRITING_ENABLED: true }))
+vi.mock('./logic/release', () => ({ READING_ENABLED: true, WRITING_ENABLED: true, SPEAKING_ENABLED: true }))
 
 const wait = { timeout: 10_000 }
 const bodyOf = (init: RequestInit | undefined) => JSON.parse(String(init?.body)) as { answers: { question_id: string; value?: string | null }[] }

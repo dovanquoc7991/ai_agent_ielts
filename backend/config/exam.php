@@ -90,6 +90,29 @@ return [
         'retention_months' => 12, // OQ-11 (PO-DELEGATED): retain_until = locked_at + this
         'playback_ttl_seconds' => 90,
         'purge_batch' => 200,
+        'duration_tolerance_ms' => 10000, // a take may exceed its configured response time by this much (finalize check)
+        'open_take_idle_seconds' => 60, // an open take without segments for this long no longer blocks a new take of the attempt
+        'orphan_after_hours' => 24, // recordings:sweep removes leftover segment files of discarded/interrupted takes after this
+    ],
+
+    // Speaking practice (Sprint 11). ASSUMPTIONS: official-IELTS-like defaults, to be confirmed by the PO (EXAM_ENGINE_ARCHITECTURE
+    // section 4A). A question's own payload `prep_seconds` / `response_seconds` override `parts`. AI evaluation of audio is NOT
+    // built (no transcription capability); `ai_enabled` only reserves the extension point (App\Services\Speaking\SpeakingEvaluationProvider).
+    'speaking' => [
+        'ai_enabled' => (bool) env('EXAM_SPEAKING_AI_ENABLED', false),
+        'rubric_version' => 'ielts-speaking-v1',
+        'parts' => [
+            1 => ['prep_seconds' => 0, 'response_seconds' => 60],
+            2 => ['prep_seconds' => 60, 'response_seconds' => 120],
+            3 => ['prep_seconds' => 0, 'response_seconds' => 90],
+        ],
+        // Per attempt mode: takes allowed per question (a discard is only possible when above 1), whether the student may
+        // play back own takes, whether the UI may offer pause.
+        'modes' => [
+            'FULL_MOCK' => ['max_takes' => 1, 'playback_allowed' => false, 'pausable' => false],
+            'SKILL_TEST' => ['max_takes' => 3, 'playback_allowed' => true, 'pausable' => false],
+            'PART_TEST' => ['max_takes' => 3, 'playback_allowed' => true, 'pausable' => false],
+        ],
     ],
 
     // Defaults per mode; merged under exam_versions.config[mode] and exam_sections.config.

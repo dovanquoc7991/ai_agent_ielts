@@ -101,6 +101,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('writing-ai', fn (Request $r) => Limit::perMinute(app(AiSettings::class)->get('rate_per_minute'))->by($uid($r)));
         RateLimiter::for('exam-submit', fn (Request $r) => Limit::perMinute(10)->by($uid($r)));
         RateLimiter::for('exam-media', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
+        // Speaking recording (Sprint 11): segments arrive about every 5 s, so the bucket is per user and recording.
+        RateLimiter::for('speaking-upload', fn (Request $r) => Limit::perMinute(30)->by($uid($r).'|'.$r->route('id')));
+        RateLimiter::for('speaking-write', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
+        RateLimiter::for('speaking-playback', fn (Request $r) => Limit::perMinute(30)->by($uid($r)));
         RateLimiter::for('exam-stream', fn (Request $r) => Limit::perMinute(120)->by('stream:'.$r->ip().':'.$r->route('id')));
 
         // Second line of defence behind the `role:ADMIN` middleware (used by the admin Form Requests).

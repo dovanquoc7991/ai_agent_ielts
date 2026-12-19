@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\V1\Admin\QuestionGroupController as AdminQuestionGr
 use App\Http\Controllers\Api\V1\Admin\RefundRequestController as AdminRefundRequestController;
 use App\Http\Controllers\Api\V1\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController as AdminSettingsController;
+use App\Http\Controllers\Api\V1\Admin\SpeakingEvaluationController as AdminSpeakingEvaluationController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\Admin\VocabularyAiController as AdminVocabularyAiController;
 use App\Http\Controllers\Api\V1\Admin\VocabularySpellPoolController as AdminVocabularySpellPoolController;
@@ -44,6 +45,7 @@ use App\Http\Controllers\Api\V1\Exams\AttemptController;
 use App\Http\Controllers\Api\V1\Exams\AttemptMediaController;
 use App\Http\Controllers\Api\V1\Exams\ExamCatalogController;
 use App\Http\Controllers\Api\V1\Exams\ProgressController;
+use App\Http\Controllers\Api\V1\Exams\RecordingController;
 use App\Http\Controllers\Api\V1\Exams\WritingEvaluationController;
 use App\Http\Controllers\Api\V1\GamificationController;
 use App\Http\Controllers\Api\V1\LeaderboardController;
@@ -117,6 +119,14 @@ Route::prefix('v1')->group(function () {
         ->middleware(['signed:relative', 'throttle:exam-stream'])
         ->name('api.attempts.media.stream');
 
+    // Signed recording stream (Sprint 11): the signature authorizes it (audio element and Range requests). Issued only by
+    // GET /recordings/{id}/playback (owner) and GET /admin/recordings/{id}/playback (admin, audited).
+    Route::get('/recordings/{id}/stream', [RecordingController::class, 'stream'])
+        ->where('id', '[A-Za-z0-9]{26}')
+        ->withoutMiddleware([ThrottleRequests::class.':api'])
+        ->middleware(['signed:relative', 'throttle:exam-stream'])
+        ->name('api.recordings.stream');
+
     // --- Authenticated customer area ---
     Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
         Route::post('/billing/checkout', CheckoutController::class)->middleware('throttle:billing-checkout');
@@ -165,6 +175,17 @@ Route::prefix('v1')->group(function () {
             Route::get('/attempts/{id}/result', [AttemptController::class, 'result'])->where('id', $ulid);
             Route::post('/attempts/{id}/media/{mediaId}/grant', [AttemptMediaController::class, 'grant'])
                 ->where('id', $ulid)->where('mediaId', $ulid)->middleware('throttle:exam-media');
+
+            // Sprint 11: Speaking recordings (chunked upload). Owner-only; segment PUTs have their own limiter.
+            Route::get('/attempts/{id}/recordings', [RecordingController::class, 'index'])->where('id', $ulid);
+            Route::post('/attempts/{id}/recordings', [RecordingController::class, 'store'])->where('id', $ulid)->middleware('throttle:speaking-write');
+            Route::get('/recordings/{id}', [RecordingController::class, 'show'])->where('id', $ulid);
+            Route::put('/recordings/{id}/segments/{seq}', [RecordingController::class, 'segment'])->where('id', $ulid)->where('seq', '[0-9]{1,4}')
+                ->withoutMiddleware([ThrottleRequests::class.':api'])->middleware('throttle:speaking-upload');
+            Route::post('/recordings/{id}/finalize', [RecordingController::class, 'finalize'])->where('id', $ulid)->middleware('throttle:speaking-write');
+            Route::delete('/recordings/{id}', [RecordingController::class, 'destroy'])->where('id', $ulid)->middleware('throttle:speaking-write');
+            Route::delete('/recordings/{id}/audio', [RecordingController::class, 'destroyAudio'])->where('id', $ulid)->middleware('throttle:speaking-write');
+            Route::get('/recordings/{id}/playback', [RecordingController::class, 'playback'])->where('id', $ulid)->middleware('throttle:speaking-playback');
 
             // Sprint 10: Writing AI evaluation. Consent first; owner-only like every attempt route.
             Route::get('/ai-consent', [WritingEvaluationController::class, 'consent']);
@@ -285,6 +306,12 @@ Route::prefix('v1')->group(function () {
             Route::get('/writing/queue', [AdminWritingEvaluationController::class, 'queue']);
             Route::get('/writing/submissions/{publicId}', [AdminWritingEvaluationController::class, 'show'])->where('publicId', $ulid);
             Route::post('/writing/submissions/{publicId}/score', [AdminWritingEvaluationController::class, 'score'])->where('publicId', $ulid)->middleware('throttle:admin-write');
+            // Sprint 11: Speaking evaluation (ADMIN only). Playback grants are audited (recording.accessed); purge as recording.purged.
+            Route::get('/speaking/queue', [AdminSpeakingEvaluationController::class, 'queue'])->defaults('resource', 'speaking_queue');
+            Route::get('/speaking/submissions/{publicId}', [AdminSpeakingEvaluationController::class, 'show'])->where('publicId', $ulid);
+            Route::post('/speaking/submissions/{publicId}/score', [AdminSpeakingEvaluationController::class, 'score'])->where('publicId', $ulid)->middleware('throttle:admin-write');
+            Route::get('/recordings/{id}/playback', [AdminSpeakingEvaluationController::class, 'playback'])->where('id', $ulid)->middleware('throttle:speaking-playback');
+            Route::delete('/recordings/{id}', [AdminSpeakingEvaluationController::class, 'purge'])->where('id', $ulid)->middleware('throttle:admin-sensitive');
             // AI resources (provider, Gemini key, limits) editable by an admin instead of .env; the key is write-only.
             Route::get('/ai-settings', [AiSettingsController::class, 'show']);
             Route::put('/ai-settings', [AiSettingsController::class, 'update'])->middleware('throttle:admin-write');

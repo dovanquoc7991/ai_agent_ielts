@@ -417,3 +417,52 @@ export function makeWritingAttempt(over: Partial<StudentAttempt> = {}): StudentA
     ...over,
   })
 }
+
+const speakingGroup = (id: string, part: 1 | 2 | 3, questions: { id: string; prompt: string; bullets?: string[] }[], timing: { prep_seconds: number; response_seconds: number }) => ({
+  ...group(
+    id,
+    `SPEAKING_PART_${part}` as 'WRITING_TASK_2',
+    { topic: part === 2 ? 'A place' : 'Hometown' },
+    questions.map((x, i) => ({
+      ...q(x.id, i + 1, i + 1, { prompt: x.prompt, bullets: x.bullets ?? [] }),
+      number: null as unknown as number,
+      timing: { part, ...timing, max_duration_ms: (timing.response_seconds + 10) * 1000 },
+    })),
+    `Speaking Part ${part}`,
+  ),
+  skill: 'SPEAKING' as const,
+  question_type: `SPEAKING_PART_${part}` as 'WRITING_TASK_2',
+})
+
+/** A Speaking attempt: Part 1 (two questions), Part 2 (cue card), Part 3 (one question), no numbers. */
+export function makeSpeakingAttempt(over: Partial<StudentAttempt> = {}): StudentAttempt {
+  return makeAttempt({
+    id: 'SATT1',
+    mode: 'SKILL_TEST',
+    exam: { id: 'SEX1', slug: 'speaking-test-1', title: 'Speaking Test 1', kind: 'SKILL_TEST', skill: 'SPEAKING', module: 'ACADEMIC', version: 1 },
+    deadline_at: null,
+    content: {
+      sections: [
+        {
+          title: 'Speaking',
+          skill: 'SPEAKING',
+          position: 1,
+          parts: [
+            {
+              label: 'Speaking',
+              position: 1,
+              instruction: null,
+              passage: null,
+              items: [
+                { position: 1, number_start: null, number_end: null, group: speakingGroup('SG1', 1, [{ id: 'SQ1', prompt: 'Where do you live?' }, { id: 'SQ2', prompt: 'Do you like it?' }], { prep_seconds: 0, response_seconds: 60 }) },
+                { position: 2, number_start: null, number_end: null, group: speakingGroup('SG2', 2, [{ id: 'SQ3', prompt: 'Describe a place you visited.', bullets: ['where it is', 'why you went'] }], { prep_seconds: 60, response_seconds: 120 }) },
+                { position: 3, number_start: null, number_end: null, group: speakingGroup('SG3', 3, [{ id: 'SQ4', prompt: 'Why do people travel?' }], { prep_seconds: 0, response_seconds: 90 }) },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    ...over,
+  })
+}

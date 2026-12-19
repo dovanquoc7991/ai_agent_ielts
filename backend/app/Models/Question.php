@@ -30,6 +30,11 @@ class Question extends Model
         return $this->hasMany(QuestionAnswer::class)->orderBy('position')->orderBy('id');
     }
 
+    public function recordings(): HasMany
+    {
+        return $this->hasMany(SpeakingRecording::class);
+    }
+
     public function explanation(): HasOne
     {
         return $this->hasOne(QuestionExplanation::class);

@@ -29,6 +29,17 @@ class StudentAttemptResultResource extends JsonResource
         return $this;
     }
 
+    /** @var list<array<string, mixed>> */
+    private array $speaking = [];
+
+    /** @param list<array<string, mixed>> $speaking Speaking questions: recording status and the examiner-verified result */
+    public function withSpeaking(array $speaking): static
+    {
+        $this->speaking = $speaking;
+
+        return $this;
+    }
+
     public function withReview(?array $review): static
     {
         $this->review = $review;
@@ -58,6 +69,7 @@ class StudentAttemptResultResource extends JsonResource
             'bands' => $score['bands'] ?? [],
             'review' => $this->review,
             'writing' => $this->writing,
+            'speaking' => $this->speaking,
         ];
     }
 }

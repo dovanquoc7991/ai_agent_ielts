@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\MediaKind;
 use App\Enums\Role;
 use App\Models\ExamSet;
+use App\Models\MediaAsset;
 use App\Models\User;
 use App\Services\Exams\ExamAdminService;
 use App\Services\Exams\ExamPublishService;
@@ -12,6 +13,7 @@ use App\Services\QuestionBank\MediaAssetService;
 use App\Services\QuestionBank\QuestionBankService;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Local-only sample: one published Listening Skill Test exam (3 parts, 28 questions, original content that exercises
@@ -38,6 +40,8 @@ class ListeningSampleSeeder extends Seeder
 
             return;
         }
+
+        $this->restoreMissingMedia();
 
         $set = ExamSet::query()->where('slug', self::SLUG)->first();
         if ($set === null || (int) $set->currentVersion?->version < 3) {
@@ -174,6 +178,24 @@ class ListeningSampleSeeder extends Seeder
         }
         $exams->updateVersion($set, $version, $body, $admin);
         $publisher->publish($set, $version->fresh(), $admin);
+    }
+
+    /**
+     * The sample media rows can outlive their files (a wiped storage folder): the exam still loads but the audio and
+     * the images answer 404. Writes the sample files again at the paths the rows already point to.
+     */
+    private function restoreMissingMedia(): void
+    {
+        $files = ['sample-section1.mp3' => fn () => $this->silentMp3(), 'sample-camp-plan.png' => fn () => $this->mapPng()];
+        foreach (MediaAsset::query()->whereIn('original_name', array_keys($files))->get() as $asset) {
+            $disk = Storage::disk($asset->disk);
+            if ($disk->exists($asset->path)) {
+                continue;
+            }
+            $bytes = (string) file_get_contents($files[$asset->original_name]()->getRealPath());
+            $disk->put($asset->path, $bytes);
+            $asset->update(['size_bytes' => strlen($bytes), 'sha256' => hash('sha256', $bytes)]);
+        }
     }
 
     /** ~90 s of valid MPEG-1 Layer III frames with empty audio data (decodes as silence). */

@@ -18,8 +18,9 @@ import { SaveFromText } from '../vocabulary/SaveFromText'
 import { SpellRecommendation } from '../vocabulary/SpellRecommendation'
 import { useAttemptResult } from './hooks'
 import { ATTEMPT_STATUS_KEY } from './labels'
-import { WRITING_ENABLED } from './logic/release'
+import { SPEAKING_ENABLED, WRITING_ENABLED } from './logic/release'
 import { formatClock } from './logic/timer'
+import { SpeakingResults } from './SpeakingResults'
 import { WritingResults } from './WritingResults'
 import './exam-student.css'
 import '../../pages/pages.css'
@@ -173,6 +174,8 @@ export default function AttemptResultPage() {
       </Card>
 
       {WRITING_ENABLED && (data.writing?.length ?? 0) > 0 && <WritingResults attemptId={attempt.id} />}
+
+      {SPEAKING_ENABLED && (data.speaking?.length ?? 0) > 0 && <SpeakingResults attemptId={attempt.id} results={data.speaking ?? []} />}
 
       <SpellRecommendation attemptId={attempt.id} skill={attempt.exam.skill} />
 

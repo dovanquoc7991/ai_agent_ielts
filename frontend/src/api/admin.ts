@@ -2,6 +2,7 @@ import { api, type QueryParams } from './client'
 import type { UserRole } from './auth'
 import type { WritingCriteria } from './exams'
 import type { QuestionType } from './questionBank'
+import type { RecordingPlayback, RecordingStatus, SpeakingCriteria } from './speaking'
 import type { PaginationMeta, Paginated } from './types'
 
 const A = '/api/v1/admin'
@@ -287,6 +288,91 @@ export const getWritingSubmission = (id: string, signal?: AbortSignal) =>
 
 export const scoreWritingSubmission = (id: string, body: WritingScoreBody) =>
   api.post<{ data: { id: string; status: 'VERIFIED'; band: number; criteria: WritingCriteria } }>(`${A}/writing/submissions/${seg(id)}/score`, body).then((r) => r.data)
+
+/* ---------- Speaking evaluation (Sprint 11, ADMIN only) ---------- */
+
+export type SpeakingQueueFilter = 'pending' | 'failed' | 'verified'
+
+export interface AdminSpeakingQueueRow {
+  id: string
+  status: string
+  band: number | null
+  attempt_id: string
+  exam_title: string
+  mode: string
+  student: { id: number; name: string }
+  question_type: QuestionType
+  part: number
+  recording_status: RecordingStatus | null
+  duration_ms: number | null
+  submitted_at: string | null
+  created_at: string
+  evaluated_at: string | null
+}
+
+export interface AdminSpeakingTake {
+  id: string
+  take_no: number
+  status: RecordingStatus
+  mime_type: string
+  duration_ms: number | null
+  size_bytes: number | null
+  failure_code: string | null
+  can_play: boolean
+  evaluated: boolean
+  retain_until: string | null
+  deleted_at: string | null
+  deleted_reason: string | null
+  created_at: string
+}
+
+export interface AdminSpeakingRecord {
+  id: string
+  source: 'AI' | 'EXAMINER'
+  status: string
+  band: number | null
+  criteria: SpeakingCriteria | null
+  examiner_comments: string | null
+  evaluator: string | null
+  rubric_version: string | null
+  created_at: string
+  evaluated_at: string | null
+}
+
+export interface AdminSpeakingSubmission {
+  submission_id: string
+  attempt_id: string
+  mode: string
+  exam: { title: string }
+  student: { id: number; name: string }
+  task: { question_id: string; question_type: QuestionType; part: number; topic: string | null; prompt: string | null; bullets: string[] | null }
+  recording: AdminSpeakingTake | null
+  takes: AdminSpeakingTake[]
+  submitted_at: string | null
+  records: AdminSpeakingRecord[]
+}
+
+export interface SpeakingScoreBody {
+  criteria: SpeakingCriteria
+  comment?: string
+}
+
+export const listSpeakingQueue = (params: AdminParams, signal?: AbortSignal) =>
+  api.get<{ data: AdminSpeakingQueueRow[]; meta: PaginationMeta & { filter: SpeakingQueueFilter } }>(`${A}/speaking/queue`, { query: params, signal })
+
+export const getSpeakingSubmission = (id: string, signal?: AbortSignal) =>
+  api.get<{ data: AdminSpeakingSubmission }>(`${A}/speaking/submissions/${seg(id)}`, { signal }).then((r) => r.data)
+
+export const scoreSpeakingSubmission = (id: string, body: SpeakingScoreBody) =>
+  api.post<{ data: { id: string; status: 'VERIFIED'; band: number; criteria: SpeakingCriteria } }>(`${A}/speaking/submissions/${seg(id)}/score`, body).then((r) => r.data)
+
+/** A signed URL valid for about 90 seconds; every grant is audited server-side. */
+export const getAdminRecordingPlayback = (id: string, signal?: AbortSignal) =>
+  api.get<{ data: RecordingPlayback }>(`${A}/recordings/${seg(id)}/playback`, { signal }).then((r) => r.data)
+
+/** Purges the audio of one take (metadata is kept). */
+export const purgeRecording = (id: string) =>
+  api.delete<{ data: { id: string; status: 'DELETED'; deleted_at: string } }>(`${A}/recordings/${seg(id)}`).then((r) => r.data)
 
 /* ---------- AI settings (ADMIN only; provider API keys are write-only) ---------- */
 

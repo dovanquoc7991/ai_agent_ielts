@@ -23,6 +23,9 @@ const TIME_UP_SLOW_POLL_MS = 5000
 /** The queue is given this long to send what is left when the player goes away, then all retrying stops. */
 const RELEASE_QUEUE_MS = 3000
 
+/** Stands for "has a saved recording" in the answer map of a Speaking question (never sent to the server). */
+const RECORDED_VALUE = 'recorded'
+
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /** Player outcome of an attempt that is no longer in progress. */
@@ -196,8 +199,26 @@ export function useExamSession(attempt: StudentAttempt, clientId: string, previe
     [answers, flags.review.allowFlag, queue, readOnly, preview],
   )
 
-  const statuses = useMemo(() => navStatuses(model.questions, answers, currentId, flags), [model.questions, answers, currentId, flags])
-  const counts = useMemo(() => countAnswers(model.questions, answers), [model.questions, answers])
+  // A Speaking question has no text answer: it counts as answered once its recording is saved on the server.
+  const [recorded, setRecorded] = useState<ReadonlySet<string>>(() => new Set())
+  const markRecorded = useCallback((id: string, saved: boolean) => {
+    setRecorded((prev) => {
+      if (prev.has(id) === saved) return prev
+      const next = new Set(prev)
+      if (saved) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }, [])
+  const shownAnswers = useMemo<AnswerMap>(() => {
+    if (recorded.size === 0) return answers
+    const merged = { ...answers }
+    for (const id of recorded) merged[id] = { flagged: answers[id]?.flagged ?? false, value: RECORDED_VALUE }
+    return merged
+  }, [answers, recorded])
+
+  const statuses = useMemo(() => navStatuses(model.questions, shownAnswers, currentId, flags), [model.questions, shownAnswers, currentId, flags])
+  const counts = useMemo(() => countAnswers(model.questions, shownAnswers), [model.questions, shownAnswers])
 
   const moveTo = useCallback((id: string) => {
     setCurrentId(id)
@@ -333,7 +354,8 @@ export function useExamSession(attempt: StudentAttempt, clientId: string, previe
     flags,
     state,
     dispatch,
-    answers,
+    answers: shownAnswers,
+    markRecorded,
     statuses,
     counts,
     current,

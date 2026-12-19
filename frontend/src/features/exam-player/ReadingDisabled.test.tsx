@@ -7,7 +7,7 @@ import { resetThrottlesForTests } from '../auth/throttle'
 import { makeExam, makeReadingAttempt } from './examFixtures'
 
 // The Listening-only build (VITE_READING_ENABLED=false and VITE_WRITING_ENABLED=false).
-vi.mock('./logic/release', () => ({ READING_ENABLED: false, WRITING_ENABLED: false }))
+vi.mock('./logic/release', () => ({ READING_ENABLED: false, WRITING_ENABLED: false, SPEAKING_ENABLED: false }))
 
 const wait = { timeout: 10_000 }
 

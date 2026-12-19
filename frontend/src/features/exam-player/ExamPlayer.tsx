@@ -19,6 +19,9 @@ import { OptionsDialog } from './OptionsDialog'
 import { audioAction, audioSummary, type AudioState } from './logic/audio'
 import { readDisplay, writeDisplay, type DisplaySettings } from './logic/display'
 import { connectionOf, saveIndicatorOf } from './logic/playerMachine'
+import { SPEAKING_ENABLED } from './logic/release'
+import { isUnsaved } from '../speaking/recorderMachine'
+import { useSpeakingController, SpeakingContext, useSpeakingSnapshot } from '../speaking/useSpeaking'
 import { MediaGrantContext, type GrantMedia, type MediaGrants } from './mediaContext'
 import type { PreviewMode } from './previewAdapter'
 import { ConnectionIndicator, SaveStatusIndicator } from './StatusIndicators'
@@ -27,6 +30,8 @@ import { useAttemptHeartbeat } from './useAttemptHeartbeat'
 import { useExamSession } from './useExamSession'
 
 const LEAVE_FLUSH_MS = 3000
+/** A submit waits this long for the recordings to finish uploading. */
+const UPLOAD_WAIT_MS = 45_000
 
 /**
  * The running exam: header, workspace (or review), footer, dialogs and live regions around one session. With `preview`
@@ -38,6 +43,15 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
   const navigate = useNavigate()
   const session = useExamSession(attempt, clientId, preview !== undefined)
   const { state, flags, model, current, clock, dispatch } = session
+
+  // Speaking: one recorder controller for the whole attempt (it must outlive the workspace: the review screen replaces it).
+  const hasSpeaking = SPEAKING_ENABLED && preview === undefined && model.questions.some((q) => q.group.skill === 'SPEAKING')
+  const speaking = useSpeakingController(attempt.id, hasSpeaking, session.markRecorded)
+  const speakingState = useSpeakingSnapshot(speaking)
+  const [uploadsWaiting, setUploadsWaiting] = useState(false)
+  const [uploadsBlocked, setUploadsBlocked] = useState(false)
+  const recordingsFailed = Object.values(speakingState.takes).some((take) => take.state.phase === 'failed')
+  const recordingsPending = Object.values(speakingState.takes).some((take) => isUnsaved(take.state.phase))
 
   const [live, setLive] = useState({ polite: '', assertive: '' })
   const announce = useCallback<Announce>((kind, text) => {
@@ -135,6 +149,20 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
   const confirmSubmit = async () => {
     if (submitting.current) return
     submitting.current = true
+    // Recordings first: a submit locks the attempt, and audio that is still uploading would arrive after the lock.
+    if (speaking?.hasUnsaved()) {
+      setUploadsBlocked(false)
+      setUploadsWaiting(true)
+      const saved = await speaking.flush(UPLOAD_WAIT_MS)
+      setUploadsWaiting(false)
+      if (!saved) {
+        setUploadsBlocked(true)
+        setConfirmOpen(false)
+        submitting.current = false
+        return
+      }
+    }
+    setUploadsBlocked(false)
     loader.play()
     const result = await session.submit()
     submitting.current = false
@@ -150,7 +178,7 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
       return
     }
     setLeaving(true)
-    await Promise.race([session.flushNow(), new Promise<void>((resolve) => setTimeout(resolve, LEAVE_FLUSH_MS))])
+    await Promise.race([Promise.all([session.flushNow(), speaking?.flush(LEAVE_FLUSH_MS)]), new Promise<void>((resolve) => setTimeout(resolve, LEAVE_FLUSH_MS))])
     navigate(EXAMS_PATH)
   }
 
@@ -184,6 +212,14 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
         <Alert tone="error">{t('exam.save.refusedNotice')}</Alert>
       ) : (
         indicator === 'failed' && <Alert tone="error">{t('exam.save.failedNotice')}</Alert>
+      )}
+      {uploadsWaiting && (
+        <Alert tone="info" role="status">
+          {t('exam.speaking.submit.waiting')}
+        </Alert>
+      )}
+      {((uploadsBlocked && recordingsPending) || recordingsFailed) && (
+        <Alert tone="error">{t('exam.speaking.submit.blocked')}</Alert>
       )}
       {state.save.rejected > 0 && <Alert tone="warning">{t('exam.save.rejected', { n: state.save.rejected })}</Alert>}
     </>
@@ -223,6 +259,7 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
 
   return (
     <MediaGrantContext.Provider value={grants}>
+      <SpeakingContext.Provider value={speaking}>
       <ExamPlayerLayout
         display={display}
         polite={live.polite}
@@ -260,7 +297,7 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
           <SubmissionConfirmationDialog
             open={confirmOpen && (state.phase === 'reviewing' || state.phase === 'submitting')}
             counts={session.counts}
-            pending={state.phase === 'submitting'}
+            pending={state.phase === 'submitting' || uploadsWaiting}
             onConfirm={() => void confirmSubmit()}
             onCancel={() => setConfirmOpen(false)}
           />
@@ -282,6 +319,7 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
       >
         {body}
       </ExamPlayerLayout>
+      </SpeakingContext.Provider>
     </MediaGrantContext.Provider>
   )
 }

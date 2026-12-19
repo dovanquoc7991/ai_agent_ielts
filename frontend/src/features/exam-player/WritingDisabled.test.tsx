@@ -7,7 +7,7 @@ import { resetThrottlesForTests } from '../auth/throttle'
 import { makeWritingAttempt } from './examFixtures'
 
 // The build without Writing (VITE_WRITING_ENABLED=false).
-vi.mock('./logic/release', () => ({ READING_ENABLED: true, WRITING_ENABLED: false }))
+vi.mock('./logic/release', () => ({ READING_ENABLED: true, WRITING_ENABLED: false, SPEAKING_ENABLED: false }))
 
 beforeEach(() => {
   setXsrfCookie()

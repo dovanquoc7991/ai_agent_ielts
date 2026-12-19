@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useT } from '../../i18n/i18nContext'
+import { useNavLocked } from '../speaking/useSpeaking'
 import type { ExamSession } from './useExamSession'
 
 /**
@@ -12,6 +13,8 @@ export function FloatingNav({ session }: { session: ExamSession }) {
   const { model, flags, statuses, current } = session
   const index = current?.index ?? 0
   const last = index >= model.questions.length - 1
+  // A Speaking recording in progress is not cut by moving to another question.
+  const locked = useNavLocked()
   return (
     <div className="xp-floatnav">
       {flags.navigation.allowPrevious && (
@@ -20,7 +23,7 @@ export function FloatingNav({ session }: { session: ExamSession }) {
           className="xp-floatnav__btn xp-floatnav__btn--prev"
           aria-label={t('exam.footer.previous')}
           title={t('exam.footer.previous')}
-          disabled={index === 0 || statuses[index - 1]?.locked === true}
+          disabled={locked || index === 0 || statuses[index - 1]?.locked === true}
           onClick={session.previous}
         >
           <ArrowLeft size={22} aria-hidden="true" />
@@ -31,7 +34,7 @@ export function FloatingNav({ session }: { session: ExamSession }) {
         className="xp-floatnav__btn xp-floatnav__btn--next"
         aria-label={t('exam.footer.next')}
         title={t('exam.footer.next')}
-        disabled={last}
+        disabled={locked || last}
         onClick={session.next}
       >
         <ArrowRight size={22} aria-hidden="true" />

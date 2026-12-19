@@ -16,6 +16,7 @@ import {
   Trophy,
   Award,
   PenLine,
+  Mic,
   Sparkles,
   SpellCheck,
 } from 'lucide-react'
@@ -113,6 +114,7 @@ export function adminNav(base = '/admin'): NavGroupDef[] {
         { to: `${base}/spelling-practice`, labelKey: 'nav.adminArea.spellingPool', icon: SpellCheck },
         { to: `${base}/exam-sets`, labelKey: 'nav.adminArea.examSets', icon: ClipboardList },
         { to: `${base}/writing`, labelKey: 'nav.adminArea.writing', icon: PenLine },
+        { to: `${base}/speaking`, labelKey: 'nav.adminArea.speaking', icon: Mic },
         { to: `${base}/ai-settings`, labelKey: 'nav.adminArea.aiSettings', icon: Sparkles },
         { to: `${base}/schedule`, labelKey: 'nav.adminArea.schedule', icon: CalendarDays },
         { to: `${base}/messages`, labelKey: 'nav.adminArea.messages', icon: Inbox },

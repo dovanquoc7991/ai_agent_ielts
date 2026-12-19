@@ -13,6 +13,7 @@ use App\Exceptions\ApiProblemException;
 use App\Models\ExamAttempt;
 use App\Models\ScoringRecord;
 use App\Models\User;
+use App\Services\Speaking\RecordingLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -27,6 +28,7 @@ class AttemptStateService
         private readonly ListeningScoringService $scoring,
         private readonly AttemptContentService $content,
         private readonly BandEstimator $bands,
+        private readonly RecordingLock $recordingLock,
     ) {}
 
     /** The user's own attempt (404 for anyone else's) with lazy expiry applied. */
@@ -200,7 +202,7 @@ class AttemptStateService
             $perSkill = [$set->skill->value => ['raw_score' => $score['raw_score'], 'raw_max' => $score['raw_max']]];
         }
         // Writing has no answer key and no raw score: its skill score is N/A until an evaluation record exists.
-        unset($perSkill[Skill::WRITING->value]);
+        unset($perSkill[Skill::WRITING->value], $perSkill[Skill::SPEAKING->value]); // Speaking likewise: N/A until an examiner verifies
         foreach ($perSkill as $skillValue => $totals) {
             $skill = Skill::from($skillValue);
             ScoringRecord::create([
@@ -215,7 +217,9 @@ class AttemptStateService
                 'evaluated_at' => $now,
             ]);
         }
-        $awaitsEvaluation = $this->openWritingEvaluations($locked);
+        $awaitsWriting = $this->openWritingEvaluations($locked);
+        $awaitsSpeaking = $this->recordingLock->lock($locked, $now); // locks the takes, opens the Speaking placeholders
+        $awaitsEvaluation = $awaitsWriting || $awaitsSpeaking;
         $locked->forceFill([
             'status' => $to,
             'result_status' => $awaitsEvaluation ? ResultStatus::PARTIAL : ResultStatus::COMPLETE,

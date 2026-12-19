@@ -1,6 +1,7 @@
 import { api, request, type QueryParams } from './client'
 import type { ExamMode, ExamModule, ExamSkill, JsonObject, LocalizedText, MediaKind, QuestionType, ScoringMode } from './questionBank'
 import type { PlanTier } from './plan'
+import type { SpeakingReason, SpeakingResult, SpeakingTiming } from './speaking'
 import type { Paginated } from './types'
 
 /**
@@ -43,6 +44,7 @@ export type ExamReason =
   | 'attempt_not_finished'
   | 'audio_already_played'
   | WritingReason
+  | SpeakingReason
 
 /* ---------- Config snapshot (allowlisted groups; any key may be missing: the strictest value applies) ---------- */
 
@@ -126,7 +128,7 @@ export type StudentExamSort = 'title' | 'newest'
 
 export interface StudentExamParams extends QueryParams {
   kind?: StudentExamKind | ''
-  skill?: 'LISTENING' | 'READING' | 'WRITING'
+  skill?: 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING'
   module?: ExamModule | ''
   q?: string
   /** Default `title`. */
@@ -179,6 +181,8 @@ export interface StudentQuestion {
   slot_label: string | null
   payload: JsonObject | unknown[]
   number: number | null
+  /** Speaking questions only: the part and the countdowns. */
+  timing?: SpeakingTiming
   result?: QuestionResult
 }
 
@@ -368,6 +372,8 @@ export interface StudentAttemptResult {
   review: StudentContent | null
   /** One entry per answered Writing task (Sprint 10); `[]` or absent without Writing. */
   writing?: WritingTask[]
+  /** One entry per spoken question with audio (Sprint 11); `[]` or absent without Speaking. */
+  speaking?: SpeakingResult[]
 }
 
 /** `client_id` is required whenever `answers` is sent; a plain submit of the saved answers may omit it (owner check only). */
