@@ -19,6 +19,7 @@ import {
   Mic,
   Sparkles,
   SpellCheck,
+  Package,
 } from 'lucide-react'
 import type { User as ApiUser } from '../api'
 import { defaultLanding } from '../features/auth/redirect'
@@ -87,6 +88,7 @@ export function customerNav(base = '/dashboard'): NavGroupDef[] {
         { to: `${base}/schedule`, labelKey: 'nav.app.schedule', icon: CalendarDays },
         { to: `${base}/library`, labelKey: 'nav.library', icon: Library },
         { to: `${base}/practice`, labelKey: 'nav.app.practice', icon: Dumbbell },
+        { to: `${base}/bundles`, labelKey: 'nav.app.bundles', icon: Package },
         { to: `${base}/quests`, labelKey: 'nav.app.quests', icon: Trophy },
         { to: `${base}/leaderboard`, labelKey: 'nav.app.leaderboard', icon: Award },
         { to: `${base}/progress`, labelKey: 'nav.app.progress', icon: ChartNoAxesColumnIncreasing },
@@ -113,6 +115,7 @@ export function adminNav(base = '/admin'): NavGroupDef[] {
         { to: `${base}/vocabulary`, labelKey: 'nav.adminArea.vocabulary', icon: BookA },
         { to: `${base}/spelling-practice`, labelKey: 'nav.adminArea.spellingPool', icon: SpellCheck },
         { to: `${base}/exam-sets`, labelKey: 'nav.adminArea.examSets', icon: ClipboardList },
+        { to: `${base}/bundles`, labelKey: 'nav.adminArea.bundles', icon: Package },
         { to: `${base}/writing`, labelKey: 'nav.adminArea.writing', icon: PenLine },
         { to: `${base}/speaking`, labelKey: 'nav.adminArea.speaking', icon: Mic },
         { to: `${base}/ai-settings`, labelKey: 'nav.adminArea.aiSettings', icon: Sparkles },

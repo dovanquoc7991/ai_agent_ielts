@@ -5,6 +5,7 @@ namespace App\Services\Payments;
 use App\Enums\PaymentStatus;
 use App\Enums\RefundRequestStatus;
 use App\Exceptions\ApiProblemException;
+use App\Models\ExamBundleGrant;
 use App\Models\PaymentTransaction;
 use App\Models\RefundRequest;
 use App\Models\User;
@@ -136,6 +137,10 @@ class RefundRequestService
                     ? PaymentStatus::REFUNDED
                     : PaymentStatus::PARTIALLY_REFUNDED,
             ])->save();
+            if ($lockedPayment->status === PaymentStatus::REFUNDED && $lockedPayment->exam_bundle_id !== null) {
+                // ADR-023: a full refund of a bundle payment revokes the grant it created; a partial one does not.
+                ExamBundleGrant::query()->where('payment_transaction_id', $lockedPayment->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+            }
             $lockedRefund->forceFill([
                 'status' => RefundRequestStatus::REFUNDED,
                 'provider_refund_reference' => $providerReference,

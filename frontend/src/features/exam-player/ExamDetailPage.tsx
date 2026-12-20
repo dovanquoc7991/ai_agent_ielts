@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
-import { gatedStateOf, isApiError, isQuotaLocked, queryKeys, quotaRefusalOf, startAttempt, type QuotaKind, type QuotaRefusal } from '../../api'
+import { gatedStateOf, isApiError, isBundleLocked, isQuotaLocked, queryKeys, quotaRefusalOf, startAttempt, type BundleRef, type QuotaKind, type QuotaRefusal } from '../../api'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -14,6 +14,7 @@ import { SKILL_KEY } from '../exams/labels'
 import { QuotaExceededNotice } from '../plan/QuotaExceededNotice'
 import { useMyPlan } from '../plan/usePlan'
 import { newClientId, newIdempotencyKey } from './clientId'
+import { BundleLinks, bundlesOfRefusal } from './BundleLock'
 import { ExamInstructions } from './ExamInstructions'
 import { LastResultNote } from './LastResultNote'
 import { useStudentExam } from './hooks'
@@ -39,6 +40,7 @@ export default function ExamDetailPage() {
   const [starting, setStarting] = useState(false)
   const [problem, setProblem] = useState<StartProblem | null>(null)
   const [refusal, setRefusal] = useState<QuotaRefusal | null>(null)
+  const [refusedBundles, setRefusedBundles] = useState<BundleRef[]>([])
   const plan = useMyPlan().data
   const [acknowledged, setAcknowledged] = useState(false)
 
@@ -65,6 +67,7 @@ export default function ExamDetailPage() {
   const scheduleBlocked = scheduleState === 'UPCOMING' || scheduleState === 'CLOSED' || problem === 'notOpen' || problem === 'closed'
   const canStart = (!active || restarting) && !scheduleBlocked
   const blocked = canStart && (isQuotaLocked(exam.access) || problem === 'quota')
+  const bundleLocked = canStart && (isBundleLocked(exam.access) || problem === 'bundle')
   const kind: QuotaKind = exam.kind
   const quota = plan?.quotas[kind]
 
@@ -82,6 +85,7 @@ export default function ExamDetailPage() {
     } catch (err) {
       const next = problemOf(err)
       setProblem(next)
+      if (next === 'bundle') setRefusedBundles(bundlesOfRefusal(err))
       if (next === 'quota' && isApiError(err)) {
         setRefusal(quotaRefusalOf(err.data))
         void queryClient.invalidateQueries({ queryKey: queryKeys.me.plan })
@@ -138,21 +142,26 @@ export default function ExamDetailPage() {
             : t('exam.schedule.closedTextNoDate')}
         </Alert>
       )}
+      {bundleLocked && (
+        <Alert tone="info" title={t('bundles.exam.lockedTitle')} action={<BundleLinks bundles={exam.bundle_required?.bundles ?? refusedBundles} />}>
+          {t('bundles.exam.lockedText')}
+        </Alert>
+      )}
       {blocked && <QuotaExceededNotice kind={kind} quota={refusal ?? quotaFromPlan(plan, kind)} />}
       {problem !== null && problem !== 'quota' && problem !== 'notOpen' && problem !== 'closed' && <Alert tone="error">{t(PROBLEM_KEY[problem])}</Alert>}
 
       <ExamInstructions exam={exam} />
 
       <div className="xs-start xs-start--centered">
-        {canStart && !blocked && restarting && <p className="xs-note">{t('exam.detail.restartNote')}</p>}
-        {canStart && !blocked && needsAck && (
+        {canStart && !blocked && !bundleLocked && restarting && <p className="xs-note">{t('exam.detail.restartNote')}</p>}
+        {canStart && !blocked && !bundleLocked && needsAck && (
           <Checkbox label={t('exam.detail.ackOnce')} checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} />
         )}
         <div className="xs-start__actions">
           <Button to="/dashboard/library" variant="secondary" size="lg">
             {t('exam.detail.backToLibrary')}
           </Button>
-          {canStart && !blocked && (
+          {canStart && !blocked && !bundleLocked && (
             <Button size="lg" onClick={() => void start()} loading={starting} disabled={starting || (needsAck && !acknowledged)}>
               {restarting ? t('exam.detail.restart') : t('exam.detail.start')}
             </Button>

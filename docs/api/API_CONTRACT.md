@@ -721,6 +721,9 @@ Scope and rules in force (Sprint 8):
 | 409 | `attempt_not_finished` | `GET .../result` while the attempt is `IN_PROGRESS` |
 | 409 | `audio_already_played` | media grant: the audio plays once (`audio.replay: false`) and a grant was already issued for this attempt |
 | 422 | validation | bad body; `errors` keyed by path, for example `answers.2.question_id` |
+| 403 | `bundle_required` | start of a NEW attempt of a `sale_only` set without a usable bundle grant (see "Exam bundles"). `code` `forbidden`; extra top-level `bundles`, `links.bundles`. |
+| 409 | `bundle_already_owned` / `trial_already_claimed` / `bundle_not_free` / `bundle_is_free` / `bundle_not_publishable` / `bundle_needs_items` | bundle endpoints, see "Exam bundles". |
+| 503 | `payment_provider_unavailable` | `POST /bundles/{slug}/purchase` (and `/billing/checkout`) |
 | 429 | `practice_start_limit` | start: the user already began `exam.attempt.start_limit` (30) attempts of ANY mode within the rolling `start_window_hours` (24) (ADR-018 anti-abuse cap; the reason keeps its historical name). Checked after the quota. `code` is `rate_limited` and the `message` is the generic 429 text; branch on `reason`. Resuming or replaying an existing attempt is never counted or refused |
 | 404 | `not_found` | unknown, archived or unsupported exam; unknown or foreign attempt; media that is not part of the attempt's exam |
 
@@ -1527,3 +1530,52 @@ Runtime AI resources, so an operator does not edit `.env`. The admin picks ONE a
 ### Section config `audio.full_asset_id` (full Listening audio)
 
 A Listening section config (`PUT .../versions/{v}` `sections[].config`) accepts `audio.full_asset_id` (media public id of an AUDIO asset). 422 on a non-Listening section or a non-audio/unknown asset; publish checks the asset is READY, stored and original-confirmed. The asset cannot be deleted while a section references it (409 `media_in_use`). Without it, the player plays the part passage audios in part order (no server-side concatenation; ffmpeg is not used).
+
+## Exam bundles (ADR-023, status DRAFT; design `docs/architecture/EXAM_BUNDLES.md`, schema `docs/database/SCHEMA.md` section 28)
+
+A bundle is a priced, time-boxed list of existing exam sets (any kind: `FULL_MOCK`, `SKILL_TEST`, `PART_TEST`; any served skill). Price 0 = free trial bundle claimed without payment. A grant (a user's access window) stores its own `starts_at`/`expires_at`; editing price, currency or `validity_days` never touches existing grants. Ids: bundle `id` is a ULID (`public_id`) in admin routes; the student side addresses a bundle by `slug`. A grant has only a numeric `id`. Money: `price_amount` is an integer in minor units (ADR-004) next to `currency` (`USD` or `VND`).
+
+### Access rule (server side, one place)
+A grant gives access to set S when it is usable (`revoked_at` null and `starts_at <= now < expires_at`) and the bundle has an item for S with `removed_at` null OR `added_at <= grant.starts_at`. Sets appended later are included for holders; a set removed later stays available to grants created while it was in the bundle; a set added after the grant and removed again is lost. Archiving a bundle keeps grants valid.
+
+### Objects
+- AdminBundle: `{ id, slug, title_en, title_vi, description_en, description_vi, thumbnail_url, price_amount, currency, validity_days, is_trial, status (DRAFT|PUBLISHED|ARCHIVED), position, counts: { total, reading, listening, part_tests, full_tests }, learners_active, items?, removed_count?, created_at, updated_at }`. `counts` covers CURRENT items: `reading`/`listening` by set skill (a FULL_MOCK has no skill and counts in neither), `part_tests` = kind PART_TEST, `full_tests` = kind SKILL_TEST or FULL_MOCK. `learners_active` = distinct users with a usable grant. `items` (detail only) = current items in order; `removed_count` = soft-removed rows.
+- AdminBundleItem: `{ exam_set_id (ULID), slug, title, kind, skill, module, part_number (1-4 for a PART_TEST, else null), set_status, sale_only, position, added_at }`.
+- AdminBundleGrant: `{ id, user: { id, name, email }, source (PURCHASE|TRIAL|ADMIN), status (ACTIVE|EXPIRED|REVOKED), starts_at, expires_at, revoked_at, created_at }`.
+- StudentBundle: `{ id, slug, title_en, title_vi, description_en, description_vi, thumbnail_url, price_amount, currency, validity_days, is_trial, tests_count, counts: { reading, listening, part_tests, full_tests }, sample_titles: string[] (first 5 test titles), owned: bool, expires_at (ISO 8601 of the active grant or null), can_claim_trial: bool }`. Only items whose set is PUBLISHED count and are listed. `can_claim_trial` is true for a trial bundle the user does not own now and never claimed before. The detail adds `items: [ { exam_set_id, slug, title, kind, skill, part_number } ]` (titles and kinds only, no content).
+- MyBundle: `{ grant_id, source, status (ACTIVE|EXPIRED|REVOKED), starts_at, expires_at, revoked_at, tests_count, bundle: StudentBundle-summary (id, slug, title_en, title_vi, thumbnail_url, price_amount, currency, validity_days, is_trial) }`; `tests_count` = sets that grant reaches by the access rule.
+
+### Admin (auth + ADMIN, writes throttled `admin-write`, thumbnail `admin-upload`; 401/403 as everywhere)
+| Method + path | Notes |
+|---|---|
+| `GET /admin/exam-bundles` | Filters `status`, `q` (title en/vi, slug), `page`, `per_page` (max 50). `{ data: [AdminBundle], links, meta }` (no `items`). |
+| `POST /admin/exam-bundles` | Body `title_en` (required, 3..190), `title_vi?` (defaults to `title_en`), `description_en?`, `description_vi?`, `price_amount` (int >= 0), `currency` (`USD`\|`VND`), `validity_days` (int 1..3650), `slug?` (generated from `title_en` otherwise, unique), `position?`, `exam_set_ids?` (ULIDs, PUBLISHED sets). Always created `DRAFT`. 201 `{ data: AdminBundle }`. |
+| `GET /admin/exam-bundles/{id}` | 200 AdminBundle with `items` and `removed_count`. |
+| `PUT or PATCH /admin/exam-bundles/{id}` | Any of the create fields (partial) plus `status`. Allowed at any time; affects NEW grants only. Setting `status: PUBLISHED` runs the publish rules. 200 AdminBundle. |
+| `POST /admin/exam-bundles/{id}/publish` | DRAFT or ARCHIVED to PUBLISHED. Publish rules: at least one current item, `validity_days >= 1`, `price_amount >= 0`, non-empty `title_en`; else 409 `bundle_not_publishable` with `issues: string[]`. Idempotent. |
+| `POST /admin/exam-bundles/{id}/archive` | To ARCHIVED (hidden from the shop, grants keep working). Idempotent. |
+| `POST /admin/exam-bundles/{id}/thumbnail`, `DELETE ...` | Cover image, same rules as the exam set thumbnail (multipart `thumbnail`, PNG/JPEG, 2048 KB), stored as `bundle-thumbnails/{id}-{32 hex}.png\|jpg`. 200 AdminBundle. |
+| `POST /admin/exam-bundles/{id}/items` | Body `exam_set_ids` (1..200 ULIDs). Every set must exist and be `PUBLISHED` (kind and skill unrestricted), else 422 `errors.exam_set_ids.N`. New sets are appended; a soft-removed set is re-activated on the SAME row (original `added_at` kept); a set already current is a no-op. 200 AdminBundle with `items`. |
+| `DELETE /admin/exam-bundles/{id}/items/{setId}` | Soft remove (`removed_at = now`); idempotent; 404 when the set was never in the bundle. 409 `bundle_needs_items` when it would leave a PUBLISHED bundle empty. 200 AdminBundle with `items`. |
+| `PUT /admin/exam-bundles/{id}/items/order` | Body `exam_set_ids` (ordered ULIDs of current items; items not listed follow in their old order). 422 when an id is not a current item. 200 AdminBundle with `items`. |
+| `GET /admin/exam-bundles/{id}/grants` | Filter `status` (ACTIVE\|EXPIRED\|REVOKED), `page`, `per_page`. `{ data: [AdminBundleGrant], meta }`. |
+| `POST /admin/exam-bundles/{id}/grants` | Body exactly one of `user_id` or `email`; `expires_at?` (ISO 8601 with offset, must be in the future; default `now + validity_days`). Source `ADMIN`, `starts_at = now`. 201 AdminBundleGrant. 409 `bundle_already_owned` when the user has a usable grant; 422 when the user is not found. Works for any bundle status. |
+| `POST /admin/exam-bundle-grants/{id}/revoke` | Sets `revoked_at` (idempotent). 200 AdminBundleGrant. Revoked grants block NEW starts; a running attempt can be finished. |
+| `GET /admin/exam-sets` (picker) | New filters: `part_number` (1-4, from the part label of a PART_TEST set), `sale_only` (bool), `bundle_id` (bundle ULID: every row then carries `in_bundle`), `in_bundle` (bool, needs `bundle_id`). Existing `status`, `kind`, `skill`, `q` apply. Rows add `sale_only` and `part_number`. |
+| `PUT or PATCH /admin/exam-sets/{id}` | Also accepts `sale_only` (bool); allowed in every status. A `sale_only` set can only be started with a usable grant (admins pass). |
+
+Audit actions: `bundle.created|updated|published|archived|items_changed|thumbnail_updated|thumbnail_removed|granted|grant_revoked`, `exam_set.updated` (sale_only).
+
+### Student (auth + `account.active`; no onboarding needed)
+| Method + path | Notes |
+|---|---|
+| `GET /bundles` | PUBLISHED bundles with at least one visible test, ordered by `position`, `id`. `{ data: [StudentBundle] }` (no pagination). |
+| `GET /bundles/{slug}` | `{ data: StudentBundle + items }`. 404 for DRAFT/ARCHIVED/unknown. |
+| `POST /bundles/{slug}/claim` | Free trial only (`price_amount = 0`). Creates a `TRIAL` grant from now for `validity_days`. 201 `{ data: MyBundle }`. 404 non-published; 409 `bundle_not_free` (price > 0, use purchase); 409 `bundle_already_owned` (usable grant exists, so a repeated claim is safe); 409 `trial_already_claimed` (a TRIAL grant of this bundle existed before, even if expired or revoked: one trial per user per bundle, ever). |
+| `POST /bundles/{slug}/purchase` | Paid bundles (`price_amount > 0`), throttle `billing-checkout`. Checks in order: 404 non-published, 409 `bundle_is_free` (use claim), 403 `email_verification_required`, 409 `bundle_already_owned`, then 503 `payment_provider_unavailable`. No payment provider exists (ADR-006), so a paid purchase is blocked: nothing is written. |
+| `GET /me/bundles` | The caller's grants, active and expired and revoked, newest first (max 100). `{ data: [MyBundle] }`. |
+
+### Start gating and catalog (changes to existing endpoints)
+- `POST /exams/{slug}/attempts`, order for a NEW attempt: schedule (`exam_not_open`/`exam_closed`) then usable grant covering the set, then `sale_only` check, then monthly quota, with the 24-hour start cap applied last to every start. With a covering grant the quota is skipped; the attempt stores `bundle_grant_id`, never counts toward the monthly quota and never blocks it; the 429 `practice_start_limit` cap still applies. A `sale_only` set without a grant is 403 `bundle_required` (admins pass; PREMIUM does not unlock sale-only sets): `code` `forbidden`, top-level `bundles: [ { id, slug, title_en, title_vi, price_amount, currency, is_trial } ]` (up to 3 PUBLISHED bundles currently containing the set) and `links: { bundles: "/bundles" }`. Resume and replay are never refused.
+- StudentExam (`GET /exams`, `GET /exams/{slug}`) gains `sale_only: bool`, `owned_via_bundle: bool` (a usable grant covers the set) and `bundle_required: { bundles: [...] } | null` (same bundle objects as above, only when `access.reason` is `bundle_required`). `access.reason` gains `bundle_required` (after `exam_not_open`/`exam_closed`, before `quota_exceeded`). With `owned_via_bundle` the quota reason is never shown. Sale-only sets stay listed (locked).
+- Full refund: marking a refund complete that brings a bundle payment to fully refunded revokes the grant created by that payment (`revoked_at`); a partial refund does not. Applies only to payments with `exam_bundle_id` (none can exist until a provider is configured).

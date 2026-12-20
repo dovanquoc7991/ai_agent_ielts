@@ -1,0 +1,60 @@
+/* Test packages: student shop, detail and my packages. Tokens only. */
+.bd-groups {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.bd-price {
+  margin: 0;
+  font-size: var(--fs-h4);
+  font-weight: 700;
+}
+.bd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+.bd-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bd-list__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.bd-list__title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bd-cta {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.bd-sections {
+  display: grid;
+  gap: var(--space-6);
+}
+.bd-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background: var(--surface-2, var(--surface));
+}

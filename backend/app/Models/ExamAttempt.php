@@ -24,7 +24,7 @@ class ExamAttempt extends Model
     use HasFactory, HasPublicId;
 
     protected $fillable = [
-        'public_id', 'user_id', 'exam_version_id', 'mode', 'status', 'result_status', 'config_snapshot', 'start_key',
+        'public_id', 'user_id', 'exam_version_id', 'bundle_grant_id', 'mode', 'status', 'result_status', 'config_snapshot', 'start_key',
         'active_client_id', 'started_at', 'counted_at', 'deadline_at', 'submitted_at',
         'expired_at', 'last_activity_at', 'last_position', 'active_seconds', 'active_seconds_tracked',
     ];

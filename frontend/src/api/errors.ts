@@ -105,6 +105,9 @@ function topLevelDetails(body: Record<string, unknown>): Record<string, unknown>
   // Admin vocabulary packs: `word_in_pack` (station), `station_confirm_required` / `rebalance_confirm_required` (learners_started), `topic_in_use` (stations_count).
   if (isRecord(body.station)) out.station = body.station
   if (typeof body.learners_started === 'number') out.learners_started = body.learners_started
+  // Bundles: `bundle_not_publishable` (issues[]) and `bundle_required` (bundles[], up to 3).
+  if (Array.isArray(body.issues)) out.issues = body.issues
+  if (Array.isArray(body.bundles)) out.bundles = body.bundles
   if (typeof body.stations_count === 'number') out.stations_count = body.stations_count
   return Object.keys(out).length > 0 ? out : undefined
 }

@@ -1,5 +1,6 @@
 import { api, request, type QueryParams } from './client'
 import type { ExamMode, ExamModule, ExamSkill, JsonObject, LocalizedText, MediaKind, QuestionType, ScoringMode } from './questionBank'
+import type { BundleRef } from './bundles'
 import type { PlanTier } from './plan'
 import type { SpeakingReason, SpeakingResult, SpeakingTiming } from './speaking'
 import type { Paginated } from './types'
@@ -74,12 +75,16 @@ export interface ExamRef {
 export interface ExamAccess {
   allowed: boolean
   /** Why a start is refused: the monthly quota, or a scheduled exam not open yet / closed (the schedule wins). */
-  reason: 'quota_exceeded' | 'exam_not_open' | 'exam_closed' | null
+  reason: 'quota_exceeded' | 'exam_not_open' | 'exam_closed' | 'bundle_required' | null
 }
 
 /** Not startable because the monthly quota is used up (not because of a schedule). */
 export const isQuotaLocked = (access: ExamAccess | null | undefined): boolean =>
-  access != null && !access.allowed && access.reason !== 'exam_not_open' && access.reason !== 'exam_closed'
+  access != null && !access.allowed && access.reason !== 'exam_not_open' && access.reason !== 'exam_closed' && access.reason !== 'bundle_required'
+
+/** Sale-only test the learner has no active bundle for (ADR-023). */
+export const isBundleLocked = (access: ExamAccess | null | undefined): boolean =>
+  access != null && !access.allowed && access.reason === 'bundle_required'
 
 /** The schedule state a refusal implies when the catalog says so, else null. */
 export const gatedStateOf = (access: ExamAccess | null | undefined): 'UPCOMING' | 'CLOSED' | null =>
@@ -102,6 +107,12 @@ export interface StudentExam extends ExamRef {
   last_result?: LastResult | null
   /** The in-progress attempt, only once it counts for the monthly quota (>= 10% answered). Absent in older responses. */
   unfinished?: { attempt_id: string; answered: number; total: number } | null
+  /** Sale-only set (ADR-023): needs a usable bundle grant to start. Absent in older responses. */
+  sale_only?: boolean
+  /** A usable bundle grant covers this set. */
+  owned_via_bundle?: boolean
+  /** The bundles to get it from; only when `access.reason` is `bundle_required`. */
+  bundle_required?: { bundles: BundleRef[] } | null
 }
 
 export interface StudentExamPart {

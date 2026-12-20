@@ -89,6 +89,7 @@ class ExamAttemptSchemaTest extends TestCase
             'exam_attempts' => [
                 'user_id' => ['users', 'restrict'],
                 'exam_version_id' => ['exam_versions', 'restrict'],
+                'bundle_grant_id' => ['exam_bundle_grants', 'set null'],
             ],
             'attempt_answers' => [
                 'exam_attempt_id' => ['exam_attempts', 'restrict'],

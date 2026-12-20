@@ -97,6 +97,9 @@ class ExamAdminService
                 $row->skill = $kind === ExamMode::FULL_MOCK->value ? null : $skill;
                 $row->module = $data['module'] ?? $row->module->value;
             }
+            if (array_key_exists('sale_only', $data)) {
+                $row->sale_only = (bool) $data['sale_only']; // catalog flag, allowed after publish too
+            }
             if ($row->isDirty()) {
                 $row->save();
                 AuditLogger::recordFor('exam_set.updated', $row, $actor, $this->snapSet($row), $before, $request);
@@ -672,6 +675,7 @@ class ExamAdminService
         return [
             'public_id' => $set->public_id, 'slug' => $set->slug, 'title' => $set->title, 'kind' => $set->kind->value,
             'skill' => $set->skill?->value, 'module' => $set->module->value, 'status' => $set->status->value,
+            'sale_only' => (bool) $set->sale_only,
         ];
     }
 }

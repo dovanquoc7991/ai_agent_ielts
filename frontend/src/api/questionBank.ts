@@ -314,6 +314,8 @@ export interface AdminExamSet {
   scheduled_start_at?: string | null
   scheduled_end_at?: string | null
   first_published_at?: string | null
+  /** Only startable with an active bundle grant (ADR-023). */
+  sale_only?: boolean
   created_at: string
   updated_at: string
 }
@@ -324,6 +326,7 @@ export interface ExamSetBody {
   kind?: ExamMode
   skill?: ExamSkill | null
   module?: ExamModule
+  sale_only?: boolean
 }
 
 export const listAdminExamSets = (params: BankParams, signal?: AbortSignal) =>

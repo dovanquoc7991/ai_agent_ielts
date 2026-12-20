@@ -15,6 +15,8 @@ use App\Http\Controllers\Api\V1\Admin\ContactMessageController as AdminContactMe
 use App\Http\Controllers\Api\V1\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Api\V1\Admin\EventController as AdminEventController;
 use App\Http\Controllers\Api\V1\Admin\ExamAttemptController as AdminExamAttemptController;
+use App\Http\Controllers\Api\V1\Admin\ExamBundleController as AdminExamBundleController;
+use App\Http\Controllers\Api\V1\Admin\ExamBundleGrantController as AdminExamBundleGrantController;
 use App\Http\Controllers\Api\V1\Admin\ExamImportController as AdminExamImportController;
 use App\Http\Controllers\Api\V1\Admin\ExamPartController as AdminExamPartController;
 use App\Http\Controllers\Api\V1\Admin\ExamSetController as AdminExamSetController;
@@ -45,6 +47,7 @@ use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\Api\V1\Auth\SocialAuthController;
 use App\Http\Controllers\Api\V1\Billing\CheckoutController;
+use App\Http\Controllers\Api\V1\Bundles\BundleController;
 use App\Http\Controllers\Api\V1\Exams\AttemptController;
 use App\Http\Controllers\Api\V1\Exams\AttemptMediaController;
 use App\Http\Controllers\Api\V1\Exams\ExamCatalogController;
@@ -135,6 +138,13 @@ Route::prefix('v1')->group(function () {
     // --- Authenticated customer area ---
     Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
         Route::post('/billing/checkout', CheckoutController::class)->middleware('throttle:billing-checkout');
+        // --- Exam bundles (ADR-023): shop, free trial claim, my grants ---
+        Route::get('/bundles', [BundleController::class, 'index']);
+        Route::get('/bundles/{slug}', [BundleController::class, 'show'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
+        Route::post('/bundles/{slug}/claim', [BundleController::class, 'claim'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->middleware('throttle:billing-checkout');
+        Route::post('/bundles/{slug}/purchase', [BundleController::class, 'purchase'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->middleware('throttle:billing-checkout');
+        Route::get('/me/bundles', [BundleController::class, 'mine']);
+
         Route::get('/me/avatar', [ProfileController::class, 'avatar'])->name('me.avatar');
         Route::get('/me', [ProfileController::class, 'show']);
         Route::patch('/me', [ProfileController::class, 'update'])->middleware('throttle:profile');
@@ -396,6 +406,22 @@ Route::prefix('v1')->group(function () {
             Route::delete('/question-groups/{publicId}', [AdminQuestionGroupController::class, 'destroy'])->where('publicId', $ulid)->middleware($w);
             Route::post('/question-groups/{publicId}/archive', [AdminQuestionGroupController::class, 'archive'])->where('publicId', $ulid)->middleware($w);
             Route::post('/question-groups/{publicId}/restore', [AdminQuestionGroupController::class, 'restore'])->where('publicId', $ulid)->middleware($w);
+
+            // --- Exam bundles (ADR-023) ---
+            Route::get('/exam-bundles', [AdminExamBundleController::class, 'index'])->defaults('resource', 'exam_bundles');
+            Route::post('/exam-bundles', [AdminExamBundleController::class, 'store'])->middleware($w);
+            Route::get('/exam-bundles/{publicId}', [AdminExamBundleController::class, 'show'])->where('publicId', $ulid);
+            Route::match(['put', 'patch'], '/exam-bundles/{publicId}', [AdminExamBundleController::class, 'update'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/exam-bundles/{publicId}/publish', [AdminExamBundleController::class, 'publish'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/exam-bundles/{publicId}/archive', [AdminExamBundleController::class, 'archive'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/exam-bundles/{publicId}/thumbnail', [AdminExamBundleController::class, 'uploadThumbnail'])->where('publicId', $ulid)->middleware('throttle:admin-upload');
+            Route::delete('/exam-bundles/{publicId}/thumbnail', [AdminExamBundleController::class, 'removeThumbnail'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/exam-bundles/{publicId}/items', [AdminExamBundleController::class, 'addItems'])->where('publicId', $ulid)->middleware($w);
+            Route::put('/exam-bundles/{publicId}/items/order', [AdminExamBundleController::class, 'reorderItems'])->where('publicId', $ulid)->middleware($w);
+            Route::delete('/exam-bundles/{publicId}/items/{setId}', [AdminExamBundleController::class, 'removeItem'])->where('publicId', $ulid)->where('setId', $ulid)->middleware($w);
+            Route::get('/exam-bundles/{publicId}/grants', [AdminExamBundleGrantController::class, 'index'])->where('publicId', $ulid)->defaults('resource', 'exam_bundle_grants');
+            Route::post('/exam-bundles/{publicId}/grants', [AdminExamBundleGrantController::class, 'store'])->where('publicId', $ulid)->middleware($w);
+            Route::post('/exam-bundle-grants/{id}/revoke', [AdminExamBundleGrantController::class, 'revoke'])->where('id', '[0-9]{1,18}')->middleware($w);
 
             Route::get('/exam-sets', [AdminExamSetController::class, 'index'])->defaults('resource', 'exam_sets');
             Route::post('/exam-sets', [AdminExamSetController::class, 'store'])->middleware($w);

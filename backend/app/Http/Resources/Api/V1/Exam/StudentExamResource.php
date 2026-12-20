@@ -56,6 +56,9 @@ class StudentExamResource extends JsonResource
         $out = self::summary($set, $set->currentVersion) + [
             'question_count' => $catalog['question_count'] ?? 0,
             'access' => $catalog['access'] ?? null,
+            'sale_only' => $catalog['sale_only'] ?? false,
+            'owned_via_bundle' => $catalog['owned_via_bundle'] ?? false,
+            'bundle_required' => $catalog['bundle_required'] ?? null,
             'schedule' => $set->schedulePayload(),
             'active_attempt_id' => $catalog['active_attempt_id'] ?? null,
             'time_limit_seconds' => $catalog['time_limit_seconds'] ?? null,

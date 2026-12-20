@@ -10,7 +10,9 @@ use App\Http\Requests\Api\V1\Admin\ExamSetRequest;
 use App\Http\Requests\Api\V1\Admin\ExamSetThumbnailRequest;
 use App\Http\Requests\Api\V1\Admin\ListRequest;
 use App\Http\Resources\Api\V1\Admin\AdminExamSetResource;
+use App\Models\ExamBundle;
 use App\Models\ExamSet;
+use App\Services\Bundles\BundleAdminService;
 use App\Services\Exams\ExamAdminService;
 use App\Services\Schedule\ScheduleAdminService;
 use Illuminate\Http\JsonResponse;
@@ -18,7 +20,7 @@ use Illuminate\Http\Request;
 
 class ExamSetController extends Controller
 {
-    public function __construct(private readonly ExamAdminService $exams) {}
+    public function __construct(private readonly ExamAdminService $exams, private readonly BundleAdminService $bundles) {}
 
     private function find(string $id): ExamSet
     {
@@ -38,7 +40,34 @@ class ExamSetController extends Controller
             $query->where(fn ($q) => $q->where('title', 'like', $term)->orWhere('slug', 'like', $term)->orWhere('public_id', 'like', $term));
         }
 
-        return AdminExamSetResource::collection($query->orderByDesc('id')->paginate($request->perPage())->withQueryString());
+        if (isset($v['sale_only'])) {
+            $query->where('sale_only', (bool) $v['sale_only']);
+        }
+        if (isset($v['part_number'])) {
+            // PART_TEST set whose current version has a part labelled with that number (same rule as the part picker).
+            $query->where('kind', 'PART_TEST')->whereExists(fn ($q) => $q->selectRaw('1')->from('exam_parts as p')
+                ->join('exam_sections as es', 'es.id', '=', 'p.exam_section_id')
+                ->whereColumn('es.exam_version_id', 'exam_sets.current_version_id')
+                ->whereRaw('p.label REGEXP ?', ['(^|[^0-9])'.(int) $v['part_number'].'[[:space:]]*$']));
+        }
+        $bundle = isset($v['bundle_id']) ? ExamBundle::query()->where('public_id', $v['bundle_id'])->firstOrFail() : null;
+        if ($bundle !== null && isset($v['in_bundle'])) {
+            $inside = fn ($q) => $q->selectRaw('1')->from('exam_bundle_items as bi')->whereColumn('bi.exam_set_id', 'exam_sets.id')
+                ->where('bi.exam_bundle_id', $bundle->id)->whereNull('bi.removed_at');
+            $v['in_bundle'] ? $query->whereExists($inside) : $query->whereNotExists($inside);
+        }
+
+        $page = $query->orderByDesc('id')->paginate($request->perPage())->withQueryString();
+        $parts = $this->bundles->partNumbers($page->items());
+        $members = $bundle === null ? [] : $bundle->currentItems()->whereIn('exam_set_id', collect($page->items())->pluck('id'))->pluck('exam_set_id')->flip()->all();
+        foreach ($page->items() as $set) {
+            $set->setAttribute('part_number', $parts[$set->id] ?? null);
+            if ($bundle !== null) {
+                $set->setAttribute('in_bundle', isset($members[$set->id]));
+            }
+        }
+
+        return AdminExamSetResource::collection($page);
     }
 
     public function show(Request $request, string $publicId): JsonResponse

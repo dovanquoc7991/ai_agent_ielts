@@ -24,7 +24,7 @@ class ExamSet extends Model
 {
     use HasFactory, HasPublicId;
 
-    protected $fillable = ['public_id', 'slug', 'title', 'thumbnail_path', 'kind', 'skill', 'module', 'status', 'first_published_at', 'scheduled_start_at', 'scheduled_end_at', 'current_version_id', 'created_by'];
+    protected $fillable = ['public_id', 'slug', 'title', 'thumbnail_path', 'kind', 'skill', 'module', 'status', 'first_published_at', 'scheduled_start_at', 'scheduled_end_at', 'current_version_id', 'created_by', 'sale_only'];
 
     protected function casts(): array
     {
@@ -37,6 +37,7 @@ class ExamSet extends Model
             'scheduled_start_at' => 'datetime',
             'scheduled_end_at' => 'datetime',
             'schedule_changed_at' => 'datetime',
+            'sale_only' => 'boolean',
         ];
     }
 

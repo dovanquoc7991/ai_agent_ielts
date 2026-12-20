@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { FileCheck2, History, Lock } from 'lucide-react'
 import { Link } from 'react-router'
-import { isQuotaLocked, QUOTA_KINDS, type StudentExam, type StudentExamKind } from '../../api'
+import { isBundleLocked, isQuotaLocked, QUOTA_KINDS, type StudentExam, type StudentExamKind } from '../../api'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -15,6 +15,7 @@ import { FilterBar, useListParams } from '../account/FilterBar'
 import { MODE_KEY, MODULE_KEY } from '../exams/labels'
 import { useMyPlan } from '../plan/usePlan'
 import { PRICING_PATH } from '../pricing/plans'
+import { BundleLinks } from './BundleLock'
 import { useStudentExams } from './hooks'
 import { READING_ENABLED, SPEAKING_ENABLED, WRITING_ENABLED } from './logic/release'
 import './exam-student.css'
@@ -52,6 +53,7 @@ function ExamCard({ exam }: { exam: StudentExam }) {
   const { t } = useT()
   // Out of this month's starts: an attempt already running can always be continued.
   const blocked = isQuotaLocked(exam.access) && !exam.active_attempt_id
+  const bundleLocked = isBundleLocked(exam.access)
   const headingId = `exam-${exam.id}`
   return (
     <Card as="article" aria-labelledby={headingId} padding="lg" className="xs-card">
@@ -60,6 +62,11 @@ function ExamCard({ exam }: { exam: StudentExam }) {
         <Badge variant="outline">{t(MODULE_KEY[exam.module])}</Badge>
         {exam.is_new && <Badge tone="success">{t('library.new')}</Badge>}
         {exam.active_attempt_id && <Badge tone="warning">{t('exam.catalog.inProgress')}</Badge>}
+        {bundleLocked && (
+          <Badge tone="neutral" icon={<Lock size={12} aria-hidden="true" />}>
+            {t('bundles.exam.lockedBadge')}
+          </Badge>
+        )}
         {blocked && (
           <Badge tone="neutral" icon={<Lock size={12} aria-hidden="true" />}>
             {t('plan.exceeded.badge')}
@@ -72,6 +79,11 @@ function ExamCard({ exam }: { exam: StudentExam }) {
       <p className="xs-card__meta">
         <FileCheck2 size={14} aria-hidden="true" /> {t('exam.catalog.questions', { count: exam.question_count })}
       </p>
+      {bundleLocked && (
+        <p className="xs-note">
+          <BundleLinks bundles={exam.bundle_required?.bundles} />
+        </p>
+      )}
       {blocked && (
         <p className="xs-note">
           <Link to={PRICING_PATH}>{t('plan.exceeded.hint')}</Link>

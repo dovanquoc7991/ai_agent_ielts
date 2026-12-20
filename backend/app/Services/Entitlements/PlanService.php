@@ -70,7 +70,7 @@ class PlanService
         $tier = $this->tierFor($user, $now);
         [$start, $end] = $this->monthWindow($now);
 
-        $used = ExamAttempt::query()->where('user_id', $user->id)
+        $used = ExamAttempt::query()->where('user_id', $user->id)->whereNull('bundle_grant_id') // bundle attempts never count (ADR-023)
             ->where('counted_at', '>=', $start)->where('counted_at', '<', $end)
             ->groupBy('mode')->selectRaw('mode, COUNT(*) as n')->pluck('n', 'mode');
         $open = $this->openQuery($user, $now)->groupBy('mode')->selectRaw('mode, COUNT(*) as n')->pluck('n', 'mode');
@@ -308,7 +308,7 @@ class PlanService
             return;
         }
         [$start, $end] = $this->monthWindow($now);
-        $used = ExamAttempt::query()->where('user_id', $user->id)->where('mode', $mode->value)
+        $used = ExamAttempt::query()->where('user_id', $user->id)->whereNull('bundle_grant_id')->where('mode', $mode->value)
             ->where('counted_at', '>=', $start)->where('counted_at', '<', $end)->lockForUpdate()->count();
         $open = $this->openQuery($user, $now)->where('mode', $mode->value)->lockForUpdate()->count();
 
@@ -345,7 +345,7 @@ class PlanService
      */
     private function openQuery(User $user, Carbon $now)
     {
-        return ExamAttempt::query()->where('user_id', $user->id)
+        return ExamAttempt::query()->where('user_id', $user->id)->whereNull('bundle_grant_id')
             ->where('status', AttemptStatus::IN_PROGRESS->value)->whereNull('counted_at')
             ->where(fn ($w) => $w->whereNull('deadline_at')->orWhere('deadline_at', '>=', $now->copy()->subSeconds(self::MAX_GRACE_SECONDS)));
     }

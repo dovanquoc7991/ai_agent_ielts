@@ -20,6 +20,7 @@ import { Card } from '../../components/ui/Card'
 import { DataTable, type DataColumn, type RowAction } from '../../components/ui/DataTable'
 import { ConfirmDialog } from '../../components/ui/Modal'
 import { Skeleton } from '../../components/ui/Skeleton'
+import { Switch } from '../../components/ui/fields'
 import { adminKeys } from '../../features/admin/keys'
 import { fieldErrors, useAdminMutation } from '../../features/admin/useAdminMutation'
 import { AdminPageHeader, AdminSeo, FormAlert, formatDateTime, useUnsavedChangesGuard } from '../../features/admin/ui'
@@ -88,6 +89,10 @@ function SetDetail({ set }: { set: AdminExamSet }) {
       setDialog(null)
       setThumbError(errorText(err))
     },
+  })
+  const saleOnly = useAdminMutation((on: boolean) => updateAdminExamSet(set.id, { sale_only: on }), {
+    success: t('exams.set.saleOnlySaved'),
+    onError: (err) => setFormError(errorText(err)),
   })
   const newDraft = useAdminMutation(() => createAdminExamVersion(set.id), {
     success: t('exams.version.draftCreated'),
@@ -174,6 +179,10 @@ function SetDetail({ set }: { set: AdminExamSet }) {
           </Button>
         </div>
       </form>
+      <Card as="section" padding="lg">
+        <Switch label={t('exams.set.saleOnly')} checked={set.sale_only === true} disabled={saleOnly.isPending || saleOnly.throttle.locked} onChange={(on) => saleOnly.mutate(on)} />
+        <p className="adm-note">{t('exams.set.saleOnlyHint')}</p>
+      </Card>
       <Card as="section" padding="lg">
         <ThumbnailPicker
           previewUrl={set.thumbnail_url ?? null}

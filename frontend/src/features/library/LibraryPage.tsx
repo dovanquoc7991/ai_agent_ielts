@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Clock3, FileCheck2, LockKeyhole, Search } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { gatedStateOf, isQuotaLocked, type QuotaRefusal, type StudentExam, type StudentExamKind } from '../../api'
+import { gatedStateOf, isBundleLocked, isQuotaLocked, type QuotaRefusal, type StudentExam, type StudentExamKind } from '../../api'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -67,6 +67,7 @@ function ExamCard({ exam, onOpen }: { exam: StudentExam; onOpen: (exam: StudentE
   const unfinished = exam.unfinished ?? null
   // Out of this month's starts; an attempt already in progress can always be continued.
   const locked = isQuotaLocked(exam.access) && !exam.active_attempt_id
+  const bundleLocked = isBundleLocked(exam.access)
   const scheduleState = exam.schedule?.state ?? gatedStateOf(exam.access)
   const minutes = exam.time_limit_seconds != null ? Math.ceil(exam.time_limit_seconds / 60) : null
   const percent = unfinished ? percentOf(unfinished) : 0
@@ -104,6 +105,12 @@ function ExamCard({ exam, onOpen }: { exam: StudentExam; onOpen: (exam: StudentE
             <span className="lib-card__locked">
               <LockKeyhole size={14} aria-hidden="true" />
               {t('plan.exceeded.badge')}
+            </span>
+          )}
+          {bundleLocked && (
+            <span className="lib-card__locked">
+              <LockKeyhole size={14} aria-hidden="true" />
+              {t('bundles.exam.lockedBadge')}
             </span>
           )}
         </div>
@@ -208,6 +215,8 @@ export default function LibraryPage() {
     if (exam.unfinished) setResume(exam)
     // A scheduled exam that is not open yet or has closed: the summary page explains.
     else if (exam.schedule?.state === 'UPCOMING' || exam.schedule?.state === 'CLOSED' || gatedStateOf(exam.access)) navigate(summaryPath(exam))
+    // A sale-only test without a package: the summary page explains and links to the package(s).
+    else if (isBundleLocked(exam.access)) navigate(summaryPath(exam))
     else if (isQuotaLocked(exam.access) && !exam.active_attempt_id) setRefused({ kind: exam.kind, quota: quotaFromPlan(plan, exam.kind) })
     else navigate(summaryPath(exam))
   }

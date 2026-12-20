@@ -1,6 +1,6 @@
 # Sellable Exam Bundles (practice test packs)
 
-Status: DRAFT (architect proposal, 2026-12-19). Nothing here is approved or implemented. Requires PO answers (section 7) and a new ADR that amends ADR-018 before any build.
+Status: DRAFT (architect proposal, 2026-12-19). PO decisions of 2026-12-20 (section 9, ADR-023) supersede every earlier sentence that differs: bundles use a required `validity_days` (no lifetime), price 0 is a free trial, items are soft-removable, `exam_bundle_grants` carries no status column (usable = not revoked and inside its window), and prices are not required to be positive. Backend implemented 2026-12-20 (admin and student API in `docs/api/API_CONTRACT.md` section "Exam bundles"); paid purchase stays 503 until a payment provider exists.
 Owner: architect. Related: `docs/decisions/ADR-005-packages-and-entitlements.md`, `ADR-018-subscription-plans-and-monthly-exam-quotas.md`, `ADR-004-money-minor-units-single-currency.md`, `docs/architecture/EXAM_ENGINE_ARCHITECTURE.md`, `docs/architecture/EXAM_IMPORT.md`, `docs/database/SCHEMA.md` sections 11-13, 22-23.
 
 PO intent: admins pick from existing full tests and single-part tests (exam sets of kind PART_TEST / SKILL_TEST / FULL_MOCK, Reading and Listening) and sell them as a pack, for example "20 Reading Part 1 tests", "30 Reading Part 1+2+3 tests", "10 full Reading exams", "10 full Listening exams".
@@ -43,9 +43,9 @@ What exists instead (ADR-018, SCHEMA section 22-23):
 | Access semantics | All-in-list. | "Pick N of M" and quota-style credits need a per-buyer consumption ledger, selection UI and repeat-pick rules (the retired credit model). Not required by the PO examples. |
 | Interaction with quotas | Attempts started on a test the learner owns through a bundle do NOT count toward the monthly mode quota and are not blocked by it. | Otherwise a FREE buyer with a "20 Reading Part 1" bundle is still capped at 5 part tests a month, and the purchase is worthless. |
 | Sale-only tests | New boolean `exam_sets.sale_only` (default false). A sale-only set can be started only with an active grant (admins always pass). Non-sale-only sets stay under the plan quota exactly as today, and bundling them sells quota-free access. | Without it nothing in a bundle is exclusive. PO decides whether exclusivity is wanted (Q2); if not, drop the column. |
-| New tests added later | A bundle is a fixed list. Admin may append to a bundle (buyers receive the additions immediately: grants resolve the list live). Removal from a bundle that has any grant is refused. | Never shrinks what was paid for; no hidden auto-growth that changes the promised count. |
+| Editing the list | Superseded by section 9: bundles are fully editable. Additions reach holders immediately (live list); a removal is soft (`removed_at`) and a set a grant already had stays available to it (rule in SCHEMA 28). | Never shrinks what was paid for; the old "removal refused" rule was replaced. |
 | Already-owned / repeat purchase | One usable grant per (user, bundle) at a time. Buying again while one is usable: 409 `bundle_already_owned`. After expiry or revocation a new grant may be bought. Overlap between different bundles is allowed (access is OR), the UI shows "you already own X of N". | Simple; no proration engine (see Q5). |
-| Expiry | `validity_days` nullable on the bundle (null = lifetime). Grant stores `expires_at`. | One column; supports both policies. |
+| Expiry | `validity_days` required (>= 1), no lifetime (section 9). Grant stores `starts_at` and `expires_at`. | One column; edits never change existing grants. |
 | Subscription interaction | Independent and additive. Tier decides quota for non-owned tests. PREMIUM does not unlock sale-only sets unless PO says so (Q3). Admin accounts pass every gate. | Keeps `PlanService::tierFor` untouched. |
 
 ### 2.2 Access decision at attempt start (backend, one place)
@@ -106,8 +106,8 @@ Batched for a catalog page (`in` list of the page's set ids). Cost is bounded by
 
 ### 3.4 Integrity rules (service-enforced)
 
-- Activate (DRAFT to ACTIVE) only when: at least one item, every item set is PUBLISHED, not archived, of a served skill; price > 0; currency equals the deployment currency.
-- Items of a bundle that has at least one grant are append-only (no delete, no replace): 409 `bundle_items_locked`. Price edits apply to future purchases only (the grant stores the price snapshot). To retire a sold bundle: ARCHIVE it (hidden from sale, existing grants keep working).
+- Publish (DRAFT to PUBLISHED; the status names are DRAFT/PUBLISHED/ARCHIVED, not ACTIVE) only when: at least one current item, `validity_days >= 1`, price >= 0 (0 = trial), a non-empty English title. Sets must be PUBLISHED when they are added (checked at add time, not re-checked later).
+- Superseded by section 9: items stay editable after sales (soft remove / re-add, no `bundle_items_locked`). Price and duration edits apply to future grants only (no price snapshot on the grant; the money lives in `payment_transactions`). To retire a sold bundle: ARCHIVE it (hidden from sale, existing grants keep working).
 - If an item set is later archived or unpublished, the grant keeps pointing at it; the learner sees it as unavailable ("N of M available"). The admin set-archive action warns when the set belongs to an ACTIVE or sold bundle (list returned by the API, section 5).
 - Hard delete of a bundle with items or grants is refused (restrict FKs); archive only.
 
@@ -175,7 +175,7 @@ Public / student:
 | qa-engineer | Backend feature tests: start gating matrix (no grant / grant / expired / revoked / sale-only / admin / replay / resume), quota exclusion and unchanged quota for non-owned, duplicate purchase 409, items locked after sale, webhook idempotency (unique transaction), refund revoke, N+1 guard on the catalog, authorization on every admin route, mass-assignment and price tampering. Frontend component tests and one Playwright flow (admin creates and activates, learner is granted, starts a test without quota use). Regression of existing quota tests. |
 | security-reviewer | Price and ownership checks server side, grant idempotency, IDOR on `/me/bundles`, no content leak through sale-only detail or bundle detail. |
 
-Suggested order: (1) ADR and PO answers; (2) migrations and service with ADMIN_GRANT only; (3) admin authoring; (4) student catalog and gating; (5) checkout and refund hook once a payment provider is chosen (separate workstream).
+Implementation status (2026-12-20): backend done (services `app/Services/Bundles/`, tests `ExamBundleAdminTest`, `ExamBundleAccessTest`); the full-refund revoke hook exists in `RefundRequestService::markRefunded` but can only fire once a provider creates bundle payments; `POST /bundles/{slug}/purchase` answers 503. Suggested order: (1) ADR and PO answers; (2) migrations and service with ADMIN_GRANT only; (3) admin authoring; (4) student catalog and gating; (5) checkout and refund hook once a payment provider is chosen (separate workstream).
 
 ## 7. Risks
 
@@ -204,3 +204,14 @@ Suggested order: (1) ADR and PO answers; (2) migrations and service with ADMIN_G
 10. Bundle prices: single currency per ADR-004 (VND or USD)? Default: the deployment currency used by plans.
 11. Coupons for bundles? Coupons are retired. Default: none in v1.
 12. Is "pick N of M" (choose which tests to unlock) wanted? Default: no.
+
+## 9. PO decisions 2026-12-20
+
+Recorded in `docs/decisions/ADR-023-sellable-exam-bundles.md`; they supersede the defaults above where they differ.
+
+- Bundles are sold alongside subscriptions (question 1: yes). Duration in days is required, no lifetime (question 4). Price 0 is a free trial bundle claimable without payment.
+- Repeat purchase of an active bundle returns 409; overlap between different bundles is allowed. A full refund revokes the grant, a partial one does not.
+- Owned-bundle attempts bypass the monthly quota but keep the 24-hour start cap. `sale_only` sets need a grant (admins pass).
+- Bundles are fully editable (add and remove tests, price, duration, title, description, status). Changes apply to new grants; existing grants keep their stored dates and the sets they had, plus sets appended while active. Archiving hides a bundle from the shop but keeps grants valid.
+- First slice: admin grants and free trial claims; paid checkout waits for a payment provider.
+- Still open: PREMIUM access to `sale_only` sets (default no), archived set behavior (default keep), and whether removed sets are also taken from existing grants (default no).

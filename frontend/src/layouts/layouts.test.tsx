@@ -628,6 +628,7 @@ describe('Dashboard shell: customer sidebar nav', () => {
       'My schedule',
       'Library',
       'Practice',
+      'Test packages',
       'Quests',
       'Leaderboard',
       'Progress',
@@ -649,14 +650,14 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
   })
 
-  it('Home, My schedule, Library, Practice, Quests, Leaderboard, Progress, Help and Settings navigate', async () => {
+  it('Home, My schedule, Library, Practice, Test packages, Quests, Leaderboard, Progress, Help and Settings navigate', async () => {
     setViewport(1280)
     customerShell()
     const user = userEvent.setup()
     const { router } = renderApp('/dashboard')
     await welcome()
     const links = within(sideNav()).getAllByRole('link')
-    expect(links).toHaveLength(9)
+    expect(links).toHaveLength(10)
     expect(links[0]).toHaveAccessibleName('Home')
     expect(links[0]).toHaveAttribute('href', '/dashboard')
     expect(links[0]).toHaveAttribute('aria-current', 'page')
@@ -666,16 +667,18 @@ describe('Dashboard shell: customer sidebar nav', () => {
     expect(links[2]).toHaveAttribute('href', '/dashboard/library')
     expect(links[3]).toHaveAccessibleName('Practice')
     expect(links[3]).toHaveAttribute('href', '/dashboard/practice')
-    expect(links[4]).toHaveAccessibleName('Quests')
-    expect(links[4]).toHaveAttribute('href', '/dashboard/quests')
-    expect(links[5]).toHaveAccessibleName('Leaderboard')
-    expect(links[5]).toHaveAttribute('href', '/dashboard/leaderboard')
-    expect(links[6]).toHaveAccessibleName('Progress')
-    expect(links[6]).toHaveAttribute('href', '/dashboard/progress')
-    expect(links[7]).toHaveAccessibleName('Help')
-    expect(links[7]).toHaveAttribute('href', '/dashboard/help')
-    expect(links[8]).toHaveAccessibleName('Settings')
-    expect(links[8]).toHaveAttribute('href', '/dashboard/settings')
+    expect(links[4]).toHaveAccessibleName('Test packages')
+    expect(links[4]).toHaveAttribute('href', '/dashboard/bundles')
+    expect(links[5]).toHaveAccessibleName('Quests')
+    expect(links[5]).toHaveAttribute('href', '/dashboard/quests')
+    expect(links[6]).toHaveAccessibleName('Leaderboard')
+    expect(links[6]).toHaveAttribute('href', '/dashboard/leaderboard')
+    expect(links[7]).toHaveAccessibleName('Progress')
+    expect(links[7]).toHaveAttribute('href', '/dashboard/progress')
+    expect(links[8]).toHaveAccessibleName('Help')
+    expect(links[8]).toHaveAttribute('href', '/dashboard/help')
+    expect(links[9]).toHaveAccessibleName('Settings')
+    expect(links[9]).toHaveAttribute('href', '/dashboard/settings')
     expect(within(sideNav()).queryAllByRole('button', { name: /Coming soon/ })).toHaveLength(0)
     await user.click(within(sideNav()).getByRole('link', { name: 'My schedule' }))
     await screen.findByRole('heading', { level: 1, name: 'My Schedule' })
@@ -1173,6 +1176,7 @@ describe('Dashboard shell: admin variant', () => {
       ['Vocabulary', '/admin/vocabulary'],
       ['Spelling practice', '/admin/spelling-practice'],
       ['Exam sets', '/admin/exam-sets'],
+      ['Test bundles', '/admin/bundles'],
       ['Writing evaluation', '/admin/writing'],
       ['Speaking evaluation', '/admin/speaking'],
       ['AI settings', '/admin/ai-settings'],
@@ -1403,8 +1407,8 @@ describe('Dashboard shell: "More" overflow', () => {
     const menu = await screen.findByRole('menu', { name: 'More' })
     expect(moreButton()).toHaveAttribute('aria-expanded', 'true')
     const items = within(menu).getAllByRole('menuitem')
-    expect(items.map((i) => i.querySelector('.menu__label')?.textContent)).toEqual(['Quests', 'Leaderboard', 'Progress', 'Help', 'Settings'])
-    expect(items.map((i) => i.getAttribute('href'))).toEqual(['/dashboard/quests', '/dashboard/leaderboard', '/dashboard/progress', '/dashboard/help', '/dashboard/settings'])
+    expect(items.map((i) => i.querySelector('.menu__label')?.textContent)).toEqual(['Test packages', 'Quests', 'Leaderboard', 'Progress', 'Help', 'Settings'])
+    expect(items.map((i) => i.getAttribute('href'))).toEqual(['/dashboard/bundles', '/dashboard/quests', '/dashboard/leaderboard', '/dashboard/progress', '/dashboard/help', '/dashboard/settings'])
     items.forEach((i) => {
       expect(i.tagName).toBe('A')
       expect(i).not.toHaveAttribute('aria-disabled')
@@ -1477,6 +1481,7 @@ describe('Dashboard shell: "More" overflow', () => {
     expect(within(menu).getAllByRole('menuitem').map((i) => i.querySelector('.menu__label')?.textContent)).toEqual([
       'Library',
       'Practice',
+      'Test packages',
       'Quests',
       'Leaderboard',
       'Progress',
@@ -1515,7 +1520,7 @@ describe('Dashboard shell: "More" overflow', () => {
     await waitFor(() => expect(visibleTabs()).toHaveLength(4))
     boxHeight = 1000
     act(() => observerCallback())
-    await waitFor(() => expect(visibleTabs()).toHaveLength(9))
+    await waitFor(() => expect(visibleTabs()).toHaveLength(10))
     expect(within(sideNav()).queryByRole('button', { name: 'More' })).toBeNull()
   })
 })

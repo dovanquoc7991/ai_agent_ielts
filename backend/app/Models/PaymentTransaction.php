@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class PaymentTransaction extends Model
 {
     protected $fillable = [
-        'public_id', 'user_id', 'subscription_plan_id', 'subscription_id', 'provider', 'provider_method',
+        'public_id', 'user_id', 'subscription_plan_id', 'exam_bundle_id', 'subscription_id', 'provider', 'provider_method',
         'status', 'amount', 'currency', 'merchant_order_id', 'provider_transaction_id', 'idempotency_key',
         'checkout_url', 'expires_at', 'paid_at', 'refunded_amount',
     ];

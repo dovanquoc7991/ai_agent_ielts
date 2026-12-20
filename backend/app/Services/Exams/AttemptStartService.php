@@ -12,6 +12,7 @@ use App\Models\ExamAttempt;
 use App\Models\ExamSet;
 use App\Models\ExamVersion;
 use App\Models\User;
+use App\Services\Bundles\BundleAccessService;
 use App\Services\Entitlements\PlanService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -41,6 +42,7 @@ class AttemptStartService
     public function __construct(
         private readonly PlanService $plans,
         private readonly AttemptStateService $state,
+        private readonly BundleAccessService $bundles,
     ) {}
 
     /** @return Builder<ExamSet> published, non-archived sets of the supported scope */
@@ -100,6 +102,10 @@ class AttemptStartService
 
         $lastResults = $this->lastResults($user, $sets->pluck('id')->all());
         $quotas = $sets->isEmpty() ? [] : $this->plans->quota($user)['quotas'];
+        // Bundles (ADR-023): sets reached by a usable grant skip the quota; sale-only sets without one are locked.
+        $owned = $this->bundles->ownedSetIds($user, $sets->pluck('id')->all());
+        $lockedIds = $user->isAdmin() ? [] : $sets->filter(fn (ExamSet $s) => $s->sale_only && ! isset($owned[$s->id]))->pluck('id')->all();
+        $required = $this->bundles->bundlesContaining($lockedIds);
         foreach ($sets as $set) {
             $version = $set->currentVersion;
             $req = $this->requirement($version, $set->kind, $set->skill);
@@ -107,7 +113,11 @@ class AttemptStartService
             $reason = match ($state) {
                 'UPCOMING' => 'exam_not_open',
                 'CLOSED' => 'exam_closed',
-                default => ($quotas[$set->kind->value]['remaining'] ?? null) === 0 ? 'quota_exceeded' : null, // null remaining = unlimited
+                default => match (true) {
+                    isset($owned[$set->id]) => null,
+                    in_array($set->id, $lockedIds, true) => 'bundle_required',
+                    default => ($quotas[$set->kind->value]['remaining'] ?? null) === 0 ? 'quota_exceeded' : null, // null remaining = unlimited
+                },
             };
             $allowed = $reason === null;
             $attempt = $active[$set->id.':'.$set->kind->value] ?? null;
@@ -118,6 +128,9 @@ class AttemptStartService
             $catalog = [
                 'question_count' => (int) ($counts[$version->id] ?? 0),
                 'access' => ['allowed' => $allowed, 'reason' => $reason],
+                'sale_only' => (bool) $set->sale_only,
+                'owned_via_bundle' => isset($owned[$set->id]),
+                'bundle_required' => $reason === 'bundle_required' ? ['bundles' => $required[$set->id] ?? []] : null,
                 'active_attempt_id' => $attempt?->public_id,
                 'time_limit_seconds' => $this->timeLimitSeconds($version, $req['config'], $set->skill, $audio[$version->id] ?? collect()),
                 'unfinished' => $unfinished,
@@ -238,7 +251,7 @@ class AttemptStartService
      * `$restart` abandons the user's IN_PROGRESS attempt of the set and mode before creating the new one (same
      * transaction; a replayed key never abandons anything).
      *
-     * @throws ApiProblemException 403 exam_not_open / exam_closed / quota_exceeded, 409 mode_not_allowed / idempotency_key_reuse, 429 practice_start_limit
+     * @throws ApiProblemException 403 exam_not_open / exam_closed / bundle_required / quota_exceeded, 409 mode_not_allowed / idempotency_key_reuse, 429 practice_start_limit
      */
     public function start(User $user, ExamSet $set, ExamMode $mode, ?string $key, string $clientId, bool $restart = false): AttemptStartResult
     {
@@ -272,7 +285,7 @@ class AttemptStartService
 
                 $this->assertScheduleOpen($set); // before the quota check; a refused restart rolls the abandon back
 
-                return new AttemptStartResult($this->create($user, $version, $set->skill, $mode, $key, $clientId));
+                return new AttemptStartResult($this->create($user, $version, $set, $mode, $key, $clientId));
             }, 3); // deadlock retries (a no-op when nested in a caller's transaction)
         } catch (UniqueConstraintViolationException $e) {
             // Defence in depth behind the user lock: the twin request won the (user_id, start_key) insert.
@@ -299,10 +312,18 @@ class AttemptStartService
         );
     }
 
-    private function create(User $user, ExamVersion $version, ?Skill $skill, ExamMode $mode, string $key, string $clientId): ExamAttempt
+    private function create(User $user, ExamVersion $version, ExamSet $set, ExamMode $mode, string $key, string $clientId): ExamAttempt
     {
-        // Both checks run under the user row lock taken by start(), so parallel starts cannot slip past them.
-        $this->plans->assertCanStart($user, $mode);
+        $skill = $set->skill;
+        // Checks run under the user row lock taken by start(), so parallel starts cannot slip past them.
+        // Order after the schedule: bundle grant, sale-only gate, plan quota, then the 24 h cap for every start.
+        $grant = $this->bundles->grantFor($user, $set->id);
+        if ($grant === null) {
+            if ($set->sale_only && ! $user->isAdmin()) {
+                throw $this->bundles->bundleRequired($set->id);
+            }
+            $this->plans->assertCanStart($user, $mode);
+        }
         $this->assertStartCap($user);
 
         $config = $this->requirement($version, $mode, $skill)['config'];
@@ -312,6 +333,7 @@ class AttemptStartService
         return ExamAttempt::create([
             'user_id' => $user->id,
             'exam_version_id' => $version->id,
+            'bundle_grant_id' => $grant?->id,
             'mode' => $mode,
             'status' => AttemptStatus::IN_PROGRESS,
             'result_status' => ResultStatus::PENDING,

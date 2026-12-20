@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Enums\AttemptStatus;
+use App\Enums\BundleStatus;
 use App\Enums\ContactStatus;
 use App\Enums\ContentStatus;
 use App\Enums\CourseStatus;
@@ -69,7 +70,13 @@ class ListRequest extends AdminRequest
                 'kind' => ['sometimes', $enum(MediaKind::class)],
                 'status' => ['sometimes', $enum(MediaStatus::class)],
             ],
+            'exam_bundles' => ['status' => ['sometimes', $enum(BundleStatus::class)]],
+            'exam_bundle_grants' => ['status' => ['sometimes', Rule::in(['ACTIVE', 'EXPIRED', 'REVOKED'])]],
             'exam_sets' => [
+                'part_number' => ['sometimes', 'integer', 'min:1', 'max:4'],
+                'sale_only' => ['sometimes', 'boolean'],
+                'bundle_id' => ['sometimes', 'string', 'size:26'],
+                'in_bundle' => ['sometimes', 'boolean'],
                 'status' => ['sometimes', $enum(PublicationStatus::class)],
                 'kind' => ['sometimes', $enum(ExamMode::class)],
                 'skill' => ['sometimes', $enum(Skill::class)],

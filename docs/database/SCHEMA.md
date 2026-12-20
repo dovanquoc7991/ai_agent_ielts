@@ -705,3 +705,39 @@ Data step (`backfill_vocab_groups_and_ielts_packs`, idempotent): inserts the typ
 `VocabularyPackSeeder` (run on its own, not part of `DatabaseSeeder`): skeletons only, all DRAFT, no words. Conversation packs `starter-50`, `basic-100`, `basic-200`, `everyday-300`, `everyday-500`, `common-1000` with 5, 8, 12, 15, 20, 30 stations; TOEIC packs `core-200`, `core-500`, `core-1000` with 10, 20, 30 stations; 30 reusable Conversation topics (positions 101 to 130) and 30 business topics (slugs `biz-*`, positions 201 to 230); a pack takes the first N topics of its type's list; station decks are system decks (owner null, `ielts_level` null, status DRAFT, title and `title_vi` from the topic, position 1..N).
 
 Rules left to the services (not constraints): a word is in at most one station per pack; a visible station needs a PUBLISHED pack, a PUBLISHED deck and at least one visible word; `vocab_word_topic` is not authoritative for pack membership. Admin semantics (PackService, no schema change): a station removed from a pack is its deck with `status` ARCHIVED (words and `vocab_deck_steps` kept; adding the topic again restores it, which is why the unique key never blocks); a pack is archived through `vocab_packs.status`; publishing a pack sets its active stations to PUBLISHED; a topic can be deleted only when no system deck (any status) uses it; words created in the pack editor have no `vocab_word_topic` row and null `band_min/max`. Models: `VocabGroup`, `VocabPack` (relations `group`, `decks`/`stations`), `VocabDeck::pack()`; factories `VocabGroupFactory`, `VocabPackFactory`. Tests: `tests/Feature/Vocabulary/VocabularyPackSchemaTest.php`.
+
+## 28. Sellable exam bundles (DRAFT 2026-12-20)
+
+Design: `docs/architecture/EXAM_BUNDLES.md` (DRAFT; PO decisions below override it where different). Added by `2027_01_01_100000_create_exam_bundles_tables` and `2027_01_01_100100_add_bundle_columns_to_existing_tables` (forward-only, empty `down()`, no data backfill). Bundles are sold alongside subscriptions; an admin picks existing exam sets (any kind) into a bundle; price 0 is a free trial bundle claimed without payment; `validity_days` is required (no lifetime option); access is "all current tests in the list". Admin may add and remove sets and edit every field at any time.
+
+| table | columns and constraints |
+|---|---|
+| `exam_bundles` | `id`, unique `public_id` (ULID), unique `slug` string(160), `title_en`/`title_vi` string(190), `description_en`/`description_vi` text null, `thumbnail_path` string(255) null, `price_amount` unsigned bigint (minor units, ADR-004; same name and type as `subscription_plans.price_amount`; 0 = trial), `currency` char(3), `validity_days` unsigned smallint NOT NULL (>= 1 by service rule), `status` string(16) default `DRAFT` (`BundleStatus`: DRAFT, PUBLISHED, ARCHIVED), `position` unsigned int default 0, `created_at`, `updated_at`. index(`status`,`position`) for the shop list. |
+| `exam_bundle_items` | `id`, `exam_bundle_id` restrict FK, `exam_set_id` restrict FK, `position` smallint default 0, `added_at` timestamp (default now), `removed_at` timestamp null. No `created_at`/`updated_at` (`added_at`/`removed_at` are the history). unique(`exam_bundle_id`,`exam_set_id`); index(`exam_set_id`,`exam_bundle_id`) for the access check and "bundles containing this set". |
+| `exam_bundle_grants` | `id`, `user_id` cascade FK, `exam_bundle_id` restrict FK, `source` string(16) (`GrantSource`: PURCHASE, TRIAL, ADMIN), `payment_transaction_id` nullable restrict FK, unique (webhook idempotency; NULLs repeat), `starts_at` NOT NULL, `expires_at` NOT NULL (= `starts_at` + the bundle's `validity_days` at grant time), `revoked_at` null, timestamps. index(`user_id`,`exam_bundle_id`,`expires_at`) (user's active grants and the "already owns" check; `revoked_at` filtered on the few rows found); index(`expires_at`) (expiry sweeps and reminders). |
+
+Altered tables:
+
+| table | change |
+|---|---|
+| `exam_sets` | `sale_only` boolean NOT NULL default false (a sale-only set can be started only through an active grant; admins pass). |
+| `exam_attempts` | `bundle_grant_id` nullable FK `exam_bundle_grants`, `ON DELETE SET NULL`, auto-indexed. Set when the attempt was started through a grant (excluded from monthly quota counts by the service). |
+| `payment_transactions` | `subscription_plan_id` now NULLABLE (was NOT NULL; restrict FK unchanged; `change()` only alters nullability, existing rows untouched). New nullable `exam_bundle_id` restrict FK. The service must set exactly one of the two (not a DB check). |
+
+### Editing rules and the grant access rule (backend must implement exactly this)
+
+- Price, currency, `validity_days`, titles, descriptions, status and items can be edited at any time. Editing price or validity affects only FUTURE grants: each grant stores its own `starts_at`/`expires_at` and no price snapshot is needed on the grant (the money lives in `payment_transactions.amount`).
+- ARCHIVED hides the bundle from the shop; existing grants keep working. Hard delete of a bundle with items or grants is blocked by the restrict FKs.
+- Removing a set sets `exam_bundle_items.removed_at` and keeps the row. Re-adding the same set clears `removed_at` on the SAME row and keeps the original `added_at` (never insert a duplicate; the unique key would refuse it). Appending a new set inserts a row with `added_at = now`.
+- New buyers receive the current list: items with `removed_at IS NULL`.
+- A grant G gives access to set S when G is usable (`revoked_at IS NULL AND starts_at <= now AND expires_at > now`), the bundle has an item I for S, and:
+  `I.removed_at IS NULL OR I.added_at <= G.starts_at`
+  Meaning: sets still in the list (including ones appended after the grant) are accessible; a set removed later stays accessible to every grant that was created after it was first added (it was in the bundle when bought); a set added after the grant and then removed again is lost (never bought). A learner never loses a set they had at grant time because of a removal.
+- Known edge case, accepted: if a set is removed, a grant is created during the removal window, and the set is re-added and removed again, that grant keeps the set (`added_at` is not reset on re-add). Resetting `added_at` would instead cost old buyers a set they paid for; extra access in a rare case was chosen over lost access.
+- Suggested query shape (set ids of a page): join `exam_bundle_grants g` to `exam_bundle_items i` on `i.exam_bundle_id = g.exam_bundle_id` where `g.user_id = ?`, usable, `i.exam_set_id IN (?)`, and `(i.removed_at IS NULL OR i.added_at <= g.starts_at)`.
+
+Models: `ExamBundle` (scope `published`, relations `items`, `currentItems`, `grants`, `isTrial()`), `ExamBundleItem` (scope `current`, no timestamps), `ExamBundleGrant` (scope `active()`, relations `user`, `bundle`, `paymentTransaction`); enums `BundleStatus`, `GrantSource`; factories `ExamBundleFactory` (states `published`, `trial`), `ExamBundleItemFactory` (`removed`), `ExamBundleGrantFactory` (`expired`, `revoked`). Tests: `tests/Feature/ExamBundleSchemaTest.php`.
+
+Service notes (backend, 2026-12-20): `BundleAccessService` implements the access rule above (`grantFor`, `ownedSetIds`), one TRIAL grant per user and bundle is enforced by the service under the user row lock (no unique index), and `PlanService` excludes `exam_attempts.bundle_grant_id IS NOT NULL` from used/open quota counts.
+
+Not created (not required): lifetime/NULL validity, original (strike-through) price, grant price snapshot, `created_by`, revoke reason, soft delete, a grant public id.

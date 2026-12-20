@@ -26,6 +26,7 @@ class ExamSetRequest extends AdminRequest
             'kind' => [$req, Rule::enum(ExamMode::class)],
             'skill' => ['sometimes', 'nullable', Rule::enum(Skill::class)],
             'module' => [$req, Rule::enum(Module::class)],
+            'sale_only' => ['sometimes', 'boolean'],
         ];
     }
 }
