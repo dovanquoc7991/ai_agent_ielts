@@ -20,6 +20,7 @@ class VocabGroupResource extends JsonResource
             'lead_vi' => $g->lead_vi,
             'art' => $g->art,
             'packs_count' => $this->resource['packs_count'],
+            'topics_count' => $this->resource['topics_count'],
             'coming_soon' => $this->resource['coming_soon'],
             'progress' => ['steps_done' => $this->resource['steps_done'], 'steps_total' => $this->resource['steps_total'], 'percent' => $this->resource['percent']],
         ];

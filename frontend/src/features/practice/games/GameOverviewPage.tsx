@@ -43,7 +43,7 @@ function GameOverview({ game }: { game: GameType }) {
   const loader = useLoader()
   const stats = useGameStats()
   const history = useGameHistory(1)
-  const decks = useVocabDecks({ scope: 'all', per_page: 150 })
+  const decks = useVocabDecks({ scope: 'all', per_page: 500 })
   const heartsOut = useHeartsOut()
   const hue = GAME_HUE[game]
   const mine = stats.data?.find((s) => s.game === game)

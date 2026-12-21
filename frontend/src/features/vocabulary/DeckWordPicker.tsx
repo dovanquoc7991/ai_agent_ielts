@@ -28,7 +28,7 @@ function entryRow(e: DeckEntry, locale: Locale): PickerRow | null {
 function DeckSource({ selected, toggle, setMany }: { selected: Picked; toggle: (ref: string, term: string, on: boolean) => void; setMany: (rows: PickerRow[], on: boolean) => void }) {
   const { t, locale } = useT()
   const [deckId, setDeckId] = useState('')
-  const decks = useVocabDecks({ per_page: 150 })
+  const decks = useVocabDecks({ per_page: 500 })
   const deck = useVocabDeck(deckId)
   const rows = (deck.data?.words ?? []).flatMap((e) => entryRow(e, locale) ?? [])
   const picked = rows.filter((r) => r.ref in selected).length

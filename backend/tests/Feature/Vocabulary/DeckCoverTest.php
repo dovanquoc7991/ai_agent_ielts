@@ -159,7 +159,7 @@ class DeckCoverTest extends VocabularyTestCase
         $this->assertSame(['beta sys', 'alpha', 'Zeta'], $titles('?scope=all&sort=newest'));
         $this->getJson(self::URL.'?scope=other')->assertUnprocessable()->assertJsonValidationErrors('scope');
         $this->getJson(self::URL.'?sort=bogus')->assertUnprocessable()->assertJsonValidationErrors('sort');
-        $this->getJson(self::URL.'?per_page=151')->assertUnprocessable();
+        $this->getJson(self::URL.'?per_page=501')->assertUnprocessable();
     }
 
     public function test_has_word_flag_for_bank_and_own_words(): void

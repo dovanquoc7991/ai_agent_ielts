@@ -54,14 +54,14 @@ const deckServer = (decks: VocabDeck[], queries: URLSearchParams[] = []) => ({
   },
 })
 
-const tile = (over: Record<string, unknown>) => ({ slug: 'ielts', name: 'IELTS', name_vi: 'IELTS', lead: 'Topic by topic', lead_vi: 'Từng chủ đề', art: 'ielts', packs_count: 3, coming_soon: false, progress: { steps_done: 2, steps_total: 7, percent: 28 }, ...over })
+const tile = (over: Record<string, unknown>) => ({ slug: 'ielts', name: 'IELTS', name_vi: 'IELTS', lead: 'Topic by topic', lead_vi: 'Từng chủ đề', art: 'ielts', packs_count: 3, topics_count: 12, coming_soon: false, progress: { steps_done: 2, steps_total: 7, percent: 28 }, ...over })
 
 describe('VocabReviewPage groups', () => {
   it('lists the types from the server: active ones link to their packs, coming soon ones are not links', async () => {
-    mockServer({ ...server(), [`GET ${V}/groups`]: { body: { data: [tile({}), tile({ slug: 'toeic', name: 'TOEIC', name_vi: 'TOEIC Việt', art: 'toeic', coming_soon: true, packs_count: 0, progress: { steps_done: 0, steps_total: 0, percent: 0 } }), tile({ slug: 'new-type', name: 'Brand new', art: 'unknown-key', packs_count: 5 })] } } })
+    mockServer({ ...server(), [`GET ${V}/groups`]: { body: { data: [tile({}), tile({ slug: 'toeic', name: 'TOEIC', name_vi: 'TOEIC Việt', art: 'toeic', coming_soon: true, packs_count: 0, topics_count: 0, progress: { steps_done: 0, steps_total: 0, percent: 0 } }), tile({ slug: 'new-type', name: 'Brand new', art: 'unknown-key', packs_count: 5, topics_count: 40 })] } } })
     renderApp('/dashboard/practice/vocabulary')
     const region = await screen.findByRole('region', { name: 'Vocabulary groups' }, wait)
-    expect(await within(region).findByText('3 packs, 28% learned')).toBeInTheDocument()
+    expect(await within(region).findByText('12 topics, 28% learned')).toBeInTheDocument()
     const links = within(region).getAllByRole('link')
     expect(links.map((l) => l.getAttribute('href'))).toEqual(['/dashboard/practice/vocabulary/ielts', '/dashboard/practice/vocabulary/new-type'])
     expect(within(region).getByText('TOEIC')).toBeInTheDocument()
@@ -74,7 +74,7 @@ describe('VocabReviewPage groups', () => {
     mockServer({ ...server(), [`GET ${V}/groups`]: { body: { data: [tile({ name_vi: 'IELTS Việt' })] } } })
     renderApp('/dashboard/practice/vocabulary')
     expect(await screen.findByText('IELTS Việt', undefined, wait)).toBeInTheDocument()
-    expect(screen.getByText('3 gói, đã học 28%')).toBeInTheDocument()
+    expect(screen.getByText('12 chủ đề, đã học 28%')).toBeInTheDocument()
     localStorage.clear()
   })
 

@@ -336,4 +336,5 @@ Seeded on 2026-11-29 from the Phase 1 security review (`docs/qa/security-review.
 - **Severity:** Low
 - **Discovered:** 2026-12-17
 - **Description:** (1) Conversational vocabulary has no content or group field: every published system deck counts as IELTS and the group shows "coming soon". (2) `animal` and `commuter` have only examples with the plural, so the gap-fill game skips them until an admin adds a sentence with the singular. (3) The licence of the dataset is not stated and is stored as "Not specified"; confirm it before production. Admin editing by topic and the JSON data were delivered on 2026-12-17. Cloning a system deck is no longer offered in the learner interface (the API stays).
+  (4) 2026-12-21: topics 13-100 (2640 words, dataset v4) were written by the AI assistant, checked automatically (unique word + part of speech, IPA format, three examples with the headword) and by a sampled review, but not by a native speaker or IELTS teacher; Vietnamese meanings, IPA and level placement should be reviewed before production.
 - **References:** `docs/features/vocabulary-learning.md` section 2.3a

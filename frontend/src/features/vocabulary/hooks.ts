@@ -61,7 +61,8 @@ export function useVocabGroups() {
 }
 
 export function useVocabPacks(type: string) {
-  return useQuery({ queryKey: queryKeys.vocab.packs(type), queryFn: ({ signal }) => getVocabPacks(type, signal) })
+  // Always refetched on mount: the `:type` page redirects to `current_pack`, which a cached copy may not know yet.
+  return useQuery({ queryKey: queryKeys.vocab.packs(type), queryFn: ({ signal }) => getVocabPacks(type, signal), refetchOnMount: 'always' })
 }
 
 export function useVocabJourney(type: string, pack: string) {

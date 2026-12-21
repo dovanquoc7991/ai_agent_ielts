@@ -132,33 +132,3 @@ a.vr-group:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
   .vr-card__tools .btn { padding-inline: 8px; }
   .vr-card__tools > .btn:first-child .btn__icon { display: none; }
 }
-
-/* Pack picker: one tile per pack, rows on phones, cards from 600px. */
-.vp-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px var(--space-3); margin-bottom: var(--space-4); }
-.vp-head__title { margin: 0; font-size: 22px; font-weight: 700; }
-.vp-head__title:focus { outline: none; }
-.vp-head__lead { margin: 2px 0 0; font-size: 14px; color: var(--text-muted); }
-.vp-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
-.vp-pack { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: stretch; height: 100%; }
-.vp-pack > svg { height: 100%; object-fit: cover; }
-.vp-pack__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 12px; }
-.vp-pack__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.vp-pack__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--fs-h4, 16px); font-weight: 700; }
-.vp-pack__range, .vp-pack__counts { font-size: 13px; color: var(--text-muted); }
-.vp-pack__level { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-.vp-dots { display: inline-flex; gap: 3px; }
-.vp-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
-.vp-dots i.is-on { background: var(--accent); }
-.vp-pack__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.vp-ring { flex: none; width: 44px; height: 44px; }
-.vp-ring__track { stroke: var(--border); }
-.vp-ring__arc { stroke: var(--accent); }
-.vp-ring text { fill: var(--text); font-size: 11px; font-weight: 700; }
-a.vr-group.is-current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-@media (min-width: 390px) { .vp-pack { grid-template-columns: 112px minmax(0, 1fr); } }
-@media (min-width: 600px) {
-  .vp-grid { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
-  .vp-grid.is-single > li { max-width: 420px; }
-  .vp-pack { grid-template-columns: 1fr; align-content: start; }
-  .vp-pack > svg { height: auto; }
-}
