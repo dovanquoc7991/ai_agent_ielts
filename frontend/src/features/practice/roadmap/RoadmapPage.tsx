@@ -77,7 +77,7 @@ export default function RoadmapPage() {
   }, [shownSlug, still])
 
   const back = (
-    <Link to={`${HUB}/${encodeURIComponent(type)}`} className="vr-back">
+    <Link to={HUB} className="vr-back">
       <ChevronLeft size={18} aria-hidden="true" />
       {t('vocabRoadmap.back')}
     </Link>
@@ -87,7 +87,7 @@ export default function RoadmapPage() {
       <div className="vr-page practice-page">
         <Seo title={t('vocabRoadmap.title')} noindex canonicalPath={false} />
         {back}
-        <ErrorState variant="404" title={t('vocabRoadmap.packNotFound')} message="" actions={<Button to={`${HUB}/${encodeURIComponent(type)}`} variant="secondary">{t('vocabRoadmap.back')}</Button>} />
+        <ErrorState variant="404" title={t('vocabRoadmap.packNotFound')} message="" actions={<Button to={HUB} variant="secondary">{t('vocabRoadmap.back')}</Button>} />
       </div>
     )
   }
@@ -95,7 +95,6 @@ export default function RoadmapPage() {
   const stages = data?.stations ?? []
   const next = stages.find((s) => s.percent < 100)
   const packName = data ? localName(data.pack.name, data.pack.name_vi, locale) : ''
-  const typeName = data ? localName(data.group.name, data.group.name_vi, locale) : ''
   const onward = index >= 0 ? (index + 1) % siblings.length : 0
   const onwardPack = strip[onward]
   const inline = siblings.length >= 2 && siblings.length <= (wide ? INLINE_WIDE : INLINE_NARROW)
@@ -104,22 +103,16 @@ export default function RoadmapPage() {
   const packPath = (to: string) => `${HUB}/${encodeURIComponent(type)}/${encodeURIComponent(to)}`
   return (
     <div className="vr-page practice-page">
-      <Seo title={packName || t('vocabRoadmap.title')} noindex canonicalPath={false} />
+      <Seo title={t('vocabRoadmap.title')} noindex canonicalPath={false} />
       {back}
 
       <Card as="section" className="vr-card rm-card" data-hue="teal" aria-labelledby="rm-title">
         <header className="rm-head">
           <div>
-            {data && <p className="rm-head__eyebrow">{typeName}</p>}
-            <h1 id="rm-title" className="rm-head__title">{packName || t('vocabRoadmap.title')}</h1>
+            <h1 id="rm-title" className="rm-head__title">{t('vocabRoadmap.title')}</h1>
             {data && stages.length > 0 && (
               <p className="rm-head__summary" aria-live="polite">
                 {t('vocabRoadmap.summary', { percent: data.pack.progress.percent, done: stages.filter((s) => s.status === 'COMPLETED').length, total: stages.length })}
-              </p>
-            )}
-            {data && (
-              <p className="rm-head__summary">
-                {data.pack.range_label ? t('vocabRoadmap.packMeta', { range: data.pack.range_label, words: data.pack.words_count }) : t('vocabRoadmap.stationWords', { count: data.pack.words_count })}
               </p>
             )}
           </div>
@@ -140,7 +133,6 @@ export default function RoadmapPage() {
             {siblings.length > (wide ? INLINE_WIDE : INLINE_NARROW) && (
               <nav className="rm-packnav" aria-label={t('vocabRoadmap.packs')}>
                 {prev ? <Link to={packPath(prev.slug)} replace>{t('vocabRoadmap.prevPack', { name: prev.name })}</Link> : <span aria-disabled="true">{t('vocabRoadmap.prevNone')}</span>}
-                <Link to={`${HUB}/${encodeURIComponent(type)}`}>{t('vocabRoadmap.allPacks')}</Link>
                 {after ? <Link to={packPath(after.slug)} replace>{t('vocabRoadmap.nextPack', { name: after.name })}</Link> : <span aria-disabled="true">{t('vocabRoadmap.nextNone')}</span>}
               </nav>
             )}

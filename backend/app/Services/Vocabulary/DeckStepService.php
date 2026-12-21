@@ -109,7 +109,8 @@ class DeckStepService
         return $groups->map(function (VocabGroup $g) use ($loaded) {
             $packs = $loaded['packs']->filter(fn ($p) => $p['pack']->group_id === $g->id)->values();
 
-            return ['group' => $g, 'packs_count' => $packs->count(), 'coming_soon' => $packs->isEmpty()]
+            return ['group' => $g, 'packs_count' => $packs->count(), // A topic has a station in each pack (an IELTS topic in each level), so it is counted once.
+                'topics_count' => $packs->flatMap(fn ($p) => $p['stations'])->pluck('deck.topic_id')->unique()->count(), 'coming_soon' => $packs->isEmpty()]
                 + $this->sum($packs->flatMap(fn ($p) => $p['stations']));
         })->all();
     }

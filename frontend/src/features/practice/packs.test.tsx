@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { VocabPack, VocabPacks } from '../../api'
 import { makeUser, mockServer } from '../../test/authHelpers'
@@ -18,51 +18,31 @@ const serve = (data: VocabPacks) => mockServer({ ...me, [`GET ${P}/ielts/packs`]
 afterEach(() => localStorage.clear())
 
 describe('PackPickerPage', () => {
-  it('lists the packs as one link each with range, difficulty text, counts, progress and chips', async () => {
-    serve(packs([
-      pack('basic', { name: 'Basic', progress: { steps_done: 0, steps_total: 8, percent: 0 } }),
-      pack('mid', { name: 'Middle', difficulty: 3, progress: { steps_done: 3, steps_total: 8, percent: 37 }, is_new: true }),
-      pack('top', { name: 'Top', difficulty: 5, progress: { steps_done: 8, steps_total: 8, percent: 100 } }),
-    ], 'mid'))
-    renderApp('/dashboard/practice/vocabulary/ielts')
-    const list = await screen.findByRole('list', { name: 'IELTS' }, wait)
-    expect(screen.getByRole('heading', { level: 1, name: 'IELTS' })).toBeInTheDocument()
-    const links = within(list).getAllByRole('link')
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/dashboard/practice/vocabulary/ielts/basic', '/dashboard/practice/vocabulary/ielts/mid', '/dashboard/practice/vocabulary/ielts/top'])
-    expect(links[0]).toHaveAccessibleName('Basic Bands 3.0-4.5 Not started 0%')
-    expect(links[0]).toHaveAccessibleDescription('50 words, 4 stations')
-    expect(links[1]).toHaveAccessibleName('Middle Bands 3.0-4.5 Continue 37%')
-    expect(within(links[1]).getByText('New')).toBeInTheDocument()
-    expect(within(links[1]).getByText('Intermediate')).toBeInTheDocument()
-    expect(within(links[2]).getByText('Completed')).toBeInTheDocument()
-    expect(within(links[2]).getByText('Advanced')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Continue: Middle' })).toHaveAttribute('href', '/dashboard/practice/vocabulary/ielts/mid')
-    expect(screen.getByRole('link', { name: 'Vocabulary' })).toHaveAttribute('href', '/dashboard/practice/vocabulary')
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
-  })
-
-  it('always shows the picker, even with a single pack, and no Continue button when none was started', async () => {
-    serve(packs([pack('only', { name: 'Only' })]))
+  it('skips the pack picker and opens the roadmap of the pack practised last', async () => {
+    serve(packs([pack('basic'), pack('mid'), pack('top')], 'mid'))
     const { router } = renderApp('/dashboard/practice/vocabulary/ielts')
-    expect(await screen.findByRole('link', { name: /^Only/ }, wait)).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/dashboard/practice/vocabulary/ielts')
-    expect(screen.queryByRole('link', { name: /^Continue:/ })).toBeNull()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/practice/vocabulary/ielts/mid'), wait)
   })
 
-  it('shows Vietnamese names, falling back to English when there is none', async () => {
-    localStorage.setItem('locale', 'vi')
-    serve(packs([pack('a', { name: 'Alpha', name_vi: 'Gói Alpha' }), pack('b', { name: 'Beta' })]))
-    renderApp('/dashboard/practice/vocabulary/ielts')
-    expect(await screen.findByRole('link', { name: /^Gói Alpha/ }, wait)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /^Beta/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'IELTS Việt' })).toBeInTheDocument()
-    expect(screen.getAllByText('Sơ cấp').length).toBe(2)
+  it('goes by the pack practised last on the server, not by an older cached answer', async () => {
+    serve(packs([pack('basic'), pack('advanced')], 'advanced'))
+    const { router, queryClient } = renderApp('/dashboard/practice/vocabulary')
+    queryClient.setQueryData(['vocab', 'packs', 'ielts'], packs([pack('basic'), pack('advanced')], 'basic'))
+    await router.navigate('/dashboard/practice/vocabulary/ielts')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/practice/vocabulary/ielts/advanced'), wait)
+  })
+
+  it('opens the first pack when none was started', async () => {
+    serve(packs([pack('only'), pack('other')]))
+    const { router } = renderApp('/dashboard/practice/vocabulary/ielts')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/practice/vocabulary/ielts/only'), wait)
   })
 
   it('says so when there is no pack, the type is unknown, or the request fails', async () => {
     serve(packs([]))
     const first = renderApp('/dashboard/practice/vocabulary/ielts')
     expect(await screen.findByText('No packs are ready yet', undefined, wait)).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Vocabulary' })[0]).toHaveAttribute('href', '/dashboard/practice/vocabulary')
     first.unmount()
     mockServer({ ...me })
     const second = renderApp('/dashboard/practice/vocabulary/nope')

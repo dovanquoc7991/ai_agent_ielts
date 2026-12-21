@@ -58,6 +58,7 @@ class VocabularyGroupsApiTest extends VocabularyTestCase
         $this->station($p2, 12);      // S1 (1-12), Q1 = 2 steps
         $this->station($draft, 5);
         $this->station($p1, 5, ['status' => 'ARCHIVED']);
+        $this->station($p2, 5, ['topic_id' => $a->topic_id]); // the same topic in the other pack: one topic
         $this->step($this->learner, $a, 'SESSION', 1);
 
         $data = $this->actingAs($this->learner)->getJson(self::BASE.'/groups')->assertOk()->json('data');
@@ -66,10 +67,12 @@ class VocabularyGroupsApiTest extends VocabularyTestCase
         // The backfill migration also seeds ielts, toeic and conversation; hidden types are never returned.
         $this->assertNull($by->get('hidden-x'));
         $this->assertSame(2, $by['ielts-x']['packs_count']);
+        $this->assertSame(2, $by['ielts-x']['topics_count']);
         $this->assertFalse($by['ielts-x']['coming_soon']);
-        $this->assertSame(['steps_done' => 1, 'steps_total' => 4, 'percent' => 25], $by['ielts-x']['progress']);
+        $this->assertSame(['steps_done' => 1, 'steps_total' => 6, 'percent' => 16], $by['ielts-x']['progress']);
         $this->assertTrue($by['toeic-x']['coming_soon']);
         $this->assertSame(0, $by['toeic-x']['packs_count']);
+        $this->assertSame(0, $by['toeic-x']['topics_count']);
     }
 
     public function test_pack_cards_have_counts_new_flag_and_learners_started(): void

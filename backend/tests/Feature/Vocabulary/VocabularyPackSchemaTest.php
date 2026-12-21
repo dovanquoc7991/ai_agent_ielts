@@ -115,9 +115,9 @@ class VocabularyPackSchemaTest extends TestCase
     public function test_new_ielts_decks_get_their_pack(): void
     {
         $this->seed(VocabularySeeder::class);
-        $this->assertSame(36, VocabDeck::query()->whereNotNull('pack_id')->count());
+        $this->assertSame(300, VocabDeck::query()->whereNotNull('pack_id')->count());
         foreach (IeltsVocabLevel::cases() as $level) {
-            $this->assertSame(12, VocabDeck::query()->where('ielts_level', $level->value)->whereHas('pack', fn ($q) => $q->where('slug', strtolower($level->value)))->count());
+            $this->assertSame(100, VocabDeck::query()->where('ielts_level', $level->value)->whereHas('pack', fn ($q) => $q->where('slug', strtolower($level->value)))->count());
         }
     }
 

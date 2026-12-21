@@ -89,7 +89,7 @@ function GroupsCard() {
                 <GroupArt art={g.art} />
                 <span className="vr-group__text">
                   <span className="vr-group__name">{name}</span>
-                  <span className="vr-group__note">{t('vocabReview.groups.progress', { packs: g.packs_count, percent: g.progress.percent })}</span>
+                  <span className="vr-group__note">{t(g.topics_count === 1 ? 'vocabReview.groups.progressOne' : 'vocabReview.groups.progress', { topics: g.topics_count, percent: g.progress.percent })}</span>
                 </span>
               </Link>
             )

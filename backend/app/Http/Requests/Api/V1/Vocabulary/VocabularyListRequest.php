@@ -47,10 +47,10 @@ class VocabularyListRequest extends FormRequest
         };
     }
 
-    /** Deck pickers load every deck at once: 36 system decks plus the learner's own (config `vocabulary.limits.decks`). */
+    /** Deck pickers load every deck at once: 300 IELTS station decks (and any other published stations) plus the learner's own (config `vocabulary.limits.decks`). */
     private function maxPerPage(): int
     {
-        return ($this->route()?->defaults['resource'] ?? '') === 'decks' ? 150 : 50;
+        return ($this->route()?->defaults['resource'] ?? '') === 'decks' ? 500 : 50;
     }
 
     public function perPage(int $default = 20): int

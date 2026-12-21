@@ -215,6 +215,8 @@ export interface VocabGroup {
   /** Picture key: `ielts`, `toeic`, `talk`, `generic`; others fall back to the generic picture. */
   art: string | null
   packs_count: number
+  /** Distinct topics of the visible stations over all counted packs (a topic in three packs counts once): the hub tile shows this. */
+  topics_count: number
   coming_soon: boolean
   progress: StepTotals
 }

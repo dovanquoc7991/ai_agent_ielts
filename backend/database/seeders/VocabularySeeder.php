@@ -13,8 +13,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * The IELTS vocabulary: topics and words of data/ielts_vocabulary.json (three levels per topic).
  *
- * Topics are part of the system. To add one: add it to the JSON file, its Vietnamese name below and its station drawing in
- * frontend/src/features/practice/roadmap/stationScene.ts, then run this seeder again. Safe to repeat: the words of a topic
+ * Topics are part of the system. To add one: add it to the JSON file with its Vietnamese name (`name_vi`; the first twelve
+ * take theirs from NAMES_VI) and, optionally, its station drawing in frontend/src/features/practice/roadmap/stationScene.ts,
+ * then run this seeder again; on a database that is already loaded, call addTopics() from a migration. Safe to repeat: the words of a topic
  * are only written when the topic is new, so the words admins changed or deleted stay that way. To give loaded topics more
  * words, add those to the JSON with a new `source_version` and call extend() from a migration.
  */
@@ -40,7 +41,7 @@ class VocabularySeeder extends Seeder
         $added = 0;
         foreach ($this->topics() as $i => $t) {
             DB::transaction(function () use ($service, $t, $i, &$added) {
-                $topic = VocabTopic::query()->updateOrCreate(['slug' => $t['id']], ['name_en' => $t['name'], 'name_vi' => self::NAMES_VI[$t['id']], 'position' => $i + 1]);
+                $topic = VocabTopic::query()->updateOrCreate(['slug' => $t['id']], ['name_en' => $t['name'], 'name_vi' => $t['name_vi'] ?? self::NAMES_VI[$t['id']], 'position' => $i + 1]);
                 $new = ! VocabDeck::query()->whereNull('owner_user_id')->where('topic_id', $topic->id)->exists();
                 foreach ($t['levels'] as $l) {
                     $level = IeltsVocabLevel::fromLabel($l['name']);
@@ -79,6 +80,43 @@ class VocabularySeeder extends Seeder
                 }
             }
         }
+    }
+
+    /**
+     * Loads topics of the JSON that the database does not have yet, with their three decks and all their words, after the
+     * topics that exist. For a migration, so that it happens once. Topics that exist (whatever admins did to them) are left
+     * alone, and a word that exists by now in another topic is skipped.
+     *
+     * @param  list<string>  $slugs
+     * @return int the number of words added
+     */
+    public function addTopics(array $slugs): int
+    {
+        $service = app(TopicWordService::class);
+        $added = 0;
+        foreach ($this->topics() as $t) {
+            if (! in_array($t['id'], $slugs, true) || VocabTopic::query()->where('slug', $t['id'])->exists()) {
+                continue;
+            }
+            DB::transaction(function () use ($service, $t, &$added) {
+                $topic = VocabTopic::query()->create(['slug' => $t['id'], 'name_en' => $t['name'], 'name_vi' => $t['name_vi'] ?? self::NAMES_VI[$t['id']],
+                    'position' => (int) VocabTopic::query()->max('position') + 1]);
+                foreach ($t['levels'] as $l) {
+                    $level = IeltsVocabLevel::fromLabel($l['name']);
+                    $service->deck($topic, $level);
+                    foreach ($l['words'] as $word) {
+                        try {
+                            $service->add($topic, $level, $word);
+                            $added++;
+                        } catch (ReasonedValidationException) {
+                            // An admin has added this word to another topic already; theirs stays.
+                        }
+                    }
+                }
+            });
+        }
+
+        return $added;
     }
 
     /** @return list<array<string, mixed>> */

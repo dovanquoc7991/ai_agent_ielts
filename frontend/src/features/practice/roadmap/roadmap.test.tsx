@@ -143,7 +143,7 @@ describe('RoadmapPage', () => {
 
   it('opens the pack: stations are links with number, words, percentage and status', async () => {
     await open()
-    expect(screen.getByRole('heading', { level: 1, name: 'Fundamental' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'IELTS vocabulary journey' })).toBeInTheDocument()
     const stations = screen.getByRole('group', { name: 'Stations of Fundamental' })
     const links = within(stations).getAllByRole('link')
     expect(links.map((l) => l.getAttribute('aria-label'))).toEqual(['Station 1: Education, 40 words, 100%, completed', 'Station 2: Environment, 40 words, 45%, in progress', 'Station 3: Stage C, 40 words, 0%, not started'])
@@ -153,10 +153,10 @@ describe('RoadmapPage', () => {
     expect(soon[0]).toHaveAccessibleName('Station 4: Food & Nutrition, coming soon')
     expect(links[1]).toHaveAttribute('href', '/dashboard/practice/vocabulary/decks/B')
     expect(screen.getByText('48% of the journey, 1 of 3 stations completed')).toBeInTheDocument()
-    expect(screen.getByText('5.0–6.0 · 120 words')).toBeInTheDocument()
+    expect(screen.queryByText('5.0–6.0 · 120 words')).toBeNull()
     expect(screen.getByRole('link', { name: 'Continue: Environment' })).toHaveAttribute('href', '/dashboard/practice/vocabulary/decks/B')
     expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', 'Fundamental, 5.0–6.0')
-    expect(screen.getByRole('link', { name: 'Back to packs' })).toHaveAttribute('href', '/dashboard/practice/vocabulary/ielts')
+    expect(screen.getByRole('link', { name: 'Vocabulary' })).toHaveAttribute('href', '/dashboard/practice/vocabulary')
   })
 
   it('shows Vietnamese station names', async () => {
@@ -232,14 +232,14 @@ describe('RoadmapPage', () => {
     const nav = await screen.findByRole('navigation', { name: 'Packs' }, wait)
     expect(screen.queryByRole('slider')).toBeNull()
     expect(within(nav).getByRole('link', { name: 'Previous pack: P2' })).toHaveAttribute('href', '/dashboard/practice/vocabulary/toeic/p2')
-    expect(within(nav).getByRole('link', { name: 'All packs' })).toHaveAttribute('href', '/dashboard/practice/vocabulary/toeic')
+    expect(within(nav).queryByRole('link', { name: 'All packs' })).toBeNull()
     expect(within(nav).getByRole('link', { name: 'Next pack: P4' })).toBeInTheDocument()
   })
 
   it('says so when the pack is not found', async () => {
     renderApp('/dashboard/practice/vocabulary/ielts/nope')
     expect(await screen.findByText('This pack was not found.', undefined, wait)).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: 'Back to packs' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: 'Vocabulary' }).length).toBeGreaterThan(0)
   })
 
   it('shows the empty state for a pack without stations', async () => {

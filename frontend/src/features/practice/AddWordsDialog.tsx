@@ -111,7 +111,7 @@ function MySource({ inDeck, accent, picked, onToggle, onSpeak }: SourceProps) {
 function DeckSource({ inDeck, accent, picked, onToggle, onSpeak }: SourceProps) {
   const { t, locale } = useT()
   const [deckId, setDeckId] = useState('')
-  const decks = useVocabDecks({ per_page: 150 })
+  const decks = useVocabDecks({ per_page: 500 })
   const deck = useVocabDeck(deckId)
   const rows: Row[] = (deck.data?.words ?? []).flatMap((e) => {
     const v = entryView(e, locale)

@@ -337,7 +337,7 @@ No new design token is needed. Everything uses existing tokens (`--space-*`, `--
 
 ### 14.1 User flows
 
-Learner: Practice > Vocabulary hub > (type tile) > pack picker `/dashboard/practice/vocabulary/:type` > (pack tile) journey `/dashboard/practice/vocabulary/:type/:pack` > (station) existing station page. Back links go one level up (journey to picker, picker to hub, hub to Practice). The station page back link goes to the journey of the station's pack (the deck response now carries `pack` and `group`).
+Learner: Practice > Vocabulary hub > (type tile) journey `/dashboard/practice/vocabulary/:type/:pack` > (station) existing station page; `/dashboard/practice/vocabulary/:type` only redirects to the pack practised last, else the first pack (pack picker removed 2026-12-21). Back links go one level up (journey to hub, hub to Practice). The station page back link goes to the journey of the station's pack (the deck response now carries `pack` and `group`).
 
 Admin: Admin > Vocabulary > Types > Packs of a type > Pack detail (stations) > Station words editor. The existing Topics page stays and becomes the place for reusable topics (rename, delete when unused, plus the IELTS JSON editor as today).
 
@@ -347,7 +347,7 @@ Replaces the two hard-coded tiles of `GroupsCard` with tiles rendered from `GET 
 
 Tile (unchanged anatomy: art on top, name, one note line):
 - Art: picture by the type's `art` key (`ielts`, `toeic`, `talk`, `generic`), 300x150 SVG, decorative (`aria-hidden`).
-- Name: `name`/`name_vi` by UI locale. Note: "N packs, P% learned" when ACTIVE (reuse the pattern of `vocabReview.groups.ielts.progress`, new key below); the type `lead`/`lead_vi` while data is loading or when the tile is COMING_SOON.
+- Name: `name`/`name_vi` by UI locale. Note: "N topics, P% learned" when ACTIVE (N = `topics_count`, distinct topics, changed from packs on 2026-12-21) (reuse the pattern of `vocabReview.groups.ielts.progress`, new key below); the type `lead`/`lead_vi` while data is loading or when the tile is COMING_SOON.
 - ACTIVE: the whole tile is one `Link` to `/dashboard/practice/vocabulary/:type`. Hover, focus and reduced-motion rules as today (`a.vr-group`).
 - COMING_SOON (no published pack with a visible station): not a link and not focusable, a `div` as the Conversational tile is today; the chip "Coming soon" (`vr-group__soon`) sits in the foot; the art stays in full colour (no grey filter, so it does not look broken); the chip text is the state, not colour. The chip is in the reading order, so no extra hidden text is needed.
 - Order of concerns: a type with `visible = false` is not returned. A "Continue" cue is not added to the hub tile (the picker owns it); the note only shows the percent.
@@ -377,7 +377,9 @@ Size and use: rendered at the tile width (about 240 to 420px) with `height: auto
 
 `GenericArt` (`GenericGroupArt`, for any type or pack without its own picture): background `rect #D3D1C7`; ground band `M0 150V128H300V150Z` `#B4B2A9`; an open book centred: left page `path M80 118 Q120 100 148 112 V60 Q120 50 80 66Z` and right page mirrored at 152 to 220, both `#FFFFFF`; spine line `M150 60V114` stroke 3 `#888780`; text lines on the pages stroke 4 `#B4B2A9`; a bookmark ribbon `path M196 58v26l7-6 7 6V58Z` `#D85A30`; two four-point sparkles `#FAC775` at (92,40) and (214,36), 10px. Neutral on purpose, so a new type looks intentional but unfinished until a designer draws one.
 
-### 14.3 Pack picker page (NEW), `/dashboard/practice/vocabulary/:type`
+### 14.3 Pack picker page (REMOVED 2026-12-21), `/dashboard/practice/vocabulary/:type`
+
+Removed at the user's request: the route now redirects straight to the journey (pack practised last, else the first pack); only its empty, 404 and error states remain. The rest of this section is kept as history.
 
 Layout (inside the usual `vr-page practice-page`): back link ("Vocabulary"), then a `Card` (`data-hue="teal"`) with a header: `h1` = type name; lead = type lead; then the grid of pack tiles. `h1` is the first focus target on load (`tabIndex -1`, existing convention). If the learner has a "current" pack in this type, the header carries the button "Continue: {pack}" (same `Button size="sm"` as the journey page) linking to the journey; it is hidden when no pack is started.
 
@@ -414,12 +416,12 @@ Accessibility: tiles in a `ul` with `aria-label` (type name); each link's access
 
 `RoadmapPage` is parameterised by pack; the `level` search parameter and the per-level maps go away (one map per pack).
 
-Header: eyebrow = type name (small, `--text-muted`); `h1` = pack name (replaces the fixed "IELTS vocabulary" title); summary line (aria-live polite, as today): "P% of the journey, D of T stations completed" (existing key); second muted line: range label and "{words} words". Continue or Start button as today for the first station under 100%. The "Back" link target becomes the pack picker.
+Header: `h1` = the fixed title "IELTS vocabulary journey" / "Hành trình từ vựng IELTS" (restored 2026-12-21; no eyebrow, no pack-name title); summary line (aria-live polite, as today): "P% of the journey, D of T stations completed" (existing key); no band range or word-count line (removed 2026-12-21). Continue or Start button as today for the first station under 100%. The "Back" link ("Vocabulary" / "Từ vựng") goes to the vocabulary hub.
 
 Pack strip (generalised `LevelTrack`; the slider interaction, drag and keys are kept):
 - 1 pack: no strip and no travel button.
 - 2 to 4 packs: inline slider with one stop per pack, spacing `(width - 2*EDGE)/(n-1)`. Building art per stop cycles through the existing `stationBuilding` indices (frontend picks the set; IELTS keeps `[5,0,6]`). Under 600px the inline limit is 3 packs (labels need about 90px per stop); 4 packs on a phone use the prev/next form.
-- More than the inline limit: the strip is not drawn; instead a `nav` (`aria-label` "Packs") with three controls: "Previous pack: {name}" button (link to the previous pack), a centre link "All packs" (to the picker) and "Next pack: {name}". Both side controls are disabled (not hidden) at the ends, with `aria-disabled` and a visible dim state; labels show the pack name, 2 lines at most, so VI text wraps instead of truncating. No animation of travel in this form.
+- More than the inline limit: the strip is not drawn; instead a `nav` (`aria-label` "Packs") with two controls: "Previous pack: {name}" (link to the previous pack) and "Next pack: {name}" (the centre "All packs" link was removed with the picker). Both side controls are disabled (not hidden) at the ends, with `aria-disabled` and a visible dim state; labels show the pack name, 2 lines at most, so VI text wraps instead of truncating. No animation of travel in this form.
 - Stop label: pack name (first line, SVG `tspan`, 2 lines max, ellipsis on the second, full name in `<title>`) and `range_label` below (as the IELTS bands today). `aria-valuetext` = "{name}, {range}". The slider's `aria-label` changes to "Choose a pack".
 - Travel button (`LevelTravelButton`) keeps the inline mode and goes to the next pack, wrapping to the first as today; it states the next pack name and its station count.
 - Arriving by travel keeps today's focus and scroll behaviour. The URL changes to the new pack with `replace`.
@@ -431,7 +433,7 @@ Placeholders ("soon" stations, `UPCOMING_NAMES`): shown only when the type slug 
 Redirects of old URLs (replace, no history entry):
 - `/dashboard/practice/vocabulary/ielts` goes to `/ielts/{current pack slug}`; the current pack = the one practised last, else the first pack by difficulty.
 - `/dashboard/practice/vocabulary/ielts?level=basic|fundamental|advanced` goes to `/ielts/{same slug}` (the slugs are kept equal to the old level names).
-- `/dashboard/practice/vocabulary/:type` with an unknown type 404s; `/:type/:pack` with an unknown or unpublished pack shows `ErrorState variant="404"` with "Back to packs".
+- `/dashboard/practice/vocabulary/:type` with an unknown type 404s; `/:type/:pack` with an unknown or unpublished pack shows `ErrorState variant="404"` with a "Vocabulary" link to the hub.
 - While the redirect target loads, show the journey skeleton, not a blank page.
 
 States: loading = `Skeleton` 420 as today; error = `QueryError`; completed pack (100%) = the Continue button is simply absent, as today, and the strip travel button offers the next pack (no new behaviour is added).
@@ -521,7 +523,7 @@ Learner side:
 
 | Key (proposed) | English | Vietnamese |
 |---|---|---|
-| `vocabReview.groups.progress` | {packs} packs, {percent}% learned | {packs} gói, đã học {percent}% |
+| `vocabReview.groups.progress` | {topics} topics, {percent}% learned | {topics} chủ đề, đã học {percent}% |
 | `vocabReview.groups.empty` | Ready-made vocabulary is not available yet. | Chưa có bộ từ vựng làm sẵn. |
 | `vocabPacks.back` | Vocabulary | Từ vựng |
 | `vocabPacks.continue` | Continue: {name} | Tiếp tục: {name} |
@@ -533,12 +535,10 @@ Learner side:
 | `vocabPacks.empty.title` / `.text` | No packs are ready yet | Chưa có gói nào sẵn sàng |
 | `vocabPacks.notFound` | This vocabulary group was not found. | Không tìm thấy nhóm từ vựng này. |
 | `vocabRoadmap.packEyebrow` | {type} | {type} |
-| `vocabRoadmap.packMeta` | {range} · {words} words | {range} · {words} từ |
 | `vocabRoadmap.pickPack` | Choose a pack | Chọn gói từ |
 | `vocabRoadmap.packValue` | {name}, {range} | {name}, {range} |
 | `vocabRoadmap.prevPack` / `.nextPack` | Previous pack: {name} | Gói trước: {name} |
 | (next) | Next pack: {name} | Gói tiếp theo: {name} |
-| `vocabRoadmap.allPacks` | All packs | Tất cả gói |
 | `vocabRoadmap.stationWords` | {count} words | {count} từ |
 | `vocabRoadmap.stationLabelWords` | Station {n}, {name}, {words} words, {percent} percent, {status} | Trạm {n}, {name}, {words} từ, {percent} phần trăm, {status} |
 | `vocabRoadmap.packNotFound` | This pack was not found. | Không tìm thấy gói từ này. |
@@ -632,7 +632,7 @@ Reduced motion: tile hover lift off (existing rule); strip travel is instant (ex
 | `RoadmapPage`, `RoadmapMap`, `LevelTrack`, `LevelTravelButton` | Reuse and generalise (pack param, n stops, prev/next form, word-count line, placeholders only for `ielts`); no rewrite |
 | Pack picker page, `PackTile` | New (feature-level): the tile is reused by the picker only, built on the `.vr-group` surface; justified by being a distinct screen |
 | `ProgressRing` (small presentational SVG) | New only if no ring exists outside map art (not found while reading); reusable for station and deck progress later |
-| `PackNav` (prev, All packs, next) | New, small, feature-level |
+| `PackNav` (prev, next) | New, small, feature-level |
 | `Card`, `Button`, `Badge`, `Skeleton`, `EmptyState`, `ErrorState`, `QueryError`, `Alert`, `FormAlert`, `Tabs`, `RadioGroup variant="cards"`, `Modal`, `ConfirmDialog`, `DataTable` and `RowAction`, `AdminPageHeader`, `useAdminMutation` | Reuse |
 | `WordModal`, `AiWordsModal`, `TopicFormModal` | Reuse and extend (station mode, optional level, exclude count text); `TopicFormModal` fields reused for the "New topic" form |
 | `SortableList` (grip handle, keyboard and long-press drag, live region, Move up and down fallback via menu) | New, admin-level; used by stations, and by words and packs if their order actions are upgraded later; implemented without a new dependency (ADR-009); if the pointer drag is costly, ship keyboard and menu only |
