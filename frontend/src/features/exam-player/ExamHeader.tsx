@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Menu as MenuIcon, Volume2 } from 'lucide-react'
+import { Menu as MenuIcon, SquarePen, Volume2 } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { useT } from '../../i18n/i18nContext'
 import { useSiteInfo } from '../../layouts/siteInfo'
@@ -19,6 +19,8 @@ interface Props {
   status: ReactNode
   /** Opens the Options panel (submission page, contrast, text size, theme, language, help, exit). */
   onOptions: () => void
+  /** Reading: the button that opens the Notes panel (with the number of notes); absent elsewhere. */
+  notes?: { open: boolean; count: number; onToggle: () => void }
 }
 
 const ACTION_KEY = { pause: 'exam.audio.pause', resume: 'exam.audio.resume', replay: 'exam.audio.playAgain', play: 'exam.audio.play' } as const
@@ -29,7 +31,7 @@ const ACTION_KEY = { pause: 'exam.audio.pause', resume: 'exam.audio.resume', rep
  * opens the Options panel. The audio line is the only audio control: it looks like plain text and, when the config
  * allows, pauses, resumes or replays the recording.
  */
-export function ExamHeader({ candidate, audio, audioAction, onAudioAction, timer, status, onOptions }: Props) {
+export function ExamHeader({ candidate, audio, audioAction, onAudioAction, timer, status, onOptions, notes }: Props) {
   const { t } = useT()
   const { siteName, logoSrc } = useSiteInfo()
   const statusText = audio ? t(`exam.header.audio.${audio}`) : ''
@@ -63,8 +65,14 @@ export function ExamHeader({ candidate, audio, audioAction, onAudioAction, timer
       <div className="xp-header__right">
         <div className="xp-header__status">{status}</div>
         <Button variant="ghost" size="sm" iconOnly aria-label={t('exam.options.title')} title={t('exam.options.title')} onClick={onOptions}>
-          <MenuIcon size={30} aria-hidden="true" />
+          <MenuIcon size={26} strokeWidth={3.5} aria-hidden="true" />
         </Button>
+        {notes && (
+          <button type="button" id="xp-notes-toggle" className="xp-header__notes" aria-expanded={notes.open} aria-controls="xp-notes" aria-label={t('exam.annotations.title')} title={t('exam.annotations.title')} onClick={notes.onToggle}>
+            <SquarePen size={24} strokeWidth={2.25} aria-hidden="true" />
+            {notes.count > 0 && <span className="xp-header__notescount">{notes.count}</span>}
+          </button>
+        )}
       </div>
     </header>
   )

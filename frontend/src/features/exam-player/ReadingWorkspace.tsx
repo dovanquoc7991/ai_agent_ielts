@@ -2,9 +2,13 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type Ref
 import { cx } from '../../components/ui/cx'
 import { Tabs, panelId, tabId } from '../../components/ui/Tabs'
 import { useT } from '../../i18n/i18nContext'
-import { SafeHtml } from '../exams/SafeHtml'
+import { annotatableText, SafeHtml } from '../exams/SafeHtml'
 import '../exams/exams.css'
+import { AnnotationLayer, makeAnnotate } from './AnnotationLayer'
 import { FloatingNav } from './FloatingNav'
+import { NotesPanel } from './NotesPanel'
+import { matchesText } from './logic/annotations'
+import { useAnnotationsContext } from './useAnnotations'
 import { PartBox } from './PartBox'
 import type { PartView } from './logic/content'
 import { headingSlotId, headingSlots } from './logic/paragraphs'
@@ -16,7 +20,7 @@ type Tab = 'passage' | 'questions'
 const TAB_PREFIX = 'xp-read'
 
 /** The passage of one part: "READING PASSAGE n", its title and the body through the safe HTML renderer. Memoised so typing an answer never re-renders a long text. */
-const PassagePane = memo(function PassagePane({ part, slotsOn, ref }: { part: PartView; slotsOn: boolean; ref?: Ref<HTMLElement> }) {
+const PassagePane = memo(function PassagePane({ part, slotsOn, readOnly, ref }: { part: PartView; slotsOn: boolean; readOnly: boolean; ref?: Ref<HTMLElement> }) {
   const { t } = useT()
   const passage = part.passage
   // Imported passages start with their own title line: show it once (the heading stays for screen readers).
@@ -28,6 +32,18 @@ const PassagePane = memo(function PassagePane({ part, slotsOn, ref }: { part: Pa
   // An empty host above each lettered paragraph that has a heading question; the chip board of the group fills it. Only when the panes are side by side: in the tab layout the passage is hidden while answering, so the questions pane lists them.
   const slots = useMemo(() => (slotsOn ? headingSlots(part) : new Map<string, string>()), [part, slotsOn])
   const lead = useCallback((letter: string) => (slots.has(letter) ? <div id={headingSlotId(slots.get(letter) ?? '')} className="xp-headslot" /> : null), [slots])
+  // Highlights and notes of this part: drawn only while they still match the text they were made on. The marks are
+  // rebuilt only when a range changes, so typing in a note never re-renders the passage.
+  const ann = useAnnotationsContext()
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const text = useMemo(() => annotatableText(passage?.body ?? ''), [passage?.body])
+  const all = ann?.parts[part.key]
+  const live = (all ?? []).filter((a) => matchesText(a, text)).map(({ id, kind, start, end }) => ({ id, kind, start, end }))
+  const sig = live.map((m) => `${m.id}:${m.kind}:${m.start}:${m.end}`).join('|')
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `sig` is the identity of `live`
+  const marks = useMemo(() => live, [sig])
+  const active = ann?.active ?? null
+  const annotate = useMemo(() => (marks.length > 0 ? makeAnnotate(marks, active) : undefined), [marks, active])
   return (
     <section ref={ref} id="xp-passage" className="xp-pane xp-pane--passage" role="region" aria-labelledby="xp-passage-label xp-passage-title" tabIndex={0}>
       <div className="xp-reading">
@@ -38,7 +54,12 @@ const PassagePane = memo(function PassagePane({ part, slotsOn, ref }: { part: Pa
           <h2 id="xp-passage-title" className={bodyStartsWithTitle ? 'visually-hidden' : 'xp-reading__title'}>
             {passage?.title}
           </h2>
-          {passage?.body && <SafeHtml html={passage.body} className="xp-passage xp-reading__body" paragraphLead={slots.size > 0 ? lead : undefined} />}
+          {passage?.body && (
+            <div ref={bodyRef}>
+              <SafeHtml html={passage.body} className="xp-passage xp-reading__body" paragraphLead={slots.size > 0 ? lead : undefined} annotate={annotate} />
+              <AnnotationLayer rootRef={bodyRef} partKey={part.key} readOnly={readOnly} />
+            </div>
+          )}
         </div>
       </div>
     </section>
@@ -113,6 +134,7 @@ export function ReadingWorkspace({ session }: { session: ExamSession }) {
           ]}
         />
       )}
+      <div className="xp-readbody">
       <div
         ref={boxRef}
         className={cx('xp-read', split && 'xp-read--split')}
@@ -121,7 +143,7 @@ export function ReadingWorkspace({ session }: { session: ExamSession }) {
       >
         {hasPassage && (
           <div key="passage" {...panel('passage')}>
-            <PassagePane key={part.key} part={part} slotsOn={split} />
+            <PassagePane key={part.key} part={part} slotsOn={split} readOnly={readOnly} />
           </div>
         )}
         {split && (
@@ -147,7 +169,9 @@ export function ReadingWorkspace({ session }: { session: ExamSession }) {
           />
         </div>
       </div>
+      </div>
       <FloatingNav session={session} />
+      {hasPassage && <NotesPanel parts={model.parts} readOnly={readOnly} />}
     </div>
   )
 }

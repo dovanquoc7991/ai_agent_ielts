@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle, AlertTriangle, Check, Loader2, Wifi, WifiOff } from 'lucide-react'
+import { AlertCircle, AlertTriangle, Bell, Loader2, Wifi, WifiOff } from 'lucide-react'
 import { useT } from '../../i18n/i18nContext'
 import { useReducedMotion } from '../../theme/useReducedMotion'
 import type { Connection, SaveIndicator } from './logic/playerMachine'
@@ -27,7 +27,7 @@ export function SaveStatusIndicator({ indicator }: { indicator: SaveIndicator })
   const text = t(`exam.save.${shown}`)
   return (
     <span className={`xp-status xp-status--${shown}`} data-state={shown} role="img" aria-label={text} title={text}>
-      {shown === 'saved' && <Check size={22} aria-hidden="true" />}
+      {shown === 'saved' && <Bell size={24} strokeWidth={2.25} aria-hidden="true" />}
       {shown === 'saving' && (reduced ? <span aria-hidden="true">...</span> : <Loader2 size={22} className="xp-spin" aria-hidden="true" />)}
       {shown === 'retrying' && <AlertTriangle size={22} aria-hidden="true" />}
       {shown === 'failed' && <AlertCircle size={22} aria-hidden="true" />}
@@ -42,8 +42,8 @@ export function ConnectionIndicator({ connection }: { connection: Connection }) 
   const text = t(`exam.connection.${connection}`)
   return (
     <span className={`xp-status xp-conn xp-conn--${connection}`} data-state={connection} role="img" aria-label={text} title={text}>
-      {connection === 'online' && <Wifi size={28} aria-hidden="true" />}
-      {connection === 'offline' && <WifiOff size={28} aria-hidden="true" />}
+      {connection === 'online' && <Wifi size={24} strokeWidth={3} aria-hidden="true" />}
+      {connection === 'offline' && <WifiOff size={24} strokeWidth={3} aria-hidden="true" />}
       {connection === 'reconnecting' && (reduced ? <span aria-hidden="true">...</span> : <Loader2 size={28} className="xp-spin" aria-hidden="true" />)}
     </span>
   )

@@ -126,13 +126,13 @@ button.xp-header__audio:focus-visible {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-width: 0;
 }
 .xp-header__status {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-5);
 }
 .xp-header__timer {
   display: flex;
@@ -142,7 +142,7 @@ button.xp-header__audio:focus-visible {
 .xp-status {
   display: inline-flex;
   align-items: center;
-  color: var(--text-faint);
+  color: var(--text);
 }
 .xp-conn--online {
   color: var(--text);
@@ -157,10 +157,19 @@ button.xp-header__audio:focus-visible {
 }
 
 /* Timer */
+/* A pill: clock badge + digits, tinted by urgency (the level is also carried by the icon and the note, never by colour alone). */
 .xp-timer {
+  --xp-timer-accent: var(--text);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
 }
 .xp-timer__zone {
   display: inline-flex;
@@ -168,31 +177,54 @@ button.xp-header__audio:focus-visible {
 .xp-timer__clock {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-h-sm);
-  padding: 0 var(--space-2);
+  gap: var(--space-1);
+  padding: 0 var(--space-2) 0 0;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: 999px;
   background: transparent;
-  color: var(--text);
+  color: var(--xp-timer-accent);
   font: inherit;
   cursor: pointer;
 }
+.xp-timer__clock svg {
+  flex: none;
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--xp-timer-accent) 16%, transparent);
+}
 .xp-timer__time {
-  font-size: var(--fs-h4);
+  font-size: calc(0.9375rem * var(--xp-scale));
   font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
-.xp-timer--warning .xp-timer__clock {
-  color: var(--warning);
+.xp-timer--warning {
+  --xp-timer-accent: var(--warning);
+  border-color: color-mix(in srgb, var(--warning) 45%, var(--border));
+  background: color-mix(in srgb, var(--warning) 10%, var(--bg-subtle));
 }
-.xp-timer--critical .xp-timer__clock {
-  color: var(--error);
+.xp-timer--critical {
+  --xp-timer-accent: var(--error);
+  border-color: color-mix(in srgb, var(--error) 55%, var(--border));
+  background: color-mix(in srgb, var(--error) 10%, var(--bg-subtle));
+}
+@media (prefers-reduced-motion: reduce) {
+  .xp-timer {
+    transition: none;
+  }
 }
 .xp-timer__note {
   font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--error);
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .xp-timer__note {
+    display: none;
+  }
 }
 .xp-timer__clock:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1974,4 +2006,313 @@ button.xp-header__audio:focus-visible {
 .xp-mtable__cell input:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
+}
+
+/* Highlights and notes (Reading). Highlight colours are tokens of the player: rose with white text, adjusted per theme and contrast. */
+.xp-layout {
+  --xp-hl-bg: #1f46c0;
+  --xp-hl-fg: #ffffff;
+}
+:where(:root[data-theme='dark']) .xp-layout {
+  --xp-hl-bg: #3a63e0;
+  --xp-hl-fg: #ffffff;
+}
+.xp-layout[data-contrast='whiteOnBlack'] {
+  --xp-hl-bg: #ff9ac4;
+  --xp-hl-fg: #000000;
+}
+.xp-layout[data-contrast='yellowOnBlack'] {
+  --xp-hl-bg: #ffd400;
+  --xp-hl-fg: #000000;
+}
+.xp-mark {
+  color: inherit;
+  background: transparent;
+}
+.xp-mark--hl {
+  background: var(--xp-hl-bg);
+  color: var(--xp-hl-fg);
+  cursor: pointer;
+}
+.xp-mark--note {
+  padding: 0 2px;
+  background: var(--xp-hl-bg);
+  color: var(--xp-hl-fg);
+  cursor: pointer;
+}
+.xp-mark--note.xp-mark--active {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+.xp-mark--hl.xp-mark--active {
+  background-color: var(--xp-hl-bg);
+}
+
+/* The popover above or below the selection. */
+.xp-pop {
+  position: fixed;
+  z-index: var(--z-dropdown);
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  transform: translate(-50%, -100%);
+}
+.xp-pop--below {
+  transform: translate(-50%, 0);
+}
+.xp-pop::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  border: solid var(--border-strong);
+  border-width: 0 1px 1px 0;
+  background: var(--surface-raised);
+  transform: translateX(-50%) rotate(45deg);
+}
+.xp-pop--below::after {
+  bottom: auto;
+  top: -6px;
+  border-width: 1px 0 0 1px;
+}
+.xp-pop__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.xp-pop__btn:hover {
+  background: var(--bg-subtle);
+}
+.xp-pop__btn:focus-visible,
+.xp-header__notes:focus-visible,
+.xp-notes__close:focus-visible,
+.xp-note__link:focus-visible,
+.xp-note__btn:focus-visible,
+.xp-note__field:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Header button with the notes count. */
+.xp-header__notes {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.xp-header__notes:hover {
+  background: var(--bg-subtle);
+}
+.xp-header__notescount {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 0;
+  min-width: 1rem;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1rem;
+  text-align: center;
+}
+
+/* Notes panel: a column at the right on wide screens, an overlay on narrow ones. */
+.xp-readbody {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+.xp-readbody > .xp-read {
+  flex: 1 1 0;
+}
+.xp-notes {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, 100%);
+  background: color-mix(in srgb, var(--text) 10%, var(--surface));
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+}
+/* Wide: the panel is its own column beside the part box, tabs and passage (the whole height under the header). */
+.xp-workspace--reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.xp-workspace--reading > .xp-readtop {
+  grid-column: 1;
+  grid-row: 1;
+}
+.xp-workspace--reading > .tabs {
+  grid-column: 1;
+  grid-row: 2;
+}
+.xp-workspace--reading > .xp-readbody {
+  grid-column: 1;
+  grid-row: 3;
+}
+.xp-workspace--reading > .xp-floatnav {
+  grid-column: 1;
+  grid-row: 1 / 4;
+}
+@media (min-width: 1100px) {
+  .xp-workspace--reading > .xp-notes {
+    position: static;
+    grid-column: 2;
+    grid-row: 1 / 4;
+    width: 24vw;
+    min-width: 18rem;
+    max-width: 30rem;
+    box-shadow: inset 0 8px 8px -8px color-mix(in srgb, var(--text) 45%, transparent);
+  }
+}
+.xp-notes__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.xp-notes__body--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.xp-notes__list {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 5px;
+  padding: 0;
+  list-style: none;
+}
+.xp-notes__empty {
+  padding: 24px;
+  text-align: center;
+}
+.xp-notes__emptytitle {
+  margin: 0 0 var(--space-6);
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+}
+.xp-notes__emptyhint {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+.xp-note {
+  display: grid;
+  gap: 10px;
+  padding: 18px 22px 8px;
+  border: 0;
+  border-radius: 0 0 4px 4px;
+  background: var(--surface);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.xp-note--active {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.xp-note__head {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  -webkit-box-orient: vertical;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+}
+.xp-note__field {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  resize: none;
+  overflow: hidden;
+}
+.xp-note__link,
+.xp-note__btn {
+  min-height: 44px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: inherit;
+  cursor: pointer;
+}
+.xp-note__link {
+  justify-self: end;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: var(--fs-body);
+}
+.xp-note--active .xp-note__link {
+  color: inherit;
+}
+.xp-note__confirm p {
+  margin: 0 0 8px;
+  font-size: var(--fs-sm);
+}
+.xp-note__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 24px;
+}
+.xp-note__btn {
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  font-size: var(--fs-body);
+}
+.xp-note--active .xp-note__link:focus-visible,
+.xp-note--active .xp-note__btn:focus-visible {
+  outline-color: var(--on-primary);
+}
+
+/* Answer column: painted by the CSS Custom Highlight API (same colours as the passage marks). */
+::highlight(xp-hl),
+::highlight(xp-note),
+::highlight(xp-note-active) {
+  background-color: var(--xp-hl-bg, #1f46c0);
+  color: var(--xp-hl-fg, #ffffff);
+}
+::highlight(xp-note-active) {
+  text-decoration: underline;
 }

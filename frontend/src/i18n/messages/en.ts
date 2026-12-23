@@ -3409,6 +3409,31 @@ const en = {
       },
     },
     /** Reading workspace (Sprint 9): the passage pane, the divider and the narrow-screen tabs. */
+    /** Highlights and notes on a Reading passage (kept on this device only). */
+    annotations: {
+      toolbar: 'Highlight or add a note',
+      note: 'Note',
+      highlight: 'Highlight',
+      deleteHighlight: 'Delete Highlight',
+      title: 'Notes',
+      close: 'Close notes',
+      empty: 'Your private notes will show here',
+      emptyHint: 'Select text to highlight or create a note.',
+      partN: 'Part {n}',
+      noteFor: 'Note on "{text}"',
+      placeholder: 'Start typing your note',
+      delete: 'Delete',
+      cancel: 'Cancel',
+      confirmDelete: 'Confirm deleting',
+      confirmText: 'You are about to delete a note from Part {n}',
+      shortcuts: 'Select text, then press Alt+Shift+H to highlight, Alt+Shift+N to add a note, Alt+Shift+D to remove highlights. Notes are saved on this device only.',
+      announce: {
+        added: 'Highlight added.',
+        removed: 'Highlight removed.',
+        noteAdded: 'Note added. The Notes panel is open.',
+        noteRemoved: 'Note deleted.',
+      },
+    },
     reading: {
       passageN: 'Reading passage {n}',
       partIntro: 'Read the text and answer questions {from}–{to}.',
@@ -3603,8 +3628,7 @@ const en = {
     timer: {
       remaining: 'Time remaining: {time}',
       spoken: '{minutes} minutes {seconds} seconds remaining',
-      show: 'Show timer',
-      hide: 'Hide timer',
+      label: 'Time left',
       lessThanMinute: 'Less than 1 minute',
       finishing: 'Time is up. Finishing your attempt...',
       announce: {

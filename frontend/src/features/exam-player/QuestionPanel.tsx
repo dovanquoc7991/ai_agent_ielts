@@ -1,6 +1,7 @@
-import { useEffect, type Ref } from 'react'
+import { useEffect, useRef, type Ref } from 'react'
 import { useT } from '../../i18n/i18nContext'
 import { SafeHtml } from '../exams/SafeHtml'
+import { AnnotationLayer } from './AnnotationLayer'
 import { AnswerPanel } from './answers/AnswerPanel'
 import { questionDomId } from './answers/types'
 import type { AnswerMap, PartView } from './logic/content'
@@ -28,6 +29,7 @@ interface Props {
  */
 export function QuestionPanel({ part, answers, readOnly, onChange, onCommit, currentId, focusSeq, reading = false, ref }: Props) {
   const { t } = useT()
+  const bodyRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (focusSeq === 0 || currentId === null) return
@@ -44,7 +46,7 @@ export function QuestionPanel({ part, answers, readOnly, onChange, onCommit, cur
       </span>
       <div className="xp-content">
         {!reading && <PartBox part={part} />}
-        <div lang="en" className="xp-content__body">
+        <div ref={bodyRef} lang="en" className="xp-content__body">
           {!reading && part.passage?.body && <SafeHtml html={part.passage.body} className="xp-passage" />}
           {part.items.map((item) => {
             const nums = item.group.questions.map((q) => q.number).filter((n): n is number => n !== null)
@@ -73,6 +75,7 @@ export function QuestionPanel({ part, answers, readOnly, onChange, onCommit, cur
             )
           })}
         </div>
+        {reading && <AnnotationLayer rootRef={bodyRef} partKey={`${part.key}:questions`} readOnly={readOnly} api />}
       </div>
     </section>
   )

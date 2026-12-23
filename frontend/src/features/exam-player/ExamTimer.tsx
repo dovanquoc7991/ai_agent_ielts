@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, AlertTriangle, Clock, EyeOff } from 'lucide-react'
-import { Button } from '../../components/ui/Button'
+import { AlarmClock, Hourglass, Timer } from 'lucide-react'
 import { useT } from '../../i18n/i18nContext'
 import type { MessageKey } from '../../i18n/types'
 import { crossedMilestone, formatClock, remainingSeconds, timerLevel, type Milestone } from './logic/timer'
@@ -30,7 +29,6 @@ interface Props {
 export function ExamTimer({ deadline, offsetMs, onTimeUp, announce }: Props) {
   const { t } = useT()
   const [remaining, setRemaining] = useState<number | null>(() => remainingSeconds(deadline, offsetMs, Date.now()))
-  const [hidden, setHidden] = useState(false)
   const previous = useRef(remaining)
   const fired = useRef(false)
   const onTimeUpRef = useRef(onTimeUp)
@@ -53,8 +51,6 @@ export function ExamTimer({ deadline, offsetMs, onTimeUp, announce }: Props) {
     previous.current = remaining
     if (milestone !== null) {
       announceRef.current(milestone <= 60 ? 'assertive' : 'polite', t(MILESTONE_KEY[milestone]))
-      // The timer comes back by itself at the 5 and 1 minute marks.
-      if (milestone === 300 || milestone === 60) setHidden(false)
     }
     if (remaining === 0 && !fired.current) {
       fired.current = true
@@ -66,35 +62,25 @@ export function ExamTimer({ deadline, offsetMs, onTimeUp, announce }: Props) {
 
   if (remaining === null) return null
   const level = timerLevel(remaining)
-  const Icon = level === 'critical' ? AlertCircle : level === 'warning' ? AlertTriangle : Clock
+  // One family of timing icons that changes shape with urgency (stopwatch, hourglass, alarm clock), so the level is not colour alone.
+  const Icon = level === 'critical' ? AlarmClock : level === 'warning' ? Hourglass : Timer
   const minutes = Math.floor(remaining / 60)
   const spoken = t('exam.timer.spoken', { minutes, seconds: remaining % 60 })
 
   return (
     <div className={`xp-timer xp-timer--${level}`}>
-      {hidden ? (
-        <Button variant="ghost" size="sm" iconOnly aria-label={t('exam.timer.show')} onClick={() => setHidden(false)}>
-          <Clock size={20} aria-hidden="true" />
-        </Button>
-      ) : (
-        <>
-          <span role="timer" aria-live="off" className="xp-timer__zone">
-            <button
-              type="button"
-              className="xp-timer__clock"
-              aria-label={t('exam.timer.remaining', { time: formatClock(remaining) })}
-              onClick={() => announce('polite', spoken)}
-            >
-              <Icon size={20} aria-hidden="true" />
-              <span className="xp-timer__time">{formatClock(remaining)}</span>
-            </button>
-          </span>
-          {level === 'critical' && remaining > 0 && <span className="xp-timer__note">{t('exam.timer.lessThanMinute')}</span>}
-          <Button variant="ghost" size="sm" iconOnly aria-label={t('exam.timer.hide')} onClick={() => setHidden(true)}>
-            <EyeOff size={18} aria-hidden="true" />
-          </Button>
-        </>
-      )}
+      <span role="timer" aria-live="off" className="xp-timer__zone">
+        <button
+          type="button"
+          className="xp-timer__clock"
+          aria-label={t('exam.timer.remaining', { time: formatClock(remaining) })}
+          onClick={() => announce('polite', spoken)}
+        >
+          <Icon size={16} strokeWidth={2.25} aria-hidden="true" />
+          <span className="xp-timer__time">{formatClock(remaining)}</span>
+        </button>
+      </span>
+      {level === 'critical' && remaining > 0 && <span className="xp-timer__note">{t('exam.timer.lessThanMinute')}</span>}
     </div>
   )
 }

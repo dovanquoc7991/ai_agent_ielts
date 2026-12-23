@@ -27,6 +27,7 @@ import type { PreviewMode } from './previewAdapter'
 import { ConnectionIndicator, SaveStatusIndicator } from './StatusIndicators'
 import { SubmissionSummary } from './SubmissionSummary'
 import { useAttemptHeartbeat } from './useAttemptHeartbeat'
+import { AnnotationsContext, useAnnotations } from './useAnnotations'
 import { useExamSession } from './useExamSession'
 
 const LEAVE_FLUSH_MS = 3000
@@ -59,6 +60,24 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
     setLive((prev) => ({ ...prev, [kind]: prev[kind] === text ? `${text}​` : text }))
   }, [])
 
+  const announceAnnotation = useCallback(
+    (kind: 'added' | 'removed' | 'noteAdded' | 'noteRemoved') => {
+      const text = {
+        added: t('exam.annotations.announce.added'),
+        removed: t('exam.annotations.announce.removed'),
+        noteAdded: t('exam.annotations.announce.noteAdded'),
+        noteRemoved: t('exam.annotations.announce.noteRemoved'),
+      }[kind]
+      announce('polite', text)
+    },
+    [announce, t],
+  )
+  const annotations = useAnnotations(attempt.id, announceAnnotation)
+  // The attempt is over: its highlights and notes are removed from this device.
+  const { clear: clearAnnotations } = annotations
+  useEffect(() => {
+    if (state.phase === 'submitted' || state.phase === 'expired' || state.phase === 'abandoned') clearAnnotations()
+  }, [state.phase, clearAnnotations])
   const { user } = useAuth()
   const [audioStates, setAudioStates] = useState<Record<string, AudioState>>({})
   const [audioTouched, setAudioTouched] = useState(false)
@@ -258,6 +277,7 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
     )
 
   return (
+    <AnnotationsContext.Provider value={annotations}>
     <MediaGrantContext.Provider value={grants}>
       <SpeakingContext.Provider value={speaking}>
       <ExamPlayerLayout
@@ -275,11 +295,12 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
             timer={active && timed && clock.deadline ? <ExamTimer deadline={clock.deadline} offsetMs={clock.offsetMs} onTimeUp={() => void session.onTimeUp()} announce={announce} /> : null}
             status={
               <>
-                <SaveStatusIndicator indicator={indicator} />
                 <ConnectionIndicator connection={connection} />
+                <SaveStatusIndicator indicator={indicator} />
               </>
             }
             onOptions={() => setOptionsOpen(true)}
+            notes={state.phase === 'in_progress' && inReading ? { open: annotations.panelOpen, count: annotations.count, onToggle: () => annotations.setPanelOpen(!annotations.panelOpen) } : undefined}
           />
         }
         footer={active ? <ExamFooter session={session} onReview={() => dispatch({ type: 'OPEN_REVIEW' })} /> : null}
@@ -321,5 +342,6 @@ export function ExamPlayer({ attempt, clientId, preview }: { attempt: StudentAtt
       </ExamPlayerLayout>
       </SpeakingContext.Provider>
     </MediaGrantContext.Provider>
+    </AnnotationsContext.Provider>
   )
 }
