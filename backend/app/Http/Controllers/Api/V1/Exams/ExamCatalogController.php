@@ -23,6 +23,9 @@ class ExamCatalogController extends Controller
                 $query->where($filter, $v[$filter]);
             }
         }
+        if (isset($v['part'])) {
+            $query->whereHas('currentVersion.sections.parts', fn ($q) => $q->where('label', 'Part '.$v['part']));
+        }
         if ($term = $request->like()) {
             $query->where('title', 'like', $term);
         }

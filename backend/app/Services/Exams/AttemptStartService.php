@@ -99,6 +99,7 @@ class AttemptStartService
         $answered = $countedIds === [] ? collect() : DB::table('attempt_answers')->whereIn('exam_attempt_id', $countedIds)->whereNotNull('answer')
             ->groupBy('exam_attempt_id')->selectRaw('exam_attempt_id, COUNT(*) as n')->pluck('n', 'exam_attempt_id');
         $audio = $this->audioRows($sets->pluck('current_version_id')->filter()->all());
+        $outline = $this->outlineRows($sets->pluck('current_version_id')->filter()->all());
 
         $lastResults = $this->lastResults($user, $sets->pluck('id')->all());
         $quotas = $sets->isEmpty() ? [] : $this->plans->quota($user)['quotas'];
@@ -127,6 +128,8 @@ class AttemptStartService
 
             $catalog = [
                 'question_count' => (int) ($counts[$version->id] ?? 0),
+                'parts' => $outline[$version->id]['parts'] ?? [],
+                'question_types' => $outline[$version->id]['question_types'] ?? [],
                 'access' => ['allowed' => $allowed, 'reason' => $reason],
                 'sale_only' => (bool) $set->sale_only,
                 'owned_via_bundle' => isset($owned[$set->id]),
@@ -402,5 +405,32 @@ class AttemptStartService
         }
 
         return $attempt;
+    }
+    /**
+     * Part labels and distinct question types (in authoring order) of the given versions, in one query: what a catalog
+     * card shows ("Part 2", "True/False/Not Given, Matching headings").
+     *
+     * @param  list<int>  $versionIds
+     * @return array<int, array{parts: list<string>, question_types: list<string>}>
+     */
+    private function outlineRows(array $versionIds): array
+    {
+        if ($versionIds === []) {
+            return [];
+        }
+        $rows = DB::table('exam_items')
+            ->join('exam_parts', 'exam_parts.id', '=', 'exam_items.exam_part_id')
+            ->join('exam_sections', 'exam_sections.id', '=', 'exam_parts.exam_section_id')
+            ->join('question_groups', 'question_groups.id', '=', 'exam_items.question_group_id')
+            ->whereIn('exam_sections.exam_version_id', $versionIds)
+            ->orderBy('exam_sections.position')->orderBy('exam_parts.position')->orderBy('exam_items.position')
+            ->get(['exam_sections.exam_version_id as version_id', 'exam_parts.label as label', 'question_groups.question_type as type']);
+        $out = [];
+        foreach ($rows as $r) {
+            $out[$r->version_id]['parts'][$r->label] = true;
+            $out[$r->version_id]['question_types'][$r->type] = true;
+        }
+
+        return array_map(fn ($o) => ['parts' => array_keys($o['parts']), 'question_types' => array_keys($o['question_types'])], $out);
     }
 }

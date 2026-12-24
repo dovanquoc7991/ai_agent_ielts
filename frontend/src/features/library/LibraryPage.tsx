@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Clock3, FileCheck2, LockKeyhole, Search } from 'lucide-react'
+import { Clock3, FileCheck2, ListChecks, LockKeyhole, Search, SlidersHorizontal } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { gatedStateOf, isBundleLocked, isQuotaLocked, type QuotaRefusal, type StudentExam, type StudentExamKind } from '../../api'
 import { Badge } from '../../components/ui/Badge'
@@ -12,7 +12,7 @@ import { useT } from '../../i18n/i18nContext'
 import type { MessageKey } from '../../i18n/types'
 import { QueryError } from '../../pages/QueryError'
 import { Seo } from '../../seo'
-import { SKILL_KEY } from '../exams/labels'
+import { QUESTION_TYPE_KEY, SKILL_KEY } from '../exams/labels'
 import { useStudentExams } from '../exam-player/hooks'
 import { LastResultNote } from '../exam-player/LastResultNote'
 import { quotaFromPlan } from '../exam-player/startProblems'
@@ -20,6 +20,10 @@ import { QuotaExceededNotice } from '../plan/QuotaExceededNotice'
 import { useMyPlan } from '../plan/usePlan'
 import { formatDuration } from './libraryUtils'
 import './library.css'
+
+/** Parts per skill: Reading has 3 passages, Listening 4 sections; with no skill chosen, up to 4. */
+const PARTS_OF = { '': 4, READING: 3, LISTENING: 4 } as const
+const PART_CHOICES = [0, 1, 2, 3, 4] as const
 
 type LibraryFilter = 'all' | 'full' | 'skill' | 'part'
 type LibrarySort = 'newest' | 'name'
@@ -71,6 +75,7 @@ function ExamCard({ exam, onOpen }: { exam: StudentExam; onOpen: (exam: StudentE
   const scheduleState = exam.schedule?.state ?? gatedStateOf(exam.access)
   const minutes = exam.time_limit_seconds != null ? Math.ceil(exam.time_limit_seconds / 60) : null
   const percent = unfinished ? percentOf(unfinished) : 0
+  const types = (exam.question_types ?? []).map((type) => (type in QUESTION_TYPE_KEY ? t(QUESTION_TYPE_KEY[type as keyof typeof QUESTION_TYPE_KEY]) : type))
   return (
     <Card as="article" padding="none" className="lib-card" aria-labelledby={headingId}>
       <ExamCover exam={exam} />
@@ -79,6 +84,11 @@ function ExamCard({ exam, onOpen }: { exam: StudentExam; onOpen: (exam: StudentE
           <Badge tone="accent" className="lib-card__tag">
             {exam.kind === 'FULL_MOCK' || exam.skill === null ? t('library.tags.fullTest') : t(SKILL_KEY[exam.skill])}
           </Badge>
+          {exam.kind !== 'FULL_MOCK' && (exam.parts ?? []).length > 0 && (
+            <Badge tone="neutral" className="lib-card__tag">
+              {(exam.parts ?? []).join(', ')}
+            </Badge>
+          )}
         </div>
         <h2 id={headingId} className="lib-card__title">
           <button
@@ -126,6 +136,15 @@ function ExamCard({ exam, onOpen }: { exam: StudentExam; onOpen: (exam: StudentE
           <p className="lib-card__schedule lib-card__schedule--closed">
             <LockKeyhole size={14} aria-hidden="true" />
             {t('exam.schedule.closedTitle')}
+          </p>
+        )}
+        {types.length > 0 && (
+          <p className="lib-card__types" title={types.join(' · ')}>
+            <ListChecks size={14} aria-hidden="true" />
+            <span>
+              {types.slice(0, 3).join(' · ')}
+              {types.length > 3 ? ` +${types.length - 3}` : ''}
+            </span>
           </p>
         )}
         {exam.last_result && <LastResultNote result={exam.last_result} className="lib-card__last" />}
@@ -190,6 +209,11 @@ export default function LibraryPage() {
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<LibraryFilter>('all')
+  // The filter dialog: which skill and which part (0 = any). The draft is applied with the Apply button.
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [draft, setDraft] = useState<{ skill: '' | 'READING' | 'LISTENING'; part: 0 | 1 | 2 | 3 | 4 }>({ skill: '', part: 0 })
+  const [skill, setSkill] = useState<'' | 'READING' | 'LISTENING'>('')
+  const [part, setPart] = useState<0 | 1 | 2 | 3 | 4>(0)
   const [sort, setSort] = useState<LibrarySort>('newest')
   const [page, setPage] = useState(1)
 
@@ -222,16 +246,27 @@ export default function LibraryPage() {
   }
 
   const kind = FILTERS.find((f) => f.value === filter)?.kind ?? ''
-  const query = useStudentExams({ kind, q, sort: sort === 'name' ? 'title' : 'newest', page, per_page: PER_PAGE })
+  const query = useStudentExams({
+    kind,
+    q,
+    sort: sort === 'name' ? 'title' : 'newest',
+    page,
+    per_page: PER_PAGE,
+    ...(skill ? { skill } : {}),
+    ...(part ? { part } : {}),
+  })
   const rows = query.data?.data ?? []
   const total = query.data?.meta.total ?? rows.length
   const lastPage = query.data?.meta.last_page ?? 1
-  const filtering = filter !== 'all' || q !== ''
+  const activeFilters = (skill ? 1 : 0) + (part ? 1 : 0)
+  const filtering = filter !== 'all' || q !== '' || activeFilters > 0
 
   const clearFilters = () => {
     setSearch('')
     setQ('')
     setFilter('all')
+    setSkill('')
+    setPart(0)
     setPage(1)
   }
 
@@ -251,6 +286,18 @@ export default function LibraryPage() {
             placeholder={t('library.searchPlaceholder')}
           />
         </label>
+        <Button
+          variant="secondary"
+          leftIcon={<SlidersHorizontal size={16} aria-hidden="true" />}
+          aria-haspopup="dialog"
+          onClick={() => {
+            setDraft({ skill, part })
+            setFiltersOpen(true)
+          }}
+        >
+          {t('library.filtersButton')}
+          {activeFilters > 0 && <span className="lib-filters-count">{activeFilters}</span>}
+        </Button>
       </div>
 
       <div className="lib-filters" role="group" aria-label={t('library.filterLabel')}>
@@ -269,6 +316,66 @@ export default function LibraryPage() {
           </button>
         ))}
       </div>
+
+      <Modal
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title={t('library.filtersTitle')}
+        size="sm"
+        footer={
+          <div className="lib-dialog__footer">
+            <Button variant="ghost" onClick={() => setDraft({ skill: '', part: 0 })}>
+              {t('library.filtersClear')}
+            </Button>
+            <Button
+              onClick={() => {
+                setSkill(draft.skill)
+                setPart(draft.part)
+                setPage(1)
+                setFiltersOpen(false)
+              }}
+            >
+              {t('library.filtersApply')}
+            </Button>
+          </div>
+        }
+      >
+        <div className="lib-dialog">
+          <fieldset className="lib-dialog__group">
+            <legend>{t('library.filterSkill')}</legend>
+            <div className="lib-filters">
+              {(
+                [
+                  ['', t('library.allSkills')],
+                  ['READING', t(SKILL_KEY.READING)],
+                  ['LISTENING', t(SKILL_KEY.LISTENING)],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`lib-filter${draft.skill === value ? ' is-active' : ''}`}
+                  aria-pressed={draft.skill === value}
+                  // Reading has three parts, Listening four: a part that does not exist for the skill is dropped.
+                  onClick={() => setDraft({ skill: value, part: draft.part > PARTS_OF[value] ? 0 : draft.part })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="lib-dialog__group">
+            <legend>{t('library.filterPart')}</legend>
+            <div className="lib-filters">
+              {PART_CHOICES.filter((n) => n <= PARTS_OF[draft.skill]).map((n) => (
+                <button key={n} type="button" className={`lib-filter${draft.part === n ? ' is-active' : ''}`} aria-pressed={draft.part === n} onClick={() => setDraft({ ...draft, part: n })}>
+                  {n === 0 ? t('library.allParts') : t('library.partN', { n })}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      </Modal>
 
       <div className="lib-results-heading">
         <h2>{t('library.allResources')}</h2>

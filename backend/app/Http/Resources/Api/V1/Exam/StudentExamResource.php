@@ -55,6 +55,8 @@ class StudentExamResource extends JsonResource
         $catalog = (array) $set->getAttribute('catalog');
         $out = self::summary($set, $set->currentVersion) + [
             'question_count' => $catalog['question_count'] ?? 0,
+            'parts' => $catalog['parts'] ?? [],
+            'question_types' => $catalog['question_types'] ?? [],
             'access' => $catalog['access'] ?? null,
             'sale_only' => $catalog['sale_only'] ?? false,
             'owned_via_bundle' => $catalog['owned_via_bundle'] ?? false,

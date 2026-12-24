@@ -4,6 +4,7 @@ namespace Tests\Feature\Exams;
 
 use App\Enums\ExamMode;
 use App\Models\ExamSet;
+use Illuminate\Support\Facades\DB;
 
 /** ADR-018 catalog metadata: cover image URL, first publication, "new" label and the `newest` sort. */
 class ExamCatalogTest extends AttemptTestCase
@@ -28,6 +29,27 @@ class ExamCatalogTest extends AttemptTestCase
         $this->assertNull($item['thumbnail_url']);
         $this->assertNull($item['first_published_at']);
         $this->assertFalse($item['is_new']);
+    }
+
+    public function test_part_filter_keeps_only_sets_with_a_part_labelled_that_number(): void
+    {
+        $this->makeExam(ExamMode::PART_TEST, [], 'part-one');
+        $two = $this->makeExam(ExamMode::PART_TEST, [], 'part-two');
+        DB::table('exam_parts')
+            ->whereIn('exam_section_id', $two->currentVersion->sections()->pluck('id'))->update(['label' => 'Part 2']);
+        $user = $this->student();
+        $slugs = fn (string $q) => collect($this->actingAs($user)->getJson('/api/v1/exams?'.$q)->assertOk()->json('data'))->pluck('slug')->all();
+
+        $this->assertSame(['part-one'], $slugs('part=1'));
+        $this->assertSame(['part-two'], $slugs('part=2'));
+        $this->assertSame([], $slugs('part=3'));
+        $this->assertEqualsCanonicalizing(['part-one', 'part-two'], $slugs(''));
+        $this->actingAs($user)->getJson('/api/v1/exams?part=5')->assertStatus(422);
+
+        $item = $this->actingAs($user)->getJson('/api/v1/exams?part=2')->json('data.0');
+        $this->assertSame(['Part 2'], $item['parts']);
+        $this->assertNotEmpty($item['question_types']);
+        $this->assertSame(array_values(array_unique($item['question_types'])), $item['question_types']);
     }
 
     public function test_is_new_lasts_exactly_new_badge_days(): void

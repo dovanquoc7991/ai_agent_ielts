@@ -91,6 +91,9 @@ export const gatedStateOf = (access: ExamAccess | null | undefined): 'UPCOMING' 
   access?.reason === 'exam_not_open' ? 'UPCOMING' : access?.reason === 'exam_closed' ? 'CLOSED' : null
 
 export interface StudentExam extends ExamRef {
+  /** Part labels ("Part 2") and distinct question types in authoring order, for the catalog card. Absent in older responses. */
+  parts?: string[]
+  question_types?: string[]
   question_count: number
   access: ExamAccess | null
   active_attempt_id: string | null
@@ -141,6 +144,8 @@ export interface StudentExamParams extends QueryParams {
   kind?: StudentExamKind | ''
   skill?: 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING'
   module?: ExamModule | ''
+  /** Part tests: the part number (1-4) in the part label. */
+  part?: 1 | 2 | 3 | 4
   q?: string
   /** Default `title`. */
   sort?: StudentExamSort

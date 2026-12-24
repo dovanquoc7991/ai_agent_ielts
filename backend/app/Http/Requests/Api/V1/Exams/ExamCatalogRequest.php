@@ -21,6 +21,7 @@ class ExamCatalogRequest extends FormRequest
             'kind' => ['sometimes', Rule::in(array_map(fn ($m) => $m->value, AttemptStartService::SUPPORTED_MODES))],
             'skill' => ['sometimes', Rule::in(array_map(fn ($s) => $s->value, AttemptStartService::servedSkills()))],
             'module' => ['sometimes', Rule::in(array_column(Module::cases(), 'value'))],
+            'part' => ['sometimes', 'integer', 'between:1,4'], // part tests: only sets with a part labelled "Part N"
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'sort' => ['sometimes', Rule::in(['title', 'newest'])], // default title; newest = first publication, newest first
             'page' => ['sometimes', 'integer', 'min:1'],

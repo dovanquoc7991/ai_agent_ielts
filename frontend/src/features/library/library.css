@@ -586,3 +586,92 @@
     flex-wrap: wrap;
   }
 }
+.lib-filters--sub {
+  align-items: center;
+  margin-top: 0;
+}
+.lib-filters__sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 6px var(--space-1);
+  background: var(--border);
+}
+.lib-card__types {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+.lib-card__types svg {
+  flex: none;
+  margin-top: 2px;
+}
+.lib-dialog {
+  display: grid;
+  gap: var(--space-4);
+}
+.lib-dialog__group {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.lib-dialog__group legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+.lib-filters-count {
+  min-width: 1.25rem;
+  margin-inline-start: var(--space-1);
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+/* Filter dialog: roomy segmented choices, Clear on the left, Apply on the right. */
+.lib-dialog {
+  gap: var(--space-5);
+  padding-block: var(--space-2);
+}
+.lib-dialog .lib-filters {
+  gap: var(--space-2);
+  margin-top: 0;
+}
+.lib-dialog .lib-filter {
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+.lib-dialog .lib-filter:hover {
+  border-color: var(--border-strong);
+}
+.lib-dialog .lib-filter.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+}
+.lib-dialog__group legend {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.lib-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
