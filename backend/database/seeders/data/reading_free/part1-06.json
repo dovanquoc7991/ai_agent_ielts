@@ -1,0 +1,152 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "Farming Without Fields",
+  "part_number": 1,
+  "time": 20,
+  "explanation": "",
+  "explanations": {
+    "1": "\"agriculture uses around 70 per cent of all the fresh water taken from rivers and lakes\".",
+    "2": "\"Plants ... receive all of their light from electric lamps\".",
+    "3": "\"crops grown indoors do not need pesticides\".",
+    "4": "The technique works for leafy vegetables but \"not for wheat, rice or potatoes\".",
+    "5": "The text does not say who owns the farms.",
+    "6": "It \"usually costs more than lettuce from a field\".",
+    "7": "\"Rows of shelves, sometimes ten or more levels high\".",
+    "8": "\"shelves ... are fitted with LED lamps that give off only the red and blue light\".",
+    "9": "\"trays of water containing dissolved minerals\".",
+    "10": "\"The climate inside is controlled by computers\".",
+    "11": "Electricity may be a quarter or more of costs, and coal or gas power \"would also release large amounts of carbon dioxide\".",
+    "12": "They closed \"after failing to earn enough money to pay for their expensive equipment\".",
+    "13": "Experts \"believe that vertical farming will find a place alongside traditional agriculture\" and the economic case \"may well improve\"."
+  },
+  "passage": "<h3>Farming Without Fields</h3><p>By the middle of this century, the world's population is expected to reach nearly ten billion, and about two-thirds of those people will live in cities. Feeding them will be a serious challenge. Farmland is already under pressure, and agriculture uses around 70 per cent of all the fresh water taken from rivers and lakes. One solution that has attracted attention is vertical farming, in which crops are grown indoors in layers, one above another, inside buildings.</p><p>The idea is not completely new. Early greenhouses in the nineteenth century allowed gardeners to grow fruit out of season, and in the 1960s researchers began to experiment with growing plants in water instead of soil. The modern vertical farm combines these ideas with new lighting. Rows of shelves, sometimes ten or more levels high, are fitted with LED lamps that give off only the red and blue light which plants use most efficiently. Roots are placed in trays of water containing dissolved minerals, or are sprayed from time to time with a fine mist of the same liquid.</p><p>Supporters list several advantages. First, vertical farms use far less water than traditional fields, because the liquid is collected, cleaned and used again. Some farms claim to use up to 95 per cent less water to grow a lettuce. Second, crops grown indoors do not need pesticides, since insects and diseases cannot easily enter the sealed rooms. Third, because the farms can be built inside old warehouses, car parks or even disused underground tunnels, food can be produced close to the people who buy it. Fresh leaves picked in the morning can be on a supermarket shelf by afternoon, instead of spending several days in a lorry.</p><p>The yields can be remarkable. A single hectare of floor space in a multi-storey farm may produce as much lettuce as thirty hectares of open field, because plants are grown in many layers and can be harvested every few weeks throughout the year. The climate inside is controlled by computers, so a poor summer or an early frost has no effect. Some companies employ data scientists to analyse thousands of measurements, such as temperature and humidity, and to adjust the conditions for each variety of plant.</p><p>There are, however, serious drawbacks. The most important is energy. Plants in a vertical farm receive all of their light from electric lamps, and the cost of electricity may account for a quarter or more of the total expenses. A farm powered by coal or gas would also release large amounts of carbon dioxide, cancelling out many of the environmental benefits. For this reason, several companies are building their farms next to wind turbines or solar plants. Another problem is the range of crops. At present, the technique works well for leafy vegetables, herbs and strawberries, but not for wheat, rice or potatoes, which need more space and take far longer to grow. These staple foods supply most of the world's calories.</p><p>The industry has also had business setbacks. Several large projects have closed in recent years after failing to earn enough money to pay for their expensive equipment. Critics say that the farms have been built mainly for investors who are attracted by new technology, rather than for customers who need cheap food. A kilogram of lettuce from a vertical farm usually costs more than lettuce from a field, so the product is aimed at restaurants and wealthier shoppers.</p><p>Even so, many experts believe that vertical farming will find a place alongside traditional agriculture. In countries with deserts or very cold winters, such as parts of the Middle East and northern Europe, it already provides a reliable supply of fresh vegetables that would otherwise have to be imported. As the price of renewable energy falls, and as engineers develop more efficient lamps, the economic case may well improve. The future of farming is likely to include both the open field and the indoor tower.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "TFNG",
+      "instruction": "<p>Questions 1-6</p><p>Do the following statements agree with the information given in the text?</p><p>Write TRUE if the statement agrees with the information, FALSE if the statement contradicts the information, or NOT GIVEN if there is no information on this.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "TFNG",
+          "question": "Agriculture uses most of the fresh water taken from rivers and lakes.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 2,
+          "type": "TFNG",
+          "question": "Vertical farms use sunlight as their main source of light.",
+          "answer": "FALSE"
+        },
+        {
+          "number": 3,
+          "type": "TFNG",
+          "question": "Plants in vertical farms need no pesticides.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 4,
+          "type": "TFNG",
+          "question": "Vertical farms grow wheat more successfully than lettuce.",
+          "answer": "FALSE"
+        },
+        {
+          "number": 5,
+          "type": "TFNG",
+          "question": "Most vertical farms are owned by supermarkets.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 6,
+          "type": "TFNG",
+          "question": "Lettuce from a vertical farm is cheaper than lettuce from a field.",
+          "answer": "FALSE"
+        }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Questions 7-10</p><p>Complete the notes below.</p><p>Choose <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> from the passage for each answer.</p>",
+      "paragraph": "<p><strong>How a vertical farm works</strong></p><ul><li>Plants are grown in layers on {7}, sometimes ten or more levels high.</li><li>Plants receive their light from {8} placed above each shelf.</li><li>Roots sit in trays of water containing dissolved {9}.</li><li>The climate inside is controlled by {10}.</li></ul>",
+      "questions": [
+        {
+          "number": 7,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "shelves"
+          ]
+        },
+        {
+          "number": 8,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "LED lamps"
+          ]
+        },
+        {
+          "number": 9,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "minerals"
+          ]
+        },
+        {
+          "number": 10,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "computers"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "MCQ",
+      "instruction": "<p>Questions 11-13</p><p>Choose the correct letter, <strong>A, B, C or D</strong>.</p>",
+      "questions": [
+        {
+          "number": 11,
+          "type": "MCQ",
+          "question": "What is the main concern about using electricity in vertical farms?",
+          "options": [
+            "It makes the plants grow too fast.",
+            "It may be expensive and cause carbon dioxide emissions.",
+            "It damages the lamps.",
+            "It is not available in cities."
+          ],
+          "answer": "It may be expensive and cause carbon dioxide emissions."
+        },
+        {
+          "number": 12,
+          "type": "MCQ",
+          "question": "Why have some vertical farm companies closed?",
+          "options": [
+            "They could not earn enough money to cover costs.",
+            "They ran out of space.",
+            "They were forbidden by law.",
+            "Their crops were destroyed by insects."
+          ],
+          "answer": "They could not earn enough money to cover costs."
+        },
+        {
+          "number": 13,
+          "type": "MCQ",
+          "question": "The writer's attitude to vertical farming in the final paragraph is",
+          "options": [
+            "strongly opposed",
+            "uncertain",
+            "cautiously positive",
+            "completely uninterested"
+          ],
+          "answer": "cautiously positive"
+        }
+      ]
+    }
+  ]
+}

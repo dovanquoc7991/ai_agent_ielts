@@ -1,0 +1,173 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "Concrete That Mends Itself",
+  "part_number": 3,
+  "time": 20,
+  "explanation": "",
+  "explanations": {
+    "1": "Cracks admit water and dissolved salts that corrode the embedded steel bars.",
+    "2": "It is real but limited, bridging cracks no wider than a fifth of a millimetre, and difficult to predict.",
+    "3": "He does not doubt the chemistry but is sceptical about the economics.",
+    "4": "The grains react to produce crystals that gradually fill the gap.",
+    "5": "They closed cracks of up to about half a millimetre wide within several weeks.",
+    "6": "She says they can survive in the alkaline interior of concrete for decades.",
+    "7": "Being weaker than the surrounding material, they could weaken the concrete itself.",
+    "8": "It is used up once released, unlike Okonkwo's tube system.",
+    "9": "Okonkwo embeds networks of fine tubes filled with adhesive.",
+    "10": "The system can repair repeated damage at the same location.",
+    "11": "Tubes may be blocked by hardened adhesive.",
+    "12": "It bridges only cracks up to about a fifth of a millimetre and engineers cannot rely on it for wider ones.",
+    "13": "The writer says Rostova expects costs to fall but gives no timescale or comparison with ordinary concrete.",
+    "14": "The authors caution that the wall had mild weather and other structures may behave differently."
+  },
+  "passage": "<p><strong>A</strong> Concrete is the most widely used manufactured material on earth, and its dominance rests on a bargain: it is cheap, strong in compression and can be cast into almost any shape, but it cracks. Hairline fractures appear in almost every structure within a few years, caused by shrinkage as the material dries, by temperature changes and by loads. In themselves such cracks are harmless, yet they admit water and dissolved salts that corrode the steel bars embedded in the concrete, and corrosion expands the steel, widening the cracks and admitting more water. Maintenance of ageing infrastructure is consequently among the largest costs borne by governments in industrialised countries, and much of it consists of repairing damage that began as a line too fine to see.</p><p><strong>B</strong> The idea of a concrete that repairs itself is therefore attractive, and it has been pursued along several lines. The simplest exploits a chemical property of cement itself. Unreacted cement grains remain in the mix for years, and when water enters a crack they react, producing crystals that gradually fill the gap. This autogenous healing is real but limited, bridging cracks no wider than about a fifth of a millimetre, and its effect is difficult to predict, since it depends on how much unreacted cement the mix contains and on the availability of water. Engineers cannot rely on it for the wider cracks that bridges and tunnels develop under load.</p><p><strong>C</strong> A more ambitious approach, developed by the microbiologist Elena Rostova, borrows from living organisms. Her team mixed dormant bacterial spores and a nutrient into concrete, enclosed in tiny clay capsules. When a crack breaks the capsules, water and air wake the spores, which consume the nutrient and, as a by-product, produce limestone that seals the gap. In laboratory tests, treated specimens closed cracks of up to about half a millimetre wide within several weeks, and water flowed through them at a fraction of the rate through untreated specimens. Rostova points out that the spores, being dormant, can survive in the alkaline interior of concrete for decades, which is essential for a material expected to last a century.</p><p><strong>D</strong> Rostova's results have been questioned by the materials engineer Tomasz Wieczorek, who does not doubt the chemistry but is sceptical about the economics. The capsules, he notes, make up a significant part of the cost of a mix, and in his calculations the additional expense would be recovered only if repairs were avoided over several decades, an uncertain prospect because no field structure has yet been observed for that long. Wieczorek also observes that the capsules, being weaker than the surrounding material, could weaken the concrete itself, a defect that would be unacceptable in a bridge. Rostova replies that the capsules are small enough to cause negligible loss, according to her tests, and says that cost will fall if production expands. Wieczorek is not persuaded, observing that many materials that were expected to become cheap through volume have remained specialised products, bought only where failure would be catastrophic.</p><p><strong>E</strong> A third approach is mechanical. Researchers led by Nadia Okonkwo embed networks of fine tubes filled with a liquid adhesive, much as blood vessels carry blood to a wound. When a crack ruptures the tubes, adhesive flows into the gap and hardens. Okonkwo's system can repair repeated damage at the same location, which the capsule-based methods cannot, since their healing agent is used up once released. The weakness is complexity. Tubes must be placed carefully during construction, they add labour on site and they may be blocked by hardened adhesive, leaving later cracks unrepaired. Its supporters answer that these difficulties are the ordinary growing pains of a young technology, and point out that early reinforced concrete also required skills that site workers took years to acquire, and was regarded as an unnecessary complication by builders accustomed to stone and brick.</p><p><strong>F</strong> Field trials are beginning to supply evidence that laboratory tests cannot. In one trial, a bacterial mix was applied to the surface of a retaining wall, and after two winters the treated section showed fewer open cracks than a control section. The authors caution, however, that the wall experienced mild weather, and that cracks in marine structures, which face salt and cyclic wetting, may behave differently. Such caveats are typical of the field, in which promising laboratory results have often failed to translate into practice, and they explain why few public authorities have yet specified self-healing products for major projects.</p><p><strong>G</strong> For the present, most engineers view self-healing concrete as a complement to good design rather than a replacement for it. A structure that is properly reinforced, adequately cured and regularly inspected will outlast one that relies on bacteria to compensate for careless construction. Even so, if costs can be reduced and durability confirmed, the technology could reduce one of the largest hidden burdens of modern infrastructure: the steady, unglamorous labour of repairing what we have already built. The most useful contribution of the new materials may therefore be to change habits of thought: designers who know that a structure can partly look after itself may be more willing to think in terms of lifetimes, rather than of the cheapest way to pass an inspection on the day of completion.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "MCQ",
+      "instruction": "<p>Questions 1–3</p><p>Choose the correct letter, <strong>A</strong>, <strong>B</strong>, <strong>C</strong> or <strong>D</strong>.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "MCQ",
+          "question": "According to paragraph A, cracks in concrete cause problems because they",
+          "options": [
+            "reduce its strength in compression at once.",
+            "let in water and salts that corrode the steel inside.",
+            "make the material harder to cast.",
+            "are caused by excessive maintenance."
+          ],
+          "answer": "let in water and salts that corrode the steel inside."
+        },
+        {
+          "number": 2,
+          "type": "MCQ",
+          "question": "What does the writer say about autogenous healing in paragraph B?",
+          "options": [
+            "It is reliable for cracks of any width.",
+            "It occurs but is limited and hard to predict.",
+            "It has been abandoned by engineers.",
+            "It depends on adding bacteria to the mix."
+          ],
+          "answer": "It occurs but is limited and hard to predict."
+        },
+        {
+          "number": 3,
+          "type": "MCQ",
+          "question": "Wieczorek's main concern about Rostova's approach is that",
+          "options": [
+            "the chemistry does not work.",
+            "the extra cost may not be recovered.",
+            "the spores do not survive in concrete.",
+            "water leaks through treated concrete."
+          ],
+          "answer": "the extra cost may not be recovered."
+        }
+      ]
+    },
+    {
+      "type": "MATCH_TABLE",
+      "instruction": "<p>Questions 4–8</p><p>Complete each sentence with the correct ending, <strong>A–G</strong>, below.</p><p>You may use any letter more than once.</p>",
+      "choices": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "imgContent": "<p><strong>List of Endings</strong></p><p>A. may leave later cracks without repair.</p><p>B. is used up once it has been released.</p><p>C. closed cracks of up to about half a millimetre wide.</p><p>D. could weaken the surrounding material.</p><p>E. produces crystals that fill gaps.</p><p>F. can survive for decades in the alkaline interior of concrete.</p><p>G. showed fewer open cracks after two winters.</p>",
+      "questions": [
+        {
+          "number": 4,
+          "type": "MATCH_TABLE",
+          "question": "The reaction of unreacted cement grains with water",
+          "answer": "E"
+        },
+        {
+          "number": 5,
+          "type": "MATCH_TABLE",
+          "question": "In Rostova's laboratory tests, treated specimens",
+          "answer": "C"
+        },
+        {
+          "number": 6,
+          "type": "MATCH_TABLE",
+          "question": "According to Rostova, the dormant spores",
+          "answer": "F"
+        },
+        {
+          "number": 7,
+          "type": "MATCH_TABLE",
+          "question": "Wieczorek observes that the capsules",
+          "answer": "D"
+        },
+        {
+          "number": 8,
+          "type": "MATCH_TABLE",
+          "question": "The healing agent in capsule-based methods",
+          "answer": "B"
+        }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Questions 9–11</p><p>Complete the summary below.</p><p>Write <strong>NO MORE THAN TWO WORDS</strong> from the passage for each answer.</p>",
+      "paragraph": "<p>Okonkwo's method embeds networks of fine {9} filled with adhesive. It can repair {10} at the same location, but the tubes may be blocked by hardened {11}, leaving later cracks unrepaired.</p>",
+      "questions": [
+        {
+          "number": 9,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "tubes"
+          ]
+        },
+        {
+          "number": 10,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "repeated damage"
+          ]
+        },
+        {
+          "number": 11,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "adhesive"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "YNNG",
+      "instruction": "<p>Questions 12–14</p><p>Do the following statements agree with the claims of the writer in Reading Passage 3?</p><p>Write <strong>YES</strong> if the statement agrees with the claims of the writer, <strong>NO</strong> if the statement contradicts the claims of the writer, or <strong>NOT GIVEN</strong> if it is impossible to say what the writer thinks about this.</p>",
+      "questions": [
+        {
+          "number": 12,
+          "type": "YNNG",
+          "question": "Autogenous healing is sufficient to deal with all the cracks that appear in concrete.",
+          "answer": "NO"
+        },
+        {
+          "number": 13,
+          "type": "YNNG",
+          "question": "Self-healing concrete will become cheaper than ordinary concrete within ten years.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 14,
+          "type": "YNNG",
+          "question": "Results from field trials need to be interpreted with caution.",
+          "answer": "YES"
+        }
+      ]
+    }
+  ]
+}

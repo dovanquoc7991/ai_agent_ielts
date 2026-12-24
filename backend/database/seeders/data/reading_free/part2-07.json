@@ -1,0 +1,68 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "Reading the Mud: What Lake Sediments Reveal",
+  "part_number": 2,
+  "time": 20,
+  "explanation": "<p>Answer key: 1 iii, 2 vii, 3 v, 4 viii, 5 vi, 6 i, 7 TRUE, 8 FALSE, 9 FALSE, 10 TRUE, 11 NOT GIVEN, 12-13 A and B in either order (storms disturb layers; burrowing animals mix them).</p>",
+  "passage": "<p><strong>Reading the Mud: What Lake Sediments Reveal</strong></p><p><strong>A</strong> To most people, the bottom of a lake is a dark and unremarkable place. To a growing number of archaeologists, it is a library. Every year, a thin layer of material drifts down from the surface and settles on the bed: dust, leaves, tiny animals, particles washed in from the shore. Over centuries, these layers pile up undisturbed, and each one carries a record of conditions on the surrounding land at the moment it was laid down. By pushing a long hollow tube into the mud and pulling out a column, known as a core, researchers can read that record from the most recent layer at the top to the oldest at the bottom.</p><p>{1}<strong>B</strong> In some lakes, the layers form with such regularity that they can be counted. Where the water is still and the seasons are sharply different, summer produces a pale band rich in the remains of tiny algae, while winter produces a dark band of fine clay. Together, a pale and a dark band make up one year, and they are known as a varve. Scientists can count varves in much the same way that they count the rings of a tree, working backwards from the present. In the best cases, this produces a calendar of many thousands of years in which every single year can be identified without any need for estimation.</p><p>{2}<strong>C</strong> Among the most useful materials in a core is pollen. Each plant species produces grains of a distinctive shape, and the outer wall of a grain is so tough that it survives in oxygen-poor mud for tens of thousands of years. By identifying and counting the grains in each layer, specialists can reconstruct the vegetation that grew around the lake. A sudden fall in the pollen of forest trees, accompanied by a rise in the pollen of cereals and of weeds that favour disturbed soil, is one of the clearest signs that farming has arrived. In many parts of the world, the date of such a change has revised ideas about when people first settled the area.</p><p>{3}<strong>D</strong> Other clues come from charcoal. When vegetation burns, microscopic particles of charcoal are carried into the air and settle on nearby water. A layer that contains a great deal of charcoal indicates that a large fire occurred at the time, and a series of such layers can show how often an area burned. It would be wrong to assume that every fire was started by people, since lightning also ignites forests. Nevertheless, when a rise in charcoal coincides with a fall in tree pollen and the first appearance of cereal grains, the combined evidence strongly suggests that early farmers cleared the land with fire.</p><p>{4}<strong>E</strong> Most lakes do not form neat varves, so other methods are needed to date the layers. The standard technique is radiocarbon dating, which measures the decay of a radioactive form of carbon in fragments of plants, such as a twig or a leaf that fell into the water. Results are usually expressed as a range of years rather than a single date. A second tool is volcanic ash. When a volcano erupts, ash may spread across a wide region and form a thin layer in every lake below, so that a layer found in different cores can be matched and used as a shared marker whose age is already known.</p><p>{5}<strong>F</strong> The combined approach has produced remarkable results. In one lake in northern Europe, researchers drilled a core nearly nine metres long and examined it layer by layer. The lowest section showed a landscape of birch and pine with almost no sign of people. Then, in a layer dated to roughly five thousand years ago, tree pollen dropped sharply, charcoal increased and the first cereal grains appeared. Above that layer, grass and grazing plants dominated for centuries. The pattern told a story of settlement, clearance and farming that no written document could have provided, because the people concerned left no writing.</p><p>{6}<strong>G</strong> Sediment records are, however, far from perfect, and the specialists who study them are generally cautious. Storms can stir up the mud and mix layers that should remain separate, and burrowing animals living on the bed can disturb the sequence in a similar way. A single core may therefore give a misleading picture of events, which is why researchers prefer to take several from different parts of the same lake and compare them. Even so, interpretations are sometimes disputed, and the most reliable conclusions come from combining the mud with evidence from excavation, from written records and from the study of ancient tools.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "explanations": {
+    "1": "Paragraph B explains that pale and dark bands form a varve, a yearly calendar like tree rings.",
+    "2": "Paragraph C: a fall in tree pollen and a rise in cereal pollen is 'one of the clearest signs that farming has arrived'.",
+    "3": "Paragraph D discusses microscopic charcoal as evidence of fires.",
+    "4": "Paragraph E describes radiocarbon dating and volcanic ash as ways of dating layers.",
+    "5": "Paragraph F gives a case study of one lake in northern Europe.",
+    "6": "Paragraph G: 'Sediment records are, however, far from perfect' and researchers 'are generally cautious'.",
+    "7": "Paragraph B: scientists 'count varves in much the same way that they count the rings of a tree'.",
+    "8": "Paragraph C: the outer wall of a grain 'survives in oxygen-poor mud for tens of thousands of years'.",
+    "9": "Paragraph D: 'It would be wrong to assume that every fire was started by people, since lightning also ignites forests.'",
+    "10": "Paragraph E: ash 'can be matched and used as a shared marker' in different cores.",
+    "11": "The text does not say where cores have been drilled worldwide."
+  },
+  "groups": [
+    {
+      "type": "MATCHING_HEADER",
+      "instruction": "<p>Reading Passage 2 has seven paragraphs, <strong>A-G</strong>.</p><p>Choose the correct heading for paragraphs <strong>B-G</strong> from the list of headings below.</p><p>Write the correct number, <strong>i-viii</strong>.</p>",
+      "paragraph": "",
+      "choices": [
+        "i. Reasons for caution about the results",
+        "ii. Why some lakes are better than others",
+        "iii. A natural calendar formed year by year",
+        "iv. The uses of tree rings in dating",
+        "v. Traces of fire left in the mud",
+        "vi. A case study from northern Europe",
+        "vii. Evidence of farming from tiny plant remains",
+        "viii. Fixing dates for the layers"
+      ],
+      "questions": [
+        { "number": 1, "type": "MATCHING_HEADER", "question": "", "answer": "iii. A natural calendar formed year by year" },
+        { "number": 2, "type": "MATCHING_HEADER", "question": "", "answer": "vii. Evidence of farming from tiny plant remains" },
+        { "number": 3, "type": "MATCHING_HEADER", "question": "", "answer": "v. Traces of fire left in the mud" },
+        { "number": 4, "type": "MATCHING_HEADER", "question": "", "answer": "viii. Fixing dates for the layers" },
+        { "number": 5, "type": "MATCHING_HEADER", "question": "", "answer": "vi. A case study from northern Europe" },
+        { "number": 6, "type": "MATCHING_HEADER", "question": "", "answer": "i. Reasons for caution about the results" }
+      ]
+    },
+    {
+      "type": "TFNG",
+      "instruction": "<p>Do the following statements agree with the information given in Reading Passage 2?</p><p>Write <strong>TRUE</strong> if the statement agrees with the information, <strong>FALSE</strong> if the statement contradicts the information, or <strong>NOT GIVEN</strong> if there is no information on this.</p>",
+      "questions": [
+        { "number": 7, "type": "TFNG", "question": "Varves can be counted in a similar way to the rings of a tree.", "answer": "TRUE" },
+        { "number": 8, "type": "TFNG", "question": "Pollen grains break down quickly once they settle on the bed of a lake.", "answer": "FALSE" },
+        { "number": 9, "type": "TFNG", "question": "Charcoal in a core always shows that people were responsible for a fire.", "answer": "FALSE" },
+        { "number": 10, "type": "TFNG", "question": "A layer of volcanic ash can be used to link cores taken from different lakes.", "answer": "TRUE" },
+        { "number": 11, "type": "TFNG", "question": "Cores have now been taken from lakes on every continent.", "answer": "NOT GIVEN" }
+      ]
+    },
+    {
+      "type": "MULTI",
+      "instruction": "<p>Choose <strong>TWO</strong> letters, <strong>A-E</strong>.</p>",
+      "questions": [
+        { "number": 12, "type": "MULTI", "question": "Which TWO problems with sediment cores are mentioned in the text?", "options": ["Storms may mix layers that should remain separate.", "Animals living on the bed can disturb the sequence.", "The cost of taking a core is very high.", "Lakes rarely contain any pollen.", "Plant fragments cannot be dated by radiocarbon."], "answer": ["Storms may mix layers that should remain separate.", "Animals living on the bed can disturb the sequence."] }
+      ]
+    }
+  ]
+}

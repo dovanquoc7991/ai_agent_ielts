@@ -1,0 +1,150 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "The Long Road of the Bicycle",
+  "part_number": 1,
+  "time": 20,
+  "explanation": "",
+  "explanations": {
+    "1": "\"It had no pedals and no chain.\"",
+    "2": "He said it could cover fifteen kilometres in an hour, \"quicker than a horse-drawn coach on the poor roads of the time\".",
+    "3": "\"Most riders were young, wealthy men\".",
+    "4": "The safety bicycle arrived in 1885 and Dunlop's tyres came \"a few years later\".",
+    "5": "The text says he fitted the tricycle with tyres but gives no information about selling them to a factory.",
+    "6": "\"Clothing changed as a result: long, heavy skirts were replaced by shorter styles\".",
+    "7": "Both continents are mentioned together; no comparison is made.",
+    "8": "\"nicknamed boneshakers\".",
+    "9": "\"This design, known as the penny-farthing\".",
+    "10": "\"a chain that carried power from the pedals to the rear wheel\".",
+    "11": "\"one turn of the pedals moved the bicycle a distance equal to the wheel's circumference\".",
+    "12": "\"Prices fell rapidly as factories began to mass-produce frames and parts.\"",
+    "13": "\"rising fuel prices made people look for cheaper ways to travel\"."
+  },
+  "passage": "<h3>The Long Road of the Bicycle</h3><p>Few machines have changed as little in appearance, and as much in meaning, as the bicycle. A rider from 1900 would recognise a modern bicycle at once, yet the journey from the first wooden prototype to today's lightweight frames took almost a century and involved dozens of inventors, many of whom never made a profit from their ideas.</p><p>The story is usually said to begin in 1817, when a German forester named Karl von Drais built a two-wheeled \"running machine\". It had no pedals and no chain. The rider sat on a wooden beam and pushed against the ground with both feet, rather like a child on a modern balance bike. Drais wanted a faster way to travel through the royal forests, and he claimed that his machine could cover fifteen kilometres in an hour, which was quicker than a horse-drawn coach on the poor roads of the time. The machine became fashionable for a short period, but riders found it tiring, and several towns banned it from pavements after pedestrians complained.</p><p>The next important step came in France in the 1860s, when workshop owners attached cranks and pedals directly to the front wheel. These machines were nicknamed \"boneshakers\" because their iron-rimmed wheels and wooden frames transmitted every bump in the road to the rider. To go faster, makers simply made the front wheel bigger, since one turn of the pedals moved the bicycle a distance equal to the wheel's circumference. By the 1870s, the largest front wheels were more than 1.4 metres across. This design, known as the penny-farthing, was fast but dangerous. Because the rider sat high above the front axle, a sudden stop could throw him forward over the handlebars. Most riders were young, wealthy men, and the sport was regarded as a gentleman's pastime.</p><p>The breakthrough that made cycling available to ordinary people arrived in 1885, with the \"safety bicycle\". It had two wheels of equal size and a chain that carried power from the pedals to the rear wheel. The rider sat low and could put both feet on the ground. A few years later, an Irish veterinary surgeon, John Dunlop, fitted his son's tricycle with rubber tyres filled with air. The ride became far smoother, and the idea spread quickly once racing cyclists began to win with the new tyres.</p><p>Prices fell rapidly as factories began to mass-produce frames and parts. In the 1890s, a bicycle that had once cost the equivalent of several months' wages could be bought by a skilled worker after only a few weeks of saving. The social effects were large. Factory workers could live further from their jobs, and farm labourers could visit the nearest town on a day off. Women found that the bicycle gave them a new freedom of movement, and many campaigners for women's rights praised it. Clothing changed as a result: long, heavy skirts were replaced by shorter styles that were safer around the pedals and chain.</p><p>The arrival of the cheap motor car in the early twentieth century reduced the bicycle's importance in wealthy countries, and for several decades it was seen mainly as a toy for children. In parts of Asia and Africa, however, it remained the main form of transport for millions of families, who used it to carry goods to market as well as passengers. Interest returned in the 1970s, when rising fuel prices made people look for cheaper ways to travel. The invention of the mountain bike, with its strong frame and wide tyres, then attracted a new generation of riders who used bicycles for adventure rather than for commuting.</p><p>Today, many cities encourage cycling as a way to reduce traffic and pollution. Some have built networks of protected lanes, and others allow customers to hire a bicycle for a few minutes using a mobile phone. Engineers are also adding small electric motors to help riders climb hills, and sales of these machines have grown faster than those of any other type. It seems that the bicycle, after two hundred years, still has plenty of road ahead of it.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "TFNG",
+      "instruction": "<p>Questions 1-7</p><p>Do the following statements agree with the information given in the text?</p><p>Write TRUE if the statement agrees with the information, FALSE if the statement contradicts the information, or NOT GIVEN if there is no information on this.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "TFNG",
+          "question": "The first two-wheeled machine of Karl von Drais had pedals.",
+          "answer": "FALSE"
+        },
+        {
+          "number": 2,
+          "type": "TFNG",
+          "question": "Von Drais claimed his machine was faster than a horse-drawn coach.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 3,
+          "type": "TFNG",
+          "question": "The penny-farthing was popular with women riders.",
+          "answer": "FALSE"
+        },
+        {
+          "number": 4,
+          "type": "TFNG",
+          "question": "Dunlop's air-filled tyres were introduced before the safety bicycle.",
+          "answer": "FALSE"
+        },
+        {
+          "number": 5,
+          "type": "TFNG",
+          "question": "Dunlop tested his tyres on his son's tricycle before selling them to a factory.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 6,
+          "type": "TFNG",
+          "question": "Skirt styles changed because of the popularity of cycling.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 7,
+          "type": "TFNG",
+          "question": "More people in Africa than in Asia use bicycles to carry goods.",
+          "answer": "NOT GIVEN"
+        }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Questions 8-10</p><p>Complete the notes below.</p><p>Choose <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> from the passage for each answer.</p>",
+      "paragraph": "<p><strong>Stages in the development of the bicycle</strong></p><ul><li>Early machines made in France were nicknamed {8} because of their iron-rimmed wheels.</li><li>A bicycle with a very large front wheel was known as a {9}.</li><li>The safety bicycle used a {10} to send power to the rear wheel.</li></ul>",
+      "questions": [
+        {
+          "number": 8,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "boneshakers"
+          ]
+        },
+        {
+          "number": 9,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "penny-farthing"
+          ]
+        },
+        {
+          "number": 10,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "chain"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "MCQ",
+      "instruction": "<p>Questions 11-13</p><p>Choose the correct letter, <strong>A, B, C or D</strong>.</p>",
+      "questions": [
+        {
+          "number": 11,
+          "type": "MCQ",
+          "question": "Why did makers increase the size of the front wheel?",
+          "options": [
+            "It made the bicycle safer to ride.",
+            "It helped the bicycle to go further with each turn of the pedals.",
+            "It was cheaper to produce.",
+            "It reduced the noise of the wheels."
+          ],
+          "answer": "It helped the bicycle to go further with each turn of the pedals."
+        },
+        {
+          "number": 12,
+          "type": "MCQ",
+          "question": "In the 1890s, bicycles became more affordable because",
+          "options": [
+            "wages rose sharply",
+            "farm labourers bought them in groups",
+            "factories began to produce them in large numbers",
+            "tyres were no longer needed"
+          ],
+          "answer": "factories began to produce them in large numbers"
+        },
+        {
+          "number": 13,
+          "type": "MCQ",
+          "question": "Interest in cycling returned in the 1970s because",
+          "options": [
+            "people wanted a cheaper way to travel",
+            "the mountain bike was banned in cities",
+            "motor cars became less reliable",
+            "children no longer played with bicycles"
+          ],
+          "answer": "people wanted a cheaper way to travel"
+        }
+      ]
+    }
+  ]
+}

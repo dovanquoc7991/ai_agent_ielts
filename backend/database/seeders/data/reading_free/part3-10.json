@@ -1,0 +1,172 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "Seeing Through the Varnish",
+  "part_number": 3,
+  "time": 20,
+  "explanation": "",
+  "explanations": {
+    "1": "They have accompanied major cleanings since at least the nineteenth century.",
+    "2": "Overpaint sometimes extended well beyond the original losses.",
+    "3": "The writer reports Ashworth's argument without saying whether it is correct.",
+    "4": "Zhou says analysis can say what is old, but not what is right.",
+    "5": "A picture may be a composite of original paint, ageing varnish and the work of several hands.",
+    "6": "She says we do not know what an artist intended in every detail.",
+    "7": "The background was a later addition covering a landscape in the painter's own hand.",
+    "8": "Ferrante advocates that treatment can be reversed by future specialists.",
+    "9": "Ashworth says the artist's intention is the only defensible goal, even above a patina of age.",
+    "10": "Zhou says it can say what is old, but not what is right.",
+    "11": "Varnish yellows and darkens over decades.",
+    "12": "Cleanings from the 1950s are thought to have removed delicate layers of glaze.",
+    "13": "The writer says judgement reflects the fashions of its time.",
+    "14": "Ferrante's insistence on reversibility can be seen as an admission of this risk."
+  },
+  "passage": "<p><strong>A</strong> When a famous painting emerges from a restoration studio, the public reaction is rarely neutral. Cleaned canvases often appear startlingly brighter than the versions people remember, and critics of restoration have never been slow to complain that the work has been stripped of its depth, its mellowness or its mystery. Such controversies are far from new. They have accompanied major cleanings since at least the nineteenth century, and they raise a question that cannot be answered by technique alone: what exactly is being restored? The paint as it left the artist's brush, the picture as generations have seen it, or something in between? The question has practical weight, because every answer commits a museum to a different treatment, and a treatment that removes material cannot be undone once the cotton swab has done its work. The stakes are highest for the most admired pictures, where each decision is scrutinised by thousands of people who have formed strong opinions without ever seeing the surface at close range.</p><p><strong>B</strong> The answer matters because old paintings change. Varnish, applied to protect the surface and enrich the colours, yellows and darkens over decades. Pigments fade or turn brown, and earlier restorers, working with the best intentions, added overpaint to cover damage, sometimes extending well beyond the original losses. A picture that appears to be a harmonious whole may therefore be a composite of original paint, ageing varnish and the work of several hands. The task of the modern conservator is to separate these layers and to decide which of them belong in the picture, a decision that is rarely as simple as it sounds.</p><p><strong>C</strong> The historian Julian Ashworth defends a strongly corrective approach. In his view the artist's intention is the only defensible goal, and anything that obscures it, including a handsome patina of age, should be removed. Ashworth points to paintings in which cleaning revealed subtle blues and greens that had been hidden for centuries, transforming sombre scenes into luminous ones. He argues that the public's affection for the darkened version is a form of nostalgia, which has no more claim on the picture than a listener's wish that a piece of music be played in a different key. A conservator who declines to act out of respect for age, he adds, has merely chosen to preserve the damage rather than the painting, and has no right to call that neutrality.</p><p><strong>D</strong> The conservator Cecilia Ferrante regards this position as overconfident. We do not know, she says, what an artist intended in every detail, and artists themselves often expected their pictures to mature; some even planned for a warm varnish to unify the tones. Ferrante advocates minimal intervention: remove only what is demonstrably harmful, retain what cannot be shown to be later, and above all ensure that any treatment can be reversed by future specialists with better tools. Her principle is not that the past should be preserved untouched but that each generation should leave the options of the next as open as possible. She admits that this caution can look timid beside the dramatic results that Ashworth admires, and that a painting left partly dim may disappoint visitors who have travelled a long way to see it, but she regards disappointment as a smaller harm than irreversible loss.</p><p><strong>E</strong> Scientific analysis has altered the debate. Mei-Ling Zhou's laboratory uses imaging and chemical methods to identify pigments and to distinguish original paint from later additions without removing a sample from the painting. In a study of a seventeenth-century portrait, her team showed that a dark background that had long been assumed to be original was a later addition covering a landscape, and that the landscape was in the painter's own hand. Zhou emphasises that such technology provides evidence, not verdicts. It can say what is old, but not what is right, and the decision to remove or keep a layer remains a matter of judgement.</p><p><strong>F</strong> The risk of judgement is that it reflects the fashions of its time. Restorers of the eighteenth century cleaned aggressively and repainted freely, in keeping with a taste for pristine surfaces, and later generations spent decades undoing their work. Several of the cleanings that were praised in the 1950s are now thought to have removed delicate final layers of glaze, leaving surfaces that appear slightly flat. There is no reason to suppose that present practice is exempt, and Ferrante's insistence on reversibility can be seen as an admission of this, although she herself would describe it as simple prudence, in the same way that a surgeon who keeps a patient's options open is not thereby admitting incompetence.</p><p><strong>G</strong> Meanwhile, the argument has spread beyond specialists. Museums now publish detailed records of their treatments, and some invite visitors to watch restoration in progress behind glass. These measures have not ended controversy, but they have changed its tone. Where once a restoration was announced as a finished miracle, it is increasingly presented as a series of choices, open to examination and, in principle, to revision. For works that must last for centuries, that may be the most important change of all, and it is one that owes as much to a new honesty about uncertainty as to any advance in laboratory method.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "YNNG",
+      "instruction": "<p>Questions 1–4</p><p>Do the following statements agree with the claims of the writer in Reading Passage 3?</p><p>Write <strong>YES</strong> if the statement agrees with the claims of the writer, <strong>NO</strong> if the statement contradicts the claims of the writer, or <strong>NOT GIVEN</strong> if it is impossible to say what the writer thinks about this.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "YNNG",
+          "question": "Controversies over the cleaning of paintings have been occurring for a long time.",
+          "answer": "YES"
+        },
+        {
+          "number": 2,
+          "type": "YNNG",
+          "question": "Overpaint added by earlier restorers always stayed within the areas of original damage.",
+          "answer": "NO"
+        },
+        {
+          "number": 3,
+          "type": "YNNG",
+          "question": "Ashworth is right to describe the public's affection for darkened paintings as nostalgia.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 4,
+          "type": "YNNG",
+          "question": "Scientific analysis can tell conservators which layers of a painting ought to be removed.",
+          "answer": "NO"
+        }
+      ]
+    },
+    {
+      "type": "MCQ",
+      "instruction": "<p>Questions 5–7</p><p>Choose the correct letter, <strong>A</strong>, <strong>B</strong>, <strong>C</strong> or <strong>D</strong>.</p>",
+      "questions": [
+        {
+          "number": 5,
+          "type": "MCQ",
+          "question": "What point does the writer make in paragraph B?",
+          "options": [
+            "Varnish always improves the appearance of a painting.",
+            "A painting may contain material from several different sources.",
+            "Pigments remain stable for centuries.",
+            "Earlier restorers deliberately falsified paintings."
+          ],
+          "answer": "A painting may contain material from several different sources."
+        },
+        {
+          "number": 6,
+          "type": "MCQ",
+          "question": "Ferrante considers Ashworth's position overconfident because",
+          "options": [
+            "artists' intentions cannot be known in every detail.",
+            "the public prefers darkened paintings.",
+            "she opposes all cleaning of paintings.",
+            "varnish never damages a painting."
+          ],
+          "answer": "artists' intentions cannot be known in every detail."
+        },
+        {
+          "number": 7,
+          "type": "MCQ",
+          "question": "What did Zhou's team discover about the seventeenth-century portrait?",
+          "options": [
+            "It was a forgery.",
+            "Its dark background hid a landscape by the same painter.",
+            "Its background was original.",
+            "Its landscape was added by a later hand."
+          ],
+          "answer": "Its dark background hid a landscape by the same painter."
+        }
+      ]
+    },
+    {
+      "type": "MATCH_TABLE",
+      "instruction": "<p>Questions 8–10</p><p>Look at the following statements and the list of experts below. Match each statement with the correct expert, <strong>A</strong>, <strong>B</strong> or <strong>C</strong>.</p><p>You may use any letter more than once.</p>",
+      "choices": [
+        "A",
+        "B",
+        "C"
+      ],
+      "imgContent": "<p><strong>List of Experts</strong></p><p>A. Cecilia Ferrante</p><p>B. Julian Ashworth</p><p>C. Mei-Ling Zhou</p>",
+      "questions": [
+        {
+          "number": 8,
+          "type": "MATCH_TABLE",
+          "question": "argues that any treatment should be capable of being undone by later specialists",
+          "answer": "A"
+        },
+        {
+          "number": 9,
+          "type": "MATCH_TABLE",
+          "question": "believes that losing a painting's aged appearance is justified if it reveals the artist's intention",
+          "answer": "B"
+        },
+        {
+          "number": 10,
+          "type": "MATCH_TABLE",
+          "question": "says that technology can establish how old a material is but not whether it should be kept",
+          "answer": "C"
+        }
+      ]
+    },
+    {
+      "type": "DRAG_DROP",
+      "instruction": "<p>Questions 11–14</p><p>Complete the summary using the list of words, <strong>A–G</strong>, below.</p><p>Choose the correct letter, <strong>A–G</strong>.</p>",
+      "paragraph": "<p>Over the decades, varnish {11} and darkens. Some cleanings praised in the 1950s are now thought to have removed delicate layers of {12}, which shows that judgements reflect the {13} of their time. Ferrante's insistence on {14} can be seen as an admission of this.</p>",
+      "choices": [
+        "A. yellows",
+        "B. glaze",
+        "C. records",
+        "D. nostalgia",
+        "E. pigments",
+        "F. reversibility",
+        "G. fashions"
+      ],
+      "questions": [
+        {
+          "number": 11,
+          "type": "DRAG_DROP",
+          "question": "",
+          "answer": "A. yellows"
+        },
+        {
+          "number": 12,
+          "type": "DRAG_DROP",
+          "question": "",
+          "answer": "B. glaze"
+        },
+        {
+          "number": 13,
+          "type": "DRAG_DROP",
+          "question": "",
+          "answer": "G. fashions"
+        },
+        {
+          "number": 14,
+          "type": "DRAG_DROP",
+          "question": "",
+          "answer": "F. reversibility"
+        }
+      ]
+    }
+  ]
+}

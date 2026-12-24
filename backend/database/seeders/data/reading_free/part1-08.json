@@ -1,0 +1,152 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "The Glassmakers of the Lagoon",
+  "part_number": 1,
+  "time": 20,
+  "explanation": "",
+  "explanations": {
+    "1": "Glassmaking had been practised in Venice \"since at least the tenth century\", before furnaces were moved to Murano in 1291.",
+    "2": "\"The official reason was safety ... the furnaces ... had already caused several serious fires.\"",
+    "3": "The text says they could be pursued, but not that they were always caught.",
+    "4": "\"Their daughters were allowed to marry into aristocratic families\".",
+    "5": "No date is given for millefiori; the fifteenth century is linked to the colourless glass for mirrors.",
+    "6": "English makers \"added lead\"; Bohemian makers produced a hard crystal.",
+    "7": "\"in 1291, when the city authorities ordered all furnaces to be moved to Murano\".",
+    "8": "\"a clear glass, called cristallo\".",
+    "9": "\"The word means 'a thousand flowers'.\"",
+    "10": "\"a trademark that is attached to authentic pieces\".",
+    "11": "\"The system ensured that the best workers had little reason to leave\".",
+    "12": "Foreign workers \"taught the methods to craftsmen in France, England and Bohemia\".",
+    "13": "\"cheaper imitations produced abroad and sold to tourists as the genuine article\"."
+  },
+  "passage": "<h3>The Glassmakers of the Lagoon</h3><p>A short boat ride from the centre of Venice lies the small island of Murano, where glass has been made for more than seven hundred years. Visitors today can watch craftsmen shape molten glass into vases, animals and chandeliers, and then buy the results in the island's shops. Behind this popular attraction lies a remarkable story of secrecy, skill and fear of fire. Many of the families who run workshops today can trace their trade back through ten or more generations.</p><p>Glassmaking had been practised in Venice since at least the tenth century, but the industry took on its modern shape in 1291, when the city authorities ordered all furnaces to be moved to Murano. The official reason was safety. Most Venetian buildings were made of wood, and the furnaces, which burned day and night, had already caused several serious fires. The move had another effect: it placed the glassmakers in one small community where the government could watch them closely.</p><p>That scrutiny mattered because Venetian glass was a valuable secret. The craftsmen had learned to produce a clear glass, called cristallo, that was far purer than anything made elsewhere in Europe. To make it, they used the ash of a particular seaweed and a type of white sand brought from rivers on the mainland. The recipe was kept hidden, and the penalties for revealing it were severe. A glassmaker who left Venice without permission could be pursued by agents of the state, and the law allowed for the punishment of relatives who remained behind. Writers of the period describe the furnace rooms as hot, noisy and bright, with glowing orange light visible through the windows even in the middle of the night.</p><p>At the same time, the glassmakers enjoyed unusual privileges. Master craftsmen were treated almost like nobles. Their daughters were allowed to marry into aristocratic families, something that was normally forbidden to people of lower birth, and their children inherited the right to work in the trade. A skilled master could earn several times the wage of an ordinary labourer. The system ensured that the best workers had little reason to leave, although some did slip away, tempted by offers from foreign rulers eager to start their own factories.</p><p>Over the centuries, Murano glassmakers introduced a series of inventions. In the fifteenth century they developed a colourless glass so clear that it was used to make mirrors, which became a fashionable luxury across Europe. Another technique, known as millefiori, involved fusing together thin rods of coloured glass and slicing them across to create patterns that look like tiny flowers. The word means \"a thousand flowers\". Chandeliers made on the island, with branches of coloured glass leaves, decorated the palaces of kings.</p><p>By the seventeenth century, the monopoly had begun to crumble. Foreign workers who had escaped from Venice taught the methods to craftsmen in France, England and Bohemia, and these countries gradually developed their own styles, and in England the demand for fine drinking glasses grew quickly as tea and wine became fashionable among the wealthy. Bohemian glassmakers, for instance, produced a hard crystal that could be deeply cut, while English makers added lead to create a heavy, brilliant glass. Demand for Venetian products fell, and the island entered a long period of decline.</p><p>The revival came in the nineteenth century, when a group of local businessmen and artists began to study old pieces and to reproduce lost techniques. Murano glass regained its reputation, and in the twentieth century, leading designers worked with the glassmakers to create modern shapes. The island now faces a different kind of threat: cheaper imitations produced abroad and sold to tourists as the genuine article. To protect the industry, the regional government has introduced a trademark that is attached to authentic pieces. The number of furnaces has dropped from several hundred in the sixteenth century to a few dozen today, but those that remain continue to follow methods that have changed little in seven centuries.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "TFNG",
+      "instruction": "<p>Questions 1-6</p><p>Do the following statements agree with the information given in the text?</p><p>Write TRUE if the statement agrees with the information, FALSE if the statement contradicts the information, or NOT GIVEN if there is no information on this.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "TFNG",
+          "question": "The first glass in Venice was made on the island of Murano.",
+          "answer": "FALSE"
+        },
+        {
+          "number": 2,
+          "type": "TFNG",
+          "question": "The furnaces were moved to Murano mainly to reduce the risk of fire.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 3,
+          "type": "TFNG",
+          "question": "Glassmakers who left Venice were always caught.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 4,
+          "type": "TFNG",
+          "question": "Daughters of master glassmakers could marry into aristocratic families.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 5,
+          "type": "TFNG",
+          "question": "Millefiori glass was first made in the fifteenth century.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 6,
+          "type": "TFNG",
+          "question": "Bohemian glassmakers made glass containing lead.",
+          "answer": "FALSE"
+        }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Questions 7-10</p><p>Complete the notes below.</p><p>Choose <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> from the passage for each answer.</p>",
+      "paragraph": "<p><strong>Facts about Murano glass</strong></p><ul><li>Furnaces were moved to Murano in the year {7}.</li><li>The clear glass of Venice was called {8}.</li><li>The word millefiori means \"a thousand {9}\".</li><li>Authentic pieces carry a {10}.</li></ul>",
+      "questions": [
+        {
+          "number": 7,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "1291"
+          ]
+        },
+        {
+          "number": 8,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "cristallo"
+          ]
+        },
+        {
+          "number": 9,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "flowers"
+          ]
+        },
+        {
+          "number": 10,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "trademark"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "MCQ",
+      "instruction": "<p>Questions 11-13</p><p>Choose the correct letter, <strong>A, B, C or D</strong>.</p>",
+      "questions": [
+        {
+          "number": 11,
+          "type": "MCQ",
+          "question": "Why were the glassmakers given special privileges?",
+          "options": [
+            "to stop skilled workers from leaving",
+            "to attract tourists",
+            "to encourage foreign workers",
+            "to reduce wages"
+          ],
+          "answer": "to stop skilled workers from leaving"
+        },
+        {
+          "number": 12,
+          "type": "MCQ",
+          "question": "What caused the decline of Murano in the seventeenth century?",
+          "options": [
+            "A fire destroyed the furnaces.",
+            "Other countries learned the methods and developed their own glass.",
+            "The sand ran out.",
+            "The authorities closed the island."
+          ],
+          "answer": "Other countries learned the methods and developed their own glass."
+        },
+        {
+          "number": 13,
+          "type": "MCQ",
+          "question": "What is the main threat to Murano glass today?",
+          "options": [
+            "a shortage of seaweed",
+            "a lack of skilled designers",
+            "cheap imitations",
+            "the regional government"
+          ],
+          "answer": "cheap imitations"
+        }
+      ]
+    }
+  ]
+}

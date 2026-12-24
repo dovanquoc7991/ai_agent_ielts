@@ -1,0 +1,58 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "Hedgerows: The Green Lines of the Countryside",
+  "part_number": 2,
+  "time": 20,
+  "explanation": "<p>Answer key: 1 FALSE, 2 TRUE, 3 NOT GIVEN, 4 TRUE, 5 FALSE, 6-7 A and C in either order (shelter for animals, natural pest control), 8 corridors, 9 600, 10 three years, 11 late winter, 12 1997, 13 local council. For questions 6-7, the text names two farming benefits: hedges 'shelter livestock from the wind' and 'house insects that prey on crop pests'.</p>",
+  "passage": "<p><strong>Hedgerows: The Green Lines of the Countryside</strong></p><p><strong>A</strong> Seen from an aircraft, the British countryside looks like a patchwork quilt, and the stitching that holds the patches together is made of hedgerows. These lines of shrubs and small trees, which mark the edges of fields and roads, stretch for hundreds of thousands of kilometres. Similar hedges exist in Ireland, France and parts of Germany, but nowhere else are they so dense or so closely woven into the landscape. To most visitors they are simply pretty. To ecologists, they are something far more important: one of the last large networks of semi-natural habitat in a country that has otherwise lost most of its original woodland. The earliest field boundaries in some districts were marked with ditches and banks, and the shrubs that colonised them gave later generations a ready-made fence.</p><p><strong>B</strong> Hedgerows are much older than many people suppose. A few of them follow boundaries that were drawn in Anglo-Saxon times, more than a thousand years ago. The great majority, however, were planted in the eighteenth and nineteenth centuries, when a series of laws required landowners to enclose common land with fences or hedges. Historians sometimes estimate the age of a hedge by counting the number of woody species growing in a thirty-metre stretch, on the assumption that one new species arrives roughly every hundred years. The method is not precise, but it has helped to show that some hedges are far older than the maps which record them. Because each landowner chose different plants, the hedges of one parish may look quite unlike those of the next, and local people can often tell a boundary's origin from its mixture of species.</p><p><strong>C</strong> The ecological value of a hedgerow lies in its variety. Surveys have recorded more than 600 species of plant, together with hundreds of insects, dozens of birds and a number of small mammals, in hedgerows across the country. Dormice nest in the tangled branches, hedgehogs shelter in the leaf litter at the base, and farmland birds such as the yellowhammer depend on the seeds and berries. Perhaps most valuable of all, hedgerows act as wildlife corridors, linking isolated patches of woodland so that animals can travel between them without crossing open ground where they would be exposed to predators. In summer the dense foliage hides nests from the sharp eyes of crows, while in winter the berries feed thrushes and finches that have travelled long distances.</p><p><strong>D</strong> Farmers benefit as well, although not all of them realise it. A mature hedge will shelter livestock from the wind, which can reduce the energy that animals spend on keeping warm in winter. Hedges also house insects that prey on crop pests, which means that fields beside a healthy hedge may need fewer chemical sprays. Despite such advantages, hedgerows came under heavy pressure after the Second World War. Governments encouraged farmers to produce more food, and bigger machines needed bigger fields. Between the end of the war and the 1990s, close to half of all hedgerows in some regions were removed. The loss was greatest in the eastern counties, where the land is flat and large machines work most easily.</p><p><strong>E</strong> How a hedge is managed matters as much as whether it survives. Many farmers cut their hedges every year, because the result looks tidy and is quick to do. Ecologists argue that this practice is damaging, because flowers and berries form on growth that is more than a year old, and a hedge trimmed annually produces little of either. Wildlife benefits most when hedges are cut every three years, and cutting should take place in late winter, after the birds have eaten the berries and before the nesting season begins. A hedge cut in summer may destroy nests that contain eggs or chicks. Trimming by machine is cheap, but a skilled worker can lay a hedge by hand, bending the stems so that they regrow thickly from the base.</p><p><strong>F</strong> The decline has now slowed, partly because of changes in the law. In 1997, new regulations gave special protection to hedgerows that are considered important for historical or ecological reasons. An owner who wishes to remove such a hedge must notify the local council, which may refuse permission. Conservation charities have also helped by paying for new planting and by training volunteers to repair old hedges using traditional methods. Their work suggests that a landscape which took centuries to create can be restored, if the will to do so exists, within a single generation. Public interest has risen as well, and walkers' groups now report damaged or missing hedges to the authorities.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "explanations": {
+    "1": "Paragraph A: 'Similar hedges exist in Ireland, France and parts of Germany'.",
+    "2": "Paragraph B: 'A few of them follow boundaries that were drawn in Anglo-Saxon times, more than a thousand years ago'.",
+    "3": "The text does not say whether removing hedges affects crop yields.",
+    "4": "Paragraph D: 'bigger machines needed bigger fields' and many hedges were removed after the war.",
+    "5": "Paragraph E: a hedge 'trimmed annually produces little' fruit; cutting every three years is better.",
+    "8": "Paragraph C: hedgerows 'act as wildlife corridors'.",
+    "9": "Paragraph C: 'Surveys have recorded more than 600 species of plant'.",
+    "10": "Paragraph E: 'Wildlife benefits most when hedges are cut every three years'.",
+    "11": "Paragraph E: 'cutting should take place in late winter'.",
+    "12": "Paragraph F: 'In 1997, new regulations gave special protection'.",
+    "13": "Paragraph F: the owner 'must notify the local council'."
+  },
+  "groups": [
+    {
+      "type": "TFNG",
+      "instruction": "<p>Do the following statements agree with the information given in Reading Passage 2?</p><p>Write <strong>TRUE</strong> if the statement agrees with the information, <strong>FALSE</strong> if the statement contradicts the information, or <strong>NOT GIVEN</strong> if there is no information on this.</p>",
+      "questions": [
+        { "number": 1, "type": "TFNG", "question": "Hedgerows can be found only in Britain.", "answer": "FALSE" },
+        { "number": 2, "type": "TFNG", "question": "A few British hedgerows follow boundaries that are over a thousand years old.", "answer": "TRUE" },
+        { "number": 3, "type": "TFNG", "question": "Farmers who remove hedgerows usually obtain higher crop yields.", "answer": "NOT GIVEN" },
+        { "number": 4, "type": "TFNG", "question": "The introduction of larger farm machinery contributed to the loss of hedgerows.", "answer": "TRUE" },
+        { "number": 5, "type": "TFNG", "question": "Cutting a hedge every year is the best way to produce more berries.", "answer": "FALSE" }
+      ]
+    },
+    {
+      "type": "MULTI",
+      "instruction": "<p>Choose <strong>TWO</strong> letters, <strong>A-E</strong>.</p>",
+      "questions": [
+        { "number": 6, "type": "MULTI", "question": "Which TWO benefits of hedgerows for farmers are mentioned in the text?", "options": ["shelter for animals", "income from the sale of timber", "natural control of crop pests", "protection against flooding", "higher prices for farm produce"], "answer": ["shelter for animals", "natural control of crop pests"] }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Complete the summary below.</p><p>Choose <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> from the passage for each answer.</p>",
+      "paragraph": "<p>Hedgerows link isolated woods and so work as wildlife {8}. More than {9} species of plant have been recorded in them. For the best results for wildlife, hedges should be cut every {10}, in {11}, before the nesting season begins. Since {12}, owners who want to remove an important hedge have had to notify the {13}.</p>",
+      "questions": [
+        { "number": 8, "type": "FILL_BLANKS", "question": "", "answer": ["corridors"] },
+        { "number": 9, "type": "FILL_BLANKS", "question": "", "answer": ["600"] },
+        { "number": 10, "type": "FILL_BLANKS", "question": "", "answer": ["three years"] },
+        { "number": 11, "type": "FILL_BLANKS", "question": "", "answer": ["late winter"] },
+        { "number": 12, "type": "FILL_BLANKS", "question": "", "answer": ["1997"] },
+        { "number": 13, "type": "FILL_BLANKS", "question": "", "answer": ["local council"] }
+      ]
+    }
+  ]
+}

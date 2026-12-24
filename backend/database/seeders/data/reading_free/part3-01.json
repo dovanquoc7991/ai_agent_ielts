@@ -1,0 +1,156 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "The Fragile Archive: Memory and Reconsolidation",
+  "part_number": 3,
+  "time": 20,
+  "explanation": "<p>Notes for choose-N questions.</p><p><strong>Questions 6–7:</strong> Paragraph D states that the effect lasted only a few days and that most participants were university students.</p>",
+  "explanations": {
+    "1": "The writer says his work was long treated as a curiosity rather than a challenge to the biology of memory.",
+    "2": "Rats given the drug six hours after the reminder retained the memory completely, unlike those given it immediately afterwards.",
+    "3": "The writer reports that the two camps continue to disagree and gives no verdict on which explanation is better.",
+    "4": "She warns against reading the effect as evidence that painful memories can be deleted on demand.",
+    "5": "Lawyers who rehearse witnesses may be building a smoother but less accurate version of events.",
+    "8": "Arden proposed that the drug merely prevented expression of a memory that remained intact beneath the surface.",
+    "9": "Okoye's volunteers who were reminded made more errors on the original sequence of finger movements.",
+    "10": "Selvik argued that a recalled memory returns to an unstable state and must be reconsolidated.",
+    "11": "Paragraph A describes a document being taken from a cabinet.",
+    "12": "Bartlett concluded that remembering is an act of reconstruction.",
+    "13": "Scholars proposed that a witness's earliest statement be recorded and given special weight.",
+    "14": "Okoye says a memory system that updated nothing would preserve outdated knowledge."
+  },
+  "passage": "<p><strong>A</strong> For most of the twentieth century, memory was described through the metaphor of storage. Experiences, on this view, were encoded, filed away in the brain, and later retrieved more or less intact, much as a document is taken from a cabinet. Forgetting was a failure of retrieval or the slow decay of the file itself, and distortion was simply a matter of poor filing. The picture was never entirely comfortable. Early studies by Frederic Bartlett in the 1930s showed that people asked to retell an unfamiliar folk tale reshaped it with every retelling, dropping details that seemed strange and importing details that matched their own expectations. Bartlett concluded that remembering is an act of reconstruction. Yet his work was long treated as a curiosity of psychology rather than a challenge to the biology of memory, because nobody could say what a reconstructing brain would actually be doing at the level of cells.</p><p><strong>B</strong> The first serious biological challenge came from experiments led by the neuroscientist Marta Selvik. Her team trained rats to fear a tone by pairing it with a mild shock and, a day later, replayed the tone to reactivate the memory. Immediately afterwards, some animals received a drug that blocks the manufacture of new proteins. When tested again, those animals no longer showed fear, whereas animals given the drug without the reminder, or six hours after it, retained the memory completely. Selvik argued that a recalled memory returns to an unstable state and must be rebuilt, or reconsolidated, before it is stored again. If this process is interrupted, the memory may be weakened or lost. The finding implied that every act of recall is also an act of rewriting.</p><p><strong>C</strong> Not every researcher accepted this interpretation. Tomas Arden suggested that the drug did not erase anything but merely prevented the animals from expressing a memory that remained intact beneath the surface. In support, he showed that apparently abolished fears could return spontaneously after several weeks, or when the animals were placed under stress. Selvik replied that partial recovery is exactly what one would expect if reconsolidation had been incomplete rather than blocked entirely, and the two camps have continued to disagree. What both sides concede is that retrieval is not a neutral event. The experiment that would settle the matter, one that distinguishes a hidden memory from an absent one, has proved extraordinarily difficult to design, because behaviour is the only window available into an animal's mind.</p><p><strong>D</strong> Studies on people have been more cautious, partly for ethical reasons and partly because human memories are far richer than a conditioned tone. Nevertheless, the laboratory of Hana Okoye has shown that the principle may extend to everyday learning. Volunteers learned a sequence of finger movements and, a day later, were asked to recall it briefly before being taught a second, conflicting sequence. Those who had been reminded made more errors on the original sequence than those who had not, as though the reminder had opened a window during which interference could enter. Okoye is careful to point out that the effect was small and lasted only a few days, and she warns against reading it as evidence that painful memories can be deleted on demand. She also notes that most of her participants were university students, a group that may not represent the wider population.</p><p><strong>E</strong> The therapeutic possibilities have nonetheless attracted attention. Clinicians treating post-traumatic stress have long relied on exposure therapy, in which patients repeatedly confront reminders of an event until their distress diminishes. Critics say this produces a new, competing memory of safety rather than changing the original, which is why symptoms sometimes return. A reconsolidation-based approach would instead target the original trace during the brief period when it is unstable. Small trials in which patients took a common blood-pressure drug before recalling a traumatic episode reported reductions in physiological reactivity, but the studies were short, lacked large control groups, and have not been consistently reproduced. Few practitioners would yet recommend the approach outside a research setting.</p><p><strong>F</strong> Perhaps the most unsettling consequences lie outside medicine. Courts treat eyewitness testimony as something close to a recording, even though psychologists have shown for decades that confident witnesses are frequently wrong. If each retelling alters the memory, then the more often a witness is questioned, the less reliable the account may become. Lawyers who rehearse witnesses before a trial may unwittingly be building a smoother, more persuasive, but less accurate version of events. Some legal scholars have therefore proposed that a witness's earliest statement be recorded in full and given special weight. Others reply that early statements are made under shock and are themselves incomplete, so the proposal merely trades one source of error for another.</p><p><strong>G</strong> At a more personal level, reconsolidation challenges the intuition that our memories are a stable foundation for identity. If the past that we carry is repeatedly revised by the present, then the sense of continuity we feel is something we build, not something we inherit. Okoye suggests this is less alarming than it sounds. A memory system that updated nothing would preserve outdated knowledge, such as the location of a food source that has long since vanished, and would be a poor guide to the future. On this view, the fragility of the archive is not a defect but the price of an archive that remains useful. Whether that reassurance satisfies anyone who has discovered that a treasured recollection is false is, of course, another matter.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "YNNG",
+      "instruction": "<p>Questions 1–5</p><p>Do the following statements agree with the claims of the writer in Reading Passage 3?</p><p>Write <strong>YES</strong> if the statement agrees with the claims of the writer, <strong>NO</strong> if the statement contradicts the claims of the writer, or <strong>NOT GIVEN</strong> if it is impossible to say what the writer thinks about this.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "YNNG",
+          "question": "Bartlett's findings were immediately recognised as a challenge to the biology of memory.",
+          "answer": "NO"
+        },
+        {
+          "number": 2,
+          "type": "YNNG",
+          "question": "The timing of the drug in relation to the reminder affected whether the rats' fear memory survived.",
+          "answer": "YES"
+        },
+        {
+          "number": 3,
+          "type": "YNNG",
+          "question": "Arden's explanation of the rat results is more convincing than Selvik's.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 4,
+          "type": "YNNG",
+          "question": "Okoye believes her results show that distressing memories can be removed whenever necessary.",
+          "answer": "NO"
+        },
+        {
+          "number": 5,
+          "type": "YNNG",
+          "question": "Preparing witnesses before a trial may reduce the accuracy of their testimony.",
+          "answer": "YES"
+        }
+      ]
+    },
+    {
+      "type": "MULTI",
+      "instruction": "<p>Questions 6–7</p><p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>",
+      "questions": [
+        {
+          "number": 6,
+          "type": "MULTI",
+          "question": "Which TWO reasons for caution about Okoye's results are given in the passage?",
+          "options": [
+            "The effect she found lasted only a short time.",
+            "The finger-movement task was too easy for the volunteers.",
+            "Most of her participants belonged to one particular group.",
+            "The drug she used had known side effects.",
+            "The volunteers had practised the sequence for several weeks."
+          ],
+          "answer": [
+            "The effect she found lasted only a short time.",
+            "Most of her participants belonged to one particular group."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "MATCH_TABLE",
+      "instruction": "<p>Questions 8–10</p><p>Look at the following statements and the list of researchers below. Match each statement with the correct researcher, <strong>A</strong>, <strong>B</strong> or <strong>C</strong>.</p><p>You may use any letter more than once.</p>",
+      "choices": [
+        "A",
+        "B",
+        "C"
+      ],
+      "imgContent": "<p><strong>List of Researchers</strong></p><p>A. Marta Selvik</p><p>B. Tomas Arden</p><p>C. Hana Okoye</p>",
+      "questions": [
+        {
+          "number": 8,
+          "type": "MATCH_TABLE",
+          "question": "suggested that an apparently lost fear may only be hidden",
+          "answer": "B"
+        },
+        {
+          "number": 9,
+          "type": "MATCH_TABLE",
+          "question": "found that a reminder can make a learned physical skill less accurate",
+          "answer": "C"
+        },
+        {
+          "number": 10,
+          "type": "MATCH_TABLE",
+          "question": "claimed that a recalled memory must be rebuilt before it is stored again",
+          "answer": "A"
+        }
+      ]
+    },
+    {
+      "type": "DRAG_DROP",
+      "instruction": "<p>Questions 11–14</p><p>Complete the summary using the list of words, <strong>A–G</strong>, below.</p><p>Choose the correct letter, <strong>A–G</strong>.</p>",
+      "paragraph": "<p>Early researchers compared memory with a document kept in a {11}, but Bartlett showed that remembering is an act of {12}. Some legal scholars therefore propose that a witness's {13} statement should receive special weight, while Okoye argues that a memory that never updated would preserve {14} knowledge.</p>",
+      "choices": [
+        "A. cabinet",
+        "B. reconstruction",
+        "C. earliest",
+        "D. outdated",
+        "E. conflicting",
+        "F. expectation",
+        "G. emotional"
+      ],
+      "questions": [
+        {
+          "number": 11,
+          "type": "DRAG_DROP",
+          "question": "",
+          "answer": "A. cabinet"
+        },
+        {
+          "number": 12,
+          "type": "DRAG_DROP",
+          "question": "",
+          "answer": "B. reconstruction"
+        },
+        {
+          "number": 13,
+          "type": "DRAG_DROP",
+          "question": "",
+          "answer": "C. earliest"
+        },
+        {
+          "number": 14,
+          "type": "DRAG_DROP",
+          "question": "",
+          "answer": "D. outdated"
+        }
+      ]
+    }
+  ]
+}

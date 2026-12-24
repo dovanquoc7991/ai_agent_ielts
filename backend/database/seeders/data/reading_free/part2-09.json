@@ -1,0 +1,60 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "Storing the Sun's Heat",
+  "part_number": 2,
+  "time": 20,
+  "explanation": "<p>Answer key: 1 F, 2 E, 3 D, 4 B, 5 A, 6-7 A and B in either order (cost; performance fades after repeated cycles), 8 walls, 9 central tower, 10 560, 11 boreholes, 12 two thirds, 13 half.</p>",
+  "passage": "<p><strong>Storing the Sun's Heat</strong></p><p><strong>A</strong> The sun delivers more energy to the Earth in an hour than humanity uses in a year, but it does so at the wrong times. Sunshine is strongest at midday in summer, whereas demand for energy is greatest on winter evenings. Bridging that gap requires storage, and most public attention has gone to batteries for electricity. Batteries are impressive but expensive, and their cost rises quickly as the quantity of energy to be stored increases. A growing number of engineers now argue that, for many purposes, it is much cheaper to store energy in the form of heat. Warmth can be kept in tanks, soil and even rock at a fraction of the price of an equivalent battery.</p><p><strong>B</strong> The simplest and oldest method is the insulated tank of hot water, which is found in millions of homes. On a larger scale, some towns have built enormous tanks that supply heat to hundreds of buildings through a network of pipes. Water is cheap, safe and good at holding heat, which explains the technique's popularity. Its main weakness is that heat slowly leaks through the walls of even a well-insulated tank, so that the water cools after a few days. Tanks are therefore ideal for smoothing out demand from one day to the next, but they are poorly suited to keeping summer warmth for the winter.</p><p><strong>C</strong> Solar power stations in sunny countries have found a more powerful liquid. Thousands of mirrors focus sunlight onto a central tower, where it heats a mixture of salts until the mixture melts and reaches a temperature of around 560 degrees Celsius. The molten salt flows into an insulated tank and is kept there until it is needed. When the sun has set, the hot salt is pumped through a heat exchanger that produces steam, which drives a turbine in the usual way. Plants built on this principle can go on supplying electricity for several hours after dark, something that a conventional solar panel cannot do.</p><p><strong>D</strong> For storage lasting months rather than days, engineers have turned to the ground itself. In a seasonal scheme, hundreds of boreholes are drilled into rock or soil beneath a field or a car park. During the summer, hot water from solar collectors is circulated through the boreholes, slowly warming the ground. In winter, the process is reversed, and the stored heat is drawn out to warm homes. Because the ground is a poor conductor, the heat stays where it is put, though some is inevitably lost. In the best installations, about two thirds of the stored heat can be recovered, and several Scandinavian towns already rely on such systems.</p><p><strong>E</strong> A very different approach uses materials that change state. Substances known as phase-change materials, such as certain waxes and salts, absorb a large amount of heat as they melt and give it back when they solidify again. A wall panel containing such a substance can soak up the warmth of a sunny afternoon and release it as the room cools in the evening, reducing the need for heating and air conditioning. The materials have drawbacks, however. They can be expensive to produce, and many of them gradually lose their ability to store heat after thousands of cycles of melting and freezing, so a panel that works well in its first year may perform poorly after ten.</p><p><strong>F</strong> The importance of the subject is easy to underestimate. Politicians usually talk about electricity, yet heat accounts for roughly half of the world's final energy use, because so much is needed for homes, hot water and industrial processes such as making paper or food. Most of that heat is still produced by burning gas, coal or oil. Replacing those fuels with renewable sources is impossible unless the heat can be saved until it is wanted, which is exactly what thermal storage is designed to do. Despite this, public funding for research into heat has been small compared with that given to batteries.</p><p><strong>G</strong> Several developments could change this situation. Cities in colder countries are building large heating networks that can accept heat from many sources, including solar collectors, waste from factories and even data centres. Costs of the necessary equipment have fallen, and some governments have started to reward households that store energy. Experts doubt that any single technology will solve the problem. A realistic future, they suggest, will combine tanks for short-term needs, boreholes for seasonal needs and new materials for buildings, all linked by smarter control systems. The sun's heat, long wasted, may finally be put to proper use.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "explanations": {
+    "1": "Paragraph F: 'heat accounts for roughly half of the world's final energy use'.",
+    "2": "Paragraph E: phase-change materials 'absorb a large amount of heat as they melt'.",
+    "3": "Paragraph D: summer heat is circulated through boreholes and 'drawn out' in winter.",
+    "4": "Paragraph B: 'heat slowly leaks through the walls of even a well-insulated tank, so that the water cools after a few days'.",
+    "5": "Paragraph A: batteries 'are expensive' whereas heat can be stored 'at a fraction of the price'.",
+    "8": "Paragraph B: 'heat slowly leaks through the walls'.",
+    "9": "Paragraph C: mirrors focus sunlight 'onto a central tower'.",
+    "10": "Paragraph C: the mixture reaches 'around 560 degrees Celsius'.",
+    "11": "Paragraph D: 'hundreds of boreholes are drilled into rock or soil'.",
+    "12": "Paragraph D: 'about two thirds of the stored heat can be recovered'.",
+    "13": "Paragraph F: heat 'accounts for roughly half of the world's final energy use'."
+  },
+  "groups": [
+    {
+      "type": "MATCH_TABLE",
+      "instruction": "<p>Reading Passage 2 has seven paragraphs, <strong>A-G</strong>.</p><p>Which paragraph contains the following information?</p><p>Write the correct letter, <strong>A-G</strong>. You may use any letter more than once.</p>",
+      "choices": ["A", "B", "C", "D", "E", "F", "G"],
+      "imgContent": "<p><strong>List of Paragraphs</strong></p><p>A. Paragraph A</p><p>B. Paragraph B</p><p>C. Paragraph C</p><p>D. Paragraph D</p><p>E. Paragraph E</p><p>F. Paragraph F</p><p>G. Paragraph G</p>",
+      "questions": [
+        { "number": 1, "type": "MATCH_TABLE", "question": "a reference to the share of the world's energy that is used as heat", "answer": "F" },
+        { "number": 2, "type": "MATCH_TABLE", "question": "a description of a material that takes in heat when it melts", "answer": "E" },
+        { "number": 3, "type": "MATCH_TABLE", "question": "an explanation of how heat is put underground for use months later", "answer": "D" },
+        { "number": 4, "type": "MATCH_TABLE", "question": "a reason why ordinary storage tanks cannot keep their heat for long", "answer": "B" },
+        { "number": 5, "type": "MATCH_TABLE", "question": "a comparison between the cost of storing heat and the cost of storing electricity", "answer": "A" }
+      ]
+    },
+    {
+      "type": "MULTI",
+      "instruction": "<p>Choose <strong>TWO</strong> letters, <strong>A-E</strong>.</p>",
+      "questions": [
+        { "number": 6, "type": "MULTI", "question": "Which TWO disadvantages of phase-change materials are mentioned in the text?", "options": ["They can be expensive to produce.", "They gradually lose their ability to store heat.", "They give off harmful fumes when heated.", "They can store only a small amount of energy.", "They work only at very high temperatures."], "answer": ["They can be expensive to produce.", "They gradually lose their ability to store heat."] }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Complete the sentences below.</p><p>Choose <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> from the passage for each answer.</p>",
+      "paragraph": "<p>Hot water tanks lose heat slowly through their {8}, even when well insulated.</p><p>In a solar power station, mirrors focus sunlight onto a {9}.</p><p>The mixture of salts reaches a temperature of around {10} degrees Celsius.</p><p>In seasonal storage, summer heat is circulated through {11} drilled into the ground.</p><p>In the best installations, about {12} of the stored heat can be recovered.</p><p>Heat makes up roughly {13} of the world's final energy use.</p>",
+      "questions": [
+        { "number": 8, "type": "FILL_BLANKS", "question": "", "answer": ["walls"] },
+        { "number": 9, "type": "FILL_BLANKS", "question": "", "answer": ["central tower"] },
+        { "number": 10, "type": "FILL_BLANKS", "question": "", "answer": ["560"] },
+        { "number": 11, "type": "FILL_BLANKS", "question": "", "answer": ["boreholes"] },
+        { "number": 12, "type": "FILL_BLANKS", "question": "", "answer": ["two thirds"] },
+        { "number": 13, "type": "FILL_BLANKS", "question": "", "answer": ["half"] }
+      ]
+    }
+  ]
+}

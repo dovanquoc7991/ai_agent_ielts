@@ -1,0 +1,63 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "The Quiet Rise of Local Currencies",
+  "part_number": 2,
+  "time": 20,
+  "explanation": "<p>Answer key: 1 B, 2 C, 3 F, 4 D, 5 G, 6 TRUE, 7 FALSE, 8 NOT GIVEN, 9 TRUE, 10 head offices, 11 prices, 12 volunteer, 13 local government.</p>",
+  "passage": "<p><strong>The Quiet Rise of Local Currencies</strong></p><p><strong>A</strong> In a handful of towns, customers can pay for a loaf of bread or a haircut with notes that look rather like toy money. These local currencies are printed or created by community groups and are accepted only within a few kilometres of where they were issued. Over the past two decades, they have appeared in several hundred places, from small farming villages to parts of large cities. Their supporters describe them as a defence against the loss of independent shops and a way of rebuilding trust between neighbours. Their critics dismiss them as a charming gimmick with little economic importance. Both sides agree on one thing: the schemes are far more varied than most people realise.</p><p><strong>B</strong> The idea itself is not new. During the economic depression of the 1930s, when national money was scarce, towns in Austria and the United States issued their own notes to keep trade moving. In the Austrian town of Worgl, the council printed notes that lost one per cent of their value every month, which encouraged people to spend them quickly rather than hide them away. Local officials reported that spending rose, that streets were repaired and that unemployment fell. Yet the experiment lasted barely a year. Alarmed by the loss of control over the money supply, the national bank declared the notes illegal in 1933, and the town returned to the official currency.</p><p><strong>C</strong> A modern scheme usually works in a simple way. Residents exchange ordinary money for local notes at an even rate, and shops, cafes and workshops join by agreeing to accept them. Because the notes can be spent only nearby, the money keeps moving between local firms rather than flowing to the head offices of national chains. Economists call the result the local multiplier. One study of an English county estimated that a pound spent in an independent shop generated noticeably more income for local households than a pound spent in a supermarket belonging to a large chain. The same pound, in other words, did more work when it stayed in the neighbourhood.</p><p><strong>D</strong> Paper notes have drawbacks, however. They are expensive to print, easy to forge and awkward for businesses to count and bank. For this reason, many newer schemes have abandoned cash altogether. Users hold their balance on a smartphone application or a payment card, and shopkeepers receive payment instantly. Digital systems also allow organisers to experiment with ideas that would be impossible on paper. In one Dutch city, residents earn credits by helping elderly neighbours or clearing litter, and they spend those credits in participating cafes. The scheme rewards effort that the ordinary economy tends to ignore.</p><p><strong>E</strong> Many participants say that the social benefits matter more than the financial ones. Surveys of users suggest that they come to know shopkeepers by name, attend more local events and feel more attached to the area. Organisers often hold markets and festivals at which the local currency is the only accepted means of payment, turning a purchase into a small act of community. A researcher at a Scottish university found that members of one scheme reported more friendships in their neighbourhood than similar residents who had not joined. Whether such goodwill can be measured in money is a question that enthusiasts rarely answer directly.</p><p><strong>F</strong> Sceptical economists point to several weaknesses. Some argue that local currencies can push up prices for shoppers, because businesses that accept them are protected from outside competition and have less reason to keep their charges low. Others note that the administrative work is considerable, and that it often depends on unpaid enthusiasts. A review of European schemes found that fewer than half survived for more than five years. Many schemes have collapsed when the volunteer who ran them left, and few have grown large enough to affect the wider economy. Even supporters concede that a local currency cannot, on its own, rescue a struggling high street.</p><p><strong>G</strong> Nevertheless, some experts believe that success should not be judged by turnover alone. They argue that the most durable schemes have been those backed by local government, which accepts the notes for parking fees, market stalls and part of business taxes. Such support gives people a reason to hold the currency and gives shopkeepers confidence that they will be able to spend what they receive. If more councils follow this example, local currencies may yet move from the margins of economic life towards something more permanent. For the moment, however, they remain a quiet experiment, watched closely by those who hope that money can be made to serve the places where people actually live.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "explanations": {
+    "1": "Paragraph B: 'the national bank declared the notes illegal in 1933'.",
+    "2": "Paragraph C compares a pound spent in an independent shop with one spent in 'a supermarket belonging to a large chain'.",
+    "3": "Paragraph F: 'Many schemes have collapsed when the volunteer who ran them left'.",
+    "4": "Paragraph D: newer schemes 'have abandoned cash altogether' for applications and payment cards.",
+    "5": "Paragraph G: schemes backed by local government, which 'accepts the notes for parking fees'.",
+    "6": "Paragraph A: 'Over the past two decades, they have appeared in several hundred places'.",
+    "7": "The Austrian notes 'lost one per cent of their value every month'; they did not gain value.",
+    "8": "The text reports users' social attitudes but does not compare their total spending with other shoppers.",
+    "9": "Paragraph D says paper notes are 'expensive to print' and digital schemes avoid cash altogether.",
+    "10": "Paragraph C: money keeps moving 'rather than flowing to the head offices of national chains'.",
+    "11": "Paragraph F: local currencies 'can push up prices for shoppers'.",
+    "12": "Paragraph F: schemes collapsed 'when the volunteer who ran them left'.",
+    "13": "Paragraph G: 'the most durable schemes have been those backed by local government'."
+  },
+  "groups": [
+    {
+      "type": "MATCH_TABLE",
+      "instruction": "<p>Reading Passage 2 has seven paragraphs, <strong>A-G</strong>.</p><p>Which paragraph contains the following information?</p><p>Write the correct letter, <strong>A-G</strong>. You may use any letter more than once.</p>",
+      "choices": ["A", "B", "C", "D", "E", "F", "G"],
+      "imgContent": "<p><strong>List of Paragraphs</strong></p><p>A. Paragraph A</p><p>B. Paragraph B</p><p>C. Paragraph C</p><p>D. Paragraph D</p><p>E. Paragraph E</p><p>F. Paragraph F</p><p>G. Paragraph G</p>",
+      "questions": [
+        { "number": 1, "type": "MATCH_TABLE", "question": "a description of a scheme that was stopped by the authorities", "answer": "B" },
+        { "number": 2, "type": "MATCH_TABLE", "question": "a comparison between spending in two kinds of shop", "answer": "C" },
+        { "number": 3, "type": "MATCH_TABLE", "question": "a reason why many schemes fail to last", "answer": "F" },
+        { "number": 4, "type": "MATCH_TABLE", "question": "a reference to technology replacing printed money", "answer": "D" },
+        { "number": 5, "type": "MATCH_TABLE", "question": "an example of official backing for a scheme", "answer": "G" }
+      ]
+    },
+    {
+      "type": "TFNG",
+      "instruction": "<p>Do the following statements agree with the information given in Reading Passage 2?</p><p>Write <strong>TRUE</strong> if the statement agrees with the information, <strong>FALSE</strong> if the statement contradicts the information, or <strong>NOT GIVEN</strong> if there is no information on this.</p>",
+      "questions": [
+        { "number": 6, "type": "TFNG", "question": "Local currencies have appeared in several hundred places during the last twenty years.", "answer": "TRUE" },
+        { "number": 7, "type": "TFNG", "question": "The notes issued in the Austrian town gained value every month.", "answer": "FALSE" },
+        { "number": 8, "type": "TFNG", "question": "People who use a local currency spend more money overall than other shoppers.", "answer": "NOT GIVEN" },
+        { "number": 9, "type": "TFNG", "question": "Digital local currencies avoid the cost of printing notes.", "answer": "TRUE" }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Complete the summary below.</p><p>Choose <strong>NO MORE THAN TWO WORDS</strong> from the passage for each answer.</p>",
+      "paragraph": "<p>Residents of a town exchange ordinary money for local notes, which shops agree to accept. Supporters claim that the money stays in the area instead of passing to the {10} of large chains. Critics argue that local currencies can push up {11} for shoppers, and that schemes often collapse when the {12} who ran them leaves. The most lasting schemes are those supported by {13}.</p>",
+      "questions": [
+        { "number": 10, "type": "FILL_BLANKS", "question": "", "answer": ["head offices"] },
+        { "number": 11, "type": "FILL_BLANKS", "question": "", "answer": ["prices"] },
+        { "number": 12, "type": "FILL_BLANKS", "question": "", "answer": ["volunteer"] },
+        { "number": 13, "type": "FILL_BLANKS", "question": "", "answer": ["local government"] }
+      ]
+    }
+  ]
+}

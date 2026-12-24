@@ -1,0 +1,155 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "Rebuilding the Reef",
+  "part_number": 1,
+  "time": 20,
+  "explanation": "",
+  "explanations": {
+    "1": "\"they shelter roughly a quarter of all marine species\".",
+    "2": "\"about half of the world's shallow reefs have been damaged\".",
+    "3": "\"Seaweed often takes over the bare rock, and young corals cannot settle there.\"",
+    "4": "The text calls it \"the most common method\" but gives no comparison of countries.",
+    "5": "The text says \"the divers move them\" to the reef.",
+    "6": "Fragments are placed in a \"nursery\", an area of calm water close to the reef.",
+    "7": "\"fix them to the rock with cement or plastic ties\".",
+    "8": "\"usually after a full moon\".",
+    "9": "\"collect some of this material in floating nets\".",
+    "10": "\"engineers have used three-dimensional printers to produce blocks of ceramic\".",
+    "11": "Corals \"add only a few centimetres\" a year and may need decades to heal, so \"nature needs some help\".",
+    "12": "\"the timing must be exact and the larvae are easily killed by changes in temperature\".",
+    "13": "The planted colonies \"suffered less damage than wild ones\"."
+  },
+  "passage": "<h3>Rebuilding the Reef</h3><p>Coral reefs cover less than one per cent of the ocean floor, yet they shelter roughly a quarter of all marine species. Fish, crabs and sea turtles depend on them for food and protection, and hundreds of millions of people rely on reefs for fishing, tourism or defence against storm waves. Despite this, scientists estimate that about half of the world's shallow reefs have been damaged over the past forty years by warming seas, pollution and destructive fishing.</p><p>For a long time, the standard advice was to leave damaged reefs alone and hope they would recover. Corals are slow-growing animals, however, and some species add only a few centimetres to their size each year. A reef that has been smashed by a storm or bleached by hot water may need decades to heal, and in some places it never does. Seaweed often takes over the bare rock, and young corals cannot settle there. This has led a growing number of marine biologists to argue that nature needs some help.</p><p>The most common method of restoration is known as coral gardening. Divers collect small broken fragments that have fallen from healthy reefs and would normally die on the sand. These fragments are attached to ropes or frames in a \"nursery\", an area of calm water close to the reef, where they are cleaned regularly and protected from predators. After six to twelve months, when each fragment has grown into a small colony, the divers move them to the damaged part of the reef and fix them to the rock with cement or plastic ties. A single nursery can produce several thousand colonies in a year.</p><p>A second approach uses the natural reproduction of corals. Once a year, usually after a full moon, many corals release millions of eggs and sperm into the water at the same moment. Researchers collect some of this material in floating nets, allow the eggs to be fertilised in tanks, and raise the tiny larvae for several weeks. The larvae are then released over bare areas of the reef. This method has the advantage of creating new genetic variety, which may give the next generation a better chance of surviving warmer water. It is much harder to carry out than gardening, however, because the timing must be exact and the larvae are easily killed by changes in temperature.</p><p>Some projects have turned to technology. In one programme, engineers have used three-dimensional printers to produce blocks of ceramic with a rough surface similar to natural rock. Young corals attach to them easily, and the blocks can be shaped to create small hiding places for fish. In another, a team has developed a robot that moves slowly across the seabed and plants fragments at a rate far higher than a human diver could achieve. Supporters believe machines will make it possible to restore large areas, but critics say that the cost is still too high for poorer countries.</p><p>Whatever the method, restoration alone cannot save reefs. A newly planted coral will die just as quickly as an old one if the water around it is too hot. For this reason, most experts say that planting must go together with efforts to cut greenhouse gases, to reduce the flow of fertiliser from farms and to control fishing. In some places local fishermen have been paid to act as guardians of the reef, and fish populations there have doubled within five years.</p><p>There is some encouraging news. In a project off a small island in the Caribbean, volunteers planted more than 20,000 coral fragments over four years. When a heatwave struck in the fifth year, researchers found that the planted colonies suffered less damage than wild ones, perhaps because the fragments had been chosen from the most heat-tolerant individuals. The result has given hope that reefs of the future could be made up of tougher coral, even if the oceans continue to warm.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "TFNG",
+      "instruction": "<p>Questions 1-5</p><p>Do the following statements agree with the information given in the text?</p><p>Write TRUE if the statement agrees with the information, FALSE if the statement contradicts the information, or NOT GIVEN if there is no information on this.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "TFNG",
+          "question": "Reefs provide shelter for about 25 per cent of marine species.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 2,
+          "type": "TFNG",
+          "question": "Nearly all of the world's shallow reefs have been damaged in the last forty years.",
+          "answer": "FALSE"
+        },
+        {
+          "number": 3,
+          "type": "TFNG",
+          "question": "Seaweed can prevent young corals from settling on bare rock.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 4,
+          "type": "TFNG",
+          "question": "Coral gardening has been tried in more countries than any other method.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 5,
+          "type": "TFNG",
+          "question": "Moving corals from the nursery to the reef is done by machines.",
+          "answer": "FALSE"
+        }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Questions 6-10</p><p>Complete the notes below.</p><p>Choose <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> from the passage for each answer.</p>",
+      "paragraph": "<p><strong>Coral restoration methods</strong></p><ul><li>Broken pieces of coral are grown in a {6} near the reef.</li><li>Divers fix young colonies to the rock using cement or plastic {7}.</li><li>Corals release eggs once a year, usually after a {8}.</li><li>Eggs are collected in floating {9} and fertilised in tanks.</li><li>Engineers use {10} to make ceramic blocks.</li></ul>",
+      "questions": [
+        {
+          "number": 6,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "nursery"
+          ]
+        },
+        {
+          "number": 7,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "ties"
+          ]
+        },
+        {
+          "number": 8,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "full moon"
+          ]
+        },
+        {
+          "number": 9,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "nets"
+          ]
+        },
+        {
+          "number": 10,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "three-dimensional printers",
+            "3D printers"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "MCQ",
+      "instruction": "<p>Questions 11-13</p><p>Choose the correct letter, <strong>A, B, C or D</strong>.</p>",
+      "questions": [
+        {
+          "number": 11,
+          "type": "MCQ",
+          "question": "Why did scientists change their view about leaving damaged reefs alone?",
+          "options": [
+            "Corals grow too slowly to recover without help.",
+            "Divers had too little to do.",
+            "Fishing had become illegal.",
+            "Seaweed is beneficial to corals."
+          ],
+          "answer": "Corals grow too slowly to recover without help."
+        },
+        {
+          "number": 12,
+          "type": "MCQ",
+          "question": "What is one disadvantage of raising larvae from collected eggs?",
+          "options": [
+            "It reduces genetic variety.",
+            "The timing must be exact and larvae are easily killed.",
+            "It can only be done in the Caribbean.",
+            "It is cheaper than coral gardening."
+          ],
+          "answer": "The timing must be exact and larvae are easily killed."
+        },
+        {
+          "number": 13,
+          "type": "MCQ",
+          "question": "What does the writer say about the Caribbean project?",
+          "options": [
+            "Planted corals were more heat-tolerant than wild ones.",
+            "Volunteers planted fewer than 20,000 fragments.",
+            "All the planted corals died during a heatwave.",
+            "It lasted for only two years."
+          ],
+          "answer": "Planted corals were more heat-tolerant than wild ones."
+        }
+      ]
+    }
+  ]
+}

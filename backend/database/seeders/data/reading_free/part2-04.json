@@ -1,0 +1,74 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "Building with Timber Again",
+  "part_number": 2,
+  "time": 20,
+  "explanation": "<p>Answer key: 1 iv, 2 v, 3 i, 4 iii, 5 vi, 6 A, 7 B, 8 C, 9 D, 10 A (right), 11 D (prefabricated), 12 C (charcoal), 13 B (carbon).</p>",
+  "passage": "<p><strong>Building with Timber Again</strong></p><p><strong>A</strong> A new generation of tall buildings is rising in cities from Vancouver to Vienna, and their frames are made not of steel or concrete but of wood. To many passers-by, the idea sounds reckless, even absurd. Wood burns, rots and bends, after all, and children learn from fairy tales that the sensible pig builds with bricks. Yet architects and engineers who work with the latest timber products insist that the old image no longer applies. They argue that, used intelligently, wood can support apartment blocks, offices and even small towers, while leaving a much lighter mark on the planet than the materials that replaced it. Supporters point out that the idea is hardly a leap into the unknown, because timber churches in some countries have stood for many centuries.</p><p>{1}<strong>B</strong> For most of history, timber was the default building material in much of the world. Houses, bridges, ships and churches were all raised from trees. The great fires that destroyed so many cities, however, taught governments to be wary. After the fire of 1666, London rebuilt its centre largely in brick and stone, and other cities introduced rules that limited the use of wood in crowded districts. When steel and reinforced concrete became cheap during the nineteenth and twentieth centuries, they allowed buildings to reach heights that timber could never match. By the middle of the twentieth century, wood had been pushed to the edges of the industry, used mainly for houses, roof frames and floors. Carpenters kept their skills, but the knowledge that had once built cathedral roofs and sailing ships was increasingly confined to a narrow group of specialists.</p><p>{2}<strong>C</strong> The change began in Austria in the 1990s, with a product known as cross-laminated timber. Panels are made by gluing several layers of boards on top of each other, with each layer set at right angles to the one below. The result is far stronger and more stable than a plank cut from a single tree. Dr Elena Vasquez, a structural engineer who has designed several timber towers, says that such a panel behaves more like a slab of concrete than like a piece of wood. Because the panels are prefabricated in factories and delivered to the site with openings already cut, a frame of ten storeys can be assembled in a matter of weeks and is far lighter than its concrete equivalent.</p><p>{3}<strong>D</strong> Fire remains the most common objection, and it has been tested thoroughly. Professor Tomas Brandt, a fire researcher, has set light to full-size rooms built of timber panels and recorded what happened over several hours. His results surprised many sceptics. When thick timber burns, the outer surface turns into a layer of charcoal, and this layer insulates the wood behind it. The core of the panel therefore keeps its strength long after a steel beam, which softens quickly in great heat, would have failed. Brandt is careful to add that sprinklers and good escape routes are still essential, but he considers the early fears to have been exaggerated. The tests were widely reported in the construction industry and led several building authorities to review their own assumptions.</p><p>{4}<strong>E</strong> Climate is the other great attraction. Making cement and steel releases large amounts of carbon dioxide, and the building industry as a whole is responsible for a substantial share of global emissions. A growing tree, by contrast, absorbs carbon from the air, and a timber building keeps that carbon locked away for as long as it stands. Ms Ayumi Sato, an architect in Tokyo, believes that this makes wood the most promising material for cutting emissions in cities. She warns, however, that the benefit disappears if forests are cleared faster than they regrow, and she insists that buyers should demand proof that their timber comes from well-managed woodland. Cement alone is thought to account for a noticeable share of the world's total.</p><p>{5}<strong>F</strong> Despite these advantages, progress is slower than enthusiasts hope. In many countries, building codes still limit how tall a wooden building may be, and officials are reluctant to change the rules without long experience of the new products. Mr Peter Okafor, who advises insurance companies, explains that premiums for timber buildings remain higher because insurers lack decades of data on how the structures age. Builders, too, are unfamiliar with the technique, and where the industry is small the panels can cost more than concrete. Most experts expect these obstacles to shrink gradually as more projects are completed, but few believe that timber will replace concrete altogether. Some developers also worry about the time that approval can take, since every unusual design may have to be assessed separately.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "explanations": {
+    "1": "Paragraph B explains how wood was pushed aside by brick, steel and concrete.",
+    "2": "Paragraph C describes cross-laminated timber, an Austrian invention of the 1990s.",
+    "3": "Paragraph D covers fire tests showing that a charcoal layer protects the core.",
+    "4": "Paragraph E argues timber cuts emissions, but 'the benefit disappears if forests are cleared faster than they regrow'.",
+    "5": "Paragraph F lists height limits, higher insurance premiums and unfamiliar techniques.",
+    "6": "Dr Vasquez says a panel 'behaves more like a slab of concrete than like a piece of wood'.",
+    "7": "Professor Brandt 'has set light to full-size rooms built of timber panels'.",
+    "8": "Ms Sato warns the benefit disappears 'if forests are cleared faster than they regrow'.",
+    "9": "Mr Okafor says premiums are higher because 'insurers lack decades of data'.",
+    "10": "Paragraph C: layers are glued 'at right angles to the one below'.",
+    "11": "Paragraph C: 'the panels are prefabricated in factories'.",
+    "12": "Paragraph D: 'the outer surface turns into a layer of charcoal'.",
+    "13": "Paragraph E: 'A growing tree... absorbs carbon from the air'."
+  },
+  "groups": [
+    {
+      "type": "MATCHING_HEADER",
+      "instruction": "<p>Reading Passage 2 has six paragraphs, <strong>A-F</strong>.</p><p>Choose the correct heading for paragraphs <strong>B-F</strong> from the list of headings below.</p><p>Write the correct number, <strong>i-vii</strong>.</p>",
+      "paragraph": "",
+      "choices": [
+        "i. Reducing the risk of fire",
+        "ii. Skyscrapers of the future",
+        "iii. A climate benefit with conditions",
+        "iv. The loss of a traditional material",
+        "v. An invention that changed the material",
+        "vi. Hurdles that slow wider use",
+        "vii. The cheapest way to build tall"
+      ],
+      "questions": [
+        { "number": 1, "type": "MATCHING_HEADER", "question": "", "answer": "iv. The loss of a traditional material" },
+        { "number": 2, "type": "MATCHING_HEADER", "question": "", "answer": "v. An invention that changed the material" },
+        { "number": 3, "type": "MATCHING_HEADER", "question": "", "answer": "i. Reducing the risk of fire" },
+        { "number": 4, "type": "MATCHING_HEADER", "question": "", "answer": "iii. A climate benefit with conditions" },
+        { "number": 5, "type": "MATCHING_HEADER", "question": "", "answer": "vi. Hurdles that slow wider use" }
+      ]
+    },
+    {
+      "type": "MATCH_TABLE",
+      "instruction": "<p>Look at the following statements (Questions 6-9) and the list of people below.</p><p>Match each statement with the correct person, <strong>A-D</strong>.</p><p>You may use any letter more than once.</p>",
+      "choices": ["A", "B", "C", "D"],
+      "imgContent": "<p><strong>List of People</strong></p><p>A. Dr Elena Vasquez</p><p>B. Professor Tomas Brandt</p><p>C. Ms Ayumi Sato</p><p>D. Mr Peter Okafor</p>",
+      "questions": [
+        { "number": 6, "type": "MATCH_TABLE", "question": "compared the behaviour of a timber panel with that of a concrete slab", "answer": "A" },
+        { "number": 7, "type": "MATCH_TABLE", "question": "carried out experiments on full-size rooms", "answer": "B" },
+        { "number": 8, "type": "MATCH_TABLE", "question": "warned that an environmental benefit depends on how forests are managed", "answer": "C" },
+        { "number": 9, "type": "MATCH_TABLE", "question": "explained why timber buildings cost more to insure", "answer": "D" }
+      ]
+    },
+    {
+      "type": "DRAG_DROP",
+      "instruction": "<p>Complete the summary using the list of words, <strong>A-G</strong>, below.</p><p>Write the correct letter, <strong>A-G</strong>.</p>",
+      "paragraph": "<p>Cross-laminated timber is made from layers of boards glued at {10} angles to one another. Because the panels are {11} in factories, a frame can be put up quickly. In a fire, the outside of thick timber forms a layer of {12} that protects the core. Growing trees absorb {13} from the air, so a timber building keeps it stored.</p>",
+      "choices": ["A. right", "B. carbon", "C. charcoal", "D. prefabricated", "E. insurance", "F. steel", "G. flexible"],
+      "questions": [
+        { "number": 10, "type": "DRAG_DROP", "question": "", "answer": "A. right" },
+        { "number": 11, "type": "DRAG_DROP", "question": "", "answer": "D. prefabricated" },
+        { "number": 12, "type": "DRAG_DROP", "question": "", "answer": "C. charcoal" },
+        { "number": 13, "type": "DRAG_DROP", "question": "", "answer": "B. carbon" }
+      ]
+    }
+  ]
+}

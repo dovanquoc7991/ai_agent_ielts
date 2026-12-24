@@ -1,0 +1,157 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "The Longest Journey",
+  "part_number": 1,
+  "time": 20,
+  "explanation": "",
+  "explanations": {
+    "1": "\"The Arctic tern breeds in the far north\".",
+    "2": "\"Earlier tags were too heavy for a bird as small as a tern\".",
+    "3": "\"the device must be recovered in order to be read\".",
+    "4": "The text says nothing about how soon chicks leave the nest.",
+    "5": "The text does not say when during the day or night the birds fly.",
+    "6": "They lay \"one or two eggs\".",
+    "7": "\"records the level of daylight\".",
+    "8": "\"a long S-shaped route\".",
+    "9": "\"in the middle of the North Atlantic\".",
+    "10": "\"the birds make use of the prevailing winds ... saving energy\".",
+    "11": "\"the longest journey recorded was nearly 91,000 kilometres\".",
+    "12": "\"foxes or rats that have been introduced by people kill many young birds\".",
+    "13": "\"protection in one country will not be enough ... nations to work together\"."
+  },
+  "passage": "<h3>The Longest Journey</h3><p>Each year, a small grey and white seabird weighing less than a bar of soap makes the longest migration of any animal on earth. The Arctic tern breeds in the far north, in countries such as Iceland, Greenland and Canada, and then flies to the edge of Antarctica for the southern summer. A few decades ago, scientists believed that the round trip was about 30,000 kilometres. Recent tracking has shown that the real figure is much greater.</p><p>The change in our knowledge came with the invention of tiny tracking devices. Earlier tags were too heavy for a bird as small as a tern, and ornithologists had to rely on sightings and rings placed on the legs of chicks. A device called a geolocator, which weighs about as much as a paperclip, records the level of daylight and allows researchers to work out where the bird has been. The only drawback is that the device must be recovered in order to be read. Scientists therefore capture the same birds a year later, when they return to their nests, and download the data. The method has since been used on many other seabirds, which has helped researchers to compare their routes.</p><p>The results surprised everyone. In one study of birds from Greenland and Iceland, the terns did not fly in a straight line from north to south. Instead, they followed a long S-shaped route, crossing the Atlantic Ocean twice. The explanation lies in the wind. By travelling in a curve, the birds make use of the prevailing winds that blow in the North and South Atlantic, saving energy. The tracked birds covered an average of about 70,000 kilometres a year, and the longest journey recorded was nearly 91,000 kilometres, more than twice the distance around the earth at the equator.</p><p>During the trip, the terns do not hurry. They stop for several weeks in an area of rich feeding in the middle of the North Atlantic, where they eat small fish and shrimp-like creatures and build up fat. This rest is essential, because a bird that arrives in the south in poor condition may not survive the trip. In the southern summer, the terns spend several months in the cold waters near the ice, living on fish that come up to the surface. Because they spend time at both ends of the world, Arctic terns see more daylight than any other creature, enjoying two summers every year.</p><p>The birds are long-lived. A tern that returns to the same breeding colony may be recognised by its ring year after year, and some individuals have been recorded at the age of thirty. Over that lifetime, such a bird could fly more than two million kilometres, equal to a trip to the moon and back several times. Pairs usually stay together for life and return to the same nesting site, where they lay one or two eggs in a shallow hole in the ground. Both parents guard the nest fiercely, and visitors who come too close are often attacked, with the birds diving at their heads and pecking at them.</p><p>Despite their endurance, Arctic terns are not safe. In some northern colonies, numbers have fallen sharply. Warmer seas have changed the distribution of small fish, so adults sometimes cannot find enough food for their chicks. In other places, rising sea levels and storms wash eggs from low beaches, and foxes or rats that have been introduced by people kill many young birds. Fishing boats may also remove large quantities of the fish on which the terns depend.</p><p>Conservation groups have responded by protecting the best nesting beaches and by removing predators from islands. Volunteers also count the birds each summer, and their records are used to measure change. As the tracking studies have shown, the species depends on healthy seas in many different regions, so protection in one country will not be enough. The Arctic tern's journey connects the whole planet, and keeping that journey possible will require nations to work together.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "TFNG",
+      "instruction": "<p>Questions 1-6</p><p>Do the following statements agree with the information given in the text?</p><p>Write TRUE if the statement agrees with the information, FALSE if the statement contradicts the information, or NOT GIVEN if there is no information on this.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "TFNG",
+          "question": "The Arctic tern spends its breeding season in the far north.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 2,
+          "type": "TFNG",
+          "question": "Early tracking devices were light enough to attach to terns.",
+          "answer": "FALSE"
+        },
+        {
+          "number": 3,
+          "type": "TFNG",
+          "question": "Scientists must recapture a tern to read the data from a geolocator.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 4,
+          "type": "TFNG",
+          "question": "Young terns leave the nest within a week of hatching.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 5,
+          "type": "TFNG",
+          "question": "Arctic terns migrate mainly at night.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 6,
+          "type": "TFNG",
+          "question": "Terns lay six or more eggs in a nest.",
+          "answer": "FALSE"
+        }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Questions 7-9</p><p>Complete the notes below.</p><p>Choose <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> from the passage for each answer.</p>",
+      "paragraph": "<p><strong>Facts about the tern's migration</strong></p><ul><li>The tracking device records the level of {7}.</li><li>The birds follow an {8} across the Atlantic.</li><li>They rest in the middle of the {9} to feed.</li></ul>",
+      "questions": [
+        {
+          "number": 7,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "daylight"
+          ]
+        },
+        {
+          "number": 8,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "S-shaped route",
+            "S-shaped"
+          ]
+        },
+        {
+          "number": 9,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "North Atlantic"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "MCQ",
+      "instruction": "<p>Questions 10-13</p><p>Choose the correct letter, <strong>A, B, C or D</strong>.</p>",
+      "questions": [
+        {
+          "number": 10,
+          "type": "MCQ",
+          "question": "Why do terns fly in a curve instead of a straight line?",
+          "options": [
+            "to avoid predators",
+            "to use favourable winds",
+            "to find food",
+            "to visit their nests"
+          ],
+          "answer": "to use favourable winds"
+        },
+        {
+          "number": 11,
+          "type": "MCQ",
+          "question": "What is said about the longest recorded journey?",
+          "options": [
+            "It was less than 70,000 kilometres.",
+            "It was almost 91,000 kilometres.",
+            "It was exactly 30,000 kilometres.",
+            "It took place in Canada."
+          ],
+          "answer": "It was almost 91,000 kilometres."
+        },
+        {
+          "number": 12,
+          "type": "MCQ",
+          "question": "Which of the following is a threat to terns?",
+          "options": [
+            "too many fishing nets in the Arctic",
+            "introduced foxes and rats",
+            "a lack of rings on their legs",
+            "dense forests near the nests"
+          ],
+          "answer": "introduced foxes and rats"
+        },
+        {
+          "number": 13,
+          "type": "MCQ",
+          "question": "What does the writer conclude in the last paragraph?",
+          "options": [
+            "Terns do not need protection.",
+            "One country can protect the species alone.",
+            "International cooperation is needed to protect terns.",
+            "Volunteers should stop counting birds."
+          ],
+          "answer": "International cooperation is needed to protect terns."
+        }
+      ]
+    }
+  ]
+}

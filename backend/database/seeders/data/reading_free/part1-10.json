@@ -1,0 +1,152 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "Harnessing the Tide",
+  "part_number": 1,
+  "time": 20,
+  "explanation": "",
+  "explanations": {
+    "1": "\"Their timing can be calculated centuries in advance\".",
+    "2": "It \"supplies only a tiny fraction of the world's needs\".",
+    "3": "It \"opened in 1966 and still supplies power\".",
+    "4": "The text reports that the plan was rejected but gives no opinion on whether this was right.",
+    "5": "The risk \"seems lower than that posed by fishing nets or ships\".",
+    "6": "\"A similar investment in tidal technology might bring similar savings\" and \"tidal power deserves greater public support\".",
+    "7": "\"across the mouth of a river or bay\".",
+    "8": "\"released through turbines\".",
+    "9": "\"about 800 times denser than air\".",
+    "10": "\"can be done only at slack water\".",
+    "11": "\"the birds that feed on the mudflats can lose their food supply\".",
+    "12": "Maintenance \"requires divers or special ships and can be done only at slack water\".",
+    "13": "Platforms \"can be towed to the shore for repair rather than lifted from the seabed\"."
+  },
+  "passage": "<h3>Harnessing the Tide</h3><p>Wind and sunshine are unpredictable. A cloudy, calm week can leave solar panels and wind turbines producing almost nothing, which is a serious problem for countries that hope to depend on renewable energy. The tides, by contrast, are as regular as a clock. Their timing can be calculated centuries in advance, because they are caused by the gravity of the moon and the sun. For this reason, many engineers consider tidal power to be one of the most promising forms of clean electricity, and yet it supplies only a tiny fraction of the world's needs.</p><p>The oldest way of using the tide is the tidal barrage, which works rather like a dam. A wall is built across the mouth of a river or bay, with gates that allow the water to flow in as the tide rises. At high tide the gates are closed, and when the sea outside has dropped far enough, the stored water is released through turbines that generate electricity. The best-known example is a barrage on the Rance river in northern France, which opened in 1966 and still supplies power to about 130,000 homes. For half a century it was the largest tidal station in the world.</p><p>Barrages have serious drawbacks. They are extremely expensive to build, and they change the environment around them. Mud that was once washed out to sea collects behind the wall, fish may be injured as they pass through the turbines, and the birds that feed on the mudflats can lose their food supply. Largely because of such concerns, plans for a giant barrage across a large estuary in western Britain were rejected by the government several times, even though it would have produced as much electricity as three nuclear power stations. Supporters of the scheme were bitterly disappointed by the decisions.</p><p>A newer idea is to place turbines directly in the water, where fast tidal currents flow between islands or around headlands. These machines look like underwater wind turbines, with blades turning slowly in the current. Because water is about 800 times denser than air, a turbine in a tidal stream can produce a great deal of power even though its blades move slowly. The machines do not need a wall, and they are almost invisible from the shore. In 2016, a group of four turbines was placed in a channel off the coast of Scotland. By the end of the following year they had supplied enough electricity for about 2,600 homes.</p><p>Even so, the cost remains high. Seawater is a harsh environment, and salt, barnacles and strong currents quickly damage equipment. Maintenance requires divers or special ships and can be done only at slack water, when the current is weak and the weather is calm. As a result, tidal electricity currently costs several times as much as electricity from wind farms. A few developers have tried to cut expenses by mounting several turbines on a single floating platform, which can be towed to the shore for repair rather than lifted from the seabed. Another suggestion is to build the turbines in groups, or arrays, so that a single cable can carry the electricity ashore.</p><p>There are also questions about the effect on marine life. Early fears that seals and porpoises would be hit by the blades have not been borne out: cameras and sonar have shown that most animals avoid the turbines easily. Scientists continue to monitor larger fish and diving birds, and so far no serious harm has been found. The view of many researchers, which the writer shares, is that the risk seems lower than that posed by fishing nets or ships.</p><p>In my opinion, tidal power deserves greater public support. Governments have spent huge sums on solar and wind in the past twenty years, and as a result prices have fallen dramatically. A similar investment in tidal technology might bring similar savings, particularly in island nations with strong currents and few other energy sources. The tide will continue to rise and fall long after oil and gas have gone, and it would be foolish to ignore so reliable a resource.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "YNNG",
+      "instruction": "<p>Questions 1-6</p><p>Do the following statements agree with the views of the writer in the text?</p><p>Write YES if the statement agrees with the views of the writer, NO if the statement contradicts the views of the writer, or NOT GIVEN if it is impossible to say what the writer thinks about this.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "YNNG",
+          "question": "The timing of the tides can be predicted far in advance.",
+          "answer": "YES"
+        },
+        {
+          "number": 2,
+          "type": "YNNG",
+          "question": "Tidal power already supplies a large share of the world's electricity.",
+          "answer": "NO"
+        },
+        {
+          "number": 3,
+          "type": "YNNG",
+          "question": "The Rance barrage has been in operation for more than fifty years.",
+          "answer": "YES"
+        },
+        {
+          "number": 4,
+          "type": "YNNG",
+          "question": "The government of Britain should have approved the large barrage.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 5,
+          "type": "YNNG",
+          "question": "Tidal turbines are likely to be more harmful to wildlife than fishing nets.",
+          "answer": "NO"
+        },
+        {
+          "number": 6,
+          "type": "YNNG",
+          "question": "Governments should invest in tidal technology in the way they have in solar and wind.",
+          "answer": "YES"
+        }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Questions 7-10</p><p>Complete the notes below.</p><p>Choose <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> from the passage for each answer.</p>",
+      "paragraph": "<p><strong>Tidal technology</strong></p><ul><li>A tidal barrage is built across the mouth of a river or {7}.</li><li>Water is released through {8} to generate electricity.</li><li>Water is about {9} denser than air.</li><li>Repairs can only be done at {10}.</li></ul>",
+      "questions": [
+        {
+          "number": 7,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "bay"
+          ]
+        },
+        {
+          "number": 8,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "turbines"
+          ]
+        },
+        {
+          "number": 9,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "800 times"
+          ]
+        },
+        {
+          "number": 10,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "slack water"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "MCQ",
+      "instruction": "<p>Questions 11-13</p><p>Choose the correct letter, <strong>A, B, C or D</strong>.</p>",
+      "questions": [
+        {
+          "number": 11,
+          "type": "MCQ",
+          "question": "What is one problem with tidal barrages?",
+          "options": [
+            "They produce too little power.",
+            "They can damage the habitat of birds.",
+            "They are invisible from the shore.",
+            "They cannot be built in rivers."
+          ],
+          "answer": "They can damage the habitat of birds."
+        },
+        {
+          "number": 12,
+          "type": "MCQ",
+          "question": "Why is maintenance of underwater turbines difficult?",
+          "options": [
+            "It can only be done at certain times and needs special equipment.",
+            "The turbines are too small.",
+            "Salt makes the water too shallow.",
+            "There are no engineers able to do it."
+          ],
+          "answer": "It can only be done at certain times and needs special equipment."
+        },
+        {
+          "number": 13,
+          "type": "MCQ",
+          "question": "What do floating platforms allow developers to do?",
+          "options": [
+            "produce more power",
+            "reduce the cost of repair",
+            "avoid strong currents",
+            "use fewer turbines"
+          ],
+          "answer": "reduce the cost of repair"
+        }
+      ]
+    }
+  ]
+}

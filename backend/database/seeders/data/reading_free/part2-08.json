@@ -1,0 +1,64 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "Learning by Teaching",
+  "part_number": 2,
+  "time": 20,
+  "explanation": "<p>Answer key: 1 C, 2 B, 3 D, 4 A, 5 A, 6 B, 7 C, 8 D, 9 A, 10 A (organise), 11 B (gaps), 12 C (illusion), 13 D (explanation).</p>",
+  "passage": "<p><strong>Learning by Teaching</strong></p><p><strong>A</strong> The Roman thinker Seneca is often quoted as saying that people learn while they teach. The remark has been repeated by teachers for two thousand years, yet it is only in recent decades that psychologists have tested it carefully. Their conclusion is that Seneca was right, though not always for the reasons he might have expected. Teaching, it turns out, does more than pass knowledge from one head to another. It changes the mind of the person who does the teaching, and this effect can be produced even by the mere expectation of having to teach. The finding has encouraged schools and universities to look again at the ways in which students are asked to work. In one survey, more than half of the teachers questioned said that they had learned more about their subject during their first years in a classroom than during their entire period of training.</p><p><strong>B</strong> One of the clearest demonstrations comes from the cognitive psychologist Dr Nadia Brennan. She gave two groups of students the same short article on the history of medicine. One group was told that they would be tested on the article, while the other was told that they would have to teach it to another student. In fact, nobody taught anything: both groups were simply tested a week later. The students who had expected to teach remembered more of the article, and they also recalled the main ideas in a better order. Their preparation, Brennan argues, had been shaped by the idea of an audience. The article was chosen because none of the students had studied the subject before, which meant that any difference in performance could not be explained by existing knowledge.</p><p><strong>C</strong> A second line of research looks at motivation. Professor Kenji Mori and his colleagues designed a computer programme in which students teach a cartoon character, or avatar, who then takes a test on their behalf. The students were not told how well they were doing themselves; they could only see how the avatar performed. Mori found that learners worked harder for the avatar than they ever did for themselves. They read more, and when the avatar made a mistake, they accepted the blame and went back to the material instead of giving up. He calls this the protege effect, because people appear to feel more responsible for someone they are helping. The programme has since been used with pupils of many ages, and teachers report that it is particularly popular with children who lack confidence in their own ability.</p><p><strong>D</strong> Teaching has also been tried in real classrooms. Ms Laura Whitfield, the head of a primary school in northern England, introduced a scheme in which pupils aged eleven visited classes of six-year-olds twice a week to listen to them read and to explain difficult words. The aim was to help the younger children. Two years later, however, an analysis of test scores showed that the older pupils had improved as much as their young partners. Whitfield now believes that the tutors gained as much as the pupils they taught, and visiting teachers from other schools have copied her scheme. Parents were at first unsure about the plan, but their doubts faded as they noticed how proud their children were to be given responsibility.</p><p><strong>E</strong> Why should teaching help the teacher so much? Brennan suggests that the answer lies in the work that explaining requires. To explain an idea, a person has to retrieve it from memory, decide which parts matter and organise them into a logical order. This effort strengthens the memory far more than rereading. Explaining also exposes gaps in understanding. Many learners suffer from an illusion of knowing: they read a page, recognise the words and conclude that they have understood. Only when they must put the idea into their own words do they discover how much is missing, and at that point they can begin to repair it.</p><p><strong>F</strong> The benefits, however, are not automatic. Dr Imran Sheikh, who studies school improvement, warns that tutors who have not been trained may pass on their own mistakes to the pupils they teach, and that a weak explanation can do more harm than none. He also points out that learners benefit most from active explanation, rather than simply reading aloud or repeating what they have been told. In his view, schemes that use peer teaching are worth the effort, provided that the tutors are prepared carefully and that teachers watch over the process instead of leaving it to chance. He adds that younger children should be allowed to challenge their tutors, since questions from a listener are an additional benefit of the arrangement.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "explanations": {
+    "1": "Paragraph A: the remark is old, 'yet it is only in recent decades that psychologists have tested it carefully'.",
+    "2": "Paragraph B: 'In fact, nobody taught anything'.",
+    "3": "Paragraph C: students 'accepted the blame and went back to the material' - they felt responsible for the avatar.",
+    "4": "Paragraph F: peer teaching is 'worth the effort, provided that the tutors are prepared carefully'.",
+    "5": "Paragraph B: Dr Brennan's students who expected to teach 'remembered more of the article' a week later.",
+    "6": "Paragraph C: Professor Mori found 'learners worked harder for the avatar than they ever did for themselves'.",
+    "7": "Paragraph D: Ms Whitfield 'introduced a scheme' in which eleven-year-olds visited six-year-olds.",
+    "8": "Paragraph F: Dr Sheikh warns 'tutors who have not been trained may pass on their own mistakes'.",
+    "9": "Paragraph E: Brennan says 'Explaining also exposes gaps in understanding'.",
+    "10": "Paragraph E: a person must 'organise them into a logical order'.",
+    "11": "Paragraph E: 'Explaining also exposes gaps in understanding'.",
+    "12": "Paragraph E: 'Many learners suffer from an illusion of knowing'.",
+    "13": "Paragraph F: 'learners benefit most from active explanation'."
+  },
+  "groups": [
+    {
+      "type": "MCQ",
+      "instruction": "<p>Choose the correct letter, <strong>A, B, C or D</strong>.</p>",
+      "questions": [
+        { "number": 1, "type": "MCQ", "question": "What does the writer say about the idea that teaching helps the teacher to learn?", "options": ["It was invented by modern psychologists.", "It has been disproved by recent research.", "It is old but was tested carefully only recently.", "It applies only to university students."], "answer": "It is old but was tested carefully only recently." },
+        { "number": 2, "type": "MCQ", "question": "What was unusual about Dr Brennan's experiment?", "options": ["The article was about a very difficult subject.", "No student was actually asked to teach.", "The test took place on the same day.", "Both groups were told they would be tested."], "answer": "No student was actually asked to teach." },
+        { "number": 3, "type": "MCQ", "question": "When the avatar made a mistake, the students", "options": ["stopped using the programme.", "asked other students for help.", "felt responsible and returned to the material.", "ignored the result of the test."], "answer": "felt responsible and returned to the material." },
+        { "number": 4, "type": "MCQ", "question": "What is the writer's view of schemes that use peer teaching?", "options": ["They are worth using if tutors are carefully prepared.", "They should replace lessons given by teachers.", "They are useful only in primary schools.", "They work best when teachers do not watch."], "answer": "They are worth using if tutors are carefully prepared." }
+      ]
+    },
+    {
+      "type": "MATCH_TABLE",
+      "instruction": "<p>Look at the following statements (Questions 5-9) and the list of researchers below.</p><p>Match each statement with the correct researcher, <strong>A-D</strong>.</p><p>You may use any letter more than once.</p>",
+      "choices": ["A", "B", "C", "D"],
+      "imgContent": "<p><strong>List of Researchers</strong></p><p>A. Dr Nadia Brennan</p><p>B. Professor Kenji Mori</p><p>C. Ms Laura Whitfield</p><p>D. Dr Imran Sheikh</p>",
+      "questions": [
+        { "number": 5, "type": "MATCH_TABLE", "question": "found that students who expected to teach remembered more a week later", "answer": "A" },
+        { "number": 6, "type": "MATCH_TABLE", "question": "observed that learners worked harder for a computer character than for themselves", "answer": "B" },
+        { "number": 7, "type": "MATCH_TABLE", "question": "started a scheme in which older pupils worked with younger ones", "answer": "C" },
+        { "number": 8, "type": "MATCH_TABLE", "question": "warned that tutors without training may spread errors", "answer": "D" },
+        { "number": 9, "type": "MATCH_TABLE", "question": "claimed that explaining reveals what a learner does not yet understand", "answer": "A" }
+      ]
+    },
+    {
+      "type": "DRAG_DROP",
+      "instruction": "<p>Complete the summary using the list of words, <strong>A-G</strong>, below.</p><p>Write the correct letter, <strong>A-G</strong>.</p>",
+      "paragraph": "<p>To explain an idea, a person must decide which parts matter and {10} them into a logical order. This effort also exposes {11} in understanding. Many learners suffer from an {12} of knowing, which is only broken when they have to put ideas into their own words. Learners benefit most from active {13} rather than simply reading aloud.</p>",
+      "choices": ["A. organise", "B. gaps", "C. illusion", "D. explanation", "E. speed", "F. confidence", "G. repetition"],
+      "questions": [
+        { "number": 10, "type": "DRAG_DROP", "question": "", "answer": "A. organise" },
+        { "number": 11, "type": "DRAG_DROP", "question": "", "answer": "B. gaps" },
+        { "number": 12, "type": "DRAG_DROP", "question": "", "answer": "C. illusion" },
+        { "number": 13, "type": "DRAG_DROP", "question": "", "answer": "D. explanation" }
+      ]
+    }
+  ]
+}

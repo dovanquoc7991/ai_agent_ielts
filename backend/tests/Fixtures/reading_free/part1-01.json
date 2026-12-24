@@ -1,0 +1,57 @@
+{
+    "format": "ielts-single-test",
+    "version": 1,
+    "type": "Reading",
+    "part_number": 1,
+    "title": "Marlow Market",
+    "passage": "Paragraph 1 of test 1. The town of Marlow kept a weekly market for six hundred years, and traders travelled from distant villages to sell wool, cheese and tools to the local families.\n\nParagraph 2 of test 1. The town of Marlow kept a weekly market for six hundred years, and traders travelled from distant villages to sell wool, cheese and tools to the local families.\n\nParagraph 3 of test 1. The town of Marlow kept a weekly market for six hundred years, and traders travelled from distant villages to sell wool, cheese and tools to the local families.\n\nParagraph 4 of test 1. The town of Marlow kept a weekly market for six hundred years, and traders travelled from distant villages to sell wool, cheese and tools to the local families.",
+    "groups": [
+        {
+            "type": "TFNG",
+            "instruction": "<p>Do the following statements agree with the information given? Write TRUE, FALSE or NOT GIVEN.<\/p>",
+            "questions": [
+                {
+                    "number": 1,
+                    "question": "The market in test 1 is held weekly.",
+                    "answer": "TRUE"
+                },
+                {
+                    "number": 2,
+                    "question": "Traders only sold fish.",
+                    "answer": "FALSE"
+                },
+                {
+                    "number": 3,
+                    "question": "The mayor opened the market.",
+                    "answer": "NOT GIVEN"
+                }
+            ]
+        },
+        {
+            "type": "MCQ",
+            "instruction": "<p>Choose the correct letter, A, B or C.<\/p>",
+            "questions": [
+                {
+                    "number": 4,
+                    "question": "How long has the market run?",
+                    "options": [
+                        "A. Sixty years",
+                        "B. Six hundred years",
+                        "C. Six years"
+                    ],
+                    "answer": "B"
+                },
+                {
+                    "number": 5,
+                    "question": "Who travelled to the market?",
+                    "options": [
+                        "A. Traders",
+                        "B. Pilots",
+                        "C. Judges"
+                    ],
+                    "answer": "A"
+                }
+            ]
+        }
+    ]
+}

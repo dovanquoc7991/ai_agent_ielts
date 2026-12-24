@@ -1,0 +1,153 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "Bees in the City",
+  "part_number": 1,
+  "time": 20,
+  "explanation": "",
+  "explanations": {
+    "1": "The text says beekeeping was \"once regarded as a rural occupation\".",
+    "2": "\"the warmth given off by buildings means that the season in which bees can fly begins earlier in spring and ends later in autumn\".",
+    "3": "The city colonies \"produced on average 40 per cent more honey\".",
+    "4": "Shops and customers are mentioned, but nothing is said about restaurants being the main buyers.",
+    "5": "Ecologists say honeybees \"compete for food\" with wild bees, so they do not see them as harmless.",
+    "6": "The text says many develop an interest in gardening and cooking, but not that they become beekeepers.",
+    "7": "The text lists \"lavender, foxgloves and borage\".",
+    "8": "\"small bee hotels, which are bundles of hollow stems\".",
+    "9": "\"must complete a training course before they buy their first colony\".",
+    "10": "\"bees may fly up to three kilometres from the hive\".",
+    "11": "They compared \"hives in a city centre with hives on farms thirty kilometres away\".",
+    "12": "She warns that \"there may not be enough flowers for all of them\"; she says the damage is \"not yet proven\".",
+    "13": "\"scientists want to use hives as monitors of the environment\"."
+  },
+  "passage": "<h3>Bees in the City</h3><p>Over the past two decades, rooftop hives have become a familiar sight in many large cities. Beekeeping, once regarded as a rural occupation, now attracts office workers, chefs and retired teachers, who tend colonies above shops, hotels and hospitals. The movement began in earnest around 2005, when a handful of enthusiasts in several European capitals started placing hives on flat roofs. Within ten years, one survey counted more than 7,000 urban hives in a single country.</p><p>Cities turn out to be surprisingly good places for bees. Parks, gardens, window boxes and tree-lined avenues provide flowers for much of the year, and the warmth given off by buildings means that the season in which bees can fly begins earlier in spring and ends later in autumn. Farmland, by contrast, is often dominated by a single crop that blooms for only a few weeks, after which the bees living nearby may find little to eat. A university team recently compared hives in a city centre with hives on farms thirty kilometres away. Over the summer, the city colonies produced on average 40 per cent more honey.</p><p>The variety of urban plants has another effect: the honey itself is more complex. Beekeepers in one northern city report that honey from the lime trees along the river has a minty aftertaste, while honey gathered in the east of the same city, near a large group of vegetable plots, tastes of apple blossom and raspberry. Some shops now sell jars labelled by postcode, and customers are willing to pay twice the price of supermarket honey for them. A small number of hotels have even begun to serve honey from their own roofs at breakfast, describing it on the menu as \"the most local food in town\".</p><p>Not everyone is convinced that the trend is wholly positive. Ecologists point out that honeybees are not wild animals but managed livestock, and that they compete for food with the hundreds of species of wild bee, such as bumblebees and mason bees, which also live in cities. If too many hives are packed into a small area, there may not be enough flowers for all of them. Dr Imelda Frost, a researcher who has studied the question for several years, suggests that cities should allow no more than five hives per square kilometre of green space. She adds that the damage to wild bees is not yet proven, but that it would be wise to be cautious until more evidence has been collected.</p><p>Many beekeepers have responded to these worries. A large number now plant flowers that wild bees prefer, such as lavender, foxgloves and borage, beside their hives. Others have built small \"bee hotels\", which are bundles of hollow stems where solitary bees can lay their eggs. A few cities have introduced registration schemes under which new beekeepers must complete a training course before they buy their first colony. Supporters say this reduces the spread of disease, because inexperienced keepers are the people most likely to miss early warning signs in a hive.</p><p>Hives also have a role in education. Several schools run clubs in which pupils wear protective suits and learn how to inspect the wooden frames inside a hive. Teachers say that children who handle bees quickly lose their fear of insects, and many go on to take an interest in gardening and cooking. Local councils have noticed the benefit too, and some now provide free equipment to schools that wish to start a club. The honey produced is usually sold at the school summer fair, with the money used to buy more plants for the playground.</p><p>Looking ahead, scientists want to use hives as monitors of the environment. Because bees may fly up to three kilometres from the hive and carry pollen and nectar back with them, the contents of a hive reveal what is growing, and what is polluting, across a wide area. Early tests found tiny traces of metal in honey from one industrial district, although the levels were far below those considered harmful. If the method proves reliable, cities may one day measure air quality using nothing more than a few jars of honey and some patient insects.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "TFNG",
+      "instruction": "<p>Questions 1-6</p><p>Do the following statements agree with the information given in the text?</p><p>Write TRUE if the statement agrees with the information, FALSE if the statement contradicts the information, or NOT GIVEN if there is no information on this.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "TFNG",
+          "question": "Beekeeping was originally seen as an activity for the countryside.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 2,
+          "type": "TFNG",
+          "question": "Buildings help to lengthen the period of the year in which city bees can fly.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 3,
+          "type": "TFNG",
+          "question": "In the university study, the farm hives produced more honey than the city hives.",
+          "answer": "FALSE"
+        },
+        {
+          "number": 4,
+          "type": "TFNG",
+          "question": "Most honey sold by postcode is bought by restaurants.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 5,
+          "type": "TFNG",
+          "question": "Ecologists believe that honeybees are harmless to wild bee species.",
+          "answer": "FALSE"
+        },
+        {
+          "number": 6,
+          "type": "TFNG",
+          "question": "Children who join school bee clubs usually become professional beekeepers.",
+          "answer": "NOT GIVEN"
+        }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Questions 7-10</p><p>Complete the notes below.</p><p>Choose <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> from the passage for each answer.</p>",
+      "paragraph": "<p><strong>Helping wild bees</strong></p><ul><li>Beekeepers plant lavender, foxgloves and {7} beside their hives.</li><li>Bee hotels are made from bundles of hollow {8}.</li><li>New beekeepers in some cities must complete a {9} before buying a colony.</li><li>Bees can fly up to {10} from the hive.</li></ul>",
+      "questions": [
+        {
+          "number": 7,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "borage"
+          ]
+        },
+        {
+          "number": 8,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "stems"
+          ]
+        },
+        {
+          "number": 9,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "training course"
+          ]
+        },
+        {
+          "number": 10,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "three kilometres",
+            "3 kilometres"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "MCQ",
+      "instruction": "<p>Questions 11-13</p><p>Choose the correct letter, <strong>A, B, C or D</strong>.</p>",
+      "questions": [
+        {
+          "number": 11,
+          "type": "MCQ",
+          "question": "The university team compared honey production in",
+          "options": [
+            "city parks and private gardens",
+            "city hives and hives on farms",
+            "rooftops and ground-level hives",
+            "summer and autumn"
+          ],
+          "answer": "city hives and hives on farms"
+        },
+        {
+          "number": 12,
+          "type": "MCQ",
+          "question": "Dr Frost recommends a limit on hive numbers because",
+          "options": [
+            "honeybees may leave too little food for wild bees",
+            "honey from crowded hives tastes worse",
+            "new beekeepers are likely to miss signs of disease",
+            "damage to wild bees has been proved"
+          ],
+          "answer": "honeybees may leave too little food for wild bees"
+        },
+        {
+          "number": 13,
+          "type": "MCQ",
+          "question": "The main idea of the final paragraph is that",
+          "options": [
+            "air pollution has fallen in industrial districts",
+            "honey from cities is unsafe to eat",
+            "hives may help scientists to monitor the environment",
+            "bees cannot travel far from the hive"
+          ],
+          "answer": "hives may help scientists to monitor the environment"
+        }
+      ]
+    }
+  ]
+}

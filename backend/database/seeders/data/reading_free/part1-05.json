@@ -1,0 +1,152 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "The White Gold of Salt",
+  "part_number": 1,
+  "time": 20,
+  "explanation": "",
+  "explanations": {
+    "1": "The word \"is thought to come from the Latin word for salt\".",
+    "2": "Salted food \"allowed ... ships to make long voyages\".",
+    "3": "\"salty water from springs is boiled in large iron pans\".",
+    "4": "Caravans carried salt \"from mines in the north to markets in West Africa\", the opposite direction.",
+    "5": "The text says the king set the price but does not say who introduced the tax.",
+    "6": "Only the distance (about 400 kilometres) is given, not the time it took.",
+    "7": "\"Roman soldiers were once paid, at least in part, with it\".",
+    "8": "\"Thick layers of salt lie underground ... left by ancient seas\".",
+    "9": "\"called the gabelle\".",
+    "10": "\"It goes to chemical factories\".",
+    "11": "\"farmers ... often had to buy blocks of salt for their cattle\".",
+    "12": "\"In exchange, the merchants returned with gold.\"",
+    "13": "\"Each household was forced to buy a fixed amount of salt every year at a price set by the king\"."
+  },
+  "passage": "<h3>The White Gold of Salt</h3><p>Today salt is among the cheapest items in any kitchen, and most people give it little thought. For much of human history, however, it was one of the most valuable substances on earth. Armies marched to secure it, cities grew rich by controlling it, and in some societies it was used instead of money. The English word \"salary\" is thought to come from the Latin word for salt, which suggests that Roman soldiers were once paid, at least in part, with it.</p><p>The reason for its importance was simple. Before refrigerators existed, salt was the most effective way of preserving food. Meat and fish that had been packed in salt could be stored for months, which allowed people to survive the winter and ships to make long voyages. Salt is also essential for the human body, which uses it to control the balance of water and to send signals along the nerves. Animals need it too, and farmers who lived far from the sea often had to buy blocks of salt for their cattle.</p><p>Salt can be obtained in three main ways. In warm coastal regions, seawater is let into shallow pools and left to evaporate in the sun, leaving crystals behind. In colder regions, where the sun is weaker, salty water from springs is boiled in large iron pans, a process that uses huge quantities of wood or coal. The third method is mining. Thick layers of salt lie underground in many countries, left by ancient seas that dried up millions of years ago. Some mines are so large that they contain underground chapels, with statues and chandeliers carved out of salt.</p><p>Because salt was heavy and not found everywhere, trade in it was extensive. In the Sahara Desert, caravans of camels carried slabs of salt from mines in the north to markets in West Africa, a journey of about three weeks. In exchange, the merchants returned with gold. One traveller in the fourteenth century wrote that in some towns a slab of salt was worth as much as the same weight of gold. In Europe, the city of Venice built much of its wealth on salt, and the Hanseatic League, a group of trading towns in northern Germany, relied heavily on a salt route that linked the Baltic coast to inland markets.</p><p>Governments quickly saw that salt was a good subject for taxes, since everyone needed it and nobody could do without it. In France, the salt tax, called the gabelle, was one of the most hated taxes of all. Each household was forced to buy a fixed amount of salt every year at a price set by the king, whether or not they needed it. Smuggling became common and the punishments were severe. The tax was one of the causes of the anger that led to the French Revolution in 1789 and was abolished soon afterwards.</p><p>In India in 1930, salt took on a new political meaning. The British authorities controlled its production and charged a tax on it that fell most heavily on the poor. Mohandas Gandhi led a march of about eighty followers to the sea, a distance of nearly 400 kilometres, and made a small quantity of salt from the shore in defiance of the law. Thousands of people then did the same, and many were arrested. The protest drew attention to the colonial government around the world.</p><p>The modern history of salt is quite different. Refrigeration and canning have made salt less important for preservation, and large mechanised mines have driven the price down. Most of the salt produced today is not used in food at all. It goes to chemical factories, which turn it into products such as glass, soap and plastic, or is spread on roads in winter to melt ice. Doctors, meanwhile, warn that many people eat too much salt, which may raise blood pressure. The substance that once built empires is now, for most of us, something to cut back on.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "TFNG",
+      "instruction": "<p>Questions 1-6</p><p>Do the following statements agree with the information given in the text?</p><p>Write TRUE if the statement agrees with the information, FALSE if the statement contradicts the information, or NOT GIVEN if there is no information on this.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "TFNG",
+          "question": "The English word \"salary\" is believed to be linked to the Latin word for salt.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 2,
+          "type": "TFNG",
+          "question": "Salt was needed for ships to make long voyages.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 3,
+          "type": "TFNG",
+          "question": "Salt obtained from springs in cold regions is boiled in iron pans.",
+          "answer": "TRUE"
+        },
+        {
+          "number": 4,
+          "type": "TFNG",
+          "question": "Camel caravans carried salt from West Africa to mines in the north.",
+          "answer": "FALSE"
+        },
+        {
+          "number": 5,
+          "type": "TFNG",
+          "question": "The French salt tax was introduced by Louis XVI.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 6,
+          "type": "TFNG",
+          "question": "Gandhi's march to the sea was completed in under a week.",
+          "answer": "NOT GIVEN"
+        }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Questions 7-10</p><p>Complete the notes below.</p><p>Choose <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> from the passage for each answer.</p>",
+      "paragraph": "<p><strong>Uses and sources of salt</strong></p><ul><li>Roman soldiers may have received {7} as part of their payment.</li><li>Ancient seas that dried up left thick layers of salt {8}.</li><li>The French salt tax was called the {9}.</li><li>Most modern salt is used by {10}.</li></ul>",
+      "questions": [
+        {
+          "number": 7,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "salt"
+          ]
+        },
+        {
+          "number": 8,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "underground"
+          ]
+        },
+        {
+          "number": 9,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "gabelle"
+          ]
+        },
+        {
+          "number": 10,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "chemical factories"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "MCQ",
+      "instruction": "<p>Questions 11-13</p><p>Choose the correct letter, <strong>A, B, C or D</strong>.</p>",
+      "questions": [
+        {
+          "number": 11,
+          "type": "MCQ",
+          "question": "Why did farmers far from the sea buy salt?",
+          "options": [
+            "to preserve their crops",
+            "to feed to their cattle",
+            "to pay their taxes",
+            "to sell to ships"
+          ],
+          "answer": "to feed to their cattle"
+        },
+        {
+          "number": 12,
+          "type": "MCQ",
+          "question": "What did Saharan merchants bring back from West Africa?",
+          "options": [
+            "more salt",
+            "camels",
+            "gold",
+            "iron pans"
+          ],
+          "answer": "gold"
+        },
+        {
+          "number": 13,
+          "type": "MCQ",
+          "question": "Why was the French salt tax so unpopular?",
+          "options": [
+            "The price rose every year.",
+            "People were forced to buy fixed amounts at the set price.",
+            "It was paid only by the poor.",
+            "It was collected by foreign officials."
+          ],
+          "answer": "People were forced to buy fixed amounts at the set price."
+        }
+      ]
+    }
+  ]
+}

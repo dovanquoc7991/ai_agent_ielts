@@ -1,0 +1,180 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "The Sleeping Brain's Housekeeping",
+  "part_number": 3,
+  "time": 20,
+  "explanation": "",
+  "explanations": {
+    "1": "Evolution is rarely so careless, so whatever sleep does it must be indispensable.",
+    "2": "She argues that the brain is the organ most altered by sleep and a theory must explain what is being done to it.",
+    "3": "Synapses examined after sleep were smaller on average than those examined after waking.",
+    "4": "Results are conflicting and the appeal of the explanation should not substitute for evidence.",
+    "5": "He suggests the two hypotheses need not be rivals.",
+    "6": "Nakagawa's laboratory showed that disrupting the replay impairs later performance.",
+    "7": "The discovery provided only a possible link, and later studies produced conflicting results.",
+    "8": "Only modest gains in attendance are mentioned; examination results are not discussed.",
+    "9": "The patterns are replayed during subsequent sleep.",
+    "10": "Those examined after sleep were smaller on average.",
+    "11": "They shift later during puberty.",
+    "12": "Unchecked strengthening would leave the brain saturated.",
+    "13": "Nakagawa describes sleep as a time of rehearsal.",
+    "14": "Fluid washes away proteins that accumulate during the day."
+  },
+  "passage": "<p><strong>A</strong> For most of human history, sleep was regarded as a kind of absence: a period in which the mind and body, exhausted by the day, simply switched off. Modern research has overturned this view. Electrical recordings made from the 1950s onward revealed that the sleeping brain passes through recurring stages, some of them as active as wakefulness, and that these stages follow one another in cycles of roughly ninety minutes. Yet the central puzzle remained. Animals as vulnerable as gazelles spend a large fraction of their lives unconscious and exposed to predators, and evolution is rarely so careless. Whatever sleep does, it must do something indispensable. Studies of people kept awake for long periods support the point: after a few days they make errors of memory and judgement that resemble intoxication, and some become unable to recognise familiar faces, yet they recover quickly once they are allowed to sleep, which implies that something important is rebuilt overnight.</p><p><strong>B</strong> One of the earliest theories proposed that sleep restores the body. Muscle repair, hormone release and immune activity all peak during sleep, and people deprived of it for several nights show impaired immunity. Critics, among them the neuroscientist Beatrix Lindahl, point out that rest alone could repair muscles at far lower cost, and that the most distinctive feature of sleep is the loss of awareness, which would be unnecessary if restoration were all that mattered. The brain, she argues, is the organ most altered by sleep, and any adequate theory must explain what is being done to it while the sleeper is unaware of the world.</p><p><strong>C</strong> The synaptic homeostasis hypothesis offers one such explanation. According to its proponents, learning during the day strengthens connections between neurons, and if this continued unchecked the brain would become saturated, consuming ever more energy and losing the ability to distinguish important signals from noise. Sleep, on this account, trims connections back, retaining the strongest and discarding the weakest. Supporting evidence includes the finding that the electrical waves of deep sleep are more intense after a day of intensive learning. Lindahl's team obtained a direct physical test by measuring the size of synapses in mice, and found that those examined after sleep were smaller, on average, than those examined after a period of waking.</p><p><strong>D</strong> An alternative, championed by Hiroshi Nakagawa, stresses consolidation. Nakagawa's laboratory has shown that patterns of neural activity recorded while an animal learns a route are replayed during subsequent sleep, often at greater speed, and that disrupting the replay impairs later performance. For Nakagawa, sleep is not a time of pruning but of rehearsal, in which fragile new memories are transferred to more durable storage. The two hypotheses need not be rivals, he suggests, since rehearsal could determine which connections are kept; but he rejects the claim that simple shrinking is the principal process, arguing that improved performance after sleep is difficult to explain if the brain is merely subtracting.</p><p><strong>E</strong> A third line of work concerns waste. In 2013, researchers reported that the spaces surrounding brain cells widen during sleep, allowing fluid to wash away proteins that accumulate during the day, including one associated with Alzheimer's disease. The discovery was greeted with enthusiasm, and it provided a possible link between chronic poor sleep and later dementia. Subsequent studies, however, have produced conflicting results, some finding the effect only under anaesthesia, and the extent to which the process operates in ordinary human sleep remains disputed. The appeal of a cleaning explanation, however attractive, should not be allowed to substitute for evidence.</p><p><strong>F</strong> Practical consequences have run ahead of the theory. Sleep deprivation is known to impair attention and judgement, and surveys suggest that a substantial minority of adults in industrialised countries sleep fewer hours than they believe they need. Some employers have introduced rest rooms and later start times, with promising effects on productivity. School boards in several regions have delayed the start of the school day for adolescents, whose body clocks shift later during puberty, and report modest gains in attendance. It is reasonable to ask whether such measures need to await a complete scientific account of what sleep is for; most researchers would say that the existing evidence for their value is already strong. Others counter that policy should be tested on a small scale first, because a change that suits teenagers in one community may disturb working families in another, and the costs of a mistaken reform fall on people who were never consulted.</p><p><strong>G</strong> It is worth remembering that sleep research has been cautious about drawing sweeping conclusions from animal studies. Mice sleep in short bursts spread across the day, humans in a single long period, and the extent to which findings transfer is uncertain. Lindahl has remarked that the most important discovery of the field may be a negative one: that no single function accounts for sleep, which probably evolved to serve several purposes at once and continues to serve different ones in different species. If so, the search for the function of sleep may be as misguided as the search for the function of eating, an activity nobody expects to have only one purpose. What remains to be settled is not whether sleep matters but how its several tasks are shared out and how much of each can be postponed before damage is done.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "MCQ",
+      "instruction": "<p>Questions 1–4</p><p>Choose the correct letter, <strong>A</strong>, <strong>B</strong>, <strong>C</strong> or <strong>D</strong>.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "MCQ",
+          "question": "Why does the writer mention gazelles in paragraph A?",
+          "options": [
+            "to show that sleep patterns vary between species",
+            "to suggest that sleep must serve an essential purpose",
+            "to explain why predators sleep less than their prey",
+            "to criticise the conclusions of early researchers"
+          ],
+          "answer": "to suggest that sleep must serve an essential purpose"
+        },
+        {
+          "number": 2,
+          "type": "MCQ",
+          "question": "Beatrix Lindahl considers the restoration theory inadequate mainly because",
+          "options": [
+            "it overlooks the role of the immune system.",
+            "it does not explain what happens to the brain in sleep.",
+            "it cannot be tested on animals.",
+            "it exaggerates the effect of hormones."
+          ],
+          "answer": "it does not explain what happens to the brain in sleep."
+        },
+        {
+          "number": 3,
+          "type": "MCQ",
+          "question": "What did the measurements made by Lindahl's team in mice show?",
+          "options": [
+            "Synapses were larger after sleep.",
+            "Synapses were smaller after sleep.",
+            "Synapses did not change in size.",
+            "Deep-sleep waves were weaker after learning."
+          ],
+          "answer": "Synapses were smaller after sleep."
+        },
+        {
+          "number": 4,
+          "type": "MCQ",
+          "question": "The writer's attitude towards the cleaning explanation of sleep is",
+          "options": [
+            "enthusiastic.",
+            "cautious.",
+            "dismissive.",
+            "uninterested."
+          ],
+          "answer": "cautious."
+        }
+      ]
+    },
+    {
+      "type": "YNNG",
+      "instruction": "<p>Questions 5–8</p><p>Do the following statements agree with the claims of the writer in Reading Passage 3?</p><p>Write <strong>YES</strong> if the statement agrees with the claims of the writer, <strong>NO</strong> if the statement contradicts the claims of the writer, or <strong>NOT GIVEN</strong> if it is impossible to say what the writer thinks about this.</p>",
+      "questions": [
+        {
+          "number": 5,
+          "type": "YNNG",
+          "question": "Nakagawa believes that the two hypotheses cannot both be correct.",
+          "answer": "NO"
+        },
+        {
+          "number": 6,
+          "type": "YNNG",
+          "question": "Disrupting the replay of neural activity during sleep affects later performance.",
+          "answer": "YES"
+        },
+        {
+          "number": 7,
+          "type": "YNNG",
+          "question": "It has been proved that chronic poor sleep causes dementia.",
+          "answer": "NO"
+        },
+        {
+          "number": 8,
+          "type": "YNNG",
+          "question": "Delaying the start of the school day has greatly improved adolescents' examination results.",
+          "answer": "NOT GIVEN"
+        }
+      ]
+    },
+    {
+      "type": "MATCH_TABLE",
+      "instruction": "<p>Questions 9–11</p><p>Complete each sentence with the correct ending, <strong>A–E</strong>, below.</p><p>You may use any letter more than once.</p>",
+      "choices": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "imgContent": "<p><strong>List of Endings</strong></p><p>A. is replayed during later sleep.</p><p>B. were found to be smaller after sleep.</p><p>C. widen during sleep.</p><p>D. shift later during puberty.</p><p>E. is unaffected by sleep deprivation.</p>",
+      "questions": [
+        {
+          "number": 9,
+          "type": "MATCH_TABLE",
+          "question": "According to Nakagawa, the pattern of brain activity recorded while an animal learns a route",
+          "answer": "A"
+        },
+        {
+          "number": 10,
+          "type": "MATCH_TABLE",
+          "question": "In the measurements by Lindahl's team, the synapses of mice",
+          "answer": "B"
+        },
+        {
+          "number": 11,
+          "type": "MATCH_TABLE",
+          "question": "The body clocks of adolescents",
+          "answer": "D"
+        }
+      ]
+    },
+    {
+      "type": "DRAG_DROP",
+      "instruction": "<p>Questions 12–14</p><p>Complete the summary using the list of words, <strong>A–G</strong>, below.</p><p>Choose the correct letter, <strong>A–G</strong>.</p>",
+      "paragraph": "<p>One hypothesis suggests that sleep trims connections so that the brain does not become {12} by the day's learning. A second view regards sleep as a time of {13}, when fragile memories are transferred to durable storage. A third proposes that fluid washes away {14} that build up during the day.</p>",
+      "choices": [
+        "A. saturated",
+        "B. rehearsal",
+        "C. proteins",
+        "D. immune",
+        "E. anaesthesia",
+        "F. noise",
+        "G. gazelles"
+      ],
+      "questions": [
+        {
+          "number": 12,
+          "type": "DRAG_DROP",
+          "question": "",
+          "answer": "A. saturated"
+        },
+        {
+          "number": 13,
+          "type": "DRAG_DROP",
+          "question": "",
+          "answer": "B. rehearsal"
+        },
+        {
+          "number": 14,
+          "type": "DRAG_DROP",
+          "question": "",
+          "answer": "C. proteins"
+        }
+      ]
+    }
+  ]
+}

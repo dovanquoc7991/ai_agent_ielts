@@ -1,0 +1,152 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "The Teenage Body Clock",
+  "part_number": 1,
+  "time": 20,
+  "explanation": "",
+  "explanations": {
+    "1": "Researchers show \"something more interesting is going on\"; the shift is \"biological rather than a matter of choice\".",
+    "2": "The text says release is \"delayed by an hour or two\" during puberty, so the statement contradicts the text.",
+    "3": "The text only describes one study; nothing is said about most schools.",
+    "4": "The researchers argue the cost \"is large and often hidden\".",
+    "5": "\"Researchers warn that this habit is not an answer.\"",
+    "6": "The text gives no opinion about who should decide bedtimes.",
+    "7": "\"avoid bright screens for an hour before bed\".",
+    "8": "\"A cool, dark bedroom helps\".",
+    "9": "\"getting plenty of daylight in the morning\".",
+    "10": "\"Caffeine is best avoided after lunchtime\".",
+    "11": "\"In children, the release begins at about eight or nine o'clock.\"",
+    "12": "\"the number of students arriving late fell\".",
+    "13": "Staying in bed until noon makes Monday feel \"as though he or she has travelled across several time zones\"."
+  },
+  "passage": "<h3>The Teenage Body Clock</h3><p>Anyone who has tried to wake a fifteen-year-old for school at seven in the morning will have heard the same complaint: \"I am not tired at night, and I am exhausted in the morning.\" Parents often put this down to laziness or too much time spent on phones. Sleep researchers, however, have spent the past thirty years showing that something more interesting is going on. The body clock of a teenager really does shift, and the shift is biological rather than a matter of choice.</p><p>Every person has an internal clock, located in a small region of the brain, which regulates when we feel awake and when we feel sleepy. A key part of the process is a chemical called melatonin, which the brain releases in the evening to prepare the body for sleep. In children, the release begins at about eight or nine o'clock. During puberty, the release is delayed by an hour or two, so a sixteen-year-old may not feel properly sleepy until eleven at night or later. Because the clock also ends the night later, the natural time to wake up moves from about six in the morning to eight or nine.</p><p>The effects of this change were investigated in a well-known study of schools in a medium-sized American city. The schools in the study moved the start of the day from 7.25 a.m. to 8.30 a.m. Over the following two years, researchers found that students slept an average of one hour longer on school nights. Attendance rose, the number of students arriving late fell, and fewer teenagers reported feeling sad. Perhaps most surprisingly, the number of road accidents involving drivers aged sixteen to eighteen fell by almost a quarter in the same period.</p><p>Not every school can change its timetable so easily. Bus routes, sports fixtures and parents' working hours all make early starts difficult to move. Some critics also fear that later finishes will leave less time for after-school jobs and clubs. The researchers accept these problems but argue that the cost of tired students is large and often hidden. A student who sleeps too little finds it harder to concentrate, and may become less able to remember what has been taught. Lack of sleep has also been linked to weight gain and a weaker defence against illness.</p><p>There are things that families can do even where school hours cannot be changed. Experts recommend that teenagers avoid bright screens for an hour before bed, because light from a phone or tablet tells the brain that it is still daytime and delays the release of melatonin even further. A cool, dark bedroom helps, and so does getting plenty of daylight in the morning, which pushes the body clock back towards an earlier pattern. Caffeine is best avoided after lunchtime, as it can stay in the body for up to eight hours.</p><p>Some teenagers try to make up for lost sleep at the weekend, staying in bed until noon on Saturday and Sunday. Researchers warn that this habit is not an answer. A long lie-in may remove some tiredness, but it also moves the clock later still, and on Monday morning the student feels as though he or she has travelled across several time zones. Scientists even have a name for the condition: \"social jet lag\". A better plan is to keep the difference between weekday and weekend wake-up times to no more than an hour or so.</p><p>Sleep scientists stress that teenagers are not at fault for the way their bodies work, and that adults should not blame them. What is needed is a better match between the way schools are organised and the way young people function. In the meantime, every extra hour of sleep seems to make a measurable difference to health, mood and results. It is a rare case in which a solution is simple, cheap and supported by strong evidence, and yet is still adopted by only a small number of schools.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "YNNG",
+      "instruction": "<p>Questions 1-6</p><p>Do the following statements agree with the views of the writer in the text?</p><p>Write YES if the statement agrees with the views of the writer, NO if the statement contradicts the views of the writer, or NOT GIVEN if it is impossible to say what the writer thinks about this.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "YNNG",
+          "question": "Parents are wrong to think that teenagers' sleeping habits are a matter of laziness or phone use alone.",
+          "answer": "YES"
+        },
+        {
+          "number": 2,
+          "type": "YNNG",
+          "question": "Melatonin is released earlier in the evening during puberty.",
+          "answer": "NO"
+        },
+        {
+          "number": 3,
+          "type": "YNNG",
+          "question": "Most American schools have now moved their start time to 8.30 a.m.",
+          "answer": "NOT GIVEN"
+        },
+        {
+          "number": 4,
+          "type": "YNNG",
+          "question": "According to the researchers, the cost of tired students is always obvious.",
+          "answer": "NO"
+        },
+        {
+          "number": 5,
+          "type": "YNNG",
+          "question": "Weekend lie-ins are not a good way to recover from lack of sleep.",
+          "answer": "YES"
+        },
+        {
+          "number": 6,
+          "type": "YNNG",
+          "question": "The writer believes parents should decide their teenagers' bedtimes.",
+          "answer": "NOT GIVEN"
+        }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Questions 7-10</p><p>Complete the notes below.</p><p>Choose <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> from the passage for each answer.</p>",
+      "paragraph": "<p><strong>Advice for better sleep</strong></p><ul><li>Avoid bright {7} for an hour before bed.</li><li>Keep the bedroom cool and {8}.</li><li>Get plenty of {9} in the morning to move the body clock earlier.</li><li>Avoid {10} after lunchtime.</li></ul>",
+      "questions": [
+        {
+          "number": 7,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "screens"
+          ]
+        },
+        {
+          "number": 8,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "dark"
+          ]
+        },
+        {
+          "number": 9,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "daylight"
+          ]
+        },
+        {
+          "number": 10,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "caffeine"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "MCQ",
+      "instruction": "<p>Questions 11-13</p><p>Choose the correct letter, <strong>A, B, C or D</strong>.</p>",
+      "questions": [
+        {
+          "number": 11,
+          "type": "MCQ",
+          "question": "At what time does melatonin release begin in children?",
+          "options": [
+            "about six in the morning",
+            "about eight or nine in the evening",
+            "after eleven at night",
+            "at noon"
+          ],
+          "answer": "about eight or nine in the evening"
+        },
+        {
+          "number": 12,
+          "type": "MCQ",
+          "question": "What happened in the schools that changed their start time?",
+          "options": [
+            "Fewer students were late.",
+            "Attendance fell.",
+            "Students slept less on school nights.",
+            "Road accidents increased."
+          ],
+          "answer": "Fewer students were late."
+        },
+        {
+          "number": 13,
+          "type": "MCQ",
+          "question": "What does the term \"social jet lag\" describe?",
+          "options": [
+            "the tiredness caused by long school journeys",
+            "the effect of changing time zones on adults",
+            "the way students feel after a weekend of late waking",
+            "a problem caused by sports fixtures"
+          ],
+          "answer": "the way students feel after a weekend of late waking"
+        }
+      ]
+    }
+  ]
+}

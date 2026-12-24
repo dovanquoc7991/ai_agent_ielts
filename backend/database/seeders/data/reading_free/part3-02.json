@@ -1,0 +1,181 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "Tools That Think Back",
+  "part_number": 3,
+  "time": 20,
+  "explanation": "<p>Notes for choose-N questions.</p><p><strong>Questions 13–14:</strong> Paragraph G says that asking about technology in general was once thought naive and that most participants now accept tools are neither neutral nor irresistible.</p>",
+  "explanations": {
+    "1": "The writer says responsibility lies wholly with the person using the tool.",
+    "2": "Drivers are guided by an object that has taken over moral work formerly done by conscience.",
+    "3": "They note that ancient irrigation systems also treated rivers as resources.",
+    "4": "Users leave defaults unchanged, so the designer has made a decision on their behalf without their knowing.",
+    "5": "The writer calls it common sense and says it underlies most public debate.",
+    "6": "It makes reading a plausible habit for someone who would otherwise have avoided books.",
+    "7": "They say the difference lies in scale and speed.",
+    "8": "Designers must imagine how a product might be misused or alter habits.",
+    "9": "The most significant consequences tend to appear only after wide adoption.",
+    "10": "Paragraph D says that changing a default costs effort.",
+    "11": "Bell compares the duty to architects considering fire safety.",
+    "12": "The printing press is the sceptics' example of an unforeseen outcome."
+  },
+  "passage": "<p><strong>A</strong> Philosophers of technology have long disagreed about whether tools are neutral. The instrumentalist view holds that a technology is nothing more than a means: a hammer builds a house or breaks a window depending on the hand that holds it, and moral responsibility therefore lies wholly with the person using it. This position has the attraction of common sense, and it underlies most public debate, in which the question asked of any new device is usually whether it will be used well or badly. Critics, however, have argued for over a century that the instrumentalist account overlooks the way technologies shape the very purposes they are supposed to serve. A map, for instance, is not merely used to find a route; it quietly decides which features of a landscape are worth recording and which can safely be left blank, and a traveller who relies on it inherits those decisions without noticing them.</p><p><strong>B</strong> One influential alternative, associated with the thinker Dorothea Maass, is the idea of mediation. According to Maass, no tool simply extends a user's existing intentions; it transforms the way the world appears and the range of actions that seem possible. A pair of spectacles does not merely correct vision, she says, it makes reading a plausible habit for a person who would otherwise have avoided books. Mediation does not mean that technologies determine behaviour, she insists, only that they invite some conduct and make other conduct awkward. Her much-cited example is the speed camera. Drivers who slow down near it are not persuaded by an argument but guided by an object, which has taken over a piece of moral work formerly done by conscience.</p><p><strong>C</strong> A more pessimistic tradition, represented by Emil Varga, argues that modern technology imposes a way of seeing in which everything, including rivers, forests and human beings, is treated as a resource awaiting optimisation. Varga's claim is not that machines are harmful but that the habit of thought they encourage narrows our sense of what is valuable. A river is seen as a source of electricity before it is seen as a landscape. Critics reply that this generalisation is too sweeping. Ancient irrigation systems also treated rivers as resources, they note, and nobody suggests that these caused a metaphysical catastrophe. Varga's defenders answer that the difference lies in scale and speed: a practice that once transformed a valley now transforms a continent within a decade.</p><p><strong>D</strong> Empirical researchers have been unwilling to wait for the philosophers to settle the matter. Studies of everyday software show that default settings are rarely neutral. When a form is pre-ticked to share personal data, most users leave it ticked, not because they have weighed the consequences but because changing a default costs effort. The designer, in other words, has already made a decision on behalf of thousands of people who will never know that a decision was taken. This does not prove that designers act in bad faith; many are simply unaware of the power concentrated in what seem to them trivial choices about layout and wording. Researchers who test alternative designs on large groups of users report that a change of a few words in a prompt can alter the proportion of people who agree to a request by more than half, which suggests that persuasion is built into the interface long before any individual user begins to think.</p><p><strong>E</strong> If technologies carry values, who is accountable for them? Engineers often reply that they cannot foresee every use to which a product will be put. The philosopher Joaquin Bell proposes what he calls anticipatory responsibility: designers should be required to imagine, in a disciplined and documented way, how a product might be misused or might alter habits, much as architects must consider fire safety before a building is approved. Bell admits that no list of foreseen harms can be complete. His modest claim is that an imperfect habit of foresight is better than none, and that the habit itself changes what designers notice about their own work.</p><p><strong>F</strong> Not everyone is persuaded that more foresight is the answer. Sceptics point out that the most significant consequences of a technology tend to appear only after it has been widely adopted and combined with other technologies. The printing press, they note, was not designed to fragment religious authority, and nobody in the fifteenth century could have documented that outcome in advance. Similar doubts are raised about the telephone, the motor car and the search engine, each of which changed daily life in ways that its makers did not describe and its first users did not expect. Bell's reply is that perfect prediction is not the target. The aim is to avoid the more obvious errors, and to build products that can be revised once unexpected effects come to light, rather than treating the first release as a finished and unquestionable object. He adds that regulators could help by requiring firms to keep a record of the effects they discover after release, so that later designers do not have to learn the same lessons again at the public's expense.</p><p><strong>G</strong> What the debate has achieved is a shift in the questions that are considered respectable. A generation ago, to ask whether technology in general was good for us was thought naive; serious people asked only about particular applications. Today most participants accept that tools are neither neutral instruments nor irresistible forces, but partners in a relationship in which people and objects change one another. Whether this consensus will produce better products, or merely a better vocabulary for describing the ones we already have, remains uncertain.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "groups": [
+    {
+      "type": "MCQ",
+      "instruction": "<p>Questions 1–4</p><p>Choose the correct letter, <strong>A</strong>, <strong>B</strong>, <strong>C</strong> or <strong>D</strong>.</p>",
+      "questions": [
+        {
+          "number": 1,
+          "type": "MCQ",
+          "question": "According to the instrumentalist view described in paragraph A, moral responsibility for a technology rests with",
+          "options": [
+            "its inventor.",
+            "the person who uses it.",
+            "the company that sells it.",
+            "the government that regulates it."
+          ],
+          "answer": "the person who uses it."
+        },
+        {
+          "number": 2,
+          "type": "MCQ",
+          "question": "Maass uses the example of the speed camera to show that a technology can",
+          "options": [
+            "determine the behaviour of those who use it.",
+            "perform part of a moral task that people once did themselves.",
+            "prove that arguments are ineffective.",
+            "change the opinions of the people it affects."
+          ],
+          "answer": "perform part of a moral task that people once did themselves."
+        },
+        {
+          "number": 3,
+          "type": "MCQ",
+          "question": "The critics mentioned in paragraph C object to Varga's view because it",
+          "options": [
+            "exaggerates how harmful machines are.",
+            "overlooks that earlier technologies also treated nature as a resource.",
+            "fails to explain how rivers produce electricity.",
+            "underestimates how much people value landscapes."
+          ],
+          "answer": "overlooks that earlier technologies also treated nature as a resource."
+        },
+        {
+          "number": 4,
+          "type": "MCQ",
+          "question": "What is the writer's main point in paragraph D?",
+          "options": [
+            "Software designers deliberately mislead their users.",
+            "Default settings carry decisions that users rarely notice.",
+            "Users carefully weigh the consequences of sharing data.",
+            "Most software is badly designed."
+          ],
+          "answer": "Default settings carry decisions that users rarely notice."
+        }
+      ]
+    },
+    {
+      "type": "MATCH_TABLE",
+      "instruction": "<p>Questions 5–9</p><p>Complete each sentence with the correct ending, <strong>A–G</strong>, below.</p><p>You may use any letter more than once.</p>",
+      "choices": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "imgContent": "<p><strong>List of Endings</strong></p><p>A. it treats every natural resource as something to be optimised.</p><p>B. it encourages designers to consider how a product could be misused.</p><p>C. it fits with the way people ordinarily think about devices.</p><p>D. its full effects may only become visible once it is widely used.</p><p>E. it was first proposed by nineteenth-century critics.</p><p>F. it makes some kinds of behaviour seem more natural than others.</p><p>G. of the scale and speed at which it operates.</p>",
+      "questions": [
+        {
+          "number": 5,
+          "type": "MATCH_TABLE",
+          "question": "The instrumentalist position has been influential because",
+          "answer": "C"
+        },
+        {
+          "number": 6,
+          "type": "MATCH_TABLE",
+          "question": "According to Maass, a pair of spectacles is significant because",
+          "answer": "F"
+        },
+        {
+          "number": 7,
+          "type": "MATCH_TABLE",
+          "question": "Varga's defenders claim that modern technology differs from ancient irrigation because",
+          "answer": "G"
+        },
+        {
+          "number": 8,
+          "type": "MATCH_TABLE",
+          "question": "Bell believes that anticipatory responsibility is worthwhile because",
+          "answer": "B"
+        },
+        {
+          "number": 9,
+          "type": "MATCH_TABLE",
+          "question": "Sceptics argue that the impact of a technology is hard to judge in advance because",
+          "answer": "D"
+        }
+      ]
+    },
+    {
+      "type": "FILL_BLANKS",
+      "instruction": "<p>Questions 10–12</p><p>Complete the sentences below.</p><p>Write <strong>NO MORE THAN TWO WORDS</strong> from the passage for each answer.</p>",
+      "paragraph": "<p>Pre-ticked data-sharing forms are rarely changed because doing so costs the user {10}.</p><p>Bell compares his proposed duty with the way {11} must consider fire safety.</p><p>Sceptics cite the {12} as an invention whose effects nobody could have documented in advance.</p>",
+      "questions": [
+        {
+          "number": 10,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "effort"
+          ]
+        },
+        {
+          "number": 11,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "architects"
+          ]
+        },
+        {
+          "number": 12,
+          "type": "FILL_BLANKS",
+          "question": "",
+          "answer": [
+            "printing press"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "MULTI",
+      "instruction": "<p>Questions 13–14</p><p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>",
+      "questions": [
+        {
+          "number": 13,
+          "type": "MULTI",
+          "question": "Which TWO of the following statements about the current state of the debate does the writer make?",
+          "options": [
+            "Most participants now accept that tools are neither neutral nor irresistible.",
+            "Asking about technology in general used to be considered naive.",
+            "Philosophers agree that designers act in bad faith.",
+            "The debate has already produced better products.",
+            "Instrumentalism has been completely abandoned."
+          ],
+          "answer": [
+            "Most participants now accept that tools are neither neutral nor irresistible.",
+            "Asking about technology in general used to be considered naive."
+          ]
+        }
+      ]
+    }
+  ]
+}

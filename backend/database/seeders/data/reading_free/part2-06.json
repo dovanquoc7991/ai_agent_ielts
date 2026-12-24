@@ -1,0 +1,62 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "Sleep and the Making of Memories",
+  "part_number": 2,
+  "time": 20,
+  "explanation": "<p>Answer key: 1 B, 2 C, 3 D, 4 E, 5 YES, 6 NOT GIVEN, 7 NO, 8 YES, 9 NO, 10 C, 11 B, 12 A, 13 D.</p>",
+  "passage": "<p><strong>Sleep and the Making of Memories</strong></p><p><strong>A</strong> The average person spends about a third of life asleep, yet for most of history that time was regarded as a blank. Doctors assumed that the body simply switched off at night, like a machine left idle until morning, and that nothing of importance happened until the sleeper woke. This view is now untenable. Recordings of the brain show that it is often as busy at night as during the day, and a growing body of research suggests that some of its most important work, including the organisation of memory, is carried out while we lie unconscious. Whatever the evolutionary purpose of sleep may be, it is clearly not idleness. The change in understanding has been rapid, and textbooks written only a generation ago now seem oddly out of date.</p><p><strong>B</strong> Sleep is not a single state but a sequence of stages. A person who falls asleep passes first through a light phase, in which muscles relax and thoughts drift, and then into deep sleep, when the heartbeat slows and the brain produces large, slow waves. Later comes rapid eye movement, or REM, sleep, the stage in which most vivid dreams occur and the eyes move beneath the closed lids. One complete cycle through these stages lasts about ninety minutes, and a healthy adult will normally pass through four or five cycles in the course of a night. The proportion of deep sleep is greatest early in the night, while REM sleep becomes longer towards morning. Sleepers do not move through these stages in a perfectly regular way, and short periods of waking, which people rarely remember, are entirely normal.</p><p><strong>C</strong> The link between sleep and memory was demonstrated most clearly by experiments in which volunteers were asked to learn something and were then either allowed to sleep or kept awake. In one well-known study, sixty university students learned lists of unrelated word pairs in the evening. Half of them slept normally; the other half stayed awake until morning. After two further nights of recovery, both groups were tested. The students who had slept soon after learning remembered about a fifth more of the word pairs than those who had been kept awake, even though everyone had since had the same amount of rest. The timing of sleep, not only its quantity, appeared to matter. The researchers took care to ensure that neither group had been given any hint of what was to follow, so that expectation could not influence the results.</p><p><strong>D</strong> Scientists now have a plausible account of why this happens. New experiences are first recorded in a small structure deep in the brain called the hippocampus, which can hold information only for a short time. During deep sleep, the hippocampus appears to replay the events of the day and to pass them gradually to the cortex, where they can be stored for the long term. It is rather like moving documents from a temporary folder into a permanent archive. This explanation should not be overstated, however. Other evidence indicates that REM sleep also contributes, especially to the memory of skills and emotions, and nobody can yet say how the two stages cooperate. Researchers have confirmed the pattern in rats, whose brains replay a journey through a maze during the sleep that follows.</p><p><strong>E</strong> The findings have practical consequences, particularly for the young. Adolescents naturally fall asleep later and wake later than children or older adults, yet most schools expect them to be in class by eight o'clock. In several districts in the United States, authorities moved the start of the school day by an hour or more. Pupils in these schools reported feeling less tired, and there were fewer absences, although the effect on examination results was modest. Given what is known about memory, it seems reasonable to expect that a later start would help teenagers to retain what they are taught, even if the evidence is not yet strong enough to prove it. Teachers in these districts also noticed that pupils were more alert during the first lessons of the morning.</p><p><strong>F</strong> Commercial interest in the subject has grown rapidly. Devices that track sleep are now sold in large numbers, and some companies promote tablets that claim to improve memory by deepening sleep. I would not recommend them. The evidence that such products help is weak, and some of them reduce the very stages of sleep on which memory is thought to depend. A more sensible conclusion from the research is much simpler: sleep should be regarded not as a tax on time that could be spent studying, but as an essential part of learning itself. Many of these devices are accurate enough for casual use, but they measure movement rather than brain activity.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "explanations": {
+    "1": "Paragraph B describes light sleep, deep sleep and REM sleep as a sequence of stages.",
+    "2": "Paragraph C: 'sixty university students learned lists of unrelated word pairs'.",
+    "3": "Paragraph D: during deep sleep 'the hippocampus appears to replay the events of the day' and pass them to the cortex.",
+    "4": "Paragraph E: authorities in the United States 'moved the start of the school day by an hour or more'.",
+    "5": "Paragraph A: 'This view is now untenable' - the writer rejects the idea that sleep is idle.",
+    "6": "The writer never says when the best time to study is.",
+    "7": "Paragraph F: 'I would not recommend them' and 'The evidence that such products help is weak'.",
+    "8": "Paragraph E: 'it seems reasonable to expect that a later start would help teenagers to retain what they are taught'.",
+    "9": "Paragraph D: 'This explanation should not be overstated'; REM sleep also contributes.",
+    "10": "Paragraph B: 'One complete cycle through these stages lasts about ninety minutes'.",
+    "11": "Paragraph C: those who slept 'remembered about a fifth more of the word pairs'.",
+    "12": "Paragraph D: new experiences are 'first recorded in a small structure deep in the brain called the hippocampus'.",
+    "13": "Paragraph F: sleep should be regarded 'as an essential part of learning itself'."
+  },
+  "groups": [
+    {
+      "type": "MATCH_TABLE",
+      "instruction": "<p>Reading Passage 2 has six paragraphs, <strong>A-F</strong>.</p><p>Which paragraph contains the following information?</p><p>Write the correct letter, <strong>A-F</strong>. You may use any letter more than once.</p>",
+      "choices": ["A", "B", "C", "D", "E", "F"],
+      "imgContent": "<p><strong>List of Paragraphs</strong></p><p>A. Paragraph A</p><p>B. Paragraph B</p><p>C. Paragraph C</p><p>D. Paragraph D</p><p>E. Paragraph E</p><p>F. Paragraph F</p>",
+      "questions": [
+        { "number": 1, "type": "MATCH_TABLE", "question": "a description of the different stages of a night's sleep", "answer": "B" },
+        { "number": 2, "type": "MATCH_TABLE", "question": "a reference to an experiment involving students", "answer": "C" },
+        { "number": 3, "type": "MATCH_TABLE", "question": "an explanation of what the brain does with memories during deep sleep", "answer": "D" },
+        { "number": 4, "type": "MATCH_TABLE", "question": "an example of a change made to school timetables", "answer": "E" }
+      ]
+    },
+    {
+      "type": "YNNG",
+      "instruction": "<p>Do the following statements agree with the views of the writer in Reading Passage 2?</p><p>Write <strong>YES</strong> if the statement agrees with the views of the writer, <strong>NO</strong> if the statement contradicts the views of the writer, or <strong>NOT GIVEN</strong> if it is impossible to say what the writer thinks about this.</p>",
+      "questions": [
+        { "number": 5, "type": "YNNG", "question": "The old belief that sleep is a state of idleness is no longer acceptable.", "answer": "YES" },
+        { "number": 6, "type": "YNNG", "question": "The evening is the best time of day for students to study.", "answer": "NOT GIVEN" },
+        { "number": 7, "type": "YNNG", "question": "Tablets that claim to improve memory are worth buying.", "answer": "NO" },
+        { "number": 8, "type": "YNNG", "question": "A later start to the school day may help teenagers to remember what they learn.", "answer": "YES" },
+        { "number": 9, "type": "YNNG", "question": "It has been proved that deep sleep alone is responsible for the creation of memories.", "answer": "NO" }
+      ]
+    },
+    {
+      "type": "MCQ",
+      "instruction": "<p>Choose the correct letter, <strong>A, B, C or D</strong>.</p>",
+      "questions": [
+        { "number": 10, "type": "MCQ", "question": "How long does one complete cycle of sleep stages last?", "options": ["about thirty minutes", "about sixty minutes", "about ninety minutes", "about two hours"], "answer": "about ninety minutes" },
+        { "number": 11, "type": "MCQ", "question": "What did the study of university students show?", "options": ["Those who stayed awake learned the lists faster.", "Those who slept soon after learning remembered more word pairs.", "Those who slept longer had better recovery nights.", "Those who slept had less difficulty reading the lists."], "answer": "Those who slept soon after learning remembered more word pairs." },
+        { "number": 12, "type": "MCQ", "question": "Where are new experiences first recorded in the brain?", "options": ["in the hippocampus", "in the cortex", "in the eyes", "in the heart"], "answer": "in the hippocampus" },
+        { "number": 13, "type": "MCQ", "question": "What is the writer's overall conclusion about sleep and learning?", "options": ["Sleep should be shortened to leave more time for study.", "Sleep monitoring devices are the best way to improve results.", "Teenagers need fewer hours of sleep than adults.", "Sleep should be seen as an essential part of learning."], "answer": "Sleep should be seen as an essential part of learning." }
+      ]
+    }
+  ]
+}

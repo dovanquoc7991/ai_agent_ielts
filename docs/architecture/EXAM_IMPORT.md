@@ -274,6 +274,10 @@ Docs to update after approval: `API_CONTRACT.md`, `SYSTEM_ARCHITECTURE.md` (poin
 9. Default `module` (Academic / General Training / Both) for imported content, and whether the set kind for multiple parts should be SKILL_TEST (proposed) or per-file choice.
 10. Do you want the reference format also as an EXPORT target (to move content back to the references site)? Not proposed.
 
+## Free Reading pack seeder
+
+`php artisan db:seed --class=ReadingFreePackSeeder` (explicit, not part of `DatabaseSeeder`; works in every environment, needs an ADMIN user). It imports each `backend/database/seeders/data/reading_free/*.json` (one `ielts-single-test` part per file, sorted by name) with `mark_ready`, creates a PART_TEST/READING exam set with the stable slug `reading-free-<file name>` (title from the JSON, else `Reading Practice – Part N – NN`), and publishes it through `ExamPublishService`. A file that fails conversion, import or publish validation is skipped with a warning (console and log) and the run continues. Then it creates or updates the bundle `free-reading-pack` ("Free Reading Practice Pack", price 0 = trial, USD, 30 days), adds every published set not yet in it and publishes it (ADR-023). Re-running creates nothing twice (sets are found by slug, content by the `import:<sha256>` source). `ReadingFreePackContentTest` checks every content file (no ERROR issues, one part, 10-14 keyed questions).
+
 ## 10. Approval history
 
 | Date | Change | Approved by |

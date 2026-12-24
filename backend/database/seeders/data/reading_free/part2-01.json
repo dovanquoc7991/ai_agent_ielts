@@ -1,0 +1,70 @@
+{
+  "format": "ielts-single-test",
+  "version": 1,
+  "type": "Reading",
+  "title": "The Boredom Advantage",
+  "part_number": 2,
+  "time": 20,
+  "explanation": "<p>Answer key: 1 ii, 2 vi, 3 iv, 4 iii, 5 v, 6 TRUE, 7 NOT GIVEN, 8 FALSE, 9 FALSE, 10 B, 11 B, 12 B, 13 B.</p>",
+  "passage": "<p><strong>The Boredom Advantage</strong></p><p><strong>A</strong> Boredom has a poor reputation. Teachers treat it as a sign of failure, employers regard it as lost productivity, and parents often rush to cure it with a screen. Yet a growing number of psychologists argue that the feeling is neither a flaw nor a waste. In their view, boredom is a signal, much like hunger or thirst, which tells the brain that its current activity is no longer rewarding and that it should look for something better. The discomfort is the point: it pushes people to change course, to ask questions and to try new things. Without it, they suggest, humans might remain content with routines that give them nothing. The difficulty, the researchers admit, lies in knowing how to respond once the signal arrives. Even those who defend it rarely claim that it is pleasant, and the argument rests on what the feeling achieves rather than on how it feels.</p><p>{1}<strong>B</strong> The scientific study of boredom is surprisingly recent. For most of the twentieth century, researchers who noticed it at all tended to treat it as a side effect of other problems, such as depression or poor attention. That changed in 1986, when two American psychologists, Richard Farmer and Norman Sundberg, published a questionnaire called the Boredom Proneness Scale. For the first time, scientists could measure how easily different people became bored and compare the results. The scale was soon translated into many languages, and studies using it linked high scores with a wide range of difficulties, from risky driving to poor results at school. Its authors had worked mainly with students and office staff, two groups who frequently complained of the feeling.</p><p>{2}<strong>C</strong> Not all boredom is alike. Researchers in Germany and Canada have divided the experience into several kinds. Indifferent boredom is a calm, almost sleepy state in which a person feels relaxed but uninterested. Calibrating boredom leaves people restless yet open to new ideas, while reactant boredom produces strong frustration and an urgent wish to escape. A 2014 study of undergraduates found that only the last kind was strongly linked to anger. The result suggested that earlier surveys, which had lumped every form of boredom together, had exaggerated its dangers. It also helped to explain why two people sitting through the same dull lecture can leave in very different moods.</p><p>{3}<strong>D</strong> Some of the most striking findings concern creativity. In a well-known experiment at the University of Central Lancashire, the psychologist Sandi Mann asked volunteers to copy numbers from a telephone directory for fifteen minutes before thinking of as many uses as possible for a pair of plastic cups. Those who had done the dull task produced more ideas than a control group that had gone straight to the creative task. Mann concluded that boredom encourages the mind to wander, and that a wandering mind makes unusual connections. Later attempts to repeat the result have had mixed success, however, and Mann herself cautions that tedious work only helps if people are afterwards free to let their thoughts drift.</p><p>{4}<strong>E</strong> Smartphones have changed how often people are bored, or rather how often they allow themselves to be. A survey of two thousand adults in Britain found that most reached for their phones within a minute of any pause, such as waiting for a bus or a kettle to boil. Some researchers worry that constant stimulation prevents the mind from practising how to entertain itself. One team observed that children who were seldom left idle struggled to invent games and complained more readily that there was nothing to do. Others reply that the evidence is thin, and they point out that earlier generations made exactly the same complaint about television and, before that, about the radio. The debate is likely to continue for some time, since boredom is difficult to measure outside a laboratory.</p><p>{5}<strong>F</strong> Few psychologists suggest that boredom should be eliminated; most recommend responding to it wisely. Schools could leave short gaps in the timetable unscheduled, so that pupils learn to fill them. Workplaces could allow employees to rotate between tasks before the mind switches off. Individuals might deliberately leave the phone in a drawer during a walk or a train journey. The aim is not to make life dull but to give the mind occasional room to roam. As one researcher puts it, boredom is a question that the mind asks, and what matters is the answer that people give. Parents, too, can help by resisting the urge to fill every empty afternoon with organised activities, so that children discover for themselves what to do next. Such small habits cost nothing, and they may prove more effective than any programme designed by experts.</p>",
+  "isBasic": false,
+  "backgroundImageURL": "",
+  "explanations": {
+    "1": "Paragraph B describes how the Boredom Proneness Scale 'could measure how easily different people became bored'.",
+    "2": "Paragraph C divides boredom into indifferent, calibrating and reactant kinds with different consequences.",
+    "3": "Paragraph D reports that those who copied numbers 'produced more ideas' in a creative task.",
+    "4": "Paragraph E discusses phones and 'constant stimulation' that may stop the mind entertaining itself.",
+    "5": "Paragraph F gives practical recommendations for responding to boredom.",
+    "6": "The text says the scale was published 'in 1986', which is in the 1980s.",
+    "7": "The text links only reactant boredom to anger; it never says which type is most common among students.",
+    "8": "Those who did the dull task 'produced more ideas than a control group', not fewer.",
+    "9": "The text says 'Later attempts to repeat the result have had mixed success', so not all confirmed it.",
+    "10": "Boredom is 'a signal' that 'tells the brain that its current activity is no longer rewarding'.",
+    "11": "Earlier surveys 'had lumped every form of boredom together'.",
+    "12": "Mann says tedious work 'only helps if people are afterwards free to let their thoughts drift'.",
+    "13": "Children seldom left idle 'struggled to invent games'."
+  },
+  "groups": [
+    {
+      "type": "MATCHING_HEADER",
+      "instruction": "<p>Reading Passage 2 has six paragraphs, <strong>A-F</strong>.</p><p>Choose the correct heading for paragraphs <strong>B-F</strong> from the list of headings below.</p><p>Write the correct number, <strong>i-vii</strong>.</p>",
+      "paragraph": "",
+      "choices": [
+        "i. Why boredom damages performance at work",
+        "ii. A tool for measuring a neglected emotion",
+        "iii. Constant stimulation and its worries",
+        "iv. Dull tasks that boost imagination",
+        "v. Advice on living with boredom",
+        "vi. Different forms with different effects",
+        "vii. How boredom first entered popular culture"
+      ],
+      "questions": [
+        { "number": 1, "type": "MATCHING_HEADER", "question": "", "answer": "ii. A tool for measuring a neglected emotion" },
+        { "number": 2, "type": "MATCHING_HEADER", "question": "", "answer": "vi. Different forms with different effects" },
+        { "number": 3, "type": "MATCHING_HEADER", "question": "", "answer": "iv. Dull tasks that boost imagination" },
+        { "number": 4, "type": "MATCHING_HEADER", "question": "", "answer": "iii. Constant stimulation and its worries" },
+        { "number": 5, "type": "MATCHING_HEADER", "question": "", "answer": "v. Advice on living with boredom" }
+      ]
+    },
+    {
+      "type": "TFNG",
+      "instruction": "<p>Do the following statements agree with the information given in Reading Passage 2?</p><p>Write <strong>TRUE</strong> if the statement agrees with the information, <strong>FALSE</strong> if the statement contradicts the information, or <strong>NOT GIVEN</strong> if there is no information on this.</p>",
+      "questions": [
+        { "number": 6, "type": "TFNG", "question": "The Boredom Proneness Scale was first published in the 1980s.", "answer": "TRUE" },
+        { "number": 7, "type": "TFNG", "question": "Reactant boredom is the most common kind among university students.", "answer": "NOT GIVEN" },
+        { "number": 8, "type": "TFNG", "question": "Volunteers who copied numbers produced fewer ideas than the control group.", "answer": "FALSE" },
+        { "number": 9, "type": "TFNG", "question": "Every later study has confirmed the results of Sandi Mann's experiment.", "answer": "FALSE" }
+      ]
+    },
+    {
+      "type": "MCQ",
+      "instruction": "<p>Choose the correct letter, <strong>A, B, C or D</strong>.</p>",
+      "questions": [
+        { "number": 10, "type": "MCQ", "question": "According to some psychologists, boredom is best understood as", "options": ["a sign of low intelligence.", "a signal that prompts a change of activity.", "a result of too much stimulation.", "a cause of hunger and thirst."], "answer": "a signal that prompts a change of activity." },
+        { "number": 11, "type": "MCQ", "question": "Why may earlier surveys have exaggerated the dangers of boredom?", "options": ["They used too few students.", "They counted all kinds of boredom together.", "They ignored the role of anger.", "They were carried out in one country only."], "answer": "They counted all kinds of boredom together." },
+        { "number": 12, "type": "MCQ", "question": "Sandi Mann warns that tedious work is only useful if", "options": ["it lasts less than fifteen minutes.", "people afterwards have time to let their minds wander.", "it is repeated every day.", "it involves numbers rather than words."], "answer": "people afterwards have time to let their minds wander." },
+        { "number": 13, "type": "MCQ", "question": "What did one team find about children who were seldom left idle?", "options": ["They invented more games than other children.", "They found it harder to invent games.", "They spent less time watching television.", "They were never bored."], "answer": "They found it harder to invent games." }
+      ]
+    }
+  ]
+}
