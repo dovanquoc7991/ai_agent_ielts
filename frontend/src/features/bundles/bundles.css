@@ -58,3 +58,55 @@
   border-radius: var(--radius-md);
   background: var(--surface-2, var(--surface));
 }
+
+/* Shop card: cover on top, then body; the price and button are pinned to the bottom so cards line up. */
+.bd-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.bd-card .bd-thumb {
+  flex: none;
+  border-radius: 0;
+}
+.bd-thumb--empty {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+}
+.bd-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+.bd-card__desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.bd-groups__total {
+  color: var(--text);
+  font-weight: 600;
+}
+.bd-card__foot {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.bd-card__pricerow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}

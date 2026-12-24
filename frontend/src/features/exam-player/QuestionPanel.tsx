@@ -60,7 +60,7 @@ export function QuestionPanel({ part, answers, readOnly, onChange, onCommit, cur
                 </h2>
                 {item.group.instruction && (
                   <p className="xp-group__instruction">
-                    {emphasiseLimits(item.group.instruction).map((s, i) => (s.strong ? <strong key={i}>{s.text}</strong> : s.text))}
+                    {emphasiseLimits(item.group.instruction.replace(/^\s*Questions?\s+\d+(\s*[-–—]\s*\d+)?\s*[:.]?\s*/i, '')).map((s, i) => (s.strong ? <strong key={i}>{s.text}</strong> : s.text))}
                   </p>
                 )}
                 <AnswerPanel

@@ -101,14 +101,14 @@ describe('matching: pick up a chip and place it (no pointer drag)', () => {
     expect(spy).toHaveBeenCalledWith('Q2', 'C')
   })
 
-  it('a chip that may be used once leaves a blank slot in the list; returning it from its gap makes it available again', async () => {
+  it('a chip that may be used once leaves the list; returning it from its gap makes it available again', async () => {
     const user = userEvent.setup()
     const spy = mount(people(false))
     await user.click(chip('A. Finance'))
     await user.click(gap(11))
-    // The placed chip is not offered (the slot stays, empty and hidden from assistive technology).
+    // The placed chip is not offered and leaves no empty slot behind.
     expect(screen.queryByRole('button', { name: /^A. Finance/ })).toBeNull()
-    expect(document.querySelector('.xp-chip--blank')).not.toBeNull()
+    expect(document.querySelector('.xp-chip--blank')).toBeNull()
     expect(gap(11)).toHaveAccessibleName('Question 11: A. Finance. Press Enter to pick it up, drag it out, or press Delete to return it to the list.')
     spy.mockClear()
     await user.click(gap(11))

@@ -77,7 +77,7 @@ export function GapAnswer(props: AnswerProps) {
         </p>
       )}
       {template && bank.length > 0 ? (
-        <ChipBoard group={group} options={bank} reusable answers={answers} readOnly={readOnly} onChange={onChange} currentId={currentId} className="xp-match--bank">
+        <ChipBoard group={group} options={bank} reusable={p.options_reusable === true} answers={answers} readOnly={readOnly} onChange={onChange} currentId={currentId} className="xp-match--bank">
           {({ gap, bank: chips }) => (
             <>
               <TemplateView template={template} gap={(position) => { const q = byPosition.get(position); return q ? gap(q) : null }} />

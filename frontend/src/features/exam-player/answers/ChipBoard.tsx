@@ -209,14 +209,8 @@ export function ChipBoard({ group, options, reusable, answers, readOnly, onChang
     >
       {options.map((o) => {
         const placed = reusable ? null : gapHolding(placements, o.label)
-        if (placed !== null) {
-          // Placed and not reusable: a blank slot of the same size keeps the bank from shifting.
-          return (
-            <li key={o.label} className="xp-chips__blank" aria-hidden="true">
-              <span className="xp-chip xp-chip--blank">{chipLabel(o)}</span>
-            </li>
-          )
-        }
+        // Placed and not reusable: it leaves the list until it is taken out of its gap again.
+        if (placed !== null) return null
         return (
           <li
             key={o.label}
@@ -258,7 +252,8 @@ export function ChipBoard({ group, options, reusable, answers, readOnly, onChang
           {t('exam.match.help')}
         </button>
       </div>
-      <p role="status" className="xp-hint xp-match__status">
+      {/* Only "holding X" is shown; the "back in the list" notice is for screen readers. */}
+      <p role="status" className={cx('xp-hint xp-match__status', !heldOption && 'visually-hidden')}>
         {heldOption ? t('exam.match.holding', { answer: optionText(heldOption) }) : notice}
       </p>
       {children({ gap, bank, hosted: (q) => Boolean(hosts[q.id]) })}

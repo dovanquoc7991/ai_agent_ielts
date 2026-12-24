@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Package } from 'lucide-react'
 import { listBundles, type StudentBundle } from '../../api'
@@ -16,31 +17,50 @@ import '../exam-player/exam-student.css'
 import '../../pages/pages.css'
 import '../account/account.css'
 
+/** The cover image, or a quiet placeholder when there is none or it fails to load, so every card has the same shape. */
+function BundleCover({ src }: { src: string | null }) {
+  const [failed, setFailed] = useState(false)
+  if (src && !failed) return <img className="bd-thumb" src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
+  return (
+    <div className="bd-thumb bd-thumb--empty" aria-hidden="true">
+      <Package size={40} />
+    </div>
+  )
+}
+
 function BundleCard({ bundle }: { bundle: StudentBundle }) {
   const { t, locale, formatMoney, formatDate } = useT()
   const headingId = `bundle-${bundle.id}`
   const description = pick(locale, bundle.description_en, bundle.description_vi)
   return (
-    <Card as="article" aria-labelledby={headingId} padding="lg" className="xs-card">
-      {bundle.thumbnail_url && <img className="bd-thumb" src={bundle.thumbnail_url} alt="" loading="lazy" />}
-      <div className="xs-card__badges">
-        {bundle.is_trial && <Badge tone="success">{t('bundles.freeTrial')}</Badge>}
-        {bundle.owned && bundle.expires_at && <Badge tone="info">{t('bundles.shop.owned', { date: formatDate(bundle.expires_at) })}</Badge>}
+    <Card as="article" aria-labelledby={headingId} padding="none" className="bd-card">
+      <BundleCover src={bundle.thumbnail_url} />
+      <div className="bd-card__body">
+        <div className="xs-card__badges">
+          {bundle.is_trial && <Badge tone="success">{t('bundles.freeTrial')}</Badge>}
+          {bundle.owned && bundle.expires_at && <Badge tone="info">{t('bundles.shop.owned', { date: formatDate(bundle.expires_at) })}</Badge>}
+        </div>
+        <h2 id={headingId} className="xs-card__title">
+          {pick(locale, bundle.title_en, bundle.title_vi)}
+        </h2>
+        {description && <p className="bd-card__desc">{description}</p>}
+        <ul className="bd-groups" aria-label={t('bundles.shop.includes')}>
+          {countLines(t, bundle.tests_count, bundle.counts).map((line, i) => (
+            <li key={line} className={i === 0 ? 'bd-groups__total' : undefined}>
+              {line}
+            </li>
+          ))}
+        </ul>
+        <div className="bd-card__foot">
+          <div className="bd-card__pricerow">
+            <p className="bd-price">{bundle.price_amount === 0 ? t('bundles.freeTrial') : formatMoney(bundle.price_amount, bundle.currency)}</p>
+            <p className="xs-card__meta">{daysLabel(t, bundle.validity_days)}</p>
+          </div>
+          <Button to={`/dashboard/bundles/${encodeURIComponent(bundle.slug)}`} variant="secondary" fullWidth aria-describedby={headingId}>
+            {t('bundles.shop.view')}
+          </Button>
+        </div>
       </div>
-      <h2 id={headingId} className="xs-card__title">
-        {pick(locale, bundle.title_en, bundle.title_vi)}
-      </h2>
-      {description && <p className="xs-card__meta">{description}</p>}
-      <ul className="bd-groups" aria-label={t('bundles.shop.includes')}>
-        {countLines(t, bundle.tests_count, bundle.counts).map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      <p className="xs-card__meta">{daysLabel(t, bundle.validity_days)}</p>
-      <p className="bd-price">{bundle.price_amount === 0 ? t('bundles.freeTrial') : formatMoney(bundle.price_amount, bundle.currency)}</p>
-      <Button to={`/dashboard/bundles/${encodeURIComponent(bundle.slug)}`} variant="secondary" aria-describedby={headingId}>
-        {t('bundles.shop.view')}
-      </Button>
     </Card>
   )
 }
